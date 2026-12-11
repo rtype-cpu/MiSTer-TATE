@@ -25,10 +25,12 @@ def counts(mod):
     """per menu: games in the main list without the scaler option, how many the scaler adds, Other folder"""
     out = {}
     for menu in ("cw", "ccw"):
-        c = {"main": 0, "scaler": 0, "other": 0}
+        c = {"main": 0, "scaler": 0, "other": 0, "adult": 0}
         for g in V.rows(mod):
             p = V.place(g, menu, False)
-            if p in ("link", "dip", "osd", "nvram"): c["main"] += 1
+            if p in ("link", "dip", "osd", "nvram"):
+                c["main"] += 1
+                if g.get("adult"): c["adult"] += 1     # in the main list unless Hide adult games is ticked
             else:
                 c["other"] += 1
                 if p == "scaler-off": c["scaler"] += 1
@@ -38,7 +40,7 @@ def counts(mod):
 ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "gamefixes", "romcheck", "scaler", "updates", "more", "checkupd"]
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
-MITEMS = ["name_cw", "name_ccw", "names_reset", "autoupd", "apply"]     # the More settings screen
+MITEMS = ["name_cw", "name_ccw", "names_reset", "noadult", "autoupd", "apply"]     # the More settings screen
 BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
 NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores", "gamefixes": "Install game fixes",
@@ -176,7 +178,7 @@ def describe(key, st, checks, cnt):
 
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "gamefixes", "romcheck") + UKEYS}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "gamefixes", "romcheck", "noadult") + UKEYS}
     t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     return {"ticks": t, "organize": list(V.ORDER) if checks["organize"] else [], "names": dict(checks["names"])}
 
@@ -186,7 +188,7 @@ def init_checks(st):
     checks = {"cw": sm["cw"]["installed"], "ccw": sm["ccw"]["installed"],
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
-              "names": dict(s.get("names") or V.DIRS),
+              "noadult": s.get("noadult", False), "names": dict(s.get("names") or V.DIRS),
               **{k: bool(s.get("update", {}).get(k)) for k in UKEYS}}
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
     if s.get("first_run"):     # never installed: Vertical CW menu and every update job ticked, CCW not
@@ -202,14 +204,15 @@ def status_lines(st, checks, cnt, short=False):
     """what Install would give with the current ticks (the installed numbers while nothing that changes them was touched)"""
     s = st["state"]; sm = s["menus"]; onoff = lambda b: "on" if b else "off"
     same = (checks["scaler"] == (sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0) and checks["modcores"] == s.get("modcores", True)
-            and checks["romcheck"] == s.get("romcheck", False))
+            and checks["romcheck"] == s.get("romcheck", False) and checks["noadult"] == s.get("noadult", False))
     def g(m):
         if not checks[m]: return "off"
         if sm[m]["installed"] and same: return str(sm[m]["games"])
-        if sm[m]["installed"] and checks["modcores"] == s.get("modcores", True) and checks["romcheck"] == s.get("romcheck", False):
+        if sm[m]["installed"] and checks["modcores"] == s.get("modcores", True) and checks["romcheck"] == s.get("romcheck", False) \
+                and checks["noadult"] == s.get("noadult", False):
             n = sm[m]["games"] - sm[m]["scaler"]          # only the scaler changed: the installed count without / with it
             return str(n + (cnt[m]["scaler"] if checks["scaler"] else 0))
-        return str(cnt[m]["main"] + (cnt[m]["scaler"] if checks["scaler"] else 0))
+        return str(cnt[m]["main"] - (cnt[m]["adult"] if checks["noadult"] else 0) + (cnt[m]["scaler"] if checks["scaler"] else 0))
     if not checks["scaler"]: sc = 0
     elif same and all(checks[m] == sm[m]["installed"] for m in ("cw", "ccw")): sc = sm["cw"]["scaler"] + sm["ccw"]["scaler"]
     else: sc = sum(cnt[m]["scaler"] for m in ("cw", "ccw") if checks[m])
@@ -426,22 +429,31 @@ def set_name(scr, checks, menu, raw):
 def more_screen(scr, st, checks, cnt):
     xl = {"name_cw": lambda: f"CW folder: {checks['names']['cw']}", "name_ccw": lambda: f"CCW folder: {checks['names']['ccw']}",
           "names_reset": "Reset folder names", "apply": "Re-run Install now",
+          "noadult": lambda: ("[X] " if checks["noadult"] else "[ ] ") + "Hide adult games",
           "autoupd": lambda: ("[X] " if V.settings().get("auto_update", True) else "[ ] ") + "Auto-update at start"}
     xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
           "autoupd": lambda: ("Each time this script starts, checks GitHub (a few seconds at most; offline it just starts) and "
                               "downloads a newer script (it restarts) or newer game data (press Install to apply it). "
                               "Off: only Check for updates does it. Saved at once. " + vline()),
+          "noadult": lambda: ("Leaves out games tagged as adults only (nudity), using the Mature tag of the Arcade Organizer "
+                              "data, the MRAs' own Adult category and our own checks: "
+                              f"{cnt['cw']['adult']} CW / {cnt['ccw']['adult']} CCW menu games (and their Other-folder sets). They stay on the SD card; only "
+                              "the menus and Organized folders leave them out. The list comes with the game data, so updates "
+                              "refresh it. Install applies it."),
           "names_reset": f"Puts the folder names back to {V.DIRS['cw']} and {V.DIRS['ccw']}. Install renames installed folders.",
           "apply": lambda: "Runs Install with all the current settings (it shows the changes and asks first)"
                            + (", so the installed folders get their new names." if rename_pending(st, checks) else "."),
           "Back": "Back to the main menu. Install there saves these settings."}
-    warn = lambda: "Run Install to rename folders" if rename_pending(st, checks) else "A rename needs Install again"
+    warn = lambda: ("Run Install to rename folders" if rename_pending(st, checks) else
+                    "Run Install to apply Hide adult games" if checks["noadult"] != st["state"].get("noadult", False)
+                    else "A rename needs Install again")
     def act(it, b):
         if b == "Back": return True
         if it == "apply":
             if do_install(scr, checks, st): load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
             return None
         if it == "names_reset": checks["names"] = dict(V.DIRS); return None
+        if it == "noadult": checks["noadult"] = not checks["noadult"]; return None
         if it == "autoupd":
             s = V.settings(); s["auto_update"] = not s.get("auto_update", True); V.save_settings(s); return None
         name_screen(scr, st, checks, cnt, "cw" if it == "name_cw" else "ccw")
@@ -533,7 +545,7 @@ def plain_list(title, items, checks, st, extra):
 def plain_more(scr, st, checks):
     while True:
         au = "on" if V.settings().get("auto_update", True) else "off"
-        print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n 4  Auto-update at start: {au}\n b  Back\n{vline()}")
+        print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n 4  Auto-update at start: {au}\n 5  Hide adult games: {'on' if checks['noadult'] else 'off'} (Install applies it)\n b  Back\n{vline()}")
         if rename_pending(st, checks): print("Run Install to rename folders")
         k = input("Choice: ").strip().lower()
         if k in ("1", "2"):
@@ -541,6 +553,7 @@ def plain_more(scr, st, checks):
             set_name(scr, checks, menu, input(f"New {menu.upper()} folder name ({NAME_RULES}): "))
         elif k == "3": checks["names"] = dict(V.DIRS)
         elif k == "4": s = V.settings(); s["auto_update"] = au == "off"; V.save_settings(s)
+        elif k == "5": checks["noadult"] = not checks["noadult"]
         elif k in ("b", "x", ""): return
 
 # ---------------------------------------------------------------- main

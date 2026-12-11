@@ -14,7 +14,7 @@ Menu
   Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
   Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn
   Update handling...      what Install does after update_all (below)
-  More settings...        the CW / CCW folder names
+  More settings...        the CW / CCW folder names, Hide adult games, auto-update
   Check for updates       asks GitHub for a newer script and game data; asks before downloading
   Install                 shows the changes, asks, then applies the ticks (they are saved only here)
   Exit                    with changes not installed: Yes = Install, No = leave unchanged
@@ -69,6 +69,12 @@ Update handling (no boot check: the jobs run when you press Install)
 Folder names (More settings)
   Start with _, up to 24 characters, none of / \ : * ? " < > |, not a MiSTer folder name.
   Install renames an installed folder; the name is recorded, so Remove still finds it.
+
+Hide adult games (More settings, off unless ticked)
+  Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder
+  skip them; the MRAs stay on the SD card. The tags are the games.csv column adult, from the
+  Mature category of the Arcade Organizer data, the MRA's own Adult category, Nude/Explicit in
+  the name and our own list (Gals Panic, Gals Pinball). Install applies the tick.
 
 Other TATE tools
   mister-tate-tools (tate_flip_cw/ccw/restore.sh) sets flips on the original games (DIP files

@@ -306,6 +306,11 @@ ROMDIRS = [os.path.join(ROOT, "games", "mame"), os.path.join(ROOT, "games", "hbm
 ROMCACHE = os.path.join(HERE, "romcheck_cache.json")
 ROM_OPTIONAL = {"jtbeta.zip"}      # jotego's beta key: only needed by beta cores, released cores run without it
 
+def adult_on(t=None):
+    """More settings "Hide adult games" (tick noadult, off unless ticked): games.csv column adult (where the tag came from)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("noadult", False))
+
 def romcheck_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("romcheck", False))
@@ -690,7 +695,7 @@ def saved_setting(g, text, launch_name):
         why.append("nvram: a saved EEPROM/NVRAM of a game whose flip is kept there")
     return "; ".join(why)
 
-def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None):
+def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, adult=None):
     m = load_manifest(); name = dir_name(menu); d = os.path.join(ROOT, name)
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
@@ -705,6 +710,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None):
     m.setdefault("corelinks", {})[cores] = menu
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "missing", "noroms"), 0)
     if roms is None: roms = romcheck_on()
+    if adult is None: adult = adult_on()
     noroms = []
     ini_add = []; entries = []; missing = []
     if mod is None: mod = modcores_on()
@@ -721,6 +727,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None):
             gstate[g["mra"]] = st
             if st == "dropped": cnt["dropped"] = cnt.get("dropped", 0) + 1; continue
             r = None
+        if adult and g.get("adult"): cnt["adult"] = cnt.get("adult", 0) + 1; continue     # Hide adult games: not in the menu, folders or Other
         if r:
             st, why, use = gfix_state(r, gfix)
             if gstate.get(g["mra"]) != st: glog.append(f"game fix {r['id']} {g['mra']}: {st} ({why})")
@@ -868,6 +875,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None):
     if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (our earlier copy was the wrong region)")
     if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
+    if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
     if cnt.get("dropped"): say(f"  {cnt['dropped']} games left out (game fixes: a duplicate or withdrawn MRA)")
 
 GROUPS = {   # folder name -> how to file a game (list of sub-folder names)
@@ -1196,7 +1204,7 @@ def apply(jobs=True):
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modcores_on(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
-                                gfix=gamefixes_on(t))
+                                gfix=gamefixes_on(t), adult=adult_on(t))
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT))
     except TimeoutError: pass
@@ -1294,7 +1302,7 @@ def state():
         n = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items())
                 if v == menu and not re.search(r"[\/]_\d+ (By |Other )", p))
         out["menus"][menu] = {"installed": installed(m, menu), "games": n, "scaler": len(m["ini"].get(menu, []))}
-    out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on()
+    out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on()
     out["modcores_added"] = len(m["rbfs"])
     out["gamefixes"] = gamefixes_on()
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m

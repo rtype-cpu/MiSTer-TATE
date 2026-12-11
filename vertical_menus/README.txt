@@ -51,6 +51,13 @@ Install game fixes
   as ours, or passes the fix's upstream test) = the menu uses it again; changed but not
   known to be fixed = our copy is kept and update.log says so. The help pages list every
   fix and each game's state on this MiSTer.
+  Music Ball: its main CPU ROM is encrypted and the core doesn't decrypt it (black screen; the
+  original entry is in Other / Doesn't start). Install reads your own games/mame/musicbal.zip,
+  checks 01.bin's crc, decrypts it (the published MAME method) and writes the two entries'
+  MRAs (CCW: decrypted; CW: decrypted + added flip) only on this MiSTer, in vertical_menus/
+  .gamefixes; their md5 must match the copies tested on a CRT. No ROM data comes with the
+  script. Without the zip (or with another 01.bin, or a changed official MRA) the two entries
+  are left out ("not on this MiSTer") and update.log says why.
 
 Saved settings of the original games
   An as-is entry is a link to the original MRA, so it would share the original's saved DIPs

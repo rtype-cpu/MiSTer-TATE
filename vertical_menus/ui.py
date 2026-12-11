@@ -132,6 +132,7 @@ def gamefix_help(on):
     game = lambda r: r["games"].split(" [")[0]
     def what(r):
         if r["type"] in V.GFIX_DROP: return "left out of the TATE menus while the file is on this MiSTer"
+        if r["type"] == "derive_patch": return "boots: decrypts the program ROM from your own file (made at Install; no ROM data ships with this script)"
         if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
         src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
     out = (f"{len(groups)} fixes, {len(ship)} games. For games that don't load or run right with their MiSTer files (not flips). "

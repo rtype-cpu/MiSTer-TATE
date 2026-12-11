@@ -161,7 +161,7 @@ MARK_A, MARK_B = "; >>> vertical_menus (added by Scripts/vertical_menus.sh)", ";
 BOOT_TAG = "# vertical_menus: refresh the vertical menus after update_all"
 OTHER = "_9 Other vertical games"
 CAT = {"nofix": "_Upside down - no flip", "scaler": "_Needs the scaler option", "untested": "_Not tested yet",
-       "hangs": "_Freezes the MiSTer", "noroms": "_Missing ROMs"}
+       "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "noroms": "_Missing ROMs"}
 
 DRY = "--dry-run" in sys.argv
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -428,6 +428,10 @@ def is_fb(g):
 #   unknown   the official file changed (CHANGED) and doesn't pass fixed_test: the fixed copy is kept, logged for review
 #   blocked   a needed core is missing (NO-CORE): the official file is used
 #   off       the "Install game fixes" tick is off: the official file is used
+# derive_patch: our MRA is made at Install from the official MRA and the user's own ROM zip ("derive": which zip part by
+# crc, the algorithm, bytes to set, the <patch> to insert; "derived_md5" = the CRT-tested result): no ROM data ships with the
+# script. The game's entry gets that MRA only when it can be made and its md5 matches; otherwise (no zip, other crc, tick off,
+# official MRA changed, core missing) the entry is left out (the stock entry stays in Other) and the reason is logged.
 GFIX = os.path.join(HERE, "fixes")
 GFIX_JSON = os.path.join(GFIX, "game_fixes.json")
 GFIX_BUILT = os.path.join(HERE, ".gamefixes")     # rbf_swap copies, written at Install (not in fixes/: data updates replace it)
@@ -489,10 +493,64 @@ def gfix_file(f, official):
         return out
     return None
 
+def _musicbal_decrypt(rom):
+    """MAME init_musicbal (speedbal.cpp): address-keyed XOR and bit swap of the main Z80 ROM's first 32 KB"""
+    xor = (0x05, 0x06, 0x84, 0x84, 0x00, 0x87, 0x84, 0x84)
+    sw = ((1, 0, 7, 2), (2, 7, 0, 1), (7, 2, 1, 0), (0, 2, 1, 7))
+    out = bytearray(len(rom))
+    for i, b in enumerate(rom):
+        a = ((i >> 3) & 1) | (((i >> 5) & 1) << 1) | (((i >> 9) & 1) << 2)
+        s = sw[xor[a] & 3]; r = 0
+        for o in (s[3], 6, 5, 4, 3, s[2], s[1], s[0]): r = (r << 1) | ((b >> o) & 1)
+        out[i] = r ^ xor[a]
+    return out
+
+DERIVE = {"musicbal_decrypt": _musicbal_decrypt}
+ROMDIRS = ("games/mame", "_Arcade/mame", "games/hbmame", "_Arcade/hbmame")     # where MiSTer looks for arcade ROM zips
+
+def derive_patch(f, official):
+    """a derive_patch fix: (path of our MRA made from the official MRA and the user's own ROM, None) or (None, why)"""
+    import zipfile, zlib
+    d = f.get("derive") or {}
+    if d.get("algo") not in DERIVE: return None, "unknown derive algorithm"
+    zp = next((os.path.join(ROOT, r, d["zip"]) for r in ROMDIRS if os.path.isfile(os.path.join(ROOT, r, d["zip"]))), None)
+    if not zp: return None, d["zip"] + " is not on this MiSTer"
+    try:
+        z = zipfile.ZipFile(zp)
+        inf = next((i for i in z.infolist() if "%08x" % i.CRC == d["crc"].lower()), None)     # by crc, whatever its name
+        if inf is None: return None, f"{d['zip']} has no {d['part']} with crc {d['crc']}"
+        rom = z.read(inf)
+    except (OSError, zipfile.BadZipFile, KeyError, RuntimeError) as e: return None, f"{d['zip']} can't be read ({e})"
+    if "%08x" % (zlib.crc32(rom) & 0xffffffff) != d["crc"].lower(): return None, f"{d['part']} in {d['zip']} fails its crc"
+    st = int(d.get("start", "0"), 16); data = DERIVE[d["algo"]](rom[st:st + int(d["length"], 16)])
+    for off, v in d.get("poke", {}).items(): data[int(off, 16)] = int(v, 16)
+    text = open(official, encoding="utf-8", newline="").read()
+    text, n = re.subn(r"<name>.*?</name>", "<name>" + d["name"] + "</name>", text, count=1, flags=re.S)
+    hexl = "\n".join(" ".join("%02X" % x for x in data[i:i + 32]) for i in range(0, len(data), 32))
+    blk = d.get("comment", "") + '        <patch offset="' + d.get("offset", "0x00000") + '">\n' + hexl + "\n        </patch>\n"
+    if not n or text.count(d["insert_before"]) < 1: return None, "the official MRA doesn't have the expected layout"
+    text = text.replace(d["insert_before"], blk + d["insert_before"], 1)
+    raw = text.encode("utf-8")
+    if f.get("derived_md5") and md5_bytes(raw) != f["derived_md5"]: return None, "the made MRA differs from the tested one (md5)"
+    out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
+    os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(raw)     # like an rbf_swap copy (also for a dry run)
+    return out, None
+
 def gfix_state(f, on=True):
     """(state, why, the MRA the menu should use: None = the game's own source)"""
     chk, off = gfix_check(f)
     official = off if os.path.isfile(off) else None
+    if f.get("type") == "derive_patch":       # never the official file in its place: made from the user's ROM, or left out
+        if not on: return "off", "the Install game fixes tick is off", None
+        if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
+        if chk == "MISSING": return "blocked", "the official MRA is not on this MiSTer", None
+        if chk != "NEEDED":
+            if gfix_test(f.get("fixed_test"), open(off, encoding="utf-8", errors="replace").read(), md5(off)):
+                return "upstream", "fixed upstream (" + f["fixed_test"] + ")", None
+            return "blocked", "the official MRA changed: not made until it is tested again", None
+        ours, why = derive_patch(f, official)
+        if not ours: return "blocked", why, None
+        return "needed", "made from your own " + f["derive"]["zip"], ours
     if f.get("type") in GFIX_DROP:
         if not on: return "off", "the Install game fixes tick is off", official
         if not official: return "retired", "the file is gone from this MiSTer", None
@@ -557,8 +615,9 @@ def needs_flip(g, menu):
     return (g["cw"] == "down") if menu == "cw" else (g["cw"] == "up")
 
 def place(g, menu, scaler):
-    """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' (Other)"""
+    """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' (Other)"""
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
+    if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
     if not nf: return "nofix" if menu == "ccw" and g.get("ccw") == "nofix" else "link"   # ccw=nofix: horizontal game, sideways on CCW too
@@ -728,7 +787,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         os.makedirs(d, exist_ok=True)
         if not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores)
     m.setdefault("corelinks", {})[cores] = menu
-    cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "missing", "noroms"), 0)
+    cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms"), 0)
     if roms is None: roms = romcheck_on()
     if adult is None: adult = adult_on()
     noroms = []
@@ -761,8 +820,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if why:                                        # "Only games with ROMs": Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
-        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs")                 and (g["mra"].startswith("@own/") or fix != "link"): used.add(g["modcore"])   # an as-is official MRA keeps its core
-        if fix in ("nofix", "scaler-off", "untested", "hangs"):        # shows upside down: Other folder, not the list
+        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link"): used.add(g["modcore"])   # an as-is official MRA keeps its core
+        if fix in ("nofix", "scaler-off", "untested", "hangs", "broken"):        # shows upside down: Other folder, not the list
             other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); cnt[fix] += 1; continue
         home = d if g["kind"] == "main" else os.path.join(d, alts)
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
@@ -888,7 +947,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     say(f"{name}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
         + (f", {cnt['nvram']} test menu flip" if cnt["nvram"] else "")
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
-    say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt['noroms']} games"
+    say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt['noroms']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
     if org: say(f"  Organized folders: {len(org)} groups")
     if cnt["missing"]: say(f"  not on this MiSTer: {cnt['missing']}")
@@ -1496,7 +1555,7 @@ def cores_needed(t):
         if not t.get(menu): continue
         for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
-            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs") and (g["mra"].startswith("@own/") or fix != "link"):
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken") and (g["mra"].startswith("@own/") or fix != "link"):
                 need.add(g["modcore"])
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
 

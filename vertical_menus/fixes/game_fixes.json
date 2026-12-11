@@ -469,6 +469,82 @@
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-12",
       "evidence": "Second MiSTer 2026-12-11 on Kyugo_20261208: card MRA red/blue swapped, core-repo MRA matches Repulse colours (mister2/shots/ky_*.png); cabinet webcam 2026-12-12 00:12Z: red logo, correct colours (mister2/cabslot/runs/batch1b)"
+    },
+    {
+      "type": "derive_patch",
+      "group": "musicbal_decrypt",
+      "file": "_Arcade/Music Ball (FF, Tecfri, 1988).mra",
+      "broken_md5": [
+        "8908d2e267416899d1b37f2dfd26753a"
+      ],
+      "fixed_md5": "",
+      "fixed_test": "",
+      "requires": [
+        "_Arcade/cores/ffspeedbal_*.rbf"
+      ],
+      "problem": "Black screen: the main CPU ROM is encrypted and the ffspeedbal core runs it as it is",
+      "source": "Broken file: MiSTer distribution (01.bin as dumped, no decryption in the core). Fix: boots: decrypts the program ROM from your own file (MAME init_musicbal); the MRA is made on the MiSTer at Install, no ROM data ships with the script",
+      "upstream_check": "Stops when the official MRA's md5 changes (CHANGED: re-test) or the core is missing",
+      "upstream_ref": "",
+      "crt_verified": "2026-12-12",
+      "second_mister_verified": "2026-12-11",
+      "id": "musicbal_dec",
+      "entry": "@own/Music Ball (FF, Tecfri, 1988) [decrypted].mra",
+      "games": "Music Ball [musicbal] (CCW)",
+      "evidence": "cabinet batch9 2026-12-12 (mister2/cabslot/runs/batch9/01_*): boots, upside down on the CW cabinet = correct CCW",
+      "derived_md5": "382ea098a21c69e33690892d87a2c46d",
+      "derive": {
+        "algo": "musicbal_decrypt",
+        "zip": "musicbal.zip",
+        "part": "01.bin",
+        "crc": "412298a2",
+        "start": "0x0",
+        "length": "0x8000",
+        "name": "Music Ball (FF, Tecfri, 1988) [decrypted]",
+        "offset": "0x00000",
+        "comment": "        <!-- Main CPU ROM 01.bin supplied already decrypted (MAME init_musicbal), whole 32 KB as a patch. -->\n",
+        "insert_before": "    </rom>\n    <rom index=\"1\">"
+      }
+    },
+    {
+      "type": "derive_patch",
+      "group": "musicbal_decrypt",
+      "file": "_Arcade/Music Ball (FF, Tecfri, 1988).mra",
+      "broken_md5": [
+        "8908d2e267416899d1b37f2dfd26753a"
+      ],
+      "fixed_md5": "",
+      "fixed_test": "",
+      "requires": [
+        "_Arcade/cores/ffspeedbal_*.rbf"
+      ],
+      "problem": "Black screen: the main CPU ROM is encrypted and the ffspeedbal core runs it as it is",
+      "source": "Broken file: MiSTer distribution (01.bin as dumped, no decryption in the core). Fix: boots: decrypts the program ROM from your own file (MAME init_musicbal); the MRA is made on the MiSTer at Install, no ROM data ships with the script",
+      "upstream_check": "Stops when the official MRA's md5 changes (CHANGED: re-test) or the core is missing",
+      "upstream_ref": "",
+      "crt_verified": "2026-12-12",
+      "second_mister_verified": "2026-12-11",
+      "id": "musicbal_flip",
+      "entry": "@own/Music Ball (FF, Tecfri, 1988) [added flip].mra",
+      "games": "Music Ball [musicbal] (CW, added flip)",
+      "evidence": "cabinet batch9 2026-12-12 (mister2/cabslot/runs/batch9/02_*): boots, upright on the CW cabinet",
+      "derived_md5": "90a17b70c2a93e5bfdddfd91acbd46d7",
+      "derive": {
+        "algo": "musicbal_decrypt",
+        "zip": "musicbal.zip",
+        "part": "01.bin",
+        "crc": "412298a2",
+        "start": "0x0",
+        "length": "0x8000",
+        "name": "Music Ball (FF, Tecfri, 1988) [added flip]",
+        "offset": "0x00000",
+        "comment": "        <!-- Main CPU ROM 01.bin supplied already decrypted (MAME init_musicbal), whole 32 KB as a patch. Flip: LD A,$0C at $00AE and OR $08 at $0E63 keep the board flip bit (port $40 bit 3) on. Additional functionality over the original hardware: the original game flips only for player 2 in cocktail mode. -->\n",
+        "insert_before": "    </rom>\n    <rom index=\"1\">",
+        "poke": {
+          "0x00AF": "0C",
+          "0x0E64": "08"
+        }
+      }
     }
   ]
 }

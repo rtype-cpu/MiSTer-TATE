@@ -194,11 +194,13 @@
       "problem": "Black screen: old ROM layout (CPU index 0, GFX index 2, MCU index 6, no index-1 config) for core Arabian_20261205",
       "upstream_check": "Fix no longer needed when the card copy after update_all is the upstream file (state APPLIED without us) or the distribution entry's md5 changes (state CHANGED: re-test)",
       "second_mister_verified": "2026-12-11",
-      "crt_verified": "",
+      "crt_verified": "2026-12-11",
       "group": "arabiana_mra",
       "entry": "_alternatives/_Arabian/Arabian (Atari).mra",
       "fixed_test": "md5:eb4698d5fe742fc83053e12c02f684fa",
-      "upstream_ref": ""
+      "upstream_ref": "",
+      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CW [CW flip] copy upright, CCW as-is exactly upside down; title screen drawn",
+      "clean_install": "yes: in the current distribution_mister db (from MRA-Alternatives_MiSTer, 2026-08-23 copy)"
     },
     {
       "id": "arbalest_rbf",
@@ -218,11 +220,12 @@
       "problem": "Hangs on the last loading bar or freezes Main_MiSTer: ROM layout (header + DDR 0x30000000) is for meathax's Arcade-Arbalester core, MRA names Jotego's jtarblst",
       "upstream_check": "Not needed when the card MRA no longer says <rbf>jtarblst</rbf> (meathax fixed it) or its md5 changes (CHANGED: re-test)",
       "second_mister_verified": "2026-12-11",
-      "crt_verified": "",
+      "crt_verified": "2026-12-11",
       "group": "arbalest_rbf",
       "entry": "_Meatcores/Arbalester.mra",
       "fixed_test": "rbf!=jtarblst",
-      "upstream_ref": ""
+      "upstream_ref": "",
+      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CCW Arbalester (2) copy with Arcade-Arbalester loads, attract drawn, upside down on the CW cabinet = correct CCW"
     },
     {
       "id": "metafox_rbf",
@@ -242,11 +245,230 @@
       "problem": "Same as Arbalester",
       "upstream_check": "Same as Arbalester",
       "second_mister_verified": "2026-12-11",
-      "crt_verified": "",
+      "crt_verified": "2026-12-11",
       "group": "metafox_rbf",
       "entry": "_Meatcores/Meta Fox.mra",
       "fixed_test": "rbf!=jtarblst",
-      "upstream_ref": ""
+      "upstream_ref": "",
+      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CCW Meta Fox (2) copy with Arcade-Arbalester loads, gameplay drawn, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "agalleta_reset",
+      "group": "agallet_older_reset",
+      "games": "Air Gallet (older, Europe) [agalleta]",
+      "file": "_Arcade/_alternatives/_Air Gallet/Air Gallet (older, Europe).mra",
+      "entry": "_alternatives/_Air Gallet/Air Gallet (older, Europe).mra",
+      "type": "rbf_swap",
+      "from_rbf": "CaveBanpresto",
+      "to_rbf": "RT-CaveBanpresto",
+      "broken_md5": [
+        "d8592086762cb141be03e1ab6964fad8"
+      ],
+      "fixed_md5": "34d367483090c24b0af04feb950554d0",
+      "requires": [
+        "_Arcade/cores/RT-CaveBanpresto_*.rbf"
+      ],
+      "source": "Broken: MiSTer distribution MRA on core CaveBanpresto_20260825 (no 2nd 68000 reset). Fix core: our RT-CaveBanpresto_20261210 (AirGalletStartupReset: 16-cycle 68000 reset 1 ms after core reset, as MAME sailormn_startup)",
+      "problem": "Black screen on any entry that keeps the official core: the older program writes 'Gazelle ' at 0x100000 on cold start and waits for a second CPU reset (MAME pulses it 1 ms after machine reset)",
+      "upstream_check": "Not needed once the official CaveBanpresto core gives the startup reset: re-test the as-is MRA on a new official core release (CHANGED only shows MRA changes)",
+      "fixed_test": "",
+      "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "agalletah_reset",
+      "group": "agallet_older_reset",
+      "games": "Air Gallet (older, Hong Kong) [agalletah]",
+      "file": "_Arcade/_alternatives/_Air Gallet/Air Gallet (older, Hong Kong).mra",
+      "entry": "_alternatives/_Air Gallet/Air Gallet (older, Hong Kong).mra",
+      "type": "rbf_swap",
+      "from_rbf": "CaveBanpresto",
+      "to_rbf": "RT-CaveBanpresto",
+      "broken_md5": [
+        "557cfc576fa679846115a64d9e239844"
+      ],
+      "fixed_md5": "b8212daede0431c1b91311c4d0bc8b85",
+      "requires": [
+        "_Arcade/cores/RT-CaveBanpresto_*.rbf"
+      ],
+      "source": "Broken: MiSTer distribution MRA on core CaveBanpresto_20260825 (no 2nd 68000 reset). Fix core: our RT-CaveBanpresto_20261210 (AirGalletStartupReset: 16-cycle 68000 reset 1 ms after core reset, as MAME sailormn_startup)",
+      "problem": "Black screen on any entry that keeps the official core: the older program writes 'Gazelle ' at 0x100000 on cold start and waits for a second CPU reset (MAME pulses it 1 ms after machine reset)",
+      "upstream_check": "Not needed once the official CaveBanpresto core gives the startup reset: re-test the as-is MRA on a new official core release (CHANGED only shows MRA changes)",
+      "fixed_test": "",
+      "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "agalletak_reset",
+      "group": "agallet_older_reset",
+      "games": "Air Gallet (older, Korea) [agalletak]",
+      "file": "_Arcade/_alternatives/_Air Gallet/Air Gallet (older, Korea).mra",
+      "entry": "_alternatives/_Air Gallet/Air Gallet (older, Korea).mra",
+      "type": "rbf_swap",
+      "from_rbf": "CaveBanpresto",
+      "to_rbf": "RT-CaveBanpresto",
+      "broken_md5": [
+        "3eaa58c540746b15862b41585f2f078f"
+      ],
+      "fixed_md5": "b3f037e31f82bbfe66cc3f4163ad05b1",
+      "requires": [
+        "_Arcade/cores/RT-CaveBanpresto_*.rbf"
+      ],
+      "source": "Broken: MiSTer distribution MRA on core CaveBanpresto_20260825 (no 2nd 68000 reset). Fix core: our RT-CaveBanpresto_20261210 (AirGalletStartupReset: 16-cycle 68000 reset 1 ms after core reset, as MAME sailormn_startup)",
+      "problem": "Black screen on any entry that keeps the official core: the older program writes 'Gazelle ' at 0x100000 on cold start and waits for a second CPU reset (MAME pulses it 1 ms after machine reset)",
+      "upstream_check": "Not needed once the official CaveBanpresto core gives the startup reset: re-test the as-is MRA on a new official core release (CHANGED only shows MRA changes)",
+      "fixed_test": "",
+      "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "agalletat_reset",
+      "group": "agallet_older_reset",
+      "games": "Air Gallet (older, Taiwan) [agalletat]",
+      "file": "_Arcade/_alternatives/_Air Gallet/Air Gallet (older, Taiwan).mra",
+      "entry": "_alternatives/_Air Gallet/Air Gallet (older, Taiwan).mra",
+      "type": "rbf_swap",
+      "from_rbf": "CaveBanpresto",
+      "to_rbf": "RT-CaveBanpresto",
+      "broken_md5": [
+        "abfb0f4704c9c21b5dcb1629b788d3e5"
+      ],
+      "fixed_md5": "5000a0385bed2133fafff59b88ea379b",
+      "requires": [
+        "_Arcade/cores/RT-CaveBanpresto_*.rbf"
+      ],
+      "source": "Broken: MiSTer distribution MRA on core CaveBanpresto_20260825 (no 2nd 68000 reset). Fix core: our RT-CaveBanpresto_20261210 (AirGalletStartupReset: 16-cycle 68000 reset 1 ms after core reset, as MAME sailormn_startup)",
+      "problem": "Black screen on any entry that keeps the official core: the older program writes 'Gazelle ' at 0x100000 on cold start and waits for a second CPU reset (MAME pulses it 1 ms after machine reset)",
+      "upstream_check": "Not needed once the official CaveBanpresto core gives the startup reset: re-test the as-is MRA on a new official core release (CHANGED only shows MRA changes)",
+      "fixed_test": "",
+      "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "agalletau_reset",
+      "group": "agallet_older_reset",
+      "games": "Air Gallet (older, USA) [agalletau]",
+      "file": "_Arcade/_alternatives/_Air Gallet/Air Gallet (older, USA).mra",
+      "entry": "_alternatives/_Air Gallet/Air Gallet (older, USA).mra",
+      "type": "rbf_swap",
+      "from_rbf": "CaveBanpresto",
+      "to_rbf": "RT-CaveBanpresto",
+      "broken_md5": [
+        "9f178b5a2a70bf3250146f7d300258e8"
+      ],
+      "fixed_md5": "cbc25aecd0117c0ec327a8206a34415f",
+      "requires": [
+        "_Arcade/cores/RT-CaveBanpresto_*.rbf"
+      ],
+      "source": "Broken: MiSTer distribution MRA on core CaveBanpresto_20260825 (no 2nd 68000 reset). Fix core: our RT-CaveBanpresto_20261210 (AirGalletStartupReset: 16-cycle 68000 reset 1 ms after core reset, as MAME sailormn_startup)",
+      "problem": "Black screen on any entry that keeps the official core: the older program writes 'Gazelle ' at 0x100000 on cold start and waits for a second CPU reset (MAME pulses it 1 ms after machine reset)",
+      "upstream_check": "Not needed once the official CaveBanpresto core gives the startup reset: re-test the as-is MRA on a new official core release (CHANGED only shows MRA changes)",
+      "fixed_test": "",
+      "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "agalletaj_reset",
+      "group": "agallet_older_reset",
+      "games": "Akuu Gallet (older, Japan) [agalletaj]",
+      "file": "_Arcade/_alternatives/_Air Gallet/Akuu Gallet (older, Japan).mra",
+      "entry": "_alternatives/_Air Gallet/Akuu Gallet (older, Japan).mra",
+      "type": "rbf_swap",
+      "from_rbf": "CaveBanpresto",
+      "to_rbf": "RT-CaveBanpresto",
+      "broken_md5": [
+        "0e68d766af0a65addef7297939628b41"
+      ],
+      "fixed_md5": "24756e0693e04f98bcd0c2199e91f3be",
+      "requires": [
+        "_Arcade/cores/RT-CaveBanpresto_*.rbf"
+      ],
+      "source": "Broken: MiSTer distribution MRA on core CaveBanpresto_20260825 (no 2nd 68000 reset). Fix core: our RT-CaveBanpresto_20261210 (AirGalletStartupReset: 16-cycle 68000 reset 1 ms after core reset, as MAME sailormn_startup)",
+      "problem": "Black screen on any entry that keeps the official core: the older program writes 'Gazelle ' at 0x100000 on cold start and waits for a second CPU reset (MAME pulses it 1 ms after machine reset)",
+      "upstream_check": "Not needed once the official CaveBanpresto core gives the startup reset: re-test the as-is MRA on a new official core release (CHANGED only shows MRA changes)",
+      "fixed_test": "",
+      "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+    },
+    {
+      "id": "blueprntj_japan_stale",
+      "group": "stale_mra",
+      "games": "Blue Print (Japan) [blueprntj]",
+      "file": "_Arcade/_alternatives/_Blue Print/Blue Print (Japan).mra",
+      "entry": "_alternatives/_Blue Print/Blue Print (Japan).mra",
+      "type": "drop_entry",
+      "broken_md5": [
+        "31fb84deb3d12631c0d15bcfbbdc7df5"
+      ],
+      "fixed_md5": "",
+      "requires": [],
+      "source": "Broken file: distribution_mister (from MRA-Alternatives_MiSTer, old ROM index layout, mameversion 0220). Upstream MiSTer-devel/Arcade-BluePrint_MiSTer removed it 2026-12-06; Blue Print (Jaleco).mra is the same set (blueprntj) in the new layout",
+      "problem": "Old ROM layout on the new BluePrint core: the game runs but the OSD flip and DIPs map wrong (CW flip copy not flipped, cabinet pass n=225/2029 same frame)",
+      "upstream_check": "Not needed once the distribution stops shipping this file (MISSING) or ships a new-layout version (CHANGED: re-test)",
+      "fixed_test": "",
+      "upstream_ref": "MiSTer-devel/Arcade-BluePrint_MiSTer releases/_alternatives/_Blue Print (2026-12-06)",
+      "clean_install": "yes: in the current distribution_mister db (seen 2026-12-11)",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-11",
+      "evidence": "cabinet pass 2026-12-11: Japan CW copy raw frame equals the CCW as-is frame; Jaleco pair correctly 180 degrees apart; the remaining Blue Print (Jaleco) entries pass on the cabinet (n=224 upright CW, n=2028 correct CCW)"
+    },
+    {
+      "id": "sonofphx_colors",
+      "group": "kyugo_prom_order",
+      "games": "Son of Phoenix [sonofphx]",
+      "file": "_Arcade/_alternatives/_Repulse/Son of Phoenix.mra",
+      "entry": "_alternatives/_Repulse/Son of Phoenix.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "ad4c1c72d02d330bcfea2f84c11c9e35"
+      ],
+      "fixed_md5": "648e334da00554c0270b33c05b06f16c",
+      "fix_file": "files/kyugo/Son of Phoenix.mra",
+      "requires": [],
+      "source": "Broken file: distribution_mister (MRA-Alternatives_MiSTer copy, colour PROMs listed r,g,b). Fix: MiSTer-devel/Arcade-Kyugo_MiSTer releases copy (b,g,r like Repulse.mra)",
+      "problem": "Wrong colours: red and blue swapped (logo blue instead of red, ground blue instead of brown)",
+      "upstream_check": "Not needed once the distribution ships the core repo's version (APPLIED md5) or a newer one (CHANGED: re-test)",
+      "fixed_test": "",
+      "upstream_ref": "MiSTer-devel/Arcade-Kyugo_MiSTer releases/_alternatives/_Repulse",
+      "clean_install": "yes: the distribution_mister copy is the broken one (2026-12-11)",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-12",
+      "evidence": "Second MiSTer 2026-12-11 on Kyugo_20261208: card MRA red/blue swapped, core-repo MRA matches Repulse colours (mister2/shots/ky_*.png); cabinet webcam 2026-12-12 00:12Z: red logo, correct colours (mister2/cabslot/runs/batch1b)"
+    },
+    {
+      "id": "99lstwar_colors",
+      "group": "kyugo_prom_order",
+      "games": "99 The Last War [99lstwar]",
+      "file": "_Arcade/_alternatives/_Repulse/99 The Last War.mra",
+      "entry": "_alternatives/_Repulse/99 The Last War.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "238bf442b367065a455cee6842b80c0d"
+      ],
+      "fixed_md5": "74222b43252fc7479d3a0760715e6a95",
+      "fix_file": "files/kyugo/99 The Last War.mra",
+      "requires": [],
+      "source": "Broken file: distribution_mister (MRA-Alternatives_MiSTer copy, colour PROMs listed r,g,b). Fix: MiSTer-devel/Arcade-Kyugo_MiSTer releases copy (b,g,r like Repulse.mra)",
+      "problem": "Wrong colours: red and blue swapped (logo blue instead of red, ground blue instead of brown)",
+      "upstream_check": "Not needed once the distribution ships the core repo's version (APPLIED md5) or a newer one (CHANGED: re-test)",
+      "fixed_test": "",
+      "upstream_ref": "MiSTer-devel/Arcade-Kyugo_MiSTer releases/_alternatives/_Repulse",
+      "clean_install": "yes: the distribution_mister copy is the broken one (2026-12-11)",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-12",
+      "evidence": "Second MiSTer 2026-12-11 on Kyugo_20261208: card MRA red/blue swapped, core-repo MRA matches Repulse colours (mister2/shots/ky_*.png); cabinet webcam 2026-12-12 00:12Z: red logo, correct colours (mister2/cabslot/runs/batch1b)"
     }
   ]
 }

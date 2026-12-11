@@ -391,6 +391,100 @@ def modcores_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("modcores", True))
 
+# ---------------------------------------------------------------- game fixes (games that don't load or run right, not flips)
+# fixes/game_fixes.json (the project's catalogue, same file and checks as its check_fixes.py): per fix the official file
+# ("file", from the card root), its known-broken md5s, the md5 of the fixed file, the cores it needs ("requires"), the type
+# (replace_file: our file in fixes/files; rbf_swap: the official MRA with <rbf>from_rbf</rbf> -> to_rbf), "entry" (the game's
+# games.csv mra), "fixed_test" (how the official file looks once fixed upstream: md5:<hex>, re:<regex>, rbf:<name>,
+# rbf!=<name>; ";" = any) and "crt_verified" (empty = not shipped). Official files are never changed: the TATE menus get a
+# fixed copy. The state of each, at every Install (logged when it changes):
+#   needed    the official file is a known-broken one (or missing, for our own MRA entries): the fixed copy is used
+#   upstream  the official file is the fixed one (APPLIED) or passes fixed_test: the menu uses the official file again
+#   unknown   the official file changed (CHANGED) and doesn't pass fixed_test: the fixed copy is kept, logged for review
+#   blocked   a needed core is missing (NO-CORE): the official file is used
+#   off       the "Install game fixes" tick is off: the official file is used
+GFIX = os.path.join(HERE, "fixes")
+GFIX_JSON = os.path.join(GFIX, "game_fixes.json")
+GFIX_BUILT = os.path.join(HERE, ".gamefixes")     # rbf_swap copies, written at Install (not in fixes/: data updates replace it)
+def gamefixes_on(t=None):
+    """the "Install game fixes" tick (on unless unticked)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("gamefixes", True))
+
+_gfix = None
+def game_fixes(all_=False):
+    """{entry: fix} of the shipped fixes (crt_verified set); all_: every fix, as a list"""
+    global _gfix
+    if _gfix is None:
+        try: _gfix = json.load(open(GFIX_JSON, encoding="utf-8"))["fixes"]
+        except (OSError, ValueError, KeyError): _gfix = []
+    if all_: return list(_gfix)
+    return {f["entry"]: f for f in _gfix if f.get("crt_verified") and f.get("entry")}
+
+def gfix_check(f):
+    """check_fixes.py's state of the official file: (NEEDED / APPLIED / CHANGED / MISSING / NO-CORE, its path)"""
+    p = os.path.join(ROOT, f["file"])
+    if not os.path.isfile(p) and f["file"].startswith("_Arcade/"):
+        h = os.path.join(HID, f["file"][len("_Arcade/"):]); p = h if os.path.isfile(h) else p
+    if not os.path.isfile(p): return "MISSING", p
+    if not all(__import__("glob").glob(os.path.join(ROOT, r)) for r in f.get("requires", [])): return "NO-CORE", p
+    h = md5(p)
+    if h == f.get("fixed_md5"): return "APPLIED", p
+    if h in f.get("broken_md5", []): return "NEEDED", p
+    return "CHANGED", p
+
+def gfix_test(rule, text, digest):
+    for t in [x.strip() for x in (rule or "").split(";") if x.strip()]:
+        if t.startswith("rbf!="):
+            r = mra_tag(text, "rbf")
+            if r and r.lower() != t[5:].lower(): return True
+            continue
+        k, _, v = t.partition(":")
+        if k == "md5" and digest == v.lower(): return True
+        if k == "re" and re.search(v, text): return True
+        if k == "rbf" and mra_tag(text, "rbf").lower() == v.lower(): return True
+    return False
+
+def gfix_file(f, official):
+    """our fixed MRA (an rbf_swap copy is written now), or None"""
+    if f["type"] == "replace_file":
+        p = os.path.join(GFIX, f["fix_file"]); return p if os.path.isfile(p) else None
+    if f["type"] == "rbf_swap" and official and os.path.isfile(official):
+        t = open(official, "rb").read()
+        data, n = re.subn(rb"<rbf>\s*" + re.escape(f["from_rbf"].encode()) + rb"\s*</rbf>", b"<rbf>" + f["to_rbf"].encode() + b"</rbf>", t, count=1)
+        if not n: return None
+        out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
+        os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data)
+        return out
+    return None
+
+def gfix_state(f, on=True):
+    """(state, why, the MRA the menu should use: None = the game's own source)"""
+    chk, off = gfix_check(f)
+    official = off if os.path.isfile(off) else None
+    if not on: return "off", "the Install game fixes tick is off", official
+    if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official
+    if chk == "APPLIED": return "upstream", "the official file is the fixed one", official
+    if chk == "MISSING":
+        if f["entry"].startswith("@own/"): return "needed", "the official file is not on this MiSTer", None
+        return "blocked", "the official file is not on this MiSTer", None
+    text = open(off, encoding="utf-8", errors="replace").read()
+    if chk == "CHANGED" and gfix_test(f.get("fixed_test"), text, md5(off)):
+        return "upstream", "fixed upstream (" + f["fixed_test"] + ")", official
+    ours = gfix_file(f, official)
+    if not ours: return "blocked", "the fixed file could not be made", official
+    if chk == "NEEDED": return "needed", "the official file is the known-broken one", ours
+    return "unknown", "the official file changed but doesn't look fixed: our copy is kept", ours
+
+def gfix_report(on=None):
+    """every catalogue fix with its state on this MiSTer"""
+    on = gamefixes_on() if on is None else on
+    out = []
+    for f in game_fixes(True):
+        if not f.get("crt_verified"): out.append(dict(f, state="not shipped", why="not checked on a CRT yet")); continue
+        st, why, _ = gfix_state(f, on); out.append(dict(f, state=st, why=why))
+    return out
+
 _listed = None
 def core_available(f):
     """the core is in vertical_menus/cores, or the release has it (cores/cores.txt: Install downloads it first)"""
@@ -526,7 +620,7 @@ def remove_cores(m, keep=()):
         del m["rbfs"][p]
     if n: say(f"_Arcade/cores: {'remove' if DRY else 'removed'} {n} modified cores we added")
 
-def install(menu, scaler=False, mod=None, restore=None, roms=None):
+def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None):
     m = load_manifest(); name = dir_name(menu); d = os.path.join(ROOT, name)
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
@@ -546,8 +640,18 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None):
     if mod is None: mod = modcores_on()
     if restore is None: restore = uticks()["u_restore"]
     used = set(); restored = []; nvkept = []; nvback = []
+    if gfix is None: gfix = gamefixes_on()
+    gfx = game_fixes(); gstate = m.setdefault("gamefixes", {}); glog = []
     for g in rows(mod):
-        src = src_path(g["mra"])
+        src = src_path(g["mra"]); fixed = False
+        r = gfx.get(g["mra"])
+        if r:
+            st, why, use = gfix_state(r, gfix)
+            if gstate.get(g["mra"]) != st: glog.append(f"game fix {r['id']} {g['mra']}: {st} ({why})")
+            gstate[g["mra"]] = st
+            if use: src = use                       # the fixed copy, or the official file (upstream / off / blocked)
+            elif st != "needed": src = None         # an own entry with no official file to fall back on
+            fixed = st in ("needed", "unknown") and use is not None
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
         why = rom_problem(src) if roms else None
@@ -558,11 +662,19 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None):
         if fix in ("nofix", "scaler-off", "untested", "hangs"):        # shows upside down: Other folder, not the list
             other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); cnt[fix] += 1; continue
         home = d if g["kind"] == "main" else os.path.join(d, alts)
-        if fix == "link" and g["mra"].startswith("@own/"):     # ours lives in the script folder: copy it in
+        if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
             dst = uniq(m, os.path.join(home, base_name))
             if not DRY: os.makedirs(home, exist_ok=True); shutil.copyfile(src, dst)
             m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt["link"] += 1
             entries.append((dst, g, "as-is")); continue
+        if fix == "link" and g.get("rbf") and g["rbf"] == g["core"]:   # the MRA names the wrong core (meathax's
+            text = open(src, encoding="utf-8", errors="replace").read()   # _Meatcores Arbalester / Meta Fox say jtarblst,
+            new = edit_mra(text, rbf=g["rbf"])                             # which hangs on Jotego's core): a copy, not a link
+            if new is not None:
+                dst = uniq(m, os.path.join(home, base_name))
+                if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+                m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt["link"] += 1
+                entries.append((dst, g, "as-is")); continue
         if fix == "link":
             dst = os.path.join(home, base_name)
             link(m, menu, src, dst); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
@@ -636,6 +748,9 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None):
     if restored: say(f"  restored {len(restored)} of our settings/save files that were deleted"); ulog(*[f"restored {p}" for p in restored])
     if nvback: say(f"  {len(nvback)} save files put back from the backup taken at Remove"); ulog(*[f"save put back from backup: {p}" for p in nvback])
     if nvkept: ulog(*[f"save file already there, not ours, left as it is: {p}" for p in nvkept])
+    if glog: ulog(*[f"{menu}: {x}" for x in glog])
+    unk = [k for k, v in gstate.items() if v == "unknown"]
+    if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: our copy kept (see update.log)")
     unv = [g["mra"] for g in rows(mod) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
     if used: copy_cores(m, used)
@@ -982,7 +1097,8 @@ def apply(jobs=True):
     if t.get("hide") and moved: say(f"_Arcade: {'hide' if DRY else 'hid'} {moved} other games/folders")
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
     for menu in DIRS:
-        if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modcores_on(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t))
+        if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modcores_on(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
+                                gfix=gamefixes_on(t))
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT))
     except TimeoutError: pass
@@ -1082,6 +1198,7 @@ def state():
         out["menus"][menu] = {"installed": installed(m, menu), "games": n, "scaler": len(m["ini"].get(menu, []))}
     out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on()
     out["modcores_added"] = len(m["rbfs"])
+    out["gamefixes"] = gamefixes_on()
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()
     out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}
@@ -1312,5 +1429,6 @@ if __name__ == "__main__":
     elif cmd == "started": started()
     elif cmd == "rollback": sys.exit(0 if rollback() else 1)
     elif cmd == "nvbackups": print("\n".join(nv_backups()))
+    elif cmd == "gamefixes": print(json.dumps(gfix_report()))
     elif cmd == "nvrestore": nv_restore(args[1] if len(args) > 1 else None)
     else: status()

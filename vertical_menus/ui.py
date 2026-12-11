@@ -35,13 +35,13 @@ def counts(mod):
         out[menu] = c
     return out
 
-ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "romcheck", "scaler", "updates", "more", "checkupd"]
+ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "gamefixes", "romcheck", "scaler", "updates", "more", "checkupd"]
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
 MITEMS = ["name_cw", "name_ccw", "names_reset", "autoupd", "apply"]     # the More settings screen
 BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
-NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores",
+NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores", "gamefixes": "Install game fixes",
          "romcheck": "Only games with ROMs", "organize": "Organized folders", "updates": "Update handling...",
          "more": "More settings...", "checkupd": "Check for updates",
          "u_new": "Add new vertical games", "u_clean": "Clean up changes", "u_retire": "Use official cores", "u_restore": "Restore our settings"}
@@ -94,10 +94,36 @@ def label(item, checks, st):
     if item in ACTIONS: return NAMES[item]
     return ("[X] " if checks[item] else "[ ] ") + NAMES[item]
 
+def gamefix_help(on):
+    """Install game fixes: what each shipped fix does, then this MiSTer's state of every game"""
+    rep = V.gfix_report(on); ship = [r for r in rep if r["state"] != "not shipped"]
+    groups = []
+    for r in ship:
+        if r.get("group", r["id"]) not in groups: groups.append(r.get("group", r["id"]))
+    game = lambda r: r["games"].split(" [")[0]
+    def what(r):
+        if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
+        src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
+    out = (f"{len(groups)} fixes, {len(ship)} games. For games that don't load or run right with their MiSTer files (not flips). "
+           "Only fixes checked on a CRT are used. The official MRA is never changed: the menus get a fixed copy, "
+           "and Remove takes it out. When update_all brings an official file that is fixed, the menus use it again. "
+           "The last pages show each game's state on this MiSTer.")
+    for gname in groups:
+        rs = [r for r in ship if r.get("group", r["id"]) == gname]
+        title = game(rs[0]) if len(rs) == 1 else f"{game(rs[0]).split(' (')[0].split(' -')[0]} ({len(rs)} MRAs)"
+        out += f"\f{title}\nProblem: {rs[0]['problem']}\nFix: {what(rs[0])}\nChecked on a CRT: {rs[0]['crt_verified']}"
+    word = {"needed": "fix used", "upstream": "fixed upstream: official file", "unknown": "official changed: ours kept",
+            "blocked": "can't apply", "off": "off"}
+    lines = [f"{game(r)[:38]}: {word.get(r['state'], r['state'])}" for r in ship]
+    for k in range(0, len(lines), 9):
+        out += "\fStatus on this MiSTer" + (" (cont.)" if k else "") + ":\n" + "\n".join(lines[k:k + 9])
+    return out
+
 def describe(key, st, checks, cnt):
     """the help text of an item or button ("\\f" starts a new page)"""
     ch = st["state"].get("changes", {}).get("todo", 0)
     name = lambda m: checks["names"][m][1:]
+    if key == "gamefixes": return gamefix_help(bool(checks["gamefixes"]))
     if key == "modcores":
         tot, table = modcore_table()
         return (f"Games: CW {tot['cw']} / CCW {tot['ccw']} use a modified core.\n"
@@ -149,7 +175,7 @@ def describe(key, st, checks, cnt):
 
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "romcheck") + UKEYS}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "gamefixes", "romcheck") + UKEYS}
     t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     return {"ticks": t, "organize": list(V.ORDER) if checks["organize"] else [], "names": dict(checks["names"])}
 
@@ -158,7 +184,7 @@ def init_checks(st):
     s = st["state"]; sm = s["menus"]
     checks = {"cw": sm["cw"]["installed"], "ccw": sm["ccw"]["installed"],
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
-              "modcores": s.get("modcores", True), "romcheck": s.get("romcheck", False),
+              "modcores": s.get("modcores", True), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "names": dict(s.get("names") or V.DIRS),
               **{k: bool(s.get("update", {}).get(k)) for k in UKEYS}}
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)

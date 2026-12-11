@@ -1,0 +1,252 @@
+{
+  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). The script never edits _Arcade: the TATE menus get a fixed copy.",
+  "fixes": [
+    {
+      "id": "ckong2_ckongfix",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II (Graphic Fix) - HBMame [ckongfix]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II (Graphic Fix) - HBMame.mra",
+      "entry": "@own/Crazy Kong Part II (Graphic Fix) - HBMame.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "177909c467dbf4977bb2deb535285d45"
+      ],
+      "fixed_md5": "c0d53d9ce075a53f0376eeb0bb9ff41f",
+      "fix_file": "files/ckong2/Crazy Kong Part II (Graphic Fix) - HBMame.mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckongpt2j",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II (Japan) [ckongpt2j]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II (Japan).mra",
+      "entry": "@own/Crazy Kong Part II (Japan).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "9b2fe020fed4523d98bc198261f53699"
+      ],
+      "fixed_md5": "a70f0895582c6b3d6f0e5864f852c379",
+      "fix_file": "files/ckong2/Crazy Kong Part II (Japan).mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckongpt2jeu",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II (Jeutel bootleg) [ckongpt2jeu]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II (Jeutel bootleg).mra",
+      "entry": "@own/Crazy Kong Part II (Jeutel bootleg).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "2b8085438400a8f00d3efd932dec4fe7"
+      ],
+      "fixed_md5": "d3e6d638e1a24e8c12d8832e13d918a8",
+      "fix_file": "files/ckong2/Crazy Kong Part II (Jeutel bootleg).mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckong3a",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II (Set 2) HBMame [ckong3a]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II (Set 2) HBMame.mra",
+      "entry": "@own/Crazy Kong Part II (Set 2) HBMame.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "afe9de0abe5f26a5e6fe5b0e52d90c01"
+      ],
+      "fixed_md5": "a7acb7efb04a756757a97d6c9479c544",
+      "fix_file": "files/ckong2/Crazy Kong Part II (Set 2) HBMame.mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckongpt2b2",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II (bootleg) [ckongpt2b2]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II (bootleg).mra",
+      "entry": "@own/Crazy Kong Part II (bootleg).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "a2edce6c462d9c797a5eb55745d07fe0"
+      ],
+      "fixed_md5": "ccc2072186e48a7ad38f0f122004f00c",
+      "fix_file": "files/ckong2/Crazy Kong Part II (bootleg).mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckongpt2a",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II (set 2) [ckongpt2a]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II (set 2).mra",
+      "entry": "@own/Crazy Kong Part II (set 2).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "d282565fd8386299646e692706f7ba6d"
+      ],
+      "fixed_md5": "096128557cf3b4659eea23dfbdfa1766",
+      "fix_file": "files/ckong2/Crazy Kong Part II (set 2).mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckonga2",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II -1 - HBMame [ckonga2]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II -1 - HBMame.mra",
+      "entry": "@own/Crazy Kong Part II -1 - HBMame.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "d3e79a104f1081b973c0a65c0663f78b"
+      ],
+      "fixed_md5": "7561fb31e7d95b91ae08a800bf52ae2b",
+      "fix_file": "files/ckong2/Crazy Kong Part II -1 - HBMame.mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "ckong2_ckonga3",
+      "group": "ckong2_proms",
+      "games": "Crazy Kong Part II -2 - HBMame [ckonga3]",
+      "file": "_Arcade/_alternatives/_Crazy Kong/Crazy Kong Part II -2 - HBMame.mra",
+      "entry": "@own/Crazy Kong Part II -2 - HBMame.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "92888c1bb4d1f5236afd23823def37db"
+      ],
+      "fixed_md5": "432a90aaa8bcad27499f36603a90ce64",
+      "fix_file": "files/ckong2/Crazy Kong Part II -2 - HBMame.mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution (no colour PROM parts). Fix: the set's three colour PROM parts (prom.v6, prom.u6, prom.t6) added",
+      "problem": "Wrong colours: the MRA has no colour PROM parts, which newer crazykong cores need",
+      "upstream_check": "Not needed when the distribution MRA has the PROM parts (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:name=\"prom\\.v6\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-10",
+      "evidence": "cabinet 2026-12-10 13:05Z: all 8 colour + upright"
+    },
+    {
+      "id": "arabiana_mra",
+      "games": "Arabian (Atari) [arabiana]",
+      "file": "_Arcade/_alternatives/_Arabian/Arabian (Atari).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "9bac15397896661ad60cfb59c0d2e8a6"
+      ],
+      "fixed_md5": "eb4698d5fe742fc83053e12c02f684fa",
+      "fix_file": "files/Arabian (Atari).mra",
+      "requires": [
+        "_Arcade/cores/Arabian_*.rbf"
+      ],
+      "source": "Broken file: MiSTer-devel distribution (still served 2026-12-11). Fix: MiSTer-devel/Arcade-Arabian_MiSTer releases/_alternatives/_Arabian, commit 2026-12-06 'Core Updates'",
+      "problem": "Black screen: old ROM layout (CPU index 0, GFX index 2, MCU index 6, no index-1 config) for core Arabian_20261205",
+      "upstream_check": "Fix no longer needed when the card copy after update_all is the upstream file (state APPLIED without us) or the distribution entry's md5 changes (state CHANGED: re-test)",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "",
+      "group": "arabiana_mra",
+      "entry": "_alternatives/_Arabian/Arabian (Atari).mra",
+      "fixed_test": "md5:eb4698d5fe742fc83053e12c02f684fa",
+      "upstream_ref": ""
+    },
+    {
+      "id": "arbalest_rbf",
+      "games": "Arbalester [arbalest] (meathax _Meatcores)",
+      "file": "_Arcade/_Meatcores/Arbalester.mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtarblst",
+      "to_rbf": "Arcade-Arbalester",
+      "broken_md5": [
+        "5fb49d6a77ef25b1bbf43c15720c452e"
+      ],
+      "fixed_md5": "f3ddd2dd64d9cc514392a23bd6b81932",
+      "requires": [
+        "_Arcade/cores/Arcade-Arbalester_*.rbf"
+      ],
+      "source": "meathax/meatcores db (MRA md5 5fb49d6a... as of 2026-12-11)",
+      "problem": "Hangs on the last loading bar or freezes Main_MiSTer: ROM layout (header + DDR 0x30000000) is for meathax's Arcade-Arbalester core, MRA names Jotego's jtarblst",
+      "upstream_check": "Not needed when the card MRA no longer says <rbf>jtarblst</rbf> (meathax fixed it) or its md5 changes (CHANGED: re-test)",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "",
+      "group": "arbalest_rbf",
+      "entry": "_Meatcores/Arbalester.mra",
+      "fixed_test": "rbf!=jtarblst",
+      "upstream_ref": ""
+    },
+    {
+      "id": "metafox_rbf",
+      "games": "Meta Fox [metafox] (meathax _Meatcores)",
+      "file": "_Arcade/_Meatcores/Meta Fox.mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtarblst",
+      "to_rbf": "Arcade-Arbalester",
+      "broken_md5": [
+        "37be60edcf50507f4425fd593aa94a40"
+      ],
+      "fixed_md5": "d2d9757bffdc7549bb449bf4679e22f6",
+      "requires": [
+        "_Arcade/cores/Arcade-Arbalester_*.rbf"
+      ],
+      "source": "meathax/meatcores db (MRA md5 37be60ed... as of 2026-12-11)",
+      "problem": "Same as Arbalester",
+      "upstream_check": "Same as Arbalester",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "",
+      "group": "metafox_rbf",
+      "entry": "_Meatcores/Meta Fox.mra",
+      "fixed_test": "rbf!=jtarblst",
+      "upstream_ref": ""
+    }
+  ]
+}

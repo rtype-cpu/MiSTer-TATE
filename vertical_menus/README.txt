@@ -10,6 +10,7 @@ Menu
   Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW ticked
   Organized folders       A-Z, year, decade, maker, genre, core, players and fix folders
   Install modified cores  games that only turn with a core we modified (see below)
+  Install game fixes      fixed copies of games whose MiSTer files don't load or run right (below)
   Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
   Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn
   Update handling...      what Install does after update_all (below)
@@ -30,6 +31,15 @@ Install modified cores
   official core or MRA is replaced, and Remove deletes only our copies. Each change is sent to
   the core's developer; when an official core supports the flip, the script switches back to it.
   The per-core list is on the help pages of "Install modified cores".
+
+Install game fixes
+  Fixes for games that don't load or run right with their MiSTer files (not flips), from
+  fixes/game_fixes.json; only fixes checked on a CRT are used. The official MRA is never
+  changed: the menus get a fixed copy, and Remove takes it out. Each Install checks every
+  fix against the official file: still broken = our copy; the official file is fixed (same
+  as ours, or passes the fix's upstream test) = the menu uses it again; changed but not
+  known to be fixed = our copy is kept and update.log says so. The help pages list every
+  fix and each game's state on this MiSTer.
 
 Update handling (no boot check: the jobs run when you press Install)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,

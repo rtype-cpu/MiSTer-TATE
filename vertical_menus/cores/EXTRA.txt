@@ -15,3 +15,5 @@ Shienryu [CW flip] MRA (round 36): 18 ROM patches, the game draws the picture tu
 RT-MCR3Scroll-AddFlip Spy Hunter x2, Turbo Tag (CCW): OSD Flip 180 (added), status bit 6
 RT-NextSpaceMD-AddFlip Paddle Mania [MD] (CCW): OSD Flip 180 (added), status bit 7
 Bronx [CCW flip] MRA (CCW): jtflstory flip header + DIP 24, stock core; Bronx has no flip
+RT-TomSVRGumbo-AddFlip Miss Puzzle x3 (CCW): OSD Flip 180 (added), status bit 1
+RT-TomSVRGalpin-AddFlip Gals Pinball, Hot Pinball (CCW): OSD Flip 180 (added), status bit 1

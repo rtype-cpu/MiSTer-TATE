@@ -1431,7 +1431,7 @@ Up'n Down.mra,upndown,segasys1,Up'n Down,main,down,inferred,osd,18-18=1,,,Flip S
 Van-Van Car.mra,vanvan,pacman,Van-Van Car,main,down,tested,osd,7-7=1,,,Flip Screen=On,,1983,Sanritsu,Maze - Collect,2 (alternating),,yes,,,,,
 Vandyke (Japan) [MD].mra,vandyke,NMK16_GunnailMD,Vandyke (Japan),main,down,inferred,dip,,,"ff,fe,05",Flip Screen: Off -> On (bits 8),,1990,UPL,Shooter,,,,,,,,
 Vanguard.mra,vanguard,SNK6502,Vanguard,main,up,inferred,osd,22-22=1,,,Flip Screen=On,,1981,SNK,Shooter,2 (alternating),,,,,,,
-Vapor Trail - Hyper Offence Formation (World revision 1).mra,vaportra,deco16,Vapor Trail - Hyper Offence Formation (World revision 1),main,down,tested,dip,,,"7f,bf",Flip Screen: Off -> On (bits 14),,1989,Data East Corporation,,2,,,,,,,
+Vapor Trail - Hyper Offence Formation (World revision 1).mra,vaportra,deco16,Vapor Trail - Hyper Offence Formation (World revision 1),main,down,tested,none-known,,,,"CW: no fix: the Flip Screen DIP (bit 14) has no effect on the closed deco16 core (CW full pass 2026-12-11 n=336; mister2/vapor/cmp.png, same frame with it On and Off); CCW as-is",,1989,Data East Corporation,,2,,,,,,,
 "Vapor Trail - Hyper Offence Formation (World, Rev. 1).mra",vaportra,vaportra_mister,"Vapor Trail - Hyper Offence Formation (World, Rev. 1)",main,down,tested,dip,,,"6b,bf",Screen Rotation: Off -> On (bits 14),,1989,Data East Corporation,Shoot 'Em Up,2,,,,,,,
 Varth Operation Thunderstorm (World 920714).mra,varth,jtcps1,Varth: Operation Thunderstorm (World 920714),main,down,tested,dip,,,"ff,f4,8f",Flip Screen: Off -> On (bits 20),,1992,Capcom,Shooter - Flying Vertical,2 (simultaneous),,yes,,,,,
 Vastar.mra,vastar,Vastar,Vastar,main,up,inferred,osd,22-22=1,,,CRT Flip=On,,1983,Orca (Sesame Japan license),Shooter,2 (alternating),,,,,,,

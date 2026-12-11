@@ -38,7 +38,7 @@ def counts(mod):
 ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "romcheck", "scaler", "updates", "more", "checkupd"]
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
-MITEMS = ["name_cw", "name_ccw", "names_reset", "apply"]     # the More settings screen
+MITEMS = ["name_cw", "name_ccw", "names_reset", "autoupd", "apply"]     # the More settings screen
 BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
 NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores",
@@ -130,7 +130,8 @@ def describe(key, st, checks, cnt):
                    "Opens its own screen. Nothing runs at boot: after update_all, run this script and press Install to do the ticked jobs.",
         "more": "Other settings: the names of the CW and CCW folders in the main menu. Opens its own screen.",
         "checkupd": "Checks GitHub for a newer version of this script and new supported games (game data). "
-                    "Shows what's new and asks before downloading. Needs a network connection.",
+                    "Shows what's new and asks before downloading. Needs a network connection.\fInstalled:\n"
+                    + vline().replace(" / ", "\n"),
         "u_new": "New vertical MRAs: given the fix of the same set or of their core, else put in Other / Not tested yet.",
         "u_clean": "Games update_all removed, renamed or replaced: rebuild their entries.",
         "u_retire": "When official cores implement or fix screen rotation, then replace our custom cores with it",
@@ -289,31 +290,61 @@ def show_log(scr):
     except OSError: lines = []
     ask(scr, "update.log", LF_.join(l[5:] for l in lines) or "Nothing logged yet: the update jobs have not changed anything.", ["OK"])
 
+def vline(v=None):
+    v = v or V.versions()
+    return f"Script {v.get('script') or '?'} / Games {v.get('data') or '?'} / Cores {v.get('cores') or 'none yet'}"
+
+def data_note(u):
+    n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
+    return f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else "") + ". Press Install to apply."
+
 def check_updates(scr):
-    """Check for updates: only when chosen, never at boot. Returns True when the script was updated (restart it)"""
+    """Check for updates (also what Auto-update at start does, without asking). True = the script changed: restart"""
     busy(scr, "Checking GitHub...")
     try: r = json.loads(vm("checkupdate"))
     except ValueError: r = {"ok": False, "why": "offline"}
-    have = r.get("have") or {}
     if not r.get("ok"):
-        msg = {"norelease": "No release of this script is on GitHub yet. Try again later."}.get(
+        msg = {"norelease": "Nothing is published on GitHub yet. Try again later."}.get(
             r.get("why"), "Could not reach GitHub. Check the MiSTer's network connection and try again.")
         ask(scr, "Check for updates", msg, ["OK"]); return False
-    lt = r["latest"]
-    if not r.get("newer"):
-        ask(scr, "Check for updates", f"Up to date.\n\nScript: v{have.get('script')}\nGame data: {have.get('data')}", ["OK"]); return False
-    body = f"Script: v{have.get('script')} installed, v{lt.get('script')} available."
-    gd = [f"{lt[k]} {w}" for k, w in (("new_games", "new games"), ("changed_fixes", "changed fixes")) if lt.get(k)]
-    body += "\nGame data: " + (", ".join(gd) if gd else str(lt.get("data"))) + "."
-    if lt.get("notes"): body += "\n" + str(lt["notes"])
-    if ask(scr, "Check for updates", body + "\n\nDownload now?", ["Yes", "No"]) != 0: return False
-    busy(scr, "Downloading...")
-    try: u = json.loads(vm("update"))
-    except ValueError as e: u = {"ok": False, "error": str(e)}
-    if not u.get("ok"):
-        ask(scr, "Check for updates", "The update failed; nothing was changed.\n" + str(u.get("error", "")), ["OK"]); return False
-    ask(scr, "Check for updates", f"Downloaded. Press Install to apply the new game data.\n\nThe script restarts now with v{u.get('script')}.", ["OK"])
-    return True
+    have, lt = r["have"], r["latest"]
+    if not (r["script"] or r["data"]):
+        msg = "Up to date.\n\n" + vline(have).replace(" / ", "\n")
+        if r.get("data_blocked"): msg += f"\n\nGame data {lt['data']['version']} needs script {lt['data']['min_script']}."
+        if r.get("cores"): msg += f"\n\nA newer cores pack ({lt['cores']['version']}) is downloaded at Install when a menu needs it."
+        ask(scr, "Check for updates", msg, ["OK"]); return False
+    body = []
+    if r["script"]: body.append(f"Script: {have['script']} installed, {lt['script']['version']} available."
+                                + (f" {lt['script']['notes']}" if lt["script"].get("notes") else ""))
+    if r["data"]:
+        d = lt["data"]; n = [f"{d[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if d.get(k)]
+        body.append(f"Game data: {have['data'] or 'none'} installed, {d['version']} available" + (": " + ", ".join(n) + " games." if n else "."))
+    if ask(scr, "Check for updates", "\n".join(body) + "\n\nDownload now?", ["Yes", "No"]) != 0: return False
+    done = []
+    for part in ("script", "data") if r["script"] else ("data",):
+        if part == "data" and not r["data"]: continue
+        busy(scr, "Downloading the " + ("script..." if part == "script" else "game data..."))
+        try: u = json.loads(vm("update", part))
+        except ValueError as e: u = {"ok": False, "error": str(e)}
+        if not u.get("ok"):
+            ask(scr, "Check for updates", f"The {part} update failed; nothing was changed.\n" + str(u.get("error", "")), ["OK"]); break
+        done.append(u)
+    for u in done:
+        if u["part"] == "data": ask(scr, "Check for updates", data_note(u), ["OK"])
+    if any(u["part"] == "script" for u in done):
+        ask(scr, "Check for updates", f"The script restarts now with {lt['script']['version']}.", ["OK"]); return True
+    return False
+
+def auto_update(scr):
+    """at start, a few seconds at most: the script (restart) or the game data; offline or failed: start as before"""
+    if not V.settings().get("auto_update", True): return None
+    busy(scr, "Checking for updates...")
+    try: u = json.loads(vm("autoupdate"))
+    except ValueError: return None
+    if u.get("restart"):
+        busy(scr, f"Updated to {u['version']}. Restarting..."); return "restart"
+    if u.get("ok") and u.get("part") == "data": return data_note(u)
+    return None
 
 LF_ = chr(10)
 
@@ -366,8 +397,12 @@ def set_name(scr, checks, menu, raw):
 
 def more_screen(scr, st, checks, cnt):
     xl = {"name_cw": lambda: f"CW folder: {checks['names']['cw']}", "name_ccw": lambda: f"CCW folder: {checks['names']['ccw']}",
-          "names_reset": "Reset folder names", "apply": "Re-run Install now"}
+          "names_reset": "Reset folder names", "apply": "Re-run Install now",
+          "autoupd": lambda: ("[X] " if V.settings().get("auto_update", True) else "[ ] ") + "Auto-update at start"}
     xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
+          "autoupd": lambda: ("Each time this script starts, checks GitHub (a few seconds at most; offline it just starts) and "
+                              "downloads a newer script (it restarts) or newer game data (press Install to apply it). "
+                              "Off: only Check for updates does it. Saved at once. " + vline()),
           "names_reset": f"Puts the folder names back to {V.DIRS['cw']} and {V.DIRS['ccw']}. Install renames installed folders.",
           "apply": lambda: "Runs Install with all the current settings (it shows the changes and asks first)"
                            + (", so the installed folders get their new names." if rename_pending(st, checks) else "."),
@@ -379,6 +414,8 @@ def more_screen(scr, st, checks, cnt):
             if do_install(scr, checks, st): load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
             return None
         if it == "names_reset": checks["names"] = dict(V.DIRS); return None
+        if it == "autoupd":
+            s = V.settings(); s["auto_update"] = not s.get("auto_update", True); V.save_settings(s); return None
         name_screen(scr, st, checks, cnt, "cw" if it == "name_cw" else "ccw")
     list_screen(scr, st, checks, cnt, MITEMS, ["Back"], " More settings ", act, xl, xd, warn)
 
@@ -467,23 +504,29 @@ def plain_list(title, items, checks, st, extra):
 
 def plain_more(scr, st, checks):
     while True:
-        print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n b  Back")
+        au = "on" if V.settings().get("auto_update", True) else "off"
+        print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n 4  Auto-update at start: {au}\n b  Back\n{vline()}")
         if rename_pending(st, checks): print("Run Install to rename folders")
         k = input("Choice: ").strip().lower()
         if k in ("1", "2"):
             menu = "cw" if k == "1" else "ccw"
             set_name(scr, checks, menu, input(f"New {menu.upper()} folder name ({NAME_RULES}): "))
         elif k == "3": checks["names"] = dict(V.DIRS)
+        elif k == "4": s = V.settings(); s["auto_update"] = au == "off"; V.save_settings(s)
         elif k in ("b", "x", ""): return
 
 # ---------------------------------------------------------------- main
 def main():
     s = V.settings(); scr = open_screen(s["menu_rot"])
+    note = auto_update(scr)
+    if note == "restart": restart(scr)
     st = {"rot": s["menu_rot"]}; load_state(st)
     checks = init_checks(st); st["checks"] = checks
     cnts = {True: counts(True), False: counts(False)}
     cnt = lambda: dict(cnts[bool(checks["modcores"])], on=cnts[True], off=cnts[False]); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
+    vm("started")       # the menu came up: a script update needs no rollback
     try:
+        if note: ask(scr, "Game data", note, ["OK"])
         o = st["state"].get("other_tool")
         if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
             ask(scr, "Warning", V.OTHER_WARN + (f"\n\n{o['games']} of our games share its settings files." if o["games"] else ""), ["OK"])

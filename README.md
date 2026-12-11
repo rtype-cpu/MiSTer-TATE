@@ -19,17 +19,20 @@ The menu itself can be drawn CW, CCW or normal, so it reads right on a rotated s
 
 ## Install
 
-Copy the one file [`vertical_menus.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/vertical_menus.sh)
+Copy the one file [`vertical_menus.sh`](https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE/main/vertical_menus.sh)
 to `/media/fat/Scripts/` and run **vertical_menus** from the Scripts menu. The first run downloads the
-script and game data (about 1 MB) from the latest release, checks its sha256 and opens the menu; if the
-download fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
-The modified cores (about 61 MB) are downloaded at Install, only when *Install modified cores* is ticked.
+script (~40 KB) and the game data (~900 KB), checks their sha256 and opens the menu; if the download
+fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
+The modified cores (~61 MB) are downloaded at Install, only when *Install modified cores* is ticked.
 **Remove** takes out everything it added; it never replaces an official core or MRA.
+
+Each start checks for a newer script or game data (a few seconds at most; *More settings* turns it off).
+The script, the game data and the cores have their own versions; see [RELEASE.md](RELEASE.md).
 
 After update_all, run it again and press Install: the ticked *Update handling* jobs (new games,
 removed games, official cores that gain a flip, restoring our settings) run then. Nothing runs at boot.
 
-**Check for updates** in the menu downloads a newer release from this repository (it asks first).
+**Check for updates** in the menu does the same on request and asks first.
 
 ## Modified cores
 
@@ -54,5 +57,6 @@ tool's files.
 | `vertical_menus/games.csv` | game data: rotation, fix, DIP / core bits per game |
 | `vertical_menus/official_flips.csv` | official core releases that gained a flip |
 | `vertical_menus/mra/`, `nvram/`, `switches/` | our MRAs, test-menu flip saves, DIP definitions |
-| `vertical_menus/version.json` | script and game-data version |
-| `tools/make_release.py` | builds a release zip and `release.json` (see RELEASE.md) |
+| `updates.json` | the latest script, game data and cores pack (written by make_release.py) |
+| `CHANGELOG.md` | script, game data (added / changed / removed games) and cores pack changes |
+| `tools/make_release.py` | builds the changed parts and updates.json (see RELEASE.md) |

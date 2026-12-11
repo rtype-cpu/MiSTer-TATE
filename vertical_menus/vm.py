@@ -1023,39 +1023,152 @@ def state():
                    "unknown": sum(1 for x in g if x["cw"] == "unknown")}
     return out
 
-# ---------------------------------------------------------------- check for updates (only when asked, never at boot)
+# ---------------------------------------------------------------- versions and updates
+# Three parts, each with its own version: the script (semver), the game data (date.N: games.csv, our MRAs, flip saves,
+# DIP files) and the modified cores pack (date.N). updates.json on the repo's main branch lists the latest of each
+# (version, url, size, sha256; the data names the script version it needs). The card keeps what it has in
+# vertical_menus/versions.json. The script and data update at start (Auto-update at start) or with Check for updates;
+# the cores pack only at Install, when a ticked menu needs a core that isn't here.
 REPO = "rtype-cpu/MiSTer-TATE"
-RELEASE = os.environ.get("VM_RELEASE_URL") or f"https://github.com/{REPO}/releases/latest/download/"   # env: test server
-VERSION = os.path.join(HERE, "version.json")       # {"script": "1.0", "data": "2026-12-11"}
-KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "last_refresh.txt"}
+UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
+VERSIONS = os.path.join(HERE, "versions.json")
+KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "last_refresh.txt",
+        "versions.json", "other_tool_games.txt"}
+SCRIPT_FILES = ("vertical_menus.sh", "vertical_menus/ui.py", "vertical_menus/vm.py", "vertical_menus/fbmenu.py",
+                "vertical_menus/fbfont.py", "vertical_menus/README.txt")
+UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)
+CACERT = "/etc/ssl/certs/cacert.pem"
 
-def version():
-    try: return json.load(open(VERSION))
-    except Exception: return {"script": "0", "data": ""}
+def versions():
+    try: v = json.load(open(VERSIONS))
+    except Exception:
+        try: o = json.load(open(os.path.join(HERE, "version.json")))     # 1.0 test builds
+        except Exception: o = {}
+        v = {"script": o.get("script", "0"), "data": "", "cores": ""}
+    for k in ("script", "data", "cores"): v.setdefault(k, "")
+    return v
 
-def fetch(url, dst=None, timeout=30):
+def save_versions(v):
+    tmp = VERSIONS + ".tmp"; json.dump(v, open(tmp, "w")); os.replace(tmp, VERSIONS)
+
+def vkey(v): return [int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", str(v or "0"))]
+
+def fetch(url, dst=None, timeout=30, connect=10):
     """bytes of url (or written to dst); curl first (what update_all uses on the MiSTer), else urllib"""
     import subprocess
     try:
         ca = ["--cacert", CACERT] if os.path.isfile(CACERT) else []      # the MiSTer's CA bundle, as update_all uses
-        r = subprocess.run(["curl", "-fsSL", "--retry", "2", "--max-time", str(timeout)] + ca + (["-o", dst] if dst else []) + [url], capture_output=True)
+        r = subprocess.run(["curl", "-fsSL", "--connect-timeout", str(connect), "--max-time", str(timeout)] + ca
+                           + (["-o", dst] if dst else []) + [url], capture_output=True)
         if r.returncode == 0: return True if dst else r.stdout
-        if r.returncode == 22: raise FileNotFoundError(url)        # HTTP error (no release yet)
+        if r.returncode == 22: raise FileNotFoundError(url)        # HTTP error (not published yet)
         raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
     except FileNotFoundError as e:
         if str(e) == url: raise
     import urllib.request, urllib.error
-    try:
-        data = urllib.request.urlopen(url, timeout=timeout).read()
+    try: data = urllib.request.urlopen(url, timeout=timeout).read()
     except urllib.error.HTTPError as e: raise FileNotFoundError(url) from e
     if dst: open(dst, "wb").write(data); return True
     return data
 
-CACERT = "/etc/ssl/certs/cacert.pem"
+def latest(timeout=20, connect=10):
+    return json.loads(fetch(UPDATES, timeout=timeout, connect=connect))
 
-def release_url():
-    """the release this copy came from (its cores match its games.csv); VM_RELEASE_URL: a test server"""
-    return os.environ.get("VM_RELEASE_URL") or f"https://github.com/{REPO}/releases/download/v{version().get('script')}/"
+def check_update(timeout=20, connect=10):
+    """what's newer on GitHub: {"ok", "why", "have", "latest", "script", "data", "data_blocked", "cores"}"""
+    have = versions()
+    try: up = latest(timeout, connect)
+    except FileNotFoundError: return {"ok": False, "why": "norelease", "have": have}
+    except Exception as e: return {"ok": False, "why": "offline", "error": str(e)[:200], "have": have}
+    sc = vkey(up["script"]["version"]) > vkey(have["script"]) and up["script"]["version"] != have.get("skip_script")   # failed here
+    da = vkey(up["data"]["version"]) > vkey(have["data"])
+    # game data that needs a newer script waits for that script (it comes first, then the data)
+    blocked = da and vkey(up["data"].get("min_script")) > vkey(up["script"]["version"] if sc else have["script"])
+    return {"ok": True, "have": have, "latest": {k: {x: up[k].get(x) for x in ("version", "size", "min_script", "new_games",
+                                                                              "changed_games", "removed_games", "notes")}
+                                                 for k in ("script", "data", "cores")},
+            "script": sc, "data": da and not blocked, "data_blocked": blocked,
+            "cores": vkey(up["cores"]["version"]) > vkey(have["cores"])}
+
+def download(part, dst):
+    """one part's zip into dst, checked against its sha256 (ValueError: damaged)"""
+    fetch(part["url"], dst=dst, timeout=900)
+    if hashlib.sha256(open(dst, "rb").read()).hexdigest() != part["sha256"].lower():
+        os.remove(dst); raise ValueError("the download is damaged (checksum differs); nothing was changed")
+
+def unpack(zp, only=None):
+    """unpack a part over Scripts/ through a staging folder: every file is checked and written aside first, then each
+    is moved into place (user files never); replaced files go to backup/<time>/. Returns (files, backup folder)"""
+    import zipfile
+    scripts = os.path.dirname(HERE); stage = os.path.join(HERE, ".stage"); shutil.rmtree(stage, ignore_errors=True)
+    bk = os.path.join(HERE, "backup", time.strftime("%Y%m%d-%H%M%S")); moved = []
+    with zipfile.ZipFile(zp) as z:
+        names = [i for i in z.infolist() if not i.is_dir()]
+        for i in names:
+            if i.filename.startswith("/") or ".." in i.filename.split("/") or not (
+                    i.filename == "vertical_menus.sh" or i.filename.startswith("vertical_menus/")):
+                raise ValueError("bad path in the download: " + i.filename)
+        names = [i for i in names if os.path.basename(i.filename) not in KEEP and (only is None or only(i.filename))]
+        for i in names:
+            p = os.path.join(stage, *i.filename.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True)
+            with z.open(i) as src, open(p, "wb") as out: shutil.copyfileobj(src, out)
+    for i in names:
+        dst = os.path.join(scripts, *i.filename.split("/"))
+        if os.path.exists(dst):
+            b = os.path.join(bk, *i.filename.split("/")); os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copy2(dst, b)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        os.replace(os.path.join(stage, *i.filename.split("/")), dst); moved.append(i.filename)
+        if dst.endswith(".sh"): os.chmod(dst, 0o755)
+    shutil.rmtree(stage, ignore_errors=True)
+    return moved, bk
+
+def update_part(name, up=None):
+    """download and install the script or the game data; returns what the menu shows"""
+    up = up or latest(); part = up[name]; tmp = os.path.join(HERE, f".{name}.zip"); v = versions()
+    try:
+        download(part, tmp)
+        if name == "script":
+            files, bk = unpack(tmp, only=lambda f: f in SCRIPT_FILES)
+            open(UPDATED, "w").write(json.dumps({"from": v["script"], "to": part["version"], "backup": bk}))
+        else:
+            files, bk = unpack(tmp, only=lambda f: f not in SCRIPT_FILES)
+            cl = os.path.join(MODC, "cores.txt"); os.makedirs(MODC, exist_ok=True)     # the cores this data can use
+            open(cl, "w").write(LF.join(up["cores"].get("files", [])) + LF)
+    finally:
+        if os.path.exists(tmp): os.remove(tmp)
+    v[name] = part["version"]; save_versions(v)
+    ulog(f"{'script' if name == 'script' else 'game data'} updated to {part['version']}: {len(files)} files, old ones in {bk}")
+    return {"part": name, "version": part["version"], "files": len(files), "backup": bk,
+            **{k: part.get(k, 0) for k in ("new_games", "changed_games", "removed_games")}}
+
+def autoupdate(only_check=False, timeout=5, connect=3):
+    """at start: a short check; the script first (the menu restarts), else compatible game data. Offline: nothing"""
+    r = check_update(timeout, connect)
+    if not r.get("ok"): return {"ok": False, "why": r.get("why")}
+    if only_check: return r
+    try:
+        up = latest(timeout, connect)
+        if r["script"]: return dict(update_part("script", up), ok=True, restart=True)
+        if r["data"]: return dict(update_part("data", up), ok=True)
+    except Exception as e: return {"ok": False, "why": "failed", "error": str(e)[:300]}
+    return {"ok": True, "part": None, "data_blocked": r["data_blocked"]}
+
+def started():
+    """the menu came up after a script update: the rollback marker goes"""
+    if os.path.exists(UPDATED): os.remove(UPDATED)
+
+def rollback():
+    """the updated script failed to start: put the files of its backup back (called by vertical_menus.sh)"""
+    try: u = json.load(open(UPDATED))
+    except Exception: return False
+    scripts = os.path.dirname(HERE)
+    for root, _, files in os.walk(u["backup"]):
+        for f in files:
+            s = os.path.join(root, f); d = os.path.join(scripts, os.path.relpath(s, u["backup"]))
+            shutil.copy2(s, d + ".tmp"); os.replace(d + ".tmp", d)
+    v = versions(); v["script"] = u["from"]; v["skip_script"] = u["to"]; save_versions(v); os.remove(UPDATED)   # not again
+    ulog(f"script {u['to']} failed to start: back to {u['from']}")
+    return True
 
 def cores_needed(t):
     """our modified cores the ticked menus use that aren't in vertical_menus/cores yet (downloaded at Install)"""
@@ -1070,22 +1183,20 @@ def cores_needed(t):
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
 
 def get_cores(need):
-    """download this version's cores zip, check its sha256, unpack only the .rbf files into vertical_menus/cores"""
+    """download the cores pack, check its sha256, unpack only the .rbf files into vertical_menus/cores"""
     import zipfile
     if not need: return
-    try: rel = json.loads(fetch(release_url() + "release.json", timeout=20))
+    try: up = latest()
     except Exception as e:
         if DRY: say(f"Modified cores: download {len(need)} from GitHub at Install (GitHub not reachable now)"); return
         raise SystemExit(f"Could not reach GitHub to download {len(need)} modified cores ({str(e)[:120]}). Nothing was changed. "
                          "Check the network, or untick Install modified cores.")
-    mb = f" ({rel.get('cores_size', 0) / 1048576:.0f} MB)" if rel.get("cores_size") else ""
+    part = up["cores"]; mb = f" ({part['size'] / 1048576:.0f} MB)" if part.get("size") else ""
     if DRY: say(f"Modified cores: download {len(need)} from GitHub{mb}"); return
     say(f"Modified cores: downloading {len(need)}{mb}...")
     tmp = os.path.join(HERE, ".cores.zip")
     try:
-        fetch(release_url() + rel["cores_zip"], dst=tmp, timeout=900)
-        if hashlib.sha256(open(tmp, "rb").read()).hexdigest() != rel["cores_sha256"].lower():
-            raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
+        download(part, tmp)
         os.makedirs(MODC, exist_ok=True); n = 0
         with zipfile.ZipFile(tmp) as z:
             for i in z.infolist():
@@ -1093,50 +1204,14 @@ def get_cores(need):
                 if i.is_dir() or not f.endswith(".rbf") or os.path.isfile(os.path.join(MODC, f)): continue
                 with z.open(i) as src, open(os.path.join(MODC, f + ".tmp"), "wb") as out: shutil.copyfileobj(src, out)
                 os.replace(os.path.join(MODC, f + ".tmp"), os.path.join(MODC, f)); n += 1
-    except SystemExit: raise
-    except Exception as e:
-        raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
+    except ValueError: raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
+    except Exception as e: raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
     finally:
         if os.path.exists(tmp): os.remove(tmp)
-    left = need - {f for f in need if os.path.isfile(os.path.join(MODC, f))}
-    if left: raise SystemExit(f"The release has no {', '.join(sorted(left))}. Nothing was changed. Untick Install modified cores.")
-    ulog(f"downloaded {n} modified cores"); say(f"  {n} cores in Scripts/vertical_menus/cores")
-
-def vkey(v): return [int(x) if x.isdigit() else x for x in re.split(r"[.-]", str(v))]
-
-def check_update():
-    """what the latest release has that this copy doesn't"""
-    cur = version()
-    try: rel = json.loads(fetch(RELEASE + "release.json", timeout=20))
-    except FileNotFoundError: return {"ok": False, "why": "norelease", "have": cur}
-    except Exception as e: return {"ok": False, "why": "offline", "error": str(e)[:200], "have": cur}
-    newer = vkey(rel.get("script", "0")) > vkey(cur.get("script", "0")) or str(rel.get("data", "")) > str(cur.get("data", ""))
-    return {"ok": True, "have": cur, "latest": {k: rel.get(k) for k in ("script", "data", "new_games", "changed_fixes", "notes")}, "newer": newer}
-
-def do_update():
-    """download the latest release zip, check its sha256, back up the files it replaces, unpack over Scripts/"""
-    import zipfile
-    rel = json.loads(fetch(RELEASE + "release.json", timeout=20))
-    scripts = os.path.dirname(HERE); tmp = os.path.join(HERE, ".update.zip")
-    fetch(RELEASE + rel["zip"], dst=tmp, timeout=300)
-    if hashlib.sha256(open(tmp, "rb").read()).hexdigest() != rel["sha256"].lower():
-        os.remove(tmp); raise ValueError("the download is damaged (checksum differs); nothing was changed")
-    bk = os.path.join(HERE, "backup", time.strftime("%Y%m%d-%H%M%S")); n = 0
-    with zipfile.ZipFile(tmp) as z:
-        names = [i for i in z.infolist() if not i.is_dir()]
-        for i in names:
-            if i.filename.startswith("/") or ".." in i.filename.split("/"): raise ValueError("bad path in the release: " + i.filename)
-        for i in names:
-            if os.path.basename(i.filename) in KEEP and i.filename.startswith("vertical_menus/"): continue
-            dst = os.path.join(scripts, *i.filename.split("/"))
-            if os.path.exists(dst):
-                b = os.path.join(bk, *i.filename.split("/")); os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copy2(dst, b)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            with z.open(i) as src, open(dst + ".tmp", "wb") as out: shutil.copyfileobj(src, out)
-            os.replace(dst + ".tmp", dst); n += 1
-    os.remove(tmp)
-    ulog(f"updated to script {rel.get('script')} / data {rel.get('data')}: {n} files, old ones in {bk}")
-    return {"script": rel.get("script"), "data": rel.get("data"), "files": n, "backup": bk}
+    left = {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
+    if left: raise SystemExit(f"The cores pack has no {', '.join(sorted(left))}. Nothing was changed. Untick Install modified cores.")
+    v = versions(); v["cores"] = part["version"]; save_versions(v)
+    ulog(f"downloaded {n} modified cores (pack {part['version']})"); say(f"  {n} cores in Scripts/vertical_menus/cores")
 
 def lock():
     if DRY: return None
@@ -1147,7 +1222,7 @@ def lock():
 
 if __name__ == "__main__":
     cmd = args[0] if args else "status"
-    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "update") else None
+    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "update", "autoupdate", "rollback") else None
     if cmd == "install": install(args[1])
     elif cmd == "scaler": install(args[1], scaler=True)
     elif cmd == "remove": remove(args[1])
@@ -1157,7 +1232,11 @@ if __name__ == "__main__":
     elif cmd == "check": print(json.dumps(check()))
     elif cmd == "state": print(json.dumps(state()))
     elif cmd == "checkupdate": print(json.dumps(check_update()))
-    elif cmd == "update":
-        try: print(json.dumps(dict(do_update(), ok=True)))
+    elif cmd == "update":          # update script|data (Check for updates)
+        try: print(json.dumps(dict(update_part(args[1]), ok=True)))
         except Exception as e: print(json.dumps({"ok": False, "error": str(e)[:300]}))
+    elif cmd == "autoupdate": print(json.dumps(autoupdate()))
+    elif cmd == "versions": print(json.dumps(versions()))
+    elif cmd == "started": started()
+    elif cmd == "rollback": sys.exit(0 if rollback() else 1)
     else: status()

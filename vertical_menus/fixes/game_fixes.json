@@ -408,7 +408,7 @@
       "games": "Blue Print (Japan) [blueprntj]",
       "file": "_Arcade/_alternatives/_Blue Print/Blue Print (Japan).mra",
       "entry": "_alternatives/_Blue Print/Blue Print (Japan).mra",
-      "type": "drop_entry",
+      "type": "drop_from_menus",
       "broken_md5": [
         "31fb84deb3d12631c0d15bcfbbdc7df5"
       ],

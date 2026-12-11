@@ -4,7 +4,7 @@ checkboxes with a description of the highlighted one, and <Install> <Remove> <Ex
 Drawn on the framebuffer, rotated as chosen with "Rotate this menu" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1).
 Layout and wording were tried out first in script/prototype (ui_changes.csv, wording_changes.csv)."""
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -37,13 +37,14 @@ def counts(mod):
         out[menu] = c
     return out
 
-ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "gamefixes", "romcheck", "scaler", "updates", "more", "checkupd"]
+ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "fbflips", "gamefixes", "romcheck", "scaler", "updates", "more", "checkupd"]
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
 MITEMS = ["name_cw", "name_ccw", "names_reset", "noadult", "autoupd", "apply"]     # the More settings screen
 BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
-NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores", "gamefixes": "Install game fixes",
+NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores",
+         "fbflips": "Frame-buffer flip cores", "gamefixes": "Install game fixes",
          "romcheck": "Only games with ROMs", "organize": "Organized folders", "updates": "Update handling...",
          "more": "More settings...", "checkupd": "Check for updates",
          "u_new": "Add new vertical games", "u_clean": "Clean up changes", "u_retire": "Use official cores", "u_restore": "Restore our settings"}
@@ -63,7 +64,8 @@ def modcore_table():
     ex = V.extra_cores(); per = {}
     for menu in ("cw", "ccw"):
         for g in V.rows(True):
-            if g.get("modcore") and V.place(g, menu, False) in ("link", "dip", "osd", "nvram"):
+            p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
+            if g.get("modcore") and p in ("link", "dip", "osd", "nvram") and (g["mra"].startswith("@own/") or p != "link"):
                 k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
     short = lambda k: (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "").replace("DataEast", "")[:18]   # RT-<core>: all ours; * = added flip
     lines = [f"{'Core (RT-)':<19}{'CW':>3}{'CCW':>5}"]
@@ -72,6 +74,27 @@ def modcore_table():
     lines.append("* adds a flip the board never had")
     tot = {m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}
     _cache["mc"] = (tot, "\n".join(lines)); return _cache["mc"]
+
+def fb_table():
+    """games in each menu's main list whose flip stores the picture in a frame buffer: totals, cores, pages of games"""
+    if "fb" in _cache: return _cache["fb"]
+    per, games = {}, {}
+    for menu in ("cw", "ccw"):
+        for g in V.rows(True):
+            p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
+            if g.get("modcore") and V.is_fb(g) and p in ("link", "dip", "osd", "nvram") and (g["mra"].startswith("@own/") or p != "link"):
+                k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0, "how": g["flip_impl"]})[menu] += 1
+                n = re.sub(r"\s*\[[^]]*\]", "", g.get("name") or os.path.basename(g["mra"])[:-4])
+                games.setdefault((n, menu.upper()), 0); games[(n, menu.upper())] += 1
+    short = lambda k: (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "")[:18]
+    lines = [f"{'Core (RT-)':<19}{'CW':>3}{'CCW':>5}"]
+    for k, v in sorted(per.items(), key=lambda kv: kv[0].lower()):
+        lines.append(f"{short(k) + ('' if v['how'] == 'framebuffer' else '+'):<19}{v['cw']:>3}{v['ccw']:>5}")
+    lines.append("+ reads the board's own frame store backwards")
+    gl = [f"{n[:33]}{f' x{c}' if c > 1 else ''} {m}" for (n, m), c in sorted(games.items(), key=lambda kv: kv[0][0].lower())]
+    pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(gl[i:i + 9]) for i in range(0, len(gl), 9))
+    tot = {m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}
+    _cache["fb"] = (tot, len(per), "\n".join(lines) + pages); return _cache["fb"]
 
 def scaler_list(mod):
     """games the scaler ini option moves into each menu's main list, one short name a line"""
@@ -90,6 +113,10 @@ def scaler_list(mod):
         mark = "" if c["cw"] == c["ccw"] or not (per["cw"] and per["ccw"]) else (" (CW)" if not c["ccw"] else " (CCW)" if not c["cw"] else "")
         lines.append(n + (f" x{k}" if k > 1 else "") + mark)
     _cache[("sc", mod)] = "\n".join(lines); return _cache[("sc", mod)]
+
+def modsel(checks):
+    """rows() mode from the ticks: False, True or "nofb" (see vm.modsel)"""
+    return False if not checks["modcores"] else (True if checks.get("fbflips", True) else "nofb")
 
 def label(item, checks, st):
     if item == "rotate": return f"Rotate this menu ({ROT_NAME[st['rot']]})"
@@ -127,6 +154,12 @@ def describe(key, st, checks, cnt):
     ch = st["state"].get("changes", {}).get("todo", 0)
     name = lambda m: checks["names"][m][1:]
     if key == "gamefixes": return gamefix_help(bool(checks["gamefixes"]))
+    if key == "fbflips":
+        tot, ncores, table = fb_table()
+        return ("Some boards never had a screen flip. For these games we added one by storing the picture in a frame buffer "
+                "and sending it out reversed. The picture can be one frame (1/60 s) behind the game. "
+                f"CW {tot['cw']} / CCW {tot['ccw']} games, {ncores} cores. Off: these games go to Other."
+                + ("" if checks["modcores"] else "\nOnly applies when Install modified cores is ticked.") + "\f" + table)
     if key == "modcores":
         tot, table = modcore_table()
         return (f"Games: CW {tot['cw']} / CCW {tot['ccw']} use a modified core.\n"
@@ -151,7 +184,7 @@ def describe(key, st, checks, cnt):
                "Games in this menu will be pre-configured for CCW.",
         "scaler": "Modifies MiSTer.ini to enable the scaler for games that won't flip by their DIP "
                   f"or core menu settings. Moves about {cnt['cw']['scaler']} games "
-                  f"into the CW list, {cnt['ccw']['scaler']} into CCW.\f" + scaler_list(bool(checks["modcores"])),
+                  f"into the CW list, {cnt['ccw']['scaler']} into CCW.\f" + scaler_list(modsel(checks)),
         "romcheck": "Leaves out games whose ROM zips, ROM files or CHDs aren't on this MiSTer (checks the "
                     "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.",
         "organize": "Adds folders that sort the games by A-Z, year, decade, maker, genre, core, players "
@@ -178,7 +211,7 @@ def describe(key, st, checks, cnt):
 
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "gamefixes", "romcheck", "noadult") + UKEYS}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "gamefixes", "romcheck", "noadult") + UKEYS}
     t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     return {"ticks": t, "organize": list(V.ORDER) if checks["organize"] else [], "names": dict(checks["names"])}
 
@@ -187,7 +220,7 @@ def init_checks(st):
     s = st["state"]; sm = s["menus"]
     checks = {"cw": sm["cw"]["installed"], "ccw": sm["ccw"]["installed"],
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
-              "modcores": s.get("modcores", True), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
+              "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "names": dict(s.get("names") or V.DIRS),
               **{k: bool(s.get("update", {}).get(k)) for k in UKEYS}}
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
@@ -203,12 +236,12 @@ def rename_pending(st, checks):
 def status_lines(st, checks, cnt, short=False):
     """what Install would give with the current ticks (the installed numbers while nothing that changes them was touched)"""
     s = st["state"]; sm = s["menus"]; onoff = lambda b: "on" if b else "off"
-    same = (checks["scaler"] == (sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0) and checks["modcores"] == s.get("modcores", True)
+    same = (checks["scaler"] == (sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0) and checks["modcores"] == s.get("modcores", True) and checks["fbflips"] == s.get("fbflips", True)
             and checks["romcheck"] == s.get("romcheck", False) and checks["noadult"] == s.get("noadult", False))
     def g(m):
         if not checks[m]: return "off"
         if sm[m]["installed"] and same: return str(sm[m]["games"])
-        if sm[m]["installed"] and checks["modcores"] == s.get("modcores", True) and checks["romcheck"] == s.get("romcheck", False) \
+        if sm[m]["installed"] and checks["modcores"] == s.get("modcores", True) and checks["fbflips"] == s.get("fbflips", True) and checks["romcheck"] == s.get("romcheck", False) \
                 and checks["noadult"] == s.get("noadult", False):
             n = sm[m]["games"] - sm[m]["scaler"]          # only the scaler changed: the installed count without / with it
             return str(n + (cnt[m]["scaler"] if checks["scaler"] else 0))
@@ -242,7 +275,8 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     for i, it in enumerate(items):
         on = focus == i
         t = xl[it]() if callable(xl.get(it)) else xl.get(it) or label(it, checks, st)
-        scr.text(1, top + i, (" " + t).ljust(L + 1)[:L + 1], F.WHITE if on else F.BLACK, F.BLUE if on else None)
+        dim = it == "fbflips" and not checks.get("modcores", True)     # only counts with Install modified cores
+        scr.text(1, top + i, (" " + t).ljust(L + 1)[:L + 1], F.WHITE if on else (F.DARK if dim else F.BLACK), F.BLUE if on else None)
     key = items[focus] if focus < len(items) else buttons[btn]
     d0 = top + len(items) + (0 if tight else 1); d1 = R - (2 if tight else 3)
     if not tight:
@@ -563,8 +597,8 @@ def main():
     if note == "restart": restart(scr)
     st = {"rot": s["menu_rot"]}; load_state(st)
     checks = init_checks(st); st["checks"] = checks
-    cnts = {True: counts(True), False: counts(False)}
-    cnt = lambda: dict(cnts[bool(checks["modcores"])], on=cnts[True], off=cnts[False]); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
+    cnts = {True: counts(True), "nofb": counts("nofb"), False: counts(False)}
+    cnt = lambda: dict(cnts[modsel(checks)], on=cnts[True], off=cnts[False]); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
     vm("started")       # the menu came up: a script update needs no rollback
     try:
         if note: ask(scr, "Game data", note, ["OK"])
@@ -610,6 +644,7 @@ def main():
                 else: more_screen(scr, st, checks, cnt())
             elif it == "checkupd":
                 if check_updates(scr): restart(scr)
+            elif it == "fbflips" and not checks["modcores"]: pass      # greyed out: Install modified cores is off
             elif it: checks[it] = not checks[it]
             elif BUTTONS[btn] == "Exit":
                 if confirm_exit(scr, st, checks): break

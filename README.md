@@ -41,6 +41,19 @@ own names, and only used by our menu entries. Each change is offered to the core
 official core gains the flip, the script switches back to it and removes our copy.
 The core files are in the release zips, not in git.
 
+A few boards never had a flip and the only way to add one was a **frame buffer**: the picture is stored
+and sent out reversed. Two kinds, both marked in `vertical_menus/cores/EXTRA.txt` and in `games.csv`
+(column `flip_impl`):
+
+- *frame buffer added*: a store added just for the flip, so the picture is one frame (1/60 s) late:
+  APB (9 sets), Turbo, Super Breakout (2 sets), Tank Battalion, Tank Cocktail.
+- *existing frame buffer read reversed*: the core already keeps a frame store and it is read backwards:
+  Atomiswave (4 games, no added delay), Leland football (8 sets) and Asylum (CRT retimer; added delay not
+  measured, at most one frame).
+
+The menu option *Frame-buffer flip cores* (under *Install modified cores*, on unless unticked) leaves
+these games out: they then use the stock core and go to the Other folder. Its help pages list the games.
+
 ## Other TATE tools
 
 If [mister-tate-tools](https://github.com/RowanUnderwood/mister-tate-tools) is found on the card, the

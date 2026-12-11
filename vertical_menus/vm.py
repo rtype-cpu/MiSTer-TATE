@@ -36,6 +36,12 @@ of this script. With the tick, the cores the menus use are copied to _Arcade/cor
 there; Remove deletes only the ones it copied). Without it, each such game uses the stock core: the scaler
 where that works and the scaler option is on, else the Other folder.
 
+"Frame-buffer flip cores" (tick fbflips, on unless unticked; only with "Install modified cores"): some boards
+never had a screen flip, and for some of them the only way was to store the picture in a frame buffer and send it out
+reversed (games.csv flip_impl "framebuffer": a store added for the flip, the picture is one frame late;
+"framebuffer-existing": the core's own frame store read backwards). Unticked, those games use their stock-core
+fallback like the modified cores are off (the scaler or the Other folder).
+
 Every file and ini line it makes is listed in the manifest, so revert removes exactly that.
 It never edits files that update_all / downloader own (it only moves them when hiding), never
 touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before changing it.
@@ -396,6 +402,20 @@ def modcores_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("modcores", True))
 
+def fbflips_on(t=None):
+    """the "Frame-buffer flip cores" tick (on unless unticked; only counts with Install modified cores)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("fbflips", True))
+
+def modsel(t=None):
+    """what rows() gets as mod: False (no modified cores), True (all), "nofb" (all but the frame-buffer flips)"""
+    t = settings()["ticks"] if t is None else t
+    return False if not modcores_on(t) else (True if fbflips_on(t) else "nofb")
+
+def is_fb(g):
+    """the game's flip stores the picture in a frame buffer (games.csv flip_impl framebuffer / framebuffer-existing)"""
+    return (g.get("flip_impl") or "").startswith("framebuffer")
+
 # ---------------------------------------------------------------- game fixes (games that don't load or run right, not flips)
 # fixes/game_fixes.json (the project's catalogue, same file and checks as its check_fixes.py): per fix the official file
 # ("file", from the card root), its known-broken md5s, the md5 of the fixed file, the cores it needs ("requires"), the type
@@ -524,7 +544,7 @@ def rows(mod, retire=None):
             out.append(dict(g, **o, modcore="", cw_source="official core flips it (official_flips.csv)")); continue
         if g["mra"] in patch and not g.get("modcore"):
             out.append(dict(g, **patch[g["mra"]], cw_source="official core flips it (official_flips.csv)")); continue
-        if g.get("modcore") and not (mod and core_available(g["modcore"])):
+        if g.get("modcore") and (not (mod and core_available(g["modcore"])) or (mod == "nofb" and is_fb(g))):
             fb = g.get("fallback") or "skip"
             if fb == "skip": continue
             g = dict(g, **json.loads(fb), modcore="")
@@ -713,7 +733,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if adult is None: adult = adult_on()
     noroms = []
     ini_add = []; entries = []; missing = []
-    if mod is None: mod = modcores_on()
+    if mod is None: mod = modsel()
     if restore is None: restore = uticks()["u_restore"]
     used = set(); restored = []; nvkept = []; nvback = []; isolated = []
     if gfix is None: gfix = gamefixes_on()
@@ -876,6 +896,9 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
     if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
+    if mod == "nofb":
+        nfb = sum(1 for g in games() if is_fb(g) and g.get("modcore") and needs_flip(g, menu))
+        if nfb: say(f"  {nfb} frame-buffer flip games on their stock core (Frame-buffer flip cores off)")
     if cnt.get("dropped"): say(f"  {cnt['dropped']} games left out (game fixes: a duplicate or withdrawn MRA)")
 
 GROUPS = {   # folder name -> how to file a game (list of sub-folder names)
@@ -1135,7 +1158,7 @@ def other_tool(t=None):
                     touched.add(n.lower())
     except Exception: pass
     t = settings()["ticks"] if t is None else t
-    mod, sc = modcores_on(t), bool(t.get("scaler"))
+    mod, sc = modsel(t), bool(t.get("scaler"))
     risk = {}
     for menu in DIRS:
         if not t.get(menu): continue
@@ -1203,7 +1226,7 @@ def apply(jobs=True):
     if t.get("hide") and moved: say(f"_Arcade: {'hide' if DRY else 'hid'} {moved} other games/folders")
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
     for menu in DIRS:
-        if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modcores_on(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
+        if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t))
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT))
@@ -1302,7 +1325,7 @@ def state():
         n = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items())
                 if v == menu and not re.search(r"[\/]_\d+ (By |Other )", p))
         out["menus"][menu] = {"installed": installed(m, menu), "games": n, "scaler": len(m["ini"].get(menu, []))}
-    out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on()
+    out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on(); out["fbflips"] = fbflips_on()
     out["modcores_added"] = len(m["rbfs"])
     out["gamefixes"] = gamefixes_on()
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
@@ -1471,7 +1494,7 @@ def cores_needed(t):
     need = set()
     for menu in DIRS:
         if not t.get(menu): continue
-        for g in rows(True):
+        for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
             if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs") and (g["mra"].startswith("@own/") or fix != "link"):
                 need.add(g["modcore"])

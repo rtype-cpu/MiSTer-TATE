@@ -1224,6 +1224,7 @@
         <dip name="Difficulty" bits="0,1" ids="Hardest,Hard,Easy,Normal"/>
         <dip name="Lives" bits="4,5" ids="5,2,4,3"/>
         <dip name="Demo Sounds" bits="6" ids="Off,On"/>
+        <dip name="Flip Screen" bits="9" ids="On,Off"/>
         <dip name="Service Mode" bits="10" ids="On,Off"/>
         <dip name="Coin Mode" bits="11" ids="Mode 2,Mode 1"/>
         <dip name="Coin A (Mode 1 / Mode 2)" bits="12,13" ids="1C/4C | 1C/6C,1C/2C | 1C/3C,2C/1C,1C/1C"/>

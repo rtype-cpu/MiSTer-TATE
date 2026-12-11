@@ -20,3 +20,5 @@ RT-TomSVRGalpin-AddFlip Gals Pinball, Hot Pinball (CCW): OSD Flip 180 (added), s
 RT-SuperBreakout-AddFlip Super Breakout x2 (CW): OSD Flip 180 (added), status bit 22, frame store read backwards (one frame late) [frame buffer added: 1 frame late]
 RT-TankBattalion-AddFlip Tank Battalion (CCW): OSD Flip 180 (added), status bit 15, frame store read backwards (one frame late) [frame buffer added: 1 frame late]
 RT-Tank-AddFlip Tank Cocktail (CCW): OSD Flip 180 (added), status bit 48, field store read backwards (one field late) [frame buffer added: 1 field late]
+Ikari Warriors x2, Victory Road x2 (meatcores Arcade-SNKTripleZ80, CW): the core's own OSD Rotation 180 (a core option the board didn't have), line-buffer flip, stock core
+Reaktor [added flip] MRA (CCW): 13 ROM bytes make the IRQ set the board's LS259 flip latch Q0, which the game never writes; stock Reaktor_bazset core

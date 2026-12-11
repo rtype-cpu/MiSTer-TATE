@@ -651,7 +651,13 @@ def flip_info():
     return _flipinfo
 
 def hexbytes(v):
-    try: return bytes(int(x, 16) for x in v.replace(" ", "").split(",") if x)
+    """an MRA switches default as bytes: "ff,7f", "FF 00" and "ffff" (byte pairs) all count"""
+    out = []
+    for x in re.split(r"[,\s]+", v.strip()):
+        if x.lower().startswith("0x"): x = x[2:]
+        if len(x) > 2 and len(x) % 2 == 0: out += [x[i:i + 2] for i in range(0, len(x), 2)]
+        elif x: out.append(x)
+    try: return bytes(int(x, 16) for x in out)
     except ValueError: return b""
 
 def saved_setting(g, text, launch_name):

@@ -1,0 +1,168 @@
+<!-- Zip &amp; Zap (Explicit) on TomSVR_comad, a personal fork of Jotego's jtgals core (5 MB CPU ROM
+     plus a 1 MB extension ROM at 0xB00000, OKI at 0xA80001, palette-based fg transparency). The ROM is assembled from your own MAME zip(s) and patched (work RAM relocated,
+     VU-002 sprites converted to Pandora format each frame;
+     Zip &amp; Zap hardware differences patched: RAM, OKI, IRQ4 task tick, bootleg VU-002 sprite list). Requires TomSVR_comad.rbf. -->
+<misterromdescription>
+    <name>Zip &amp; Zap (Explicit) [TomSVR]</name>
+    <setname>zipzap</setname>
+    <rotation>vertical (cw)</rotation>
+    <mameversion>0282</mameversion>
+    <year>1995</year>
+    <manufacturer>Barko Corp</manufacturer>
+    <players>2</players>
+    <rbf>TomSVR_comad</rbf>
+    <joystick>4</joystick>
+    <region>World</region>
+    <rom index="0" zip="zipzap.zip" md5="None">
+        <part> 00 00 00 00 </part>
+        <interleave output="16">
+            <part name="ud17.bin" crc="2901fae1" offset="0x0" length="0x40000" map="01"/>
+            <part name="ue17.bin" crc="da6c3fc8" offset="0x0" length="0x40000" map="10"/>
+        </interleave>
+        <part repeat="0x80000"> FF</part>
+        <interleave output="16">
+            <part name="941.bin" crc="320321ed" offset="0x0" length="0x80000" map="01"/>
+            <part name="937.bin" crc="61dd653f" offset="0x0" length="0x80000" map="10"/>
+        </interleave>
+        <interleave output="16">
+            <part name="940.bin" crc="0c9dfb53" offset="0x0" length="0x80000" map="01"/>
+            <part name="936.bin" crc="596543cc" offset="0x0" length="0x80000" map="10"/>
+        </interleave>
+        <interleave output="16">
+            <part name="939.bin" crc="8790a6a3" offset="0x0" length="0x80000" map="01"/>
+            <part name="934.bin" crc="1e65988a" offset="0x0" length="0x80000" map="10"/>
+        </interleave>
+        <interleave output="16">
+            <part name="942.bin" crc="282413b8" offset="0x0" length="0x80000" map="01"/>
+            <part name="938.bin" crc="61c06b60" offset="0x0" length="0x80000" map="10"/>
+        </interleave>
+        <part repeat="0x100000"> FF</part>
+        <part name="snd.bin" crc="bc20423e"/>
+        <part name="snd.bin" crc="bc20423e"/>
+        <part name="u5.bin" crc="c274d8b5"/>
+        <part repeat="0x80000"> 00</part>
+        <patch offset="0x70">0C 00 00 00 00 00 0C 04</patch>
+        <patch offset="0x91a">60 2E</patch>
+        <patch offset="0x944">60 2E</patch>
+        <patch offset="0xa30">A8 00 01 00 00 61 E2 FF 1F 20 C0 13 A8 00 01 00</patch>
+        <patch offset="0xb3e">A8 00 01 00 00 61 D4 FE 39 10 A8 00 01 00</patch>
+        <patch offset="0xb5c">A8 00 01 00</patch>
+        <patch offset="0xb6c">A8 00 01 00</patch>
+        <patch offset="0xb80">A8 00 01 00</patch>
+        <patch offset="0xba4">A8 00 01 00</patch>
+        <patch offset="0xbb4">A8 00 01 00</patch>
+        <patch offset="0xbc4">A8 00 01 00 00 08 00 00 71 4E 75 4E 39 10 A8 00 01 00</patch>
+        <patch offset="0xc2e">A8 00 01 00</patch>
+        <patch offset="0xc40">A8 00 01 00</patch>
+        <patch offset="0x113c">80 27</patch>
+        <patch offset="0x126c">80 2C</patch>
+        <patch offset="0x14c8">80 27</patch>
+        <patch offset="0x1fe4">80 27</patch>
+        <patch offset="0x20a0">80 2C</patch>
+        <patch offset="0x219e">00 20</patch>
+        <patch offset="0x226e">00 20</patch>
+        <patch offset="0x2822">00 20</patch>
+        <patch offset="0x40e4">00 20</patch>
+        <patch offset="0x413a">00 20</patch>
+        <patch offset="0x419e">00 20</patch>
+        <patch offset="0x4214">00 20</patch>
+        <patch offset="0x425a">00 20</patch>
+        <patch offset="0x462a">40 26</patch>
+        <patch offset="0x4740">40 26 7C 28 70 00 40 26</patch>
+        <patch offset="0x5688">00 20</patch>
+        <patch offset="0x56ba">00 20</patch>
+        <patch offset="0x5a5c">60 29</patch>
+        <patch offset="0x5ad8">F0 2A</patch>
+        <patch offset="0x5d7e">C0 2D</patch>
+        <patch offset="0x5e2e">00 20</patch>
+        <patch offset="0x5ec6">00 28</patch>
+        <patch offset="0x5f24">08 20</patch>
+        <patch offset="0x5ff4">08 20</patch>
+        <patch offset="0x6070">C0 2D</patch>
+        <patch offset="0x643e">00 20</patch>
+        <patch offset="0x6516">00 20</patch>
+        <patch offset="0x65e4">00 20</patch>
+        <patch offset="0x66aa">00 20</patch>
+        <patch offset="0x66ee">00 20</patch>
+        <patch offset="0x68d4">00 20</patch>
+        <patch offset="0x699a">00 20</patch>
+        <patch offset="0x6a74">00 20</patch>
+        <patch offset="0x6c94">00 20</patch>
+        <patch offset="0x7208">30 2F</patch>
+        <patch offset="0x7238">68 2F</patch>
+        <patch offset="0x72ba">30 2F</patch>
+        <patch offset="0x72ea">68 2F</patch>
+        <patch offset="0x7552">40 26</patch>
+        <patch offset="0x75b6">40 26</patch>
+        <patch offset="0x760c">40 26</patch>
+        <patch offset="0x78ae">40 26</patch>
+        <patch offset="0x7baa">60 29</patch>
+        <patch offset="0x7bba">F0 2A</patch>
+        <patch offset="0x7c54">00 20</patch>
+        <patch offset="0x7c64">00 20</patch>
+        <patch offset="0x7dc0">80 2C</patch>
+        <patch offset="0x7dfc">80 2C</patch>
+        <patch offset="0x7e5e">80 2C</patch>
+        <patch offset="0x7eba">60 29</patch>
+        <patch offset="0x7f2c">F0 2A</patch>
+        <patch offset="0x812e">60 29</patch>
+        <patch offset="0x81ec">F0 2A</patch>
+        <patch offset="0x82c2">60 29</patch>
+        <patch offset="0x830a">F0 2A</patch>
+        <patch offset="0x88fc">80 2C</patch>
+        <patch offset="0x8cac">80 2C</patch>
+        <patch offset="0x90b4">08 20</patch>
+        <patch offset="0x94d8">80 2C</patch>
+        <patch offset="0x9508">80 2C</patch>
+        <patch offset="0x9540">80 2C</patch>
+        <patch offset="0x95ba">30 2C</patch>
+        <patch offset="0x95f8">30 2C</patch>
+        <patch offset="0x964a">60 29</patch>
+        <patch offset="0x9776">F0 2A</patch>
+        <patch offset="0x9db6">80 2C</patch>
+        <patch offset="0x9dea">80 2C</patch>
+        <patch offset="0x9e36">80 2C</patch>
+        <patch offset="0x9e82">80 2C</patch>
+        <patch offset="0x9ece">80 2C</patch>
+        <patch offset="0x9f1a">80 2C</patch>
+        <patch offset="0x9f66">80 2C</patch>
+        <patch offset="0x9fae">60 29</patch>
+        <patch offset="0xa002">F0 2A</patch>
+        <patch offset="0xa4e0">60 29</patch>
+        <patch offset="0xa4f4">F0 2A</patch>
+        <patch offset="0xa508">80 2C</patch>
+        <patch offset="0xacfe">08 20</patch>
+        <patch offset="0xad24">08 20</patch>
+        <patch offset="0xad56">08 20</patch>
+        <patch offset="0xaf7e">80 2C</patch>
+        <patch offset="0xafa4">80 2C</patch>
+        <patch offset="0xafe0">80 2C</patch>
+        <patch offset="0xb042">C0 25</patch>
+        <patch offset="0xb058">C0 25</patch>
+        <patch offset="0xb09a">00 26</patch>
+        <patch offset="0xb0b0">00 26</patch>
+        <patch offset="0xb332">80 2C</patch>
+        <patch offset="0xb3e4">80 2C</patch>
+        <patch offset="0xb4aa">08 20</patch>
+        <patch offset="0xb4f8">08 20</patch>
+        <patch offset="0xb6ca">28 2D</patch>
+        <patch offset="0xb6ee">50 2D</patch>
+        <patch offset="0xb712">28 2D</patch>
+        <patch offset="0xb73a">50 2D</patch>
+        <patch offset="0xb7a6">28 2D</patch>
+        <patch offset="0xb7c2">50 2D</patch>
+        <patch offset="0xc0004">7A 48 08 00 E7 40 F8 4E 7C 06 E7 48 F0 FF F9 41 70 00 00 20 F9 43 70 00 00 00 00 7C 00 7A 3C 3E FF 01 10 30 28 34 04 00 4A EC 28 36 06 00 4B EC 00 38 44 02 00 60 44 0C 00 60 06 66 42 DC 43 DA 04 60 02 3C 03 3A 4E ED 46 EC 4D ED 45 EC 28 32 02 00 41 02 FF 1F 5A 67 06 34 42 06 00 00 05 36 43 06 00 00 00 38 4C E5 44 02 F0 00 02 08 08 00 04 67 C4 08 00 00 03 08 08 00 04 67 C4 08 01 00 44 13 07 00 42 13 09 00 43 13 0B 00 41 13 0D 00 49 E0 01 02 3F 00 00 08 01 00 04 67 C1 08 07 00 00 08 00 00 04 67 C1 08 06 00 41 13 0F 00 E9 43 10 00 88 50 CF 51 6C FF FC B3 70 00 00 20 0E 64 7C 13 08 00 07 00 29 42 0D 00 29 42 0F 00 DF 4C FF 0F 7A 48 08 00 E7 40 F8 4E BA 06 73 4E</patch>
+    </rom>
+    <rom index="1">
+        <part>01 80</part>
+    </rom>
+    <switches page_id="1" page_name="Switches" base="16" default="ff,ff">
+        <dip name="Additional Obstacles" bits="1" ids="On,Off"/>
+        <dip name="Lives" bits="2,3" ids="1,4,2,3"/>
+        <dip name="Coinage" bits="8,9" ids="3C/1C,2C/1C,1C/2C,1C/1C"/>
+        <dip name="Select Player Mode" bits="10" ids="Off,On"/>
+        <dip name="Demo Sounds" bits="11" ids="Off,On"/>
+        <dip name="Level Skip with Button 2" bits="14" ids="On,Off"/>
+    </switches>
+    <buttons names="Cut,Unused,Start,Coin,Core credits" default="A,B,Start,Select,-" count="2"/>
+</misterromdescription>

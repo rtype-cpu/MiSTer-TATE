@@ -19,9 +19,12 @@ The menu itself can be drawn CW, CCW or normal, so it reads right on a rotated s
 
 ## Install
 
-Copy `vertical_menus.sh` and the `vertical_menus/` folder from a release zip into `/media/fat/Scripts/`,
-then run **vertical_menus** from the Scripts menu and press **Install**. It shows what it will change
-and asks first. **Remove** takes out everything it added; it never replaces an official core or MRA.
+Copy the one file [`vertical_menus.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/vertical_menus.sh)
+to `/media/fat/Scripts/` and run **vertical_menus** from the Scripts menu. The first run downloads the
+script and game data (about 1 MB) from the latest release, checks its sha256 and opens the menu; if the
+download fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
+The modified cores (about 61 MB) are downloaded at Install, only when *Install modified cores* is ticked.
+**Remove** takes out everything it added; it never replaces an official core or MRA.
 
 After update_all, run it again and press Install: the ticked *Update handling* jobs (new games,
 removed games, official cores that gain a flip, restoring our settings) run then. Nothing runs at boot.

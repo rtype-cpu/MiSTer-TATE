@@ -334,6 +334,16 @@ def modcores_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("modcores", True))
 
+_listed = None
+def core_available(f):
+    """the core is in vertical_menus/cores, or the release has it (cores/cores.txt: Install downloads it first)"""
+    global _listed
+    if os.path.isfile(os.path.join(MODC, f)): return True
+    if _listed is None:
+        try: _listed = set(open(os.path.join(MODC, "cores.txt"), encoding="utf-8").read().split())
+        except OSError: _listed = set()
+    return f in _listed
+
 def rows(mod, retire=None):
     """games.csv as used: a game on one of our modified cores uses its stock-core fallback when the option is off
     or the core file isn't in Scripts/vertical_menus/cores ("skip": the official MRA has its own row already);
@@ -348,7 +358,7 @@ def rows(mod, retire=None):
             out.append(dict(g, **o, modcore="", cw_source="official core flips it (official_flips.csv)")); continue
         if g["mra"] in patch and not g.get("modcore"):
             out.append(dict(g, **patch[g["mra"]], cw_source="official core flips it (official_flips.csv)")); continue
-        if g.get("modcore") and not (mod and os.path.isfile(os.path.join(MODC, g["modcore"]))):
+        if g.get("modcore") and not (mod and core_available(g["modcore"])):
             fb = g.get("fallback") or "skip"
             if fb == "skip": continue
             g = dict(g, **json.loads(fb), modcore="")
@@ -444,7 +454,7 @@ def copy_cores(m, used):
         src, dst = os.path.join(MODC, f), os.path.join(dst_dir, f)
         if dst in m["rbfs"] or os.path.exists(dst): continue
         if not DRY: shutil.copyfile(src, dst + ".tmp"); os.replace(dst + ".tmp", dst)
-        m["rbfs"][dst] = md5(src); n += 1
+        m["rbfs"][dst] = md5(src) if os.path.isfile(src) else ""; n += 1     # dry run: not downloaded yet
     ex = extra_cores()       # tag the ones that add a flip the original board never had
     m["rbfs_extra"] = sorted(d for d in m["rbfs"] if os.path.basename(d).split("_")[0] in ex)
     if n: say(f"_Arcade/cores: {'add' if DRY else 'added'} {n} modified cores")
@@ -891,6 +901,7 @@ def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
     t = settings()["ticks"]
     other_tool_report(t)
+    get_cores(cores_needed(t))      # before anything changes: a failed download leaves the card as it was
     if jobs: update_jobs(t)
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
@@ -1014,7 +1025,7 @@ def state():
 
 # ---------------------------------------------------------------- check for updates (only when asked, never at boot)
 REPO = "rtype-cpu/MiSTer-TATE"
-RELEASE = f"https://github.com/{REPO}/releases/latest/download/"
+RELEASE = os.environ.get("VM_RELEASE_URL") or f"https://github.com/{REPO}/releases/latest/download/"   # env: test server
 VERSION = os.path.join(HERE, "version.json")       # {"script": "1.0", "data": "2026-12-11"}
 KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "last_refresh.txt"}
 
@@ -1026,7 +1037,8 @@ def fetch(url, dst=None, timeout=30):
     """bytes of url (or written to dst); curl first (what update_all uses on the MiSTer), else urllib"""
     import subprocess
     try:
-        r = subprocess.run(["curl", "-fsSL", "--max-time", str(timeout)] + (["-o", dst] if dst else []) + [url], capture_output=True)
+        ca = ["--cacert", CACERT] if os.path.isfile(CACERT) else []      # the MiSTer's CA bundle, as update_all uses
+        r = subprocess.run(["curl", "-fsSL", "--retry", "2", "--max-time", str(timeout)] + ca + (["-o", dst] if dst else []) + [url], capture_output=True)
         if r.returncode == 0: return True if dst else r.stdout
         if r.returncode == 22: raise FileNotFoundError(url)        # HTTP error (no release yet)
         raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
@@ -1038,6 +1050,57 @@ def fetch(url, dst=None, timeout=30):
     except urllib.error.HTTPError as e: raise FileNotFoundError(url) from e
     if dst: open(dst, "wb").write(data); return True
     return data
+
+CACERT = "/etc/ssl/certs/cacert.pem"
+
+def release_url():
+    """the release this copy came from (its cores match its games.csv); VM_RELEASE_URL: a test server"""
+    return os.environ.get("VM_RELEASE_URL") or f"https://github.com/{REPO}/releases/download/v{version().get('script')}/"
+
+def cores_needed(t):
+    """our modified cores the ticked menus use that aren't in vertical_menus/cores yet (downloaded at Install)"""
+    if not modcores_on(t): return set()
+    need = set()
+    for menu in DIRS:
+        if not t.get(menu): continue
+        for g in rows(True):
+            fix = place(g, menu, bool(t.get("scaler")))
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs") and (g["mra"].startswith("@own/") or fix != "link"):
+                need.add(g["modcore"])
+    return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
+
+def get_cores(need):
+    """download this version's cores zip, check its sha256, unpack only the .rbf files into vertical_menus/cores"""
+    import zipfile
+    if not need: return
+    try: rel = json.loads(fetch(release_url() + "release.json", timeout=20))
+    except Exception as e:
+        if DRY: say(f"Modified cores: download {len(need)} from GitHub at Install (GitHub not reachable now)"); return
+        raise SystemExit(f"Could not reach GitHub to download {len(need)} modified cores ({str(e)[:120]}). Nothing was changed. "
+                         "Check the network, or untick Install modified cores.")
+    mb = f" ({rel.get('cores_size', 0) / 1048576:.0f} MB)" if rel.get("cores_size") else ""
+    if DRY: say(f"Modified cores: download {len(need)} from GitHub{mb}"); return
+    say(f"Modified cores: downloading {len(need)}{mb}...")
+    tmp = os.path.join(HERE, ".cores.zip")
+    try:
+        fetch(release_url() + rel["cores_zip"], dst=tmp, timeout=900)
+        if hashlib.sha256(open(tmp, "rb").read()).hexdigest() != rel["cores_sha256"].lower():
+            raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
+        os.makedirs(MODC, exist_ok=True); n = 0
+        with zipfile.ZipFile(tmp) as z:
+            for i in z.infolist():
+                f = os.path.basename(i.filename)
+                if i.is_dir() or not f.endswith(".rbf") or os.path.isfile(os.path.join(MODC, f)): continue
+                with z.open(i) as src, open(os.path.join(MODC, f + ".tmp"), "wb") as out: shutil.copyfileobj(src, out)
+                os.replace(os.path.join(MODC, f + ".tmp"), os.path.join(MODC, f)); n += 1
+    except SystemExit: raise
+    except Exception as e:
+        raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
+    finally:
+        if os.path.exists(tmp): os.remove(tmp)
+    left = need - {f for f in need if os.path.isfile(os.path.join(MODC, f))}
+    if left: raise SystemExit(f"The release has no {', '.join(sorted(left))}. Nothing was changed. Untick Install modified cores.")
+    ulog(f"downloaded {n} modified cores"); say(f"  {n} cores in Scripts/vertical_menus/cores")
 
 def vkey(v): return [int(x) if x.isdigit() else x for x in re.split(r"[.-]", str(v))]
 

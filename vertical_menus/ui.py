@@ -435,8 +435,8 @@ def more_screen(scr, st, checks, cnt):
           "autoupd": lambda: ("Each time this script starts, checks GitHub (a few seconds at most; offline it just starts) and "
                               "downloads a newer script (it restarts) or newer game data (press Install to apply it). "
                               "Off: only Check for updates does it. Saved at once. " + vline()),
-          "noadult": lambda: ("Leaves out games tagged as adults only (nudity), using the Mature tag of the Arcade Organizer "
-                              "data, the MRAs' own Adult category and our own checks: "
+          "noadult": lambda: ("Leaves out games tagged as adults only (nudity), using the Mature tag of the catver.ini "
+                              "community list (MAME 0.289) and the Arcade Organizer data, the MRAs' own Adult category and our own checks: "
                               f"{cnt['cw']['adult']} CW / {cnt['ccw']['adult']} CCW menu games (and their Other-folder sets). They stay on the SD card; only "
                               "the menus and Organized folders leave them out. The list comes with the game data, so updates "
                               "refresh it. Install applies it."),

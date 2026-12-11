@@ -73,8 +73,9 @@ Folder names (More settings)
 Hide adult games (More settings, off unless ticked)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder
   skip them; the MRAs stay on the SD card. The tags are the games.csv column adult, from the
-  Mature category of the Arcade Organizer data, the MRA's own Adult category, Nude/Explicit in
-  the name and our own list (Gals Panic, Gals Pinball). Install applies the tick.
+  "* Mature *" tag of catver.ini (MAME 0.289, by setname or parent set), the Mature category of
+  the Arcade Organizer data, the MRA's own Adult category, Nude/Explicit in the name and our own
+  list. Install applies the tick.
 
 Other TATE tools
   mister-tate-tools (tate_flip_cw/ccw/restore.sh) sets flips on the original games (DIP files

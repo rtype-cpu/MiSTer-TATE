@@ -17,3 +17,5 @@ RT-NextSpaceMD-AddFlip Paddle Mania [MD] (CCW): OSD Flip 180 (added), status bit
 Bronx [CCW flip] MRA (CCW): jtflstory flip header + DIP 24, stock core; Bronx has no flip
 RT-TomSVRGumbo-AddFlip Miss Puzzle x3 (CCW): OSD Flip 180 (added), status bit 1
 RT-TomSVRGalpin-AddFlip Gals Pinball, Hot Pinball (CCW): OSD Flip 180 (added), status bit 1
+RT-SuperBreakout-AddFlip Super Breakout x2 (CW): OSD Flip 180 (added), status bit 22, frame store read backwards (one frame late)
+RT-TankBattalion-AddFlip Tank Battalion (CCW): OSD Flip 180 (added), status bit 15, frame store read backwards (one frame late)

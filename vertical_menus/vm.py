@@ -58,6 +58,62 @@ def nv_src(g):
 # (2026-12-10: the Air Gallet regional sets had got the Europe save)
 NV_SUPERSEDED = {"agalleth": {"74ebe797dba33c21"}, "agalletj": {"74ebe797dba33c21"}, "agalletk": {"74ebe797dba33c21"},
                  "agallett": {"74ebe797dba33c21"}, "agalletu": {"74ebe797dba33c21"}}
+NVBK = os.path.join(HERE, "backups")    # nvram-<time>.tgz: save files (config/nvram) before we replace or remove any
+NVBK_KEEP = 5
+def nv_verified(g):
+    """only a save tested on a CRT for this setname on this core (games.csv cw_source 'tested'); a <setname>__<core>.nvm
+    is for that core only, a plain <setname>.nvm not for a core that has its own <setname>__<core>.nvm"""
+    if g.get("cw_source") != "tested": return False
+    p = nv_src(g)
+    if not os.path.isfile(p): return False
+    if os.path.basename(p) == g["setname"] + ".nvm":     # per-core saves exist for this setname, none for this core
+        return not any(f.startswith(g["setname"] + "__") for f in os.listdir(NVSRC))
+    return True
+def nv_backup(paths, why):
+    """copy these save files (those that exist) into backups/nvram-<time>.tgz, keep the newest NVBK_KEEP; returns the file"""
+    import tarfile
+    paths = [x for x in paths if os.path.isfile(x)]
+    if not paths or DRY: return None
+    os.makedirs(NVBK, exist_ok=True)
+    t = time.strftime("%Y%m%d-%H%M%S"); bk = os.path.join(NVBK, f"nvram-{t}.tgz"); i = 1
+    while os.path.exists(bk): i += 1; bk = os.path.join(NVBK, f"nvram-{t}-{i}.tgz")
+    with tarfile.open(bk, "w:gz") as tf:
+        for x in paths: tf.add(x, arcname=os.path.relpath(x, ROOT))
+    for old in nv_backups()[NVBK_KEEP:]: os.remove(old)
+    ulog(f"{why}: {len(paths)} save files backed up to {os.path.relpath(bk, ROOT)}")
+    return bk
+def nv_backups():
+    """our save backups, newest first"""
+    return sorted((os.path.join(NVBK, f) for f in os.listdir(NVBK) if f.startswith("nvram-") and f.endswith(".tgz")),
+                  key=os.path.getmtime, reverse=True) if os.path.isdir(NVBK) else []
+def nv_saved(p):
+    """the newest backed-up copy of this save file (bytes), or None"""
+    import tarfile
+    rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+    for bk in nv_backups():
+        try:
+            with tarfile.open(bk) as tf:
+                try: return tf.extractfile(rel).read()
+                except KeyError: continue
+        except (OSError, tarfile.TarError): continue
+    return None
+def nv_restore(bk=None):
+    """put the save files of a backup (default: the newest) back where they are missing; never overwrites one"""
+    import tarfile
+    bks = nv_backups()
+    if bk: bks = [b for b in bks if os.path.basename(b) == os.path.basename(bk)]
+    if not bks: say("No save backups found."); return 0
+    n = kept = 0
+    with tarfile.open(bks[0]) as tf:
+        for mem in tf.getmembers():
+            dst = os.path.join(ROOT, mem.name)
+            if not mem.isfile() or not os.path.realpath(dst).startswith(os.path.realpath(NVR) + os.sep): continue
+            if os.path.exists(dst): kept += 1; continue
+            if not DRY: os.makedirs(os.path.dirname(dst), exist_ok=True); open(dst, "wb").write(tf.extractfile(mem).read())
+            n += 1
+    say(f"{os.path.basename(bks[0])}: {n} save files put back" + (f", {kept} left as they are (already there)" if kept else ""))
+    ulog(f"save files put back from {os.path.basename(bks[0])}: {n} (kept {kept} that were there)")
+    return n
 MODC = os.path.join(HERE, "cores")     # our modified cores (games.csv "modcore"), copied to _Arcade/cores with "Install modified cores"
 # modified cores that add a flip the original board never had ("additional functionality over the original hardware"):
 # one rbf name prefix per line in cores/EXTRA.txt; recorded in the manifest's "rbfs_extra" when copied
@@ -128,6 +184,7 @@ def save_settings(s):
     tmp = SET + ".tmp"; json.dump(s, open(tmp, "w")); os.replace(tmp, SET)
 
 def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
+def md5_bytes(b): return hashlib.md5(b).hexdigest()
 
 _games = None
 def games():
@@ -377,7 +434,7 @@ def place(g, menu, scaler):
     if nf is None: return "untested"
     if not nf: return "nofix" if menu == "ccw" and g.get("ccw") == "nofix" else "link"   # ccw=nofix: horizontal game, sideways on CCW too
     if g["fix"] in ("osd", "dip"): return g["fix"]
-    if g["fix"] == "nvram" and os.path.isfile(nv_src(g)): return "nvram"
+    if g["fix"] == "nvram" and os.path.isfile(nv_src(g)): return "nvram" if nv_verified(g) else "untested"   # never an untested save
     if g["scaler_bits"]: return "scaler" if scaler else "scaler-off"
     return "nofix"
 
@@ -418,8 +475,7 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
         if not n: return None
     return text
 
-NO_BIT0 = {"RKFlipCCW", "SHFlipCCW", "NSFlipCCW", "CKFlip", "Arcade-Alpha68kN", "TPFlipCCW", "T84FlipCCW", "MZFlipCCW", "BWFlipCCW", "PinballAction",
-           "CCWFlipMCR2", "SFFlipCCW", "CCWFlipSB", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10)
+NO_BIT0 = {"RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10)
 
 def cfg_bytes(bits, core=""):
     """'lo-hi=v' -> 16-byte status word with only that option set (bit 0 = reset, as Main writes it)"""
@@ -489,7 +545,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None):
     ini_add = []; entries = []; missing = []
     if mod is None: mod = modcores_on()
     if restore is None: restore = uticks()["u_restore"]
-    used = set(); restored = []
+    used = set(); restored = []; nvkept = []; nvback = []
     for g in rows(mod):
         src = src_path(g["mra"])
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
@@ -524,9 +580,19 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None):
             stale = (nvp in m["cfgs"] and os.path.isfile(nvp)
                      and md5(nvp)[:16] in NV_SUPERSEDED.get(g["setname"], ()))   # our wrong template, never played
             if stale: cnt["nvfix"] = cnt.get("nvfix", 0) + 1
+            if os.path.isfile(nvp) and nvp not in m["cfgs"]:
+                have = open(nvp, "rb").read()
+                if md5_bytes(have) == md5(nv_src(g)) or have == nv_saved(nvp): m["cfgs"][nvp] = menu   # ours (put back by nvrestore)
+                else: nvkept.append(nvp)      # not ours: never touched
             if gone or stale or (nvp not in m["cfgs"] and not os.path.exists(nvp)):    # never overwrite a saved one
                 if not os.path.isdir(NVR): m["made_nvr"] = True     # so revert takes the folder away again
-                if not DRY: os.makedirs(NVR, exist_ok=True); shutil.copyfile(nv_src(g), nvp)
+                if stale: nv_backup([nvp], f"Install: replacing our old save template {os.path.basename(nvp)}")
+                back = None if stale else nv_saved(nvp)     # removed earlier and backed up then: the user's own copy
+                if back is not None and md5_bytes(back) != md5(nv_src(g)): nvback.append(nvp)
+                if not DRY:
+                    os.makedirs(NVR, exist_ok=True)
+                    if back is not None: open(nvp, "wb").write(back)
+                    else: shutil.copyfile(nv_src(g), nvp)
                 m["cfgs"][nvp] = menu
         elif fix == "dip":
             sw = os.path.join(SWD, g["setname"] + ".xml")
@@ -568,6 +634,10 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None):
         elif os.path.exists(lst): os.remove(lst)
     m["modused"][menu] = sorted(used)
     if restored: say(f"  restored {len(restored)} of our settings/save files that were deleted"); ulog(*[f"restored {p}" for p in restored])
+    if nvback: say(f"  {len(nvback)} save files put back from the backup taken at Remove"); ulog(*[f"save put back from backup: {p}" for p in nvback])
+    if nvkept: ulog(*[f"save file already there, not ours, left as it is: {p}" for p in nvkept])
+    unv = [g["mra"] for g in rows(mod) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
+    if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
     if used: copy_cores(m, used)
     remove_cores(m, keep={f for v in m["modused"].values() for f in v})
     if ini_add: ini_sections(m, menu, ini_add)
@@ -767,6 +837,8 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
         if mm != menu: continue
         if os.path.islink(p) and not DRY: os.remove(p)
         del m["corelinks"][p]
+    if not keep_cfg:
+        nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p.startswith(NVR + os.sep)], f"Remove {menu}")
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg: continue
         if os.path.exists(p) and not DRY: os.remove(p)
@@ -1239,4 +1311,6 @@ if __name__ == "__main__":
     elif cmd == "versions": print(json.dumps(versions()))
     elif cmd == "started": started()
     elif cmd == "rollback": sys.exit(0 if rollback() else 1)
+    elif cmd == "nvbackups": print("\n".join(nv_backups()))
+    elif cmd == "nvrestore": nv_restore(args[1] if len(args) > 1 else None)
     else: status()

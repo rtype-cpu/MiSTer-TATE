@@ -39,6 +39,11 @@ Update handling (no boot check: the jobs run when you press Install)
   Restore our settings    puts back our MiSTer.ini scaler block and flip .CFG / .nvm files if they
                           were deleted (never overwrites ones you changed); takes a game's scaler
                           lines out once it no longer needs the scaler (only those lines)
+  Game saves (.nvm, test-menu flips): written only for sets tested on a CRT on that core, and
+                          never over a save already there. Before one of ours is replaced or
+                          removed, config/nvram files are backed up to vertical_menus/backups/
+                          nvram-<time>.tgz (last 5 kept); a later Install puts your played saves
+                          back, or run: python3 vm.py nvrestore (never overwrites a file).
   Everything is logged in vertical_menus/update.log (Log button). Older versions added a line to
   linux/user-startup.sh; Install takes it out.
 

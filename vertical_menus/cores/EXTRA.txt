@@ -19,3 +19,4 @@ RT-TomSVRGumbo-AddFlip Miss Puzzle x3 (CCW): OSD Flip 180 (added), status bit 1
 RT-TomSVRGalpin-AddFlip Gals Pinball, Hot Pinball (CCW): OSD Flip 180 (added), status bit 1
 RT-SuperBreakout-AddFlip Super Breakout x2 (CW): OSD Flip 180 (added), status bit 22, frame store read backwards (one frame late)
 RT-TankBattalion-AddFlip Tank Battalion (CCW): OSD Flip 180 (added), status bit 15, frame store read backwards (one frame late)
+RT-Tank-AddFlip Tank Cocktail (CCW): OSD Flip 180 (added), status bit 48, field store read backwards (one field late)

@@ -638,7 +638,7 @@ def remove_cores(m, keep=()):
 # The user's saves are never touched.
 _flipinfo = None
 def flip_info():
-    """{core: [osd 'lo-hi=v', ...]} of our core flips, the cores whose flip is a test-menu save, {setname: dip_default}"""
+    """{core: [osd 'lo-hi=v', ...]} of our core flips, the cores whose flip is a test-menu save, {(setname, core): dip_default}"""
     global _flipinfo
     if _flipinfo is None:
         osd, nv, dip = {}, set(), {}
@@ -646,7 +646,7 @@ def flip_info():
             c = g.get("rbf") or g["core"]
             if g["fix"] == "osd" and g["osd_bits"]: osd.setdefault(g["core"], set()).add(g["osd_bits"]); osd.setdefault(c, set()).add(g["osd_bits"])
             if g["fix"] == "nvram": nv.update({g["core"], c})
-            if g["fix"] == "dip" and g["dip_default"]: dip[g["setname"]] = g["dip_default"]
+            if g["fix"] == "dip" and g["dip_default"]: dip[(g["setname"], g["core"])] = g["dip_default"]   # per core: an [MD] twin has its own DIP layout
         _flipinfo = ({k: sorted(v) for k, v in osd.items()}, nv, dip)
     return _flipinfo
 
@@ -668,7 +668,8 @@ def saved_setting(g, text, launch_name):
         have = open(dp, "rb").read()
         sw = re.search(r'<switches\b[^>]*\bdefault="([^"]*)"', text)
         base = hexbytes(sw.group(1)) if sw else b""
-        flip = hexbytes(dipflip.get(g["setname"], ""))
+        flip = hexbytes(dipflip.get((g["setname"], g["core"]), ""))
+        if sw and not base and flip: base = bytes(len(flip))     # default="DSW" (Kid no Hore Hore bootlegs): all zeros
         if base and flip and len(flip) == len(base):        # the flip DIP is known: only its bits
             mask = bytes(a ^ b for a, b in zip(base, flip))
             if any((h ^ b) & k for h, b, k in zip(have, base, mask)): why.append("dip: a saved DIP setting has the flip switch changed")

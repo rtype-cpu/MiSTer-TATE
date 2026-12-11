@@ -1,17 +1,17 @@
 # Modified cores that add a screen flip the original board never had
 # ("Additional functionality over the original hardware"). One rbf name prefix per line, then a note.
 # Shipped since round 32. Gorf and Carnival use ROM-patched MRAs (mra/<game> [added flip].mra) on the stock cores.
-LelFlip   Leland football (8 sets): OSD Flip 180 (added), the CRT retimer reads the frame buffer backwards
-VICFlip   Pulsar: OSD Flip 180 (added), status bit 6
-YS16Flip  Paparazzi: OSD Flip 180 (added), status bit 1
-Sys2Flip  APB (9 sets): OSD Flip 180 (added), status bit 103, full-frame DDRAM flip (one frame late)
-VCOFlip   Turbo: OSD Flip 180 (added), status bit 11, frame-buffer flip (one frame late)
-J2Fliptest Joust 2: OSD Flip Screen (status bit 7) XOR the board's flip latch (CB80)
-AWFlip    Atomiswave (Animal Basket x2, Block Pong-Pong, WaiWai Drive): OSD Flip 180 (added), status bit 13, frame buffer read backwards
-TetFlip   Atari Tetris cocktail sets: OSD Flip 180 (added), status bit 21, mirrored playfield fetch counters
-AsyFlip   Asylum (meathax Leland): OSD Flip 180 (added), status bit 25, CRT retimer reads the frame buffer backwards
+RT-TomSVRLeland-AddFlip   Leland football (8 sets): OSD Flip 180 (added), the CRT retimer reads the frame buffer backwards
+RT-SegaVICZ80-AddFlip   Pulsar: OSD Flip 180 (added), status bit 6
+RT-TomSVRYs16-AddFlip  Paparazzi: OSD Flip 180 (added), status bit 1
+RT-atarisys2-AddFlip  APB (9 sets): OSD Flip 180 (added), status bit 103, full-frame DDRAM flip (one frame late)
+RT-SegaVCO-AddFlip   Turbo: OSD Flip 180 (added), status bit 11, frame-buffer flip (one frame late)
+RT-Joust2-AddFlip Joust 2: OSD Flip Screen (status bit 7) XOR the board's flip latch (CB80)
+RT-AtomiswaveDV1-AddFlip    Atomiswave (Animal Basket x2, Block Pong-Pong, WaiWai Drive): OSD Flip 180 (added), status bit 13, frame buffer read backwards
+RT-AtariTetris-AddFlip   Atari Tetris cocktail sets: OSD Flip 180 (added), status bit 21, mirrored playfield fetch counters
+RT-Leland-AddFlip   Asylum (meathax Leland): OSD Flip 180 (added), status bit 25, CRT retimer reads the frame buffer backwards
 Wiz, Speed Ball x3 [added flip] MRAs (round 35): ROM patch keeps the board's own cocktail flip on; stock cores
 Shienryu [CW flip] MRA (round 36): 18 ROM patches, the game draws the picture turned 180; stock ST-V core
-SHFlipCCW Spy Hunter x2, Turbo Tag (CCW): OSD Flip 180 (added), status bit 6
-NSFlipCCW Paddle Mania [MD] (CCW): OSD Flip 180 (added), status bit 7
+RT-MCR3Scroll-AddFlip Spy Hunter x2, Turbo Tag (CCW): OSD Flip 180 (added), status bit 6
+RT-NextSpaceMD-AddFlip Paddle Mania [MD] (CCW): OSD Flip 180 (added), status bit 7
 Bronx [CCW flip] MRA (CCW): jtflstory flip header + DIP 24, stock core; Bronx has no flip

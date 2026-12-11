@@ -14,7 +14,7 @@
 	<setname>youjyudn</setname>
 	<parent>youjyudn</parent>
 	<mameversion>0221</mameversion>
-	<rbf>M62Fliptest</rbf>
+	<rbf>RT-IremM62</rbf>
 	<about></about>
 
 	<resolution>15kHz</resolution>

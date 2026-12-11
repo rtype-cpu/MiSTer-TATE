@@ -7,7 +7,7 @@
   <setname>gametngk</setname>
   <year>1995</year>
   <manufacturer>Jaleco</manufacturer>
-  <rbf>MS32FlipTest</rbf>
+  <rbf>RT-JalecoMS32</rbf>
   <mameversion>0289</mameversion>
   <rotation>vertical (ccw)</rotation>
   <buttons names="Shot,Bomb,-,-,-,Start,Coin,Pause,Service,Test" default="A,B,Start,Select,L"/>

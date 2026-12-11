@@ -15,7 +15,7 @@
 	<setname>colony7</setname>
 	<parent>colony7</parent>
 	<mameversion>0216</mameversion>
-	<rbf>DefenderC7test</rbf>
+	<rbf>RT-Defender</rbf>
 	<about></about>
 
 	<resolution>15kHz</resolution>

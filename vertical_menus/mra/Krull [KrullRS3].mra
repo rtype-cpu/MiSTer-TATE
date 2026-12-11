@@ -5,7 +5,7 @@
 	<year>1983</year>
 	<manufacturer>Gottlieb</manufacturer>
 	<category>Platform</category>
-	<rbf>KrullRS3_20261211</rbf>
+	<rbf>RT-QBert-Krull</rbf>
 	<!-- Test MRA for KrullRS3_20261211 (Q*bert core + Krull tile RAM, inputs, and the ROMs in the RAM sockets C7..C10-11 at 0x1000-0x2FFF, loaded once each at 0x1E000 and 0x1F000; 8 KB sound ROM at 0x6000). Based on the Q*bert repo's unreleased/Krull.mra.
 	     Throw = right stick: buttons below, or player 2's stick. OSD Flip Screen = the board's own flip latch (0x5803 bits 1-2). -->
 	<buttons names="Service Select,Start 1P,Start 2P,Coin,Pause,Throw Right,Throw Left,Throw Down,Throw Up" default="A,Start,Select,R,L,X,Y,B"/>

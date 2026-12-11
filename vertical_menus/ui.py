@@ -63,9 +63,10 @@ def modcore_table():
         for g in V.rows(True):
             if g.get("modcore") and V.place(g, menu, False) in ("link", "dip", "osd", "nvram"):
                 k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
-    lines = [f"{'Core':<15}{'CW':>3}{'CCW':>5}"]
+    short = lambda k: (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "").replace("DataEast", "")[:18]   # RT-<core>: all ours; * = added flip
+    lines = [f"{'Core (RT-)':<19}{'CW':>3}{'CCW':>5}"]
     for k, v in sorted(per.items(), key=lambda kv: (-kv[1]["cw"], -kv[1]["ccw"], kv[0].lower())):
-        lines.append(f"{k + ('*' if k in ex else ''):<15}{v['cw']:>3}{v['ccw']:>5}")
+        lines.append(f"{short(k) + ('*' if k in ex else ''):<19}{v['cw']:>3}{v['ccw']:>5}")
     lines.append("* adds a flip the board never had")
     tot = {m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}
     _cache["mc"] = (tot, "\n".join(lines)); return _cache["mc"]

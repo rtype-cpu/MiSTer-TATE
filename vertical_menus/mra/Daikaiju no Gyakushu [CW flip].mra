@@ -3,7 +3,7 @@
 	<name>Daikaiju no Gyakushu [CW flip]</name>
 	<setname>daikaiju</setname>
 	<mameversion>0289</mameversion>
-	<rbf>DaiFlipRT</rbf>
+	<rbf>RT-Daikaiju</rbf>
 	<year>1986</year>
 	<manufacturer>Taito</manufacturer>
 	<category>Shooter</category>

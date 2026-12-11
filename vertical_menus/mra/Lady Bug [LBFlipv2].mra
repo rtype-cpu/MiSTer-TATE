@@ -14,7 +14,7 @@
 	<setname>ladybug</setname>
 	<parent>ladybug</parent>
 	<mameversion>0220</mameversion>
-	<rbf>LBFlipv2</rbf>
+	<rbf>RT-LadyBug</rbf>
 	<about></about>
 
 	<resolution>15kHz</resolution>

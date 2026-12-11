@@ -3,7 +3,7 @@
   <name>Argus [CW flip]</name>
   <setname>argus</setname>
   <mameversion>0289</mameversion>
-  <rbf>ArgRetime</rbf>
+  <rbf>RT-Argus</rbf>
   <manufacturer>NMK (Jaleco license)</manufacturer>
   <players>2</players>
   <joystick>8-way</joystick>

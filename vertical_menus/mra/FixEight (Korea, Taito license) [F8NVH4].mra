@@ -2,7 +2,7 @@
     <!-- Test MRA for F8NVtest (93C46 EEPROM kept in the NVRAM file). Pre-made NVRAM: REVERSE SCREEN on (upright on a CW-rotated CRT). -->
     <name>FixEight (Korea, Taito license) F8NVH4</name>
     <setname>fixeightktf8nvh4</setname>
-    <rbf>F8NVH4</rbf>
+    <rbf>RT-FixEight</rbf>
     <mameversion>0288</mameversion>
     <year>1992</year>
     <manufacturer>Toaplan (Taito license)</manufacturer>

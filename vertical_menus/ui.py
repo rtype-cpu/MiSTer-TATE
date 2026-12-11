@@ -102,6 +102,7 @@ def gamefix_help(on):
         if r.get("group", r["id"]) not in groups: groups.append(r.get("group", r["id"]))
     game = lambda r: r["games"].split(" [")[0]
     def what(r):
+        if r["type"] in V.GFIX_DROP: return "left out of the TATE menus while the file is on this MiSTer"
         if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
         src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
     out = (f"{len(groups)} fixes, {len(ship)} games. For games that don't load or run right with their MiSTer files (not flips). "
@@ -111,9 +112,9 @@ def gamefix_help(on):
     for gname in groups:
         rs = [r for r in ship if r.get("group", r["id"]) == gname]
         title = game(rs[0]) if len(rs) == 1 else f"{game(rs[0]).split(' (')[0].split(' -')[0]} ({len(rs)} MRAs)"
-        out += f"\f{title}\nProblem: {rs[0]['problem']}\nFix: {what(rs[0])}\nChecked on a CRT: {rs[0]['crt_verified']}"
+        out += f"\f{title}\nProblem: {rs[0]['problem']}\nFix: {what(rs[0])}" + (f"\nChecked on a CRT: {rs[0]['crt_verified']}" if rs[0].get("crt_verified") else "")
     word = {"needed": "fix used", "upstream": "fixed upstream: official file", "unknown": "official changed: ours kept",
-            "blocked": "can't apply", "off": "off"}
+            "blocked": "can't apply", "off": "off", "dropped": "left out of the menus", "retired": "file gone, rule retired"}
     lines = [f"{game(r)[:38]}: {word.get(r['state'], r['state'])}" for r in ship]
     for k in range(0, len(lines), 9):
         out += "\fStatus on this MiSTer" + (" (cont.)" if k else "") + ":\n" + "\n".join(lines[k:k + 9])

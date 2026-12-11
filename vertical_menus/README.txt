@@ -41,6 +41,15 @@ Install game fixes
   known to be fixed = our copy is kept and update.log says so. The help pages list every
   fix and each game's state on this MiSTer.
 
+Saved settings of the original games
+  An as-is entry is a link to the original MRA, so it would share the original's saved DIPs
+  (config/dips), core settings (<setname>.CFG) and, for games whose flip is a test-menu save,
+  its EEPROM (config/nvram). When one of those would turn the picture (a saved Flip DIP, a core
+  flip option on), the entry becomes its own copy "<name> [CW].mra" / "[CCW].mra", which starts
+  from the MRA's defaults. Checked at every Install: when the save is gone or back to stock, it
+  is a link again. The list is in own_copies_cw.txt / own_copies_ccw.txt and update.log. Your
+  saves are never touched.
+
 Update handling (no boot check: the jobs run when you press Install)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,
                           else they go to Other / Not tested yet

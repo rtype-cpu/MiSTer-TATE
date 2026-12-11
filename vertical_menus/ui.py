@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+"""Menu for vertical_menus.sh, in the look of update_all's menus: a status block, a list of
+checkboxes with a description of the highlighted one, and <Install> <Remove> <Exit> buttons.
+Drawn on the framebuffer, rotated as chosen with "Rotate this menu" (kept in settings.json);
+falls back to plain console text without a framebuffer (or with VM_PLAIN=1).
+Layout and wording were tried out first in script/prototype (ui_changes.csv, wording_changes.csv)."""
+import json, os, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import vm as V
+
+def vm(*a, ticks=None):
+    env = dict(os.environ)
+    if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "vm.py"), *a], capture_output=True, text=True, env=env)
+    return (r.stdout + r.stderr).strip()
+
+# Rotate this menu: CW -> CCW -> normal -> CW (CW and CCW are 180 apart, so a flipped screen is one press away)
+ROT_NEXT = {"cw": "ccw", "ccw": "0", "0": "cw"}
+ROT_NAME = {"cw": "CW", "ccw": "CCW", "0": "Normal"}
+ROT_LONG = {"cw": "CW (Clockwise)", "ccw": "CCW (Counter-clockwise)", "0": "Normal (not rotated)"}
+
+def counts(mod):
+    """per menu: games in the main list without the scaler option, how many the scaler adds, Other folder"""
+    out = {}
+    for menu in ("cw", "ccw"):
+        c = {"main": 0, "scaler": 0, "other": 0}
+        for g in V.rows(mod):
+            p = V.place(g, menu, False)
+            if p in ("link", "dip", "osd", "nvram"): c["main"] += 1
+            else:
+                c["other"] += 1
+                if p == "scaler-off": c["scaler"] += 1
+        out[menu] = c
+    return out
+
+ITEMS = ["rotate", "cw", "ccw", "organize", "modcores", "romcheck", "scaler", "updates", "more", "checkupd"]
+UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
+UKEYS = tuple(UITEMS)
+MITEMS = ["name_cw", "name_ccw", "names_reset", "apply"]     # the More settings screen
+BUTTONS = ["Install", "Remove", "Exit"]
+UBUTTONS = ["Back", "Log"]
+NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "modcores": "Install modified cores",
+         "romcheck": "Only games with ROMs", "organize": "Organized folders", "updates": "Update handling...",
+         "more": "More settings...", "checkupd": "Check for updates",
+         "u_new": "Add new vertical games", "u_clean": "Clean up changes", "u_retire": "Use official cores", "u_restore": "Restore our settings"}
+ACTIONS = ("rotate", "updates", "more", "checkupd")
+HIDE_WARN = ""      # "Hide other games" is gone (older installs: Install shows the hidden games again)
+
+PRESETS = {"cw": ["_[ TATE CW ]", "_TATE CW", "_Vertical CW", "_Arcade TATE CW"],
+           "ccw": ["_[ TATE CCW ]", "_TATE CCW", "_Vertical CCW", "_Arcade TATE CCW"]}
+NAME_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-[]().,"
+NAME_RULES = f'Starts with _ like every main menu folder (added for you), up to {V.NAME_MAX} characters, none of / \\ : * ? " < > |.'
+
+# ---------------------------------------------------------------- help texts
+_cache = {}
+def modcore_table():
+    """games in each menu's main list that run on one of our modified cores, per core (rbf name before the date)"""
+    if "mc" in _cache: return _cache["mc"]
+    ex = V.extra_cores(); per = {}
+    for menu in ("cw", "ccw"):
+        for g in V.rows(True):
+            if g.get("modcore") and V.place(g, menu, False) in ("link", "dip", "osd", "nvram"):
+                k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
+    lines = [f"{'Core':<15}{'CW':>3}{'CCW':>5}"]
+    for k, v in sorted(per.items(), key=lambda kv: (-kv[1]["cw"], -kv[1]["ccw"], kv[0].lower())):
+        lines.append(f"{k + ('*' if k in ex else ''):<15}{v['cw']:>3}{v['ccw']:>5}")
+    lines.append("* adds a flip the board never had")
+    tot = {m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}
+    _cache["mc"] = (tot, "\n".join(lines)); return _cache["mc"]
+
+def scaler_list(mod):
+    """games the scaler ini option moves into each menu's main list, one short name a line"""
+    if ("sc", mod) in _cache: return _cache[("sc", mod)]
+    def short(g):
+        n = g.get("name") or os.path.basename(g["mra"])
+        return n[:-4] if n.endswith(".mra") else n
+    per = {m: [short(g) for g in V.rows(mod) if V.place(g, m, False) == "scaler-off"] for m in ("cw", "ccw")}
+    names = {}
+    for m in ("cw", "ccw"):
+        for n in per[m]: names.setdefault(n, {"cw": 0, "ccw": 0})[m] += 1
+    lines = [f"Games using the scaler: CW {len(per['cw'])} / CCW {len(per['ccw'])}"]
+    if not names: lines.append("none")
+    for n, c in sorted(names.items(), key=lambda kv: kv[0].lower()):
+        k = max(c["cw"], c["ccw"])
+        mark = "" if c["cw"] == c["ccw"] or not (per["cw"] and per["ccw"]) else (" (CW)" if not c["ccw"] else " (CCW)" if not c["cw"] else "")
+        lines.append(n + (f" x{k}" if k > 1 else "") + mark)
+    _cache[("sc", mod)] = "\n".join(lines); return _cache[("sc", mod)]
+
+def label(item, checks, st):
+    if item == "rotate": return f"Rotate this menu ({ROT_NAME[st['rot']]})"
+    if item in ACTIONS: return NAMES[item]
+    return ("[X] " if checks[item] else "[ ] ") + NAMES[item]
+
+def describe(key, st, checks, cnt):
+    """the help text of an item or button ("\\f" starts a new page)"""
+    ch = st["state"].get("changes", {}).get("todo", 0)
+    name = lambda m: checks["names"][m][1:]
+    if key == "modcores":
+        tot, table = modcore_table()
+        return (f"Games: CW {tot['cw']} / CCW {tot['ccw']} use a modified core.\n"
+                "This script has the ability to install cores that have been modified to allow screen rotation where they previously did not support it."
+                "\fMethods used, in order:\n"
+                "1. Implement or fix the original DIP settings.\n"
+                "2. Connect the board's own flip circuit (used for cocktail mode) to a core setting.\n"
+                "3. Use the game's own test-menu flip, but the core is modified so the setting is saved.\n"
+                "4. Fix core bugs that stopped a game running on a CRT.\n"
+                "5. Last resort: add a flip the board never had (marked * below)."
+                "\fOur cores are added under their own names next to the official ones. No official core or MRA is replaced, "
+                "and Remove deletes only our copies.\n"
+                "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
+                "the script switches back to it and removes our copy.\f" + table)
+    return {
+        "rotate": f"Current TATE mode: {ROT_LONG[st['rot']]}",
+        "cw": f"Adds a {name('cw')} folder to the main menu: about {cnt['cw']['main']} games that show upright on a monitor "
+              f"turned CW (clockwise), using the DIP switch or core flip. {cnt['cw']['other']} more are in its Other folder. "
+              "Games in this menu will be pre-configured for CW.",
+        "ccw": f"Adds a {name('ccw')} folder to the main menu: about {cnt['ccw']['main']} games that show upright on a monitor "
+               f"turned CCW (counter-clockwise). {cnt['ccw']['other']} more are in its Other folder. "
+               "Games in this menu will be pre-configured for CCW.",
+        "scaler": "Modifies MiSTer.ini to enable the scaler for games that won't flip by their DIP "
+                  f"or core menu settings. Moves about {cnt['cw']['scaler']} games "
+                  f"into the CW list, {cnt['ccw']['scaler']} into CCW.\f" + scaler_list(bool(checks["modcores"])),
+        "romcheck": "Leaves out games whose ROM zips, ROM files or CHDs aren't on this MiSTer (checks the "
+                    "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.",
+        "organize": "Adds folders that sort the games by A-Z, year, decade, maker, genre, core, players "
+                    "and fix. The Other folder (no flip, needs the scaler, not tested) is always there.",
+        "updates": "What to do after update_all: new games, removed games, official cores that gain a flip, our settings. "
+                   "Opens its own screen. Nothing runs at boot: after update_all, run this script and press Install to do the ticked jobs.",
+        "more": "Other settings: the names of the CW and CCW folders in the main menu. Opens its own screen.",
+        "checkupd": "Checks GitHub for a newer version of this script and new supported games (game data). "
+                    "Shows what's new and asks before downloading. Needs a network connection.",
+        "u_new": "New vertical MRAs: given the fix of the same set or of their core, else put in Other / Not tested yet.",
+        "u_clean": "Games update_all removed, renamed or replaced: rebuild their entries.",
+        "u_retire": "When official cores implement or fix screen rotation, then replace our custom cores with it",
+        "u_restore": "Put back our MiSTer.ini scaler block and our flip settings and saves if they were deleted. Never overwrites "
+                     "ones you changed. Also takes a game's scaler lines out of MiSTer.ini once it no longer needs the scaler "
+                     "(an official core or a better method now flips it); only those games' lines, nothing else in the file.",
+        "Back": "Back to the main menu. Install there saves these ticks.",
+        "Log": "Shows the last lines of update.log: what the update jobs did at the last Install.",
+        "Install": "Applies the ticks: builds, updates or removes menus, and does the ticked Update handling jobs. Shows "
+                   "the changes and asks first." + (f" update_all changed {ch} games: this refreshes them." if ch else ""),
+        "Remove": "Removes everything this script added and shows hidden games again. Your own files are not touched.",
+        "Exit": "Leaves. If you changed any ticks or names, asks first whether to save them (Install) or leave without changing anything.",
+    }[key]
+
+# ---------------------------------------------------------------- ticks
+def ticks_of(checks):
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "romcheck") + UKEYS}
+    t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
+    return {"ticks": t, "organize": list(V.ORDER) if checks["organize"] else [], "names": dict(checks["names"])}
+
+def init_checks(st):
+    """the ticks as installed (and that as the baseline Exit compares with); a first run gets the defaults"""
+    s = st["state"]; sm = s["menus"]
+    checks = {"cw": sm["cw"]["installed"], "ccw": sm["ccw"]["installed"],
+              "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
+              "modcores": s.get("modcores", True), "romcheck": s.get("romcheck", False),
+              "names": dict(s.get("names") or V.DIRS),
+              **{k: bool(s.get("update", {}).get(k)) for k in UKEYS}}
+    st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
+    if s.get("first_run"):     # never installed: Vertical CW menu and every update job ticked, CCW not
+        checks.update(cw=True, ccw=False, **{k: True for k in UKEYS})
+    return checks
+
+def pending(st, checks): return json.dumps(ticks_of(checks), sort_keys=True) != st["saved"]
+
+def rename_pending(st, checks):
+    return any(st["state"]["menus"][m]["installed"] and checks["names"][m] != st["state"]["names"][m] for m in ("cw", "ccw"))
+
+def status_lines(st, checks, cnt, short=False):
+    """what Install would give with the current ticks (the installed numbers while nothing that changes them was touched)"""
+    s = st["state"]; sm = s["menus"]; onoff = lambda b: "on" if b else "off"
+    same = (checks["scaler"] == (sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0) and checks["modcores"] == s.get("modcores", True)
+            and checks["romcheck"] == s.get("romcheck", False))
+    def g(m):
+        if not checks[m]: return "off"
+        if sm[m]["installed"] and same: return str(sm[m]["games"])
+        if sm[m]["installed"] and checks["modcores"] == s.get("modcores", True) and checks["romcheck"] == s.get("romcheck", False):
+            n = sm[m]["games"] - sm[m]["scaler"]          # only the scaler changed: the installed count without / with it
+            return str(n + (cnt[m]["scaler"] if checks["scaler"] else 0))
+        return str(cnt[m]["main"] + (cnt[m]["scaler"] if checks["scaler"] else 0))
+    if not checks["scaler"]: sc = 0
+    elif same and all(checks[m] == sm[m]["installed"] for m in ("cw", "ccw")): sc = sm["cw"]["scaler"] + sm["ccw"]["scaler"]
+    else: sc = sum(cnt[m]["scaler"] for m in ("cw", "ccw") if checks[m])
+    if short: return [f"CW: {g('cw')}  CCW: {g('ccw')}  Scaler: {sc if sc else 'off'}", f"Organized: {onoff(checks['organize'])}"]
+    return [f"Games  CW: {g('cw')}  CCW: {g('ccw')}", f"Scaler: {sc if sc else 'off'}  Organized: {onoff(checks['organize'])}"]
+
+# ---------------------------------------------------------------- drawing
+DESC = {"key": None, "pg": 0, "n": 1}       # the help box: which text, which page, how many pages
+
+def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, title=" Vertical Menu Setup ", xl=None, xd=None, warn=None):
+    import fbmenu as F
+    xl, xd = xl or {}, xd or {}
+    W, R = scr.cols, scr.rows
+    F.panel(scr, title)
+    L = W - 3; tight = R < 20                    # normal (horizontal) screen: fewer rows
+    ch = st["state"].get("changes", {}).get("todo", 0)
+    # first line in the box: a screen's own warning (red), else a reminder to press Install (black on yellow)
+    note = warn() if callable(warn) else warn
+    if note: scr.text(2, 1, note[:L], F.RED)
+    else:
+        if ch and any(checks[k] for k in UKEYS): note = f"update_all changed {ch} games"
+        elif pending(st, checks): note = "Changes not installed yet"
+        if note: scr.text(2, 1, (" " + note + " ")[:L], F.BLACK, F.YEL)
+    stl = status_lines(st, checks, cnt, short=tight)
+    for i, l in enumerate(stl): scr.text(2, 1 + (1 if note else 0) + i, l[:L], F.DARK)
+    top = 1 + (1 if note else 0) + len(stl)
+    for i, it in enumerate(items):
+        on = focus == i
+        t = xl[it]() if callable(xl.get(it)) else xl.get(it) or label(it, checks, st)
+        scr.text(1, top + i, (" " + t).ljust(L + 1)[:L + 1], F.WHITE if on else F.BLACK, F.BLUE if on else None)
+    key = items[focus] if focus < len(items) else buttons[btn]
+    d0 = top + len(items) + (0 if tight else 1); d1 = R - (2 if tight else 3)
+    if not tight:
+        x0, y0 = scr.cell(2, d0 - 1); x1, _ = scr.cell(W - 1, d0 - 1)
+        yy = y0 + scr.ch // 2; scr.fill(x0, yy, x1, yy + scr.sy, F.DARK)   # separator line
+    # help text longer than its box: pages of "room" lines (Left/Right on an item line, PgUp/PgDn anywhere; no auto-scroll);
+    # "\f" starts a new page; the marker sits in the box's bottom edge
+    text = xd[key]() if callable(xd.get(key)) else xd.get(key) or describe(key, st, checks, cnt)
+    room = max(1, d1 - d0); lines = []
+    parts = text.split("\f")
+    for i, part in enumerate(parts):
+        w = F.wrap(part, L)
+        if i < len(parts) - 1:
+            while len(w) % room: w.append("")
+        lines += w
+    n = max(1, -(-len(lines) // room))
+    if DESC["key"] != key: DESC.update(key=key, pg=0)
+    DESC["n"] = n; DESC["pg"] = min(DESC["pg"], n - 1)
+    for i, l in enumerate(lines[DESC["pg"] * room:DESC["pg"] * room + room]): scr.text(2, d0 + i, l, F.DARK if tight else F.BLACK)
+    if n > 1:
+        m = f" <- -> {'more' if DESC['pg'] < n - 1 else 'back'} {DESC['pg'] + 1}/{n} "
+        scr.text(W - 2 - len(m), R - 1, m, F.RED, F.GREY)
+    F.draw_buttons(scr, R - 2, buttons, btn, active=focus == len(items))
+    scr.flush()
+
+def page_key(raw, on_item):
+    """Right/Left on an item line and PgDn/PgUp anywhere page the help text, wrapping round"""
+    import fbmenu as F
+    if raw in F.KEY_PGDN or (on_item and raw in F.KEY_RIGHT): DESC["pg"] = (DESC["pg"] + 1) % DESC["n"]; return True
+    if raw in F.KEY_PGUP or (on_item and raw in F.KEY_LEFT): DESC["pg"] = (DESC["pg"] - 1) % DESC["n"]; return True
+    return False
+
+def busy(scr, text):
+    import fbmenu as F
+    if isinstance(scr, Plain): print(text, flush=True); return
+    W, R = scr.cols, scr.rows
+    scr.clear(F.BLUE); r0 = R // 2 - 2
+    scr.box(0, r0, W, r0 + 4, F.GREY); scr.frame(0, r0, W, r0 + 4)
+    scr.text(2, r0 + 2, text[:W - 4], F.BLACK); scr.flush()
+
+class Plain:   # no framebuffer (or VM_PLAIN=1): the same choices as numbered text
+    cols, rows = 60, 24
+    def close(self): pass
+
+def ask(scr, title, body, buttons):
+    if isinstance(scr, Plain):
+        print(f"\n== {title} ==\n{body}")
+        if len(buttons) == 1: input(f"[{buttons[0]}] "); return 0
+        a = input(" / ".join(f"{i + 1}={b}" for i, b in enumerate(buttons)) + ": ").strip()
+        return int(a) - 1 if a.isdigit() and 0 < int(a) <= len(buttons) else None
+    import fbmenu as F; return F.dialog(scr, title, body, buttons)
+
+def open_screen(rot):
+    if os.environ.get("VM_PLAIN") or not os.path.exists("/dev/fb0"): return Plain()
+    try:
+        import fbmenu; return fbmenu.FBScreen(rot)
+    except Exception: return Plain()
+
+# ---------------------------------------------------------------- actions
+def do_install(scr, checks, st):
+    """True once installed (False: nothing to do, or cancelled)"""
+    sm = st["state"]["menus"]
+    if not (checks["cw"] or checks["ccw"] or sm["cw"]["installed"] or sm["ccw"]["installed"]):
+        ask(scr, "Install", "Tick the Vertical CW or CCW menu first.", ["OK"]); return False
+    t = ticks_of(checks)
+    busy(scr, "Working out the changes...")
+    preview = vm("apply", "--dry-run", ticks=t).replace("[dry run] ", "")
+    if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + "\n\nGo ahead?", ["Install", "Cancel"]) != 0: return False
+    s = V.settings(); s.update(t); V.save_settings(s)          # saved only once confirmed
+    busy(scr, "Installing...")
+    ask(scr, "Done", vm("apply") or "Nothing to change.", ["OK"])
+    return True
+
+def show_log(scr):
+    try: lines = open(V.ULOG, encoding="utf-8", errors="replace").read().splitlines()[-12:]
+    except OSError: lines = []
+    ask(scr, "update.log", LF_.join(l[5:] for l in lines) or "Nothing logged yet: the update jobs have not changed anything.", ["OK"])
+
+def check_updates(scr):
+    """Check for updates: only when chosen, never at boot. Returns True when the script was updated (restart it)"""
+    busy(scr, "Checking GitHub...")
+    try: r = json.loads(vm("checkupdate"))
+    except ValueError: r = {"ok": False, "why": "offline"}
+    have = r.get("have") or {}
+    if not r.get("ok"):
+        msg = {"norelease": "No release of this script is on GitHub yet. Try again later."}.get(
+            r.get("why"), "Could not reach GitHub. Check the MiSTer's network connection and try again.")
+        ask(scr, "Check for updates", msg, ["OK"]); return False
+    lt = r["latest"]
+    if not r.get("newer"):
+        ask(scr, "Check for updates", f"Up to date.\n\nScript: v{have.get('script')}\nGame data: {have.get('data')}", ["OK"]); return False
+    body = f"Script: v{have.get('script')} installed, v{lt.get('script')} available."
+    gd = [f"{lt[k]} {w}" for k, w in (("new_games", "new games"), ("changed_fixes", "changed fixes")) if lt.get(k)]
+    body += "\nGame data: " + (", ".join(gd) if gd else str(lt.get("data"))) + "."
+    if lt.get("notes"): body += "\n" + str(lt["notes"])
+    if ask(scr, "Check for updates", body + "\n\nDownload now?", ["Yes", "No"]) != 0: return False
+    busy(scr, "Downloading...")
+    try: u = json.loads(vm("update"))
+    except ValueError as e: u = {"ok": False, "error": str(e)}
+    if not u.get("ok"):
+        ask(scr, "Check for updates", "The update failed; nothing was changed.\n" + str(u.get("error", "")), ["OK"]); return False
+    ask(scr, "Check for updates", f"Downloaded. Press Install to apply the new game data.\n\nThe script restarts now with v{u.get('script')}.", ["OK"])
+    return True
+
+LF_ = chr(10)
+
+def load_state(st):
+    st["state"] = json.loads(vm("state"))
+
+# ---------------------------------------------------------------- list screens (framebuffer)
+def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=None, warn=None):
+    """a list like the main menu; act(item, button) returns None to stay, anything else to leave with it"""
+    import fbmenu as F
+    focus, btn, n = 0, 0, len(items)
+    while True:
+        draw_main(scr, st, checks, focus, btn, cnt, items=items, buttons=buttons, title=title, xl=xl, xd=xd, warn=warn)
+        raw = F.read_key()
+        if page_key(raw, focus < n): continue
+        if raw in F.KEY_UP: focus = (focus - 1) % (n + 1); continue
+        if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (n + 1); continue
+        if raw in F.KEY_LEFT and focus == n: btn = (btn - 1) % len(buttons); continue
+        if raw in F.KEY_RIGHT and focus == n: btn = (btn + 1) % len(buttons); continue
+        if raw in F.KEY_BACK: return None
+        if raw not in F.KEY_OK: continue
+        r = act(items[focus] if focus < n else None, None if focus < n else buttons[btn])
+        if r is not None: return r
+
+def update_screen(scr, st, checks, cnt):
+    """the Update handling screen: its own ticks, Back returns (Install on the main menu saves them)"""
+    def act(it, b):
+        if it: checks[it] = not checks[it]; return None
+        if b == "Back": return True
+        show_log(scr)
+    list_screen(scr, st, checks, cnt, UITEMS, UBUTTONS, " Update handling ", act)
+
+def name_help(st, menu):
+    inst = st["state"]["menus"][menu]["installed"]
+    return (f"The {menu.upper()} menu's folder in the MiSTer main menu. Default {V.DIRS[menu]}. {NAME_RULES} "
+            + (f"It is installed as {st['state']['names'][menu]}: Install renames that folder; the games in it stay. " if inst
+               else "Used when Install makes the menu. ")
+            + "The script records the name, so Remove still finds the folder.")
+
+def set_name(scr, checks, menu, raw):
+    n = raw.strip().rstrip(". ")
+    if not n.startswith("_"): n = "_" + n
+    other = checks["names"]["ccw" if menu == "cw" else "cw"]
+    bad = "Type a name first." if len(n) < 2 else V.name_problem(menu, n, other)
+    if not bad and os.path.isdir(os.path.join(V.ROOT, n)) and n not in (V.DIRS[menu], checks["names"][menu]) \
+            and n != V.load_manifest().get("dirs", {}).get(menu):
+        bad = f"{n} is already a folder on this MiSTer. Pick another name."
+    if bad: ask(scr, "Folder name", bad, ["OK"]); return False
+    checks["names"][menu] = n; return True
+
+def more_screen(scr, st, checks, cnt):
+    xl = {"name_cw": lambda: f"CW folder: {checks['names']['cw']}", "name_ccw": lambda: f"CCW folder: {checks['names']['ccw']}",
+          "names_reset": "Reset folder names", "apply": "Re-run Install now"}
+    xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
+          "names_reset": f"Puts the folder names back to {V.DIRS['cw']} and {V.DIRS['ccw']}. Install renames installed folders.",
+          "apply": lambda: "Runs Install with all the current settings (it shows the changes and asks first)"
+                           + (", so the installed folders get their new names." if rename_pending(st, checks) else "."),
+          "Back": "Back to the main menu. Install there saves these settings."}
+    warn = lambda: "Run Install to rename folders" if rename_pending(st, checks) else "A rename needs Install again"
+    def act(it, b):
+        if b == "Back": return True
+        if it == "apply":
+            if do_install(scr, checks, st): load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
+            return None
+        if it == "names_reset": checks["names"] = dict(V.DIRS); return None
+        name_screen(scr, st, checks, cnt, "cw" if it == "name_cw" else "ccw")
+    list_screen(scr, st, checks, cnt, MITEMS, ["Back"], " More settings ", act, xl, xd, warn)
+
+def name_screen(scr, st, checks, cnt, menu):
+    ps = PRESETS[menu]; items = [f"p{i}" for i in range(len(ps))] + ["custom"]
+    xl = {"custom": lambda: "( ) Custom..." if checks["names"][menu] in ps else f"(*) {checks['names'][menu]}"}
+    xd = {"custom": f"Type your own name: arrows pick a letter, A adds it; a keyboard can just type. {NAME_RULES}",
+          "Back": "Back without changing the name."}
+    for i, p in enumerate(ps):
+        xl[f"p{i}"] = (lambda p=p: ("(*) " if checks["names"][menu] == p else "( ) ") + p)
+        xd[f"p{i}"] = f"Names the {menu.upper()} folder {p}" + (" (the default)." if not i else ".")
+    def act(it, b):
+        if b == "Back": return True
+        if it == "custom": return True if name_editor(scr, checks, menu) else None
+        return True if set_name(scr, checks, menu, ps[int(it[1:])]) else None
+    list_screen(scr, st, checks, cnt, items, ["Back"], f" {menu.upper()} folder name ", act, xl, xd)
+
+def name_editor(scr, checks, menu):
+    """on-screen letters for a joystick (arrows move, A adds); a keyboard types straight in"""
+    import fbmenu as F
+    name = checks["names"][menu][1:]
+    W, R = scr.cols, scr.rows; per = (W - 4) // 2; rows = []
+    for i in range(0, len(NAME_CHARS), per):
+        rows.append([{"ch": ch, "c": 3 + j * 2} for j, ch in enumerate(NAME_CHARS[i:i + per])])
+    words = ["Space", "Del", "OK", "Cancel"]; total = sum(len(w) + 2 for w in words) + len(words) - 1
+    c0 = max(2, (W - total) // 2); last = []
+    for w in words: last.append({"word": w, "c": c0}); c0 += len(w) + 3
+    rows.append(last); r = c = 0
+    def add(ch):
+        nonlocal name
+        if len(name) + 1 < V.NAME_MAX and not V.NAME_BAD.search(ch): name += ch
+    while True:
+        F.panel(scr, f" {menu.upper()} folder name ")
+        shown = ("_" + name)[-(W - 6):]
+        scr.text(2, 2, " " + shown, F.WHITE, F.BLACK); scr.text(3 + len(shown), 2, " ", F.BLACK, F.YEL)
+        cn = f"{len(name) + 1}/{V.NAME_MAX}"; scr.text(W - 2 - len(cn), 3, cn, F.DARK)
+        g0 = 4
+        for ri, row in enumerate(rows):
+            y = g0 + ri + (1 if ri == len(rows) - 1 else 0)
+            for ci, e in enumerate(row):
+                on = ri == r and ci == c
+                if "ch" in e: scr.text(e["c"], y, e["ch"], F.WHITE if on else F.BLACK, F.BLUE if on else None)
+                else:
+                    l = f"<{e['word']}>"; scr.text(e["c"], y, l, F.WHITE if on else F.BLACK, F.BLUE if on else F.GREY)
+                    if on: scr.text(e["c"] + 1, y, l[1], F.YEL, F.BLUE)
+        h0 = g0 + len(rows) + 2
+        for i, l in enumerate(F.wrap("Arrows pick, A adds. A keyboard can type; Backspace deletes. " + NAME_RULES, W - 3)[:max(0, R - 1 - h0)]):
+            scr.text(2, h0 + i, l, F.DARK)
+        scr.flush()
+        k = F.read_key()
+        if k in (b"\x7f", b"\x08"): name = name[:-1]; continue
+        if k == b"\x1b": return False
+        if len(k) == 1 and 32 <= k[0] < 127 and k not in (b"\r", b"\n"):     # typed on a keyboard
+            ch = k.decode()
+            if ch in NAME_CHARS or ch == " ": add(ch)
+            continue
+        if k in (b"\x1b[A", b"\x1b[B"):
+            x = rows[r][c]["c"]; r = (r + (-1 if k == b"\x1b[A" else 1)) % len(rows)
+            c = min(range(len(rows[r])), key=lambda i: abs(rows[r][i]["c"] - x)); continue
+        if k == b"\x1b[D": c = (c - 1) % len(rows[r]); continue
+        if k in (b"\x1b[C", b"\t"): c = (c + 1) % len(rows[r]); continue
+        if k not in (b"\r", b"\n"): continue
+        e = rows[r][c]
+        if "ch" in e: add(e["ch"]); continue
+        if e["word"] == "Space": add(" ")
+        elif e["word"] == "Del": name = name[:-1]
+        elif e["word"] == "Cancel": return False
+        elif set_name(scr, checks, menu, name): return True
+
+def confirm_exit(scr, st, checks):
+    """Exit with changes not installed: "Save changes?" Yes = Install, No = leave, Back = stay. True = leave"""
+    if not pending(st, checks): return True
+    r = ask(scr, "Exit", "Save changes?\n\nYes: install them (shows the changes and asks first).\nNo: leave without changing anything.", ["Yes", "No"])
+    if r == 0: return do_install(scr, checks, st)
+    return r == 1
+
+def restart(scr):
+    scr.close(); os.execv(sys.executable, [sys.executable, os.path.join(HERE, "ui.py")] + sys.argv[1:])
+
+# ---------------------------------------------------------------- plain text (no framebuffer)
+def plain_list(title, items, checks, st, extra):
+    print(f"\n== {title} ==")
+    for i, it in enumerate(items): print(f" {i}  {label(it, checks, st) if not it.startswith('name_') else it}")
+    print(extra)
+    return input("Choice: ").strip().lower()
+
+def plain_more(scr, st, checks):
+    while True:
+        print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n b  Back")
+        if rename_pending(st, checks): print("Run Install to rename folders")
+        k = input("Choice: ").strip().lower()
+        if k in ("1", "2"):
+            menu = "cw" if k == "1" else "ccw"
+            set_name(scr, checks, menu, input(f"New {menu.upper()} folder name ({NAME_RULES}): "))
+        elif k == "3": checks["names"] = dict(V.DIRS)
+        elif k in ("b", "x", ""): return
+
+# ---------------------------------------------------------------- main
+def main():
+    s = V.settings(); scr = open_screen(s["menu_rot"])
+    st = {"rot": s["menu_rot"]}; load_state(st)
+    checks = init_checks(st); st["checks"] = checks
+    cnts = {True: counts(True), False: counts(False)}
+    cnt = lambda: dict(cnts[bool(checks["modcores"])], on=cnts[True], off=cnts[False]); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
+    try:
+        o = st["state"].get("other_tool")
+        if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
+            ask(scr, "Warning", V.OTHER_WARN + (f"\n\n{o['games']} of our games share its settings files." if o["games"] else ""), ["OK"])
+        while True:
+            if isinstance(scr, Plain):
+                print("\n" + "\n".join(status_lines(st, checks, cnt())))
+                if pending(st, checks): print("Changes not installed yet")
+                k = plain_list("Vertical Menu Setup", ITEMS, checks, st, " i  Install   r  Remove   x  Exit")
+                if k.isdigit() and int(k) < len(ITEMS): focus = int(k)
+                elif k in ("i", "r", "x"): focus, btn = len(ITEMS), "irx".index(k)
+                else: continue
+            else:
+                import fbmenu as F
+                draw_main(scr, st, checks, focus, btn, cnt())
+                raw = F.read_key()
+                if page_key(raw, focus < len(ITEMS)): continue
+                if raw in F.KEY_UP: focus = (focus - 1) % (len(ITEMS) + 1); continue
+                if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (len(ITEMS) + 1); continue
+                if raw in F.KEY_LEFT and focus == len(ITEMS): btn = (btn - 1) % len(BUTTONS); continue
+                if raw in F.KEY_RIGHT and focus == len(ITEMS): btn = (btn + 1) % len(BUTTONS); continue
+                if raw in (b"r", b"R"): focus = 0; raw = b"\r"
+                if raw in F.KEY_BACK:
+                    if confirm_exit(scr, st, checks): break
+                    load_state(st); continue
+                if raw not in F.KEY_OK: continue
+            it = ITEMS[focus] if focus < len(ITEMS) else None
+            if it == "rotate":
+                s = V.settings(); s["menu_rot"] = st["rot"] = ROT_NEXT.get(st["rot"], "cw"); V.save_settings(s)
+                scr.close(); scr = open_screen(st["rot"])
+            elif it == "updates":
+                if isinstance(scr, Plain):
+                    while True:
+                        k = plain_list("Update handling", UITEMS, checks, st, " b  Back   l  Log")
+                        if k.isdigit() and int(k) < len(UITEMS): checks[UITEMS[int(k)]] = not checks[UITEMS[int(k)]]
+                        elif k == "l": show_log(scr)
+                        elif k in ("b", "x", ""): break
+                else: update_screen(scr, st, checks, cnt())
+            elif it == "more":
+                if isinstance(scr, Plain): plain_more(scr, st, checks)
+                else: more_screen(scr, st, checks, cnt())
+            elif it == "checkupd":
+                if check_updates(scr): restart(scr)
+            elif it: checks[it] = not checks[it]
+            elif BUTTONS[btn] == "Exit":
+                if confirm_exit(scr, st, checks): break
+                load_state(st)
+            elif BUTTONS[btn] == "Install":
+                if do_install(scr, checks, st):
+                    load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True)
+            elif BUTTONS[btn] == "Remove":
+                if ask(scr, "Remove", "Remove both vertical menus, their settings files, the MiSTer.ini and "
+                       "startup lines this script added, and show hidden games again?", ["Remove", "Cancel"]) == 0:
+                    busy(scr, "Removing..."); out = vm("revert")
+                    load_state(st); checks.clear(); checks.update(init_checks(st))
+                    ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
+    finally:
+        scr.close()
+
+if __name__ == "__main__":
+    main()

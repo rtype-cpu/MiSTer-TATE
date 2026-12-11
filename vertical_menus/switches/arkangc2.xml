@@ -1,0 +1,10 @@
+<switches default="41">
+		<dip bits="0" ids="Cocktail,Upright" name="Cabinet"></dip>
+		<dip bits="1" ids="1c/1cr,1c/2cr" name="Credits"></dip>
+		<dip bits="2" ids="3,5" name="Lives"></dip>
+		<dip bits="3" ids="20K/60K+,20000 only" name="Bonus"></dip>
+		<dip bits="4" ids="Easy,Hard" name="Difficulty"></dip>
+		<dip bits="5" ids="Off,On" name="Test mode"></dip>
+		<dip bits="6" ids="Off,On" name="Flip screen"></dip>
+		<dip bits="7" ids="Slower,Normal" name="Ball Speed"></dip>
+		</switches>

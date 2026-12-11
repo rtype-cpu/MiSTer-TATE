@@ -1,0 +1,58 @@
+<misterromdescription>
+	<!-- Additional functionality over the original hardware: ROM patch that turns the whole picture 180 degrees (sprites, backgrounds, text, title bitmaps) so the game is upright on a clockwise-rotated monitor. Patch source: research/shienryu/patch (flip.s, build_patch.py). -->
+	<rbf>ST-V</rbf>
+	<setname>shienryu_vcw</setname>
+	<mameversion>277</mameversion>
+	<description>Shienryu (JUET 961226 V1.000) [CW flip]</description>
+	<rotation>vertical (cw)</rotation>
+	<year>1997</year>
+	<manufacturer>Warashi</manufacturer>
+	<buttons names="Button 1,Button 2,Button 3,Button 4,-,-,Start,Coin,Service,Test" default="A,B,X,Y,Start,Select,R,L" />
+	<rom index="0">
+		<part>00 01</part>
+	</rom>
+	<rom index="1" md5="" zip="shienryu.zip" address="0x32000000">
+		<interleave output="64">
+			<part crc="98db6925" name="eeprom-shienryu.bin" map="12345678" />
+		</interleave>
+	</rom>
+	<rom index="2" md5="" zip="stvbios.zip" address="0x30000000">
+		<interleave output="64">
+			<part crc="d1be2adf" name="epr-17952a.ic8" map="21436587" />
+		</interleave>
+		<interleave output="64">
+			<part crc="f688ae60" name="epr-23603.ic8" map="21436587" />
+		</interleave>
+	</rom>
+	<rom index="3" md5="" zip="shienryu.zip" address="0x34000000">
+		<part repeat="0x200000">00</part>
+		<interleave output="64">
+			<part crc="3a4b1abc" name="mpr19631.7" map="12345678" />
+		</interleave>
+		<interleave output="64">
+			<part crc="985fae46" name="mpr19632.2" map="12345678" />
+		</interleave>
+		<interleave output="64">
+			<part crc="e2f0b037" name="mpr19633.3" map="12345678" />
+		</interleave>
+		<patch offset="0x2010A4">00 00 02 AC</patch>
+		<patch offset="0x2014D8">00 09 00 09 46 2B D6 01 04 35 D5 2F 01 F8 02 AC</patch>
+		<patch offset="0x201AC8">00 24 02 AC</patch>
+		<patch offset="0x2044E8">00 09 00 09 40 2B D0 01 00 09 43 0B 03 80 02 AC</patch>
+		<patch offset="0x206416">C3 20</patch>
+		<patch offset="0x2066E4">C3 21</patch>
+		<patch offset="0x2066F6">C3 22</patch>
+		<patch offset="0x20682A">C3 23</patch>
+		<patch offset="0x20683A">C3 25 4D 21 C3 24</patch>
+		<patch offset="0x20699E">C3 26 4F 26 36 58 8D E2 C3 27</patch>
+		<patch offset="0x206A2C">C3 28</patch>
+		<patch offset="0x208DC4">C3 29</patch>
+		<patch offset="0x208DE8">C3 2A</patch>
+		<patch offset="0x208F58">C3 2B</patch>
+		<patch offset="0x208F8C">C3 2C</patch>
+		<patch offset="0xAC0000">32 1C 41 08 E1 20 02 22 72 04 22 32 E4 0D D3 04 D0 02 73 08 8F FB 44 10 03 E4 02 AC 00 09 40 2B 2F 46 4F 22 40 C4 06 00 00 09 B0 13 2F 66 2F 56 D0 6B 54 F2 55 F1 66 F2 92 D5 D1 6A 00 09 40 0B 66 F6 8B FC 20 28 60 12 64 F6 00 09 B0 04 65 F6 4F 22 00 09 00 0B 4F 26 2F B6 2F A6 2F 96 2F 86 38 92 39 6C 69 53 68 53 60 81 00 09 A0 B4 8B 01 C8 80 40 19 60 A3 6A 0D 60 A3 00 09 A0 AA 89 01 88 01 89 15 88 00 C9 0F 88 04 89 0B 88 02 89 29 88 06 89 07 88 05 89 09 88 0A 89 05 88 08 89 05 A0 5D 00 09 A0 96 89 05 A0 82 00 09 A0 57 00 09 61 03 60 0D 85 85 00 09 41 08 21 29 E2 3F 41 19 9B 96 62 03 E2 00 41 00 33 08 85 86 93 90 22 B9 34 08 85 87 94 8D 33 18 60 A3 00 09 A0 72 34 28 88 00 6B 03 C9 0F 40 19 93 7E 89 15 88 05 89 23 73 FF 8B 00 88 02 C9 03 60 B3 94 78 33 08 85 86 74 FF 8B 00 88 08 C9 0C C9 05 60 B3 34 08 85 87 A0 54 2A 0A 40 18 40 00 33 08 85 86 93 68 00 09 85 87 94 64 33 08 85 88 A0 48 34 08 85 89 34 08 A0 44 00 09 B0 02 00 09 33 08 85 8A 93 5A 00 09 91 54 34 08 85 8B 94 58 81 8A 60 13 31 08 85 86 60 13 31 08 85 87 91 50 00 09 BF ED 81 8B 00 0B 92 45 91 45 00 09 A0 33 64 23 33 08 85 86 63 13 85 88 60 13 34 08 85 87 81 88 30 B8 60 13 6B 03 30 B8 60 23 6B 03 85 89 60 13 6B 03 85 8A 81 89 6B 03 85 8B 81 8A 30 B8 85 8C 81 8B 30 B8 60 23 81 8C 30 B8 60 13 6B 03 30 B8 60 23 6B 03 85 8D 85 86 00 09 A0 0A 81 8D A0 04 64 0B 85 87 63 0B 6A 03 CA 30 60 A3 00 09 60 43 81 86 60 33 28 01 6B F6 78 20 AF 48 81 87 4F 26 68 F6 69 F6 6A F6 A7 58 06 04 00 09 00 0B 01 40 33 33 00 7C 25 FE 00 FF 00 EF 01 3F 00 F0 2F A6 2F 96 2F 86 4F 22</patch>
+		<patch offset="0xAC0200">D4 52 E7 30 D6 52 2F B6 D1 51 43 00 90 A7 63 62 D9 50 D8 4E 00 09 41 0B 0B 8D E0 28 6A 02 D0 4C 60 B3 67 63 96 A3 6B BD C8 08 97 9F 89 06 C8 02 89 00 C8 04 96 9D 89 00 00 09 B0 2F E0 70 97 98 96 91 00 09 B0 34 E0 74 C8 02 40 19 60 B3 67 63 89 00 C8 08 97 8C 89 06 97 85 89 00 C8 04 96 8A 90 7C 00 09 B0 1C 90 7E B0 40 90 7A 00 09 B0 21 00 09 B0 42 90 78 00 09 90 74 00 09 B0 3A 90 76 B0 40 90 6A 00 09 B0 3C 00 09 B0 3D 90 68 00 09 68 F6 69 F6 6A F6 6B F6 65 03 00 09 00 0B 4F 26 02 8D 70 02 31 A8 01 8D 65 03 64 63 A0 06 93 67 93 61 02 8D 70 02 01 8D 41 18 21 09 90 5A 64 73 60 43 21 2B 42 19 62 2D 70 7F 30 18 40 18 30 38 74 FF 44 18 70 01 70 7F E2 FF 41 19 61 03 20 49 62 03 40 18 20 29 62 2C 00 0B 70 02 09 15 60 53 92 3D 31 A8 01 8D 09 25 92 3A 01 8D 00 09 A0 02 00 0B 22 19 91 36 32 18 70 04 01 8D 65 03 09 25 33 28 64 33 93 31 02 8D 34 18 E3 00 89 00 43 11 09 45 70 04 09 35 60 53 70 04 01 8D 70 02 60 53 89 07 32 37 93 24 02 8D 60 53 34 18 33 28 64 33 09 45 70 04 09 35 70 02 BC 40 06 0A 00 09 00 0B 44 E4 06 00 1C 3C 06 0A 00 C8 00 C0 00 00 25 F8 00 92 00 90 00 84 00 80 01 00 02 00 00 96 00 94 01 10 00 C0 07 FF 04 00 00 EF 00 F0 01 40 02 7E D6 0F 4F 22 2F C6 2F E6 00 09 43 0B D3 10 D5 0F 21 32 E3 00 D2 10 D1 0F D7 0A 71 04 8F FC 42 10 92 1A 66 53 94 1B D5 0D 8F FB 42 10 26 31 63 75 8F F5 44 10 91 15 76 FE 00 0B 6C F6 4F 26 35 1C 00 00 00 10 00 09 6E F6 D6 E6 06 01 00 00 00 20 80 00 00 00 00 00 25 E2 01 40 00 F0 43 FE 25 E0 E0 00 2F 06 00 09 04 00 E0 01 2F 06 00 09 A0 30 E0 02 2F 06 00 09 A0 2C E0 03 2F 06 00 09 A0 28</patch>
+		<patch offset="0xAC0400">E0 04 2F 06 00 09 A0 24 E0 05 2F 06 00 09 A0 20 E0 06 2F 06 00 09 A0 1C E0 07 2F 06 00 09 A0 18 E0 08 2F 06 00 09 A0 14 E0 09 2F 06 00 09 A0 10 E0 0A 2F 06 00 09 A0 0C E0 0B 2F 06 00 09 A0 08 E0 0C 2F 06 00 09 A0 04 2F D6 2F E6 00 09 A0 00 2F 96 2F A6 2F B6 2F C6 2F 56 2F 66 2F 76 2F 86 2F 16 2F 26 2F 36 2F 46 33 1C D3 25 41 08 61 03 05 FE 60 0C 84 31 64 30 84 33 06 FE 60 0C 84 32 27 19 D1 20 67 63 36 0C D1 21 8B 23 37 12 D1 20 37 12 D1 1E 89 20 37 12 26 1A 68 63 91 41 89 10 D1 1C 8B 03 88 04 60 43 60 83 00 09 A0 14 25 1A 25 1A 91 35 8B 10 C8 02 26 1A 91 32 00 09 A0 0D 76 FE 8B 05 88 04 60 43 A0 02 25 1A D1 14 65 59 60 43 25 1A 91 28 00 09 26 52 A0 01 8B 01 88 04 63 F6 62 F6 61 F6 26 51 67 F6 66 F6 65 F6 64 F6 6B F6 6A F6 69 F6 68 F6 60 F6 6E F6 6D F6 6C F6 05 28 02 AC 00 09 00 2B 00 00 05 E7 FF FF 0F FF 00 00 05 E8 C0 00 05 E7 0C 00 0C 00 00 00 C0 00 0C 00 1F FE C0 00 0F FC 18 00 02 08 34 00 02 08 18 00 02 08 18 02 02 38 18 02 02 38 18 00 02 0C 14 02 02 38 14 00 02 08 04 00 04 38 18 00 02 08 04 00 04 38 00 00 04 04 FF FF FF FF 00 00 04 04</patch>
+	</rom>
+	<nvram index="4" size="65664" />
+</misterromdescription>

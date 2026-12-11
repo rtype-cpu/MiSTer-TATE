@@ -1,0 +1,58 @@
+Vertical menus for a rotated arcade CRT (MiSTer)
+================================================
+Run Scripts/vertical_menus.sh from the MiSTer Scripts menu. It builds a CW and/or CCW folder
+in the main menu (default names _[ TATE CW ] and _[ TATE CCW ]) with every vertical game known
+to show the right way up on that cabinet. "Remove" takes out everything it added.
+Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.
+
+Menu
+  Rotate this menu        draws this menu CW, CCW or normal (saved at once)
+  Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW ticked
+  Organized folders       A-Z, year, decade, maker, genre, core, players and fix folders
+  Install modified cores  games that only turn with a core we modified (see below)
+  Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
+  Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn
+  Update handling...      what Install does after update_all (below)
+  More settings...        the CW / CCW folder names
+  Check for updates       asks GitHub for a newer script and game data; asks before downloading
+  Install                 shows the changes, asks, then applies the ticks (they are saved only here)
+  Exit                    with changes not installed: Yes = Install, No = leave unchanged
+
+Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
+
+Install modified cores
+  Methods used, in order: 1. implement or fix the original DIP settings; 2. connect the board's
+  own flip circuit (used for cocktail mode) to a core setting; 3. use the game's own test-menu
+  flip, with the core modified so the setting is saved; 4. fix core bugs that stopped a game
+  running on a CRT; 5. last resort: add a flip the board never had (listed in cores/EXTRA.txt,
+  "Additional functionality over the original hardware").
+  Our cores are added to _Arcade/cores under their own names next to the official ones. No
+  official core or MRA is replaced, and Remove deletes only our copies. Each change is sent to
+  the core's developer; when an official core supports the flip, the script switches back to it.
+  The per-core list is on the help pages of "Install modified cores".
+
+Update handling (no boot check: the jobs run when you press Install)
+  Add new vertical games  new vertical MRAs get the fix of the same set or of their core,
+                          else they go to Other / Not tested yet
+  Clean up changes        games update_all removed, renamed or replaced: rebuild their entries
+  Use official cores      when an official core gains the flip, use it and remove our copy
+  Restore our settings    puts back our MiSTer.ini scaler block and flip .CFG / .nvm files if they
+                          were deleted (never overwrites ones you changed); takes a game's scaler
+                          lines out once it no longer needs the scaler (only those lines)
+  Everything is logged in vertical_menus/update.log (Log button). Older versions added a line to
+  linux/user-startup.sh; Install takes it out.
+
+Folder names (More settings)
+  Start with _, up to 24 characters, none of / \ : * ? " < > |, not a MiSTer folder name.
+  Install renames an installed folder; the name is recorded, so Remove still finds it.
+
+Other TATE tools
+  mister-tate-tools (tate_flip_cw/ccw/restore.sh) sets flips on the original games (DIP files
+  under the original MRA name, OSD bits in the setname's .CFG). Our flipped copies have their own
+  MRA names and setnames, but our as-is entries link to the original MRA and so share those files.
+  If it is found, the script warns at start and at Install, and lists the games that share files
+  in vertical_menus/other_tool_games.txt. It never changes that tool's files: run its restore
+  script if games show upside down.
+
+Files kept across updates: settings.json, manifest.json, update.log, learned.csv, seen.json,
+romcheck_cache.json.

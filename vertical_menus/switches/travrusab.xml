@@ -1,0 +1,14 @@
+<switches default="FF,FF,00">
+		<dip bits="0,1" ids="Max,Hi,Med,Low" name="Fuel Redcd on Collsn"></dip>
+		<dip bits="2" ids="Hi,Low" name="Fuel Consumption"></dip>
+		<dip bits="3" ids="Yes,No" name="Allow Continue"></dip>
+		<dip bits="4,7" ids="Free Play,Free Play,A 3C_1C / B 1C_6C,Not Used,1 Coin/7 Credits,A 2C_1C / B 1C_6C,1c/6cr,A 1C_1C / B 1C_6C,1c/5cr,Free Play,1c/4cr,A 3C_1C / B 1C_5C,1c/3cr,A 2C_1C / B 1C_5C,1c/2cr,A 1C_1C / B 1C_5C,Free Play,Not Used,A 3C_1C / B 1C_3C,Not Used,6 Coins/1 Credit,A 2C_1C / B 1C_3C,5 Coins/1 Credit,A 1C_1C / B 1C_3C,4 Coins/1 Credit,Free Play,3c/1cr,A 3C_1C / B 1C_2C,2c/1cr,A 2C_1C / B 1C_2C,1c/1cr,A 1C_1C / B 1C_2C" name="Coinage"></dip>
+		<dip bits="8" ids="On,Off" name="Flip Screen"></dip>
+		<dip bits="9" ids="Upright,Cocktail" name="Cabinet"></dip>
+		<dip bits="10" ids="Mode 2,Mode 1" name="Coin Mode"></dip>
+		<dip bits="11" ids="Km/H,M/H" name="Speed Type"></dip>
+		<dip bits="12" ids="On,Off" name="Stop Mode (Cheat)"></dip>
+		<dip bits="13" ids="Zippy Race,Traverse USA" name="Title"></dip>
+		<dip bits="14" ids="On,Off" name="Invulnerability (Cheat)"></dip>
+		<dip bits="15" ids="On,Off" name="Service Mode"></dip>
+		</switches>

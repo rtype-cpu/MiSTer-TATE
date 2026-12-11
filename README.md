@@ -1,0 +1,55 @@
+# MiSTer-TATE
+
+TATE (vertical) game menus for MiSTer arcade cabinets with a rotated CRT.
+
+Run `vertical_menus.sh` from the MiSTer Scripts menu. It adds a **CW** and/or **CCW** folder to the
+main menu (default `_[ TATE CW ]` / `_[ TATE CCW ]`) holding every vertical game known to show the
+right way up on that cabinet, each one pre-configured for that rotation:
+
+1. the game's own Flip Screen DIP switch,
+2. the board's own flip circuit (cocktail mode) through a core setting,
+3. the game's test-menu flip, with the setting kept,
+4. core fixes for games that would not run on a CRT,
+5. last resort: a flip the board never had (marked as *additional functionality over the original
+   hardware*, listed in `vertical_menus/cores/EXTRA.txt`).
+
+Games it can't turn go to an **Other** folder. An optional MiSTer.ini scaler block covers some of those.
+
+The menu itself can be drawn CW, CCW or normal, so it reads right on a rotated screen.
+
+## Install
+
+Copy `vertical_menus.sh` and the `vertical_menus/` folder from a release zip into `/media/fat/Scripts/`,
+then run **vertical_menus** from the Scripts menu and press **Install**. It shows what it will change
+and asks first. **Remove** takes out everything it added; it never replaces an official core or MRA.
+
+After update_all, run it again and press Install: the ticked *Update handling* jobs (new games,
+removed games, official cores that gain a flip, restoring our settings) run then. Nothing runs at boot.
+
+**Check for updates** in the menu downloads a newer release from this repository (it asks first).
+
+## Modified cores
+
+Some games only turn with a modified core. These are installed next to the official cores under their
+own names, and only used by our menu entries. Each change is offered to the core's developer; when an
+official core gains the flip, the script switches back to it and removes our copy.
+The core files are in the release zips, not in git.
+
+## Other TATE tools
+
+If [mister-tate-tools](https://github.com/RowanUnderwood/mister-tate-tools) is found on the card, the
+script warns: that tool flips the original games, which our as-is entries share. It never changes that
+tool's files.
+
+## Files
+
+| Path | What |
+|---|---|
+| `vertical_menus.sh` | the Scripts-menu launcher |
+| `vertical_menus/ui.py` | the menu (framebuffer, rotated; `VM_PLAIN=1` for text) |
+| `vertical_menus/vm.py` | the engine; `python3 vm.py help` |
+| `vertical_menus/games.csv` | game data: rotation, fix, DIP / core bits per game |
+| `vertical_menus/official_flips.csv` | official core releases that gained a flip |
+| `vertical_menus/mra/`, `nvram/`, `switches/` | our MRAs, test-menu flip saves, DIP definitions |
+| `vertical_menus/version.json` | script and game-data version |
+| `tools/make_release.py` | builds a release zip and `release.json` (see RELEASE.md) |

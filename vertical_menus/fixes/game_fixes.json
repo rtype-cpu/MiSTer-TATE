@@ -1453,9 +1453,6 @@
       "file": "_Arcade/_alternatives/_Raiden II/Raiden II (easier, Germany).mra",
       "entry": "_alternatives/_Raiden II/Raiden II (easier, Germany).mra",
       "type": "replace_file",
-      "menus": [
-        "cw"
-      ],
       "broken_md5": [
         "09752d1fd702b2fbc3eed96ca73df266"
       ],
@@ -1471,7 +1468,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW not loaded with the fix yet, so menus = cw only. ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2egc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
     },
     {
       "id": "raiden2eg_prg_2",
@@ -1480,9 +1477,6 @@
       "file": "_Arcade/_alternatives/_Raiden2/Raiden II (easier, Germany).mra",
       "entry": "_alternatives/_Raiden2/Raiden II (easier, Germany).mra",
       "type": "replace_file",
-      "menus": [
-        "cw"
-      ],
       "broken_md5": [
         "09752d1fd702b2fbc3eed96ca73df266"
       ],
@@ -1498,7 +1492,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW not loaded with the fix yet, so menus = cw only. ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2egc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
     },
     {
       "id": "raiden2eua_prg",
@@ -1507,9 +1501,6 @@
       "file": "_Arcade/_alternatives/_Raiden II/Raiden II (easier, US set 1).mra",
       "entry": "_alternatives/_Raiden II/Raiden II (easier, US set 1).mra",
       "type": "replace_file",
-      "menus": [
-        "cw"
-      ],
       "broken_md5": [
         "948a83135f9de4e8c4931fcdb3cac63b"
       ],
@@ -1525,7 +1516,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW not loaded with the fix yet, so menus = cw only. ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2euac). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
     },
     {
       "id": "raiden2eua_prg_2",
@@ -1534,9 +1525,6 @@
       "file": "_Arcade/_alternatives/_Raiden2/Raiden II (easier, US set 1).mra",
       "entry": "_alternatives/_Raiden2/Raiden II (easier, US set 1).mra",
       "type": "replace_file",
-      "menus": [
-        "cw"
-      ],
       "broken_md5": [
         "948a83135f9de4e8c4931fcdb3cac63b"
       ],
@@ -1552,7 +1540,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW not loaded with the fix yet, so menus = cw only. ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2euac). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
     },
     {
       "id": "raiden2eup_prg",
@@ -1561,9 +1549,6 @@
       "file": "_Arcade/_alternatives/_Raiden II/Raiden II (easier, US, prototype 11-16).mra",
       "entry": "_alternatives/_Raiden II/Raiden II (easier, US, prototype 11-16).mra",
       "type": "replace_file",
-      "menus": [
-        "cw"
-      ],
       "broken_md5": [
         "b71f915f9a83237e4061e977d1c1ae3e"
       ],
@@ -1579,7 +1564,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW not loaded with the fix yet, so menus = cw only. ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
     },
     {
       "id": "raiden2eup_prg_2",
@@ -1588,9 +1573,6 @@
       "file": "_Arcade/_alternatives/_Raiden2/Raiden II (easier, US, prototype 11-16).mra",
       "entry": "_alternatives/_Raiden2/Raiden II (easier, US, prototype 11-16).mra",
       "type": "replace_file",
-      "menus": [
-        "cw"
-      ],
       "broken_md5": [
         "b71f915f9a83237e4061e977d1c1ae3e"
       ],
@@ -1606,7 +1588,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW not loaded with the fix yet, so menus = cw only. ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
     }
   ]
 }

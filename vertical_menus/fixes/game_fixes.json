@@ -1589,6 +1589,54 @@
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
       "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+    },
+    {
+      "id": "raiden2dx_prg",
+      "group": "raiden2_program",
+      "games": "Raiden II (harder, Raiden DX hardware, Korea) [raiden2dx]",
+      "file": "_Arcade/_alternatives/_Raiden II/Raiden II (harder, Raiden DX hardware, Korea).mra",
+      "entry": "_alternatives/_Raiden II/Raiden II (harder, Raiden DX hardware, Korea).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "8906582558ff428d481493c4b350467e"
+      ],
+      "fixed_md5": "89111b12e1061d862346d68e530caae4",
+      "fix_file": "files/raiden2/Raiden II (harder, Raiden DX hardware, Korea).mra",
+      "requires": [
+        "_Arcade/cores/[Rr]aiden2_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: all four program ROMs are loaded instead of two, in the Raiden DX layout (first half of each at the start, second half at the end)",
+      "problem": "Black screen: the MRA loads only two of the game's four program ROMs",
+      "upstream_check": "Not needed when the official MRA lists the third program ROM",
+      "fixed_test": "re:crc=\"e0932b6c\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip"
+    },
+    {
+      "id": "raiden2dx_prg_2",
+      "group": "raiden2_program",
+      "games": "Raiden II (harder, Raiden DX hardware, Korea) [raiden2dx], second copy in _Raiden2",
+      "file": "_Arcade/_alternatives/_Raiden2/Raiden II (harder, Raiden DX hardware, Korea).mra",
+      "entry": "_alternatives/_Raiden2/Raiden II (harder, Raiden DX hardware, Korea).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "8906582558ff428d481493c4b350467e"
+      ],
+      "fixed_md5": "89111b12e1061d862346d68e530caae4",
+      "fix_file": "files/raiden2/Raiden II (harder, Raiden DX hardware, Korea).mra",
+      "requires": [
+        "_Arcade/cores/[Rr]aiden2_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: all four program ROMs are loaded instead of two, in the Raiden DX layout (first half of each at the start, second half at the end)",
+      "problem": "Black screen: the MRA loads only two of the game's four program ROMs",
+      "upstream_check": "Not needed when the official MRA lists the third program ROM",
+      "fixed_test": "re:crc=\"e0932b6c\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip"
     }
   ]
 }

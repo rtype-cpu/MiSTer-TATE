@@ -73,6 +73,8 @@ Game notes
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly.
   FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
+  Labyrinth Runner (Japan): scrambled graphics, the official MRA loads one graphics ROM with its bytes
+  swapped. In Other until our corrected MRA is tested. The World versions load normally.
   Shao-lin's Road (set 2): its official MRA is for an older ROM layout, so the picture is garbled and
   the game doesn't start (Other / Doesn't start). Set 1 works.
   Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't

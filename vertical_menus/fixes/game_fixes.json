@@ -763,6 +763,30 @@
       "crt_verified": "",
       "evidence": "same missing PROM lines and same fix as Space Pilot; this file has not been run on a MiSTer yet. Cabinet check pending",
       "entry": "_alternatives/_Time Pilot/Time Pilot (Centuri).mra"
+    },
+    {
+      "id": "labyrunr_gfx",
+      "group": "labyrunr_gfx",
+      "games": "Labyrinth Runner (Japan) [labyrunr]",
+      "file": "_Arcade/_alternatives/_Trick Trap/Labyrinth Runner (Japan).mra",
+      "entry": "_alternatives/_Trick Trap/Labyrinth Runner (Japan).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "5520f8c5661d507043566de8d2974975"
+      ],
+      "fixed_md5": "e753b3807dfeafd502f08e5227859fc1",
+      "fix_file": "files/labyrunr/Labyrinth Runner (Japan).mra",
+      "requires": [
+        "_Arcade/cores/jtlabrun*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: map=\"21\" instead of \"12\" on graphics ROM 771d01.14a, nothing else",
+      "problem": "Scrambled graphics: the MRA swaps the bytes of graphics ROM 771d01.14a",
+      "upstream_check": "Not needed when the MRA loads 771d01.14a with map=\"21\"",
+      "fixed_test": "re:crc=\"15c8f5f9\" map=\"21\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-12 (CW 819, CCW 2628): official MRA scrambled. ROM check: 771d01.14a unswapped is byte for byte the World versions' graphics in their load order. The fixed file is not run on a MiSTer yet; second MiSTer load and cabinet check pending"
     }
   ]
 }

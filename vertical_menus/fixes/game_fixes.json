@@ -835,6 +835,30 @@
       "second_mister_verified": "",
       "crt_verified": "",
       "evidence": "cabinet pass 2026-12-12 (CW 899, CCW 2707): scrambled. ROM check: the fixed file loads the same program, sound and text data as Legendary Wings (US) and the same graphics as Ares no Tsubasa (Japan, rev. B); both pass on the cabinet in both menus. Not run on a MiSTer yet"
+    },
+    {
+      "id": "avengersa_header",
+      "group": "avengersa_header",
+      "games": "Avengers (US, rev. C) [avengersa]",
+      "file": "_Arcade/_alternatives/_Avengers/Avengers (US, rev. C).mra",
+      "entry": "_alternatives/_Avengers/Avengers (US, rev. C).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "6afe4031535a0e47da72640509a37cf2"
+      ],
+      "fixed_md5": "c15426cf2364d1ffca7244b5b2323377",
+      "fix_file": "files/avengersa/Avengers (US, rev. C).mra",
+      "requires": [
+        "_Arcade/cores/jttrojan*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: header byte 8 = 06 and the two one-byte patches, as in the official US, rev. A, rev. D and Japan (rev. A) MRAs, nothing else",
+      "problem": "Hangs on the ROM/RAM test: the MRA lacks the header byte and the two patches the other Avengers versions have",
+      "upstream_check": "Not needed when the MRA has the patch at 0x1024D",
+      "fixed_test": "re:patch offset=\"0x1024D\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-12 (CW 928, CCW 2735): hangs on the ROM/RAM test; US, rev. A and rev. D run (926, 927, 931). ROM check: the fixed file differs from rev. A only in the two program ROMs. Not run on a MiSTer yet"
     }
   ]
 }

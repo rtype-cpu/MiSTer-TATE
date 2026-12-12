@@ -657,7 +657,7 @@ def place(g, menu, scaler):
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
-    if menu == "cw" and g.get("ccw") == "only": return "one-way"    # our CCW copy of a game that is right as it is in CW: not in CW at all
+    if g.get("ccw") == ("only" if menu == "cw" else "never"): return "one-way"    # "only" = not in CW at all (our CCW copy of a game that is right as it is in CW), "never" = not in CCW at all
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
     if not nf: return "nofix" if menu == "ccw" and g.get("ccw") == "nofix" else "link"   # ccw=nofix: horizontal game, sideways on CCW too
@@ -985,7 +985,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 new = edit_mra(new, setname=ns); bits = g["osd_bits"]
         else:   # osd or scaler: own setname, so the .CFG (and ini section) apply to our copy only
             ns = gen_setname(g, menu)
-            new = edit_mra(text, setname=ns, rbf=g.get("rbf") or None)   # rbf: a test core that can turn it (Exerion CCW)
+            new = edit_mra(text, setname=ns, dip_default=g["dip_default"] if fix == "osd" else None, rbf=g.get("rbf") or None)   # dip_default: a core option kept in the DIPs (Bomb Jack *Flip fix); rbf: a test core that can turn it (Exerion CCW)
             if new is None: other_link(m, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
             bits = g["osd_bits"] if fix == "osd" else g["scaler_bits"]
         if bits:

@@ -79,6 +79,8 @@ Game notes
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
   the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
+  Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the
+  maker's manual prints that switch as NOT IN USE.
   Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,
   only the game files. They are in Other / Doesn't start and come back when Install finds the core.
   Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the

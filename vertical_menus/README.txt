@@ -95,7 +95,8 @@ Game notes
   Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on
   a CRT. On HDMI it may wrap around; set CRT Adjust to Off there.
   F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
-  DIP on. CW is fine, and F-1 Grand Prix (the first game) flips correctly.
+  DIP on. A corrected core is waiting for a test. CW is fine, and F-1 Grand Prix (the first game)
+  flips correctly.
   Kick and Kick-Man: upright in CW as they are. CCW needs the core's Flip Screen option, which we
   haven't checked yet, so they're in Other there for now.
   Kick (cocktail): mirrored left to right, with or without the flip, so it's in Other in both menus.

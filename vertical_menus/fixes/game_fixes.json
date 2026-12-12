@@ -545,6 +545,29 @@
           "0x0E64": "08"
         }
       }
+    },
+    {
+      "id": "phelios_ffas",
+      "group": "phelios_ff",
+      "games": "Phelios (FF, Namco, 1988) [phelios, ffphelios core]",
+      "file": "_Arcade/Phelios (FF, Namco, 1988).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "65b1efcf906a4dfe8c8946a235464687"
+      ],
+      "fixed_md5": "420593c9f549edb1aa141e9a04adea6c",
+      "fix_file": "files/phelios/Phelios (FF, Namco, 1988) [Auto-start].mra",
+      "requires": [
+        "_Arcade/cores/ffphelios_*.rbf"
+      ],
+      "problem": "Stops at a setup screen (33 TIP, EXIT = 1P START) on every load: the core doesn't save the EEPROM, so it is blank each time",
+      "source": "Broken file: MiSTer distribution. Fix: 8 patched bytes at ROM 0 offset 0x27364 skip only the blank-EEPROM notice (the game's other checks stay), own setname phelios_ffas (the NamcoS2_STD Phelios uses phelios)",
+      "upstream_check": "Not needed when the MRA has an nvram entry (the core saves the EEPROM) or the same patch",
+      "fixed_test": "re:<nvram\\b;re:offset=\"0x27364\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "MAME: the title comes up from a blank EEPROM; second MiSTer 2026-12-12: 3 of 3 loads reach the title and story without input (builds/phelios_ff_autostart). Not checked on the CRT yet"
     }
   ]
 }

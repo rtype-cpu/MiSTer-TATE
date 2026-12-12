@@ -23,3 +23,4 @@ RT-SMSSysE-AddFlip Megumi Rescue, Riddle of Pythagoras (CCW): OSD Flip 180 (adde
 Ikari Warriors x2, Victory Road x2 (meatcores Arcade-SNKTripleZ80, CW): the core's own OSD Rotation 180 (a core option the board didn't have), line-buffer flip, stock core
 ASO, HAL21, Jumping Cross, T.N.K III x2 (meatcores Arcade-SNKTripleZ80, CCW): the core's own OSD Rotation 180 (added core option, not the board's flip: its Flip Screen DIP breaks these games on this core), line-buffer flip, stock core
 Music Ball [added flip] (CW): made at Install from the user's own musicbal.zip (decrypted program ROM + 2 bytes keep the board's flip bit on); stock ffspeedbal core
+RT-Tank-AddFlip Tank Cocktail (CCW): OSD Flip 180 (added), status bit 48, field store read backwards (one field late), CRT Adjust V-Shift -14 [frame buffer added: 1 field late]

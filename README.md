@@ -46,7 +46,7 @@ and sent out reversed. Two kinds, both marked in `vertical_menus/cores/EXTRA.txt
 (column `flip_impl`):
 
 - *frame buffer added*: a store added just for the flip, so the picture is one frame (1/60 s) late:
-  APB (9 sets), Turbo.
+  APB (9 sets), Turbo, and Tank Cocktail (one field late).
 - *existing frame buffer read reversed*: the core already keeps a frame store and it is read backwards:
   Atomiswave (4 games, no added delay), Leland football (8 sets) and Asylum (CRT retimer; added delay not
   measured, at most one frame).

@@ -39,7 +39,7 @@ Install modified cores
 Frame-buffer flip cores (on unless unticked; only with Install modified cores)
   Some boards never had a screen flip. For some of them the only way to add one was to store the
   picture in a frame buffer and send it out reversed. "Frame buffer added": a store added for the
-  flip, the picture is one frame (1/60 s) late (APB, Turbo). "Existing frame buffer read reversed": the core's own frame store read backwards
+  flip, the picture is one frame (1/60 s) late (APB, Turbo; Tank Cocktail one field). "Existing frame buffer read reversed": the core's own frame store read backwards
   (Atomiswave: no added delay; Leland football and Asylum: not measured, at most one frame).
   Unticked, these games use the stock core: the Other folder (or the scaler where that works).
   The help pages list the cores and games; games.csv column flip_impl says which kind each is.
@@ -82,6 +82,8 @@ Game notes
   the game doesn't start (Other / Doesn't start). Set 1 works.
   Legendary Wings (US set 2): its official MRA is for an older ROM layout, so the background is
   scrambled (Other / Doesn't start). Legendary Wings (US) is the same program and works.
+  Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on
+  a CRT. On HDMI it may wrap around; set CRT Adjust to Off there.
   F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
   DIP on. CW is fine, and F-1 Grand Prix (the first game) flips correctly.
   Kick and Kick-Man: upright in CW as they are. CCW needs the core's Flip Screen option, which we

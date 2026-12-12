@@ -1378,7 +1378,7 @@ def other_tool(t=None):
             if fix not in ("link", "dip") or g["mra"].startswith("@own/"): continue
             if fix == "link" and start_save(g, menu): continue   # own setname
             if fix == "dip" and g["osd_bits"]: continue          # own setname
-            files = [os.path.join("config", (g["setname"] or g["core"]) + ".CFG")]
+            sn = g["setname"] or g["core"]; files = sorted({os.path.join("config", os.path.basename(f)) for f in [sn + ".CFG"] + cfg_files(sn)})   # also <setname>_v<N>.CFG
             if fix == "link": files.append(os.path.join("config", "dips", os.path.basename(g["mra"])[:-4] + ".dip"))
             for f in files:
                 hit = f.replace(os.sep, "/").lower() in touched if touched else os.path.exists(os.path.join(ROOT, f))

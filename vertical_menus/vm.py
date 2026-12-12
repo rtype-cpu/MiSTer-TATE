@@ -223,8 +223,19 @@ def ulog(*lines):
 
 # ---------------------------------------------------------------- update handling: new games, official cores
 ROT = re.compile(r"<rotation>\s*vertical", re.I)
+_XC = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+def nocom(text):
+    """the MRA text with every XML comment blanked out, same length: a match in it has the same position in the real text. Some official
+    MRAs quote an old <switches default=...> line in a comment before the real one (Thunder Dragon 2 [MD])"""
+    return _XC.sub(lambda m: re.sub(r"[^\r\n]", " ", m.group()), text)
+
+def sub1(rx, new, text, flags=0):
+    """re.subn(count=1) that never matches inside an XML comment. new: plain text, or a function of the match (whose groups have comments blanked)"""
+    m = re.search(rx, nocom(text), flags)
+    return (text[:m.start()] + (new(m) if callable(new) else new) + text[m.end():], 1) if m else (text, 0)
+
 def mra_tag(text, tag):
-    x = re.search(rf"<{tag}>(.*?)</{tag}>", text, re.S); return x.group(1).strip() if x else ""
+    x = re.search(rf"<{tag}>(.*?)</{tag}>", nocom(text), re.S); return x.group(1).strip() if x else ""
 
 def watched_dirs():
     """the folders (relative to _Arcade) that games.csv has games in: update_all's new MRAs land there"""
@@ -251,7 +262,7 @@ def vertical_now(deadline=None):
                     if o[2]: out[rel] = o
                     continue
                 if deadline and time.time() > deadline: raise TimeoutError("scan took too long")
-                try: vert = bool(ROT.search(open(e.path, encoding="utf-8", errors="replace").read(4096)))
+                try: vert = bool(ROT.search(nocom(open(e.path, encoding="utf-8", errors="replace").read(4096))))
                 except OSError: vert = False
                 out[rel] = st + [vert]
     return {k: v for k, v in out.items() if v[2]}
@@ -512,11 +523,11 @@ def gfix_file(f, official):
     if f["type"] == "replace_file":
         p = os.path.join(GFIX, f["fix_file"]); return p if os.path.isfile(p) else None
     if f["type"] == "rbf_swap" and official and os.path.isfile(official):
-        t = open(official, "rb").read()
-        data, n = re.subn(rb"<rbf>\s*" + re.escape(f["from_rbf"].encode()) + rb"\s*</rbf>", b"<rbf>" + f["to_rbf"].encode() + b"</rbf>", t, count=1)
+        t = open(official, "rb").read().decode("latin-1")     # byte for byte
+        data, n = sub1(r"<rbf>\s*" + re.escape(f["from_rbf"]) + r"\s*</rbf>", "<rbf>" + f["to_rbf"] + "</rbf>", t)
         if not n: return None
         out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-        os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data)
+        os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data.encode("latin-1"))
         return out
     return None
 
@@ -552,7 +563,7 @@ def derive_patch(f, official):
     st = int(d.get("start", "0"), 16); data = DERIVE[d["algo"]](rom[st:st + int(d["length"], 16)])
     for off, v in d.get("poke", {}).items(): data[int(off, 16)] = int(v, 16)
     text = open(official, encoding="utf-8", newline="").read()
-    text, n = re.subn(r"<name>.*?</name>", "<name>" + d["name"] + "</name>", text, count=1, flags=re.S)
+    text, n = sub1(r"<name>.*?</name>", "<name>" + d["name"] + "</name>", text, re.S)
     hexl = "\n".join(" ".join("%02X" % x for x in data[i:i + 32]) for i in range(0, len(data), 32))
     blk = d.get("comment", "") + '        <patch offset="' + d.get("offset", "0x00000") + '">\n' + hexl + "\n        </patch>\n"
     if not n or text.count(d["insert_before"]) < 1: return None, "the official MRA doesn't have the expected layout"
@@ -682,26 +693,26 @@ BUTTONS = {s: ("Fire,-,Start 1P,-,Coin", "Fire,Start 1P,Coin,Pause,Start 2P", "A
 def fix_buttons(text, g):
     b = BUTTONS.get(g["setname"])
     if not b: return text
-    return re.sub(r'<buttons\b[^>]*\bnames="' + re.escape(b[0]) + r'"[^>]*>', lambda _: f'<buttons default="{b[2]}" names="{b[1]}">', text, count=1)
+    return sub1(r'<buttons\b[^>]*\bnames="' + re.escape(b[0]) + r'"[^>]*>', f'<buttons default="{b[2]}" names="{b[1]}">', text)[0]
 
 def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
     if rbf:     # the MRA names the wrong core (meathax's _Meatcores Meta Fox / Arbalester say jtarblst)
-        text, n = re.subn(r"<rbf>.*?</rbf>", f"<rbf>{rbf}</rbf>", text, count=1, flags=re.S)
+        text, n = sub1(r"<rbf>.*?</rbf>", f"<rbf>{rbf}</rbf>", text, re.S)
         if not n: return None
     if setname:
-        if re.search(r"<setname>.*?</setname>", text, re.S):
-            text = re.sub(r"<setname>.*?</setname>", f"<setname>{setname}</setname>", text, count=1, flags=re.S)
-        else:
-            text = re.sub(r"(</name>)", rf"\1\n\t<setname>{setname}</setname>", text, count=1)
-    if dip_default and switches and not re.search(r'<switches\b[^>]*\bdefault="', text):
+        text, n = sub1(r"<setname>.*?</setname>", f"<setname>{setname}</setname>", text, re.S)
+        if not n: text, n = sub1(r"</name>", f"</name>\n\t<setname>{setname}</setname>", text)
+    if dip_default and switches and not re.search(r'<switches\b[^>]*\bdefault="', nocom(text)):
         # the MRA has no usable switches (empty <switches></switches> or none): put in the proven block first
         blk = open(switches, encoding="utf-8").read().strip()
-        text, n = re.subn(r"<switches\b[^>]*/>|<switches\b[^>]*>.*?</switches>", lambda _: blk, text, count=1, flags=re.S)
+        text, n = sub1(r"<switches\b[^>]*/>|<switches\b[^>]*>.*?</switches>", blk, text, re.S)
         if not n:
-            text, n = re.subn(r"(\s*)(</misterromdescription>)", lambda m: m.group(1) + blk + m.group(1) + m.group(2), text, count=1)
+            m = re.search(r"</misterromdescription>", nocom(text)); n = bool(m)
+            if m:
+                a = text[:m.start()]; ws = a[len(a.rstrip()):]; text = a + blk + ws + text[m.start():]
         if not n: return None
     if dip_default:
-        text, n = re.subn(r'(<switches\b[^>]*\bdefault=")[^"]*(")', rf"\g<1>{dip_default}\2", text, count=1)
+        text, n = sub1(r'(<switches\b[^>]*\bdefault=")[^"]*"', lambda m: m.group(1) + dip_default + '"', text)
         if not n: return None
     return text
 
@@ -803,7 +814,7 @@ def saved_setting(g, text, launch_name):
     dp = os.path.join(CFG, "dips", launch_name[:-4] + ".dip")
     if os.path.isfile(dp):
         have = open(dp, "rb").read()
-        sw = re.search(r'<switches\b[^>]*\bdefault="([^"]*)"', text)
+        sw = re.search(r'<switches\b[^>]*\bdefault="([^"]*)"', nocom(text))
         base = hexbytes(sw.group(1)) if sw else b""
         flip = hexbytes(dipflip.get((g["setname"], g["core"]), ""))
         if sw and not base and flip: base = bytes(len(flip))     # default="DSW" (Kid no Hore Hore bootlegs): all zeros

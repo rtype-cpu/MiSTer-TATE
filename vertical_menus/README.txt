@@ -76,6 +76,10 @@ Game notes
   Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl
   core releases from 25 October 2026 on. It's a fault in the core, not the flip; the 12 October
   release (jtbubl_20261012.rbf) runs.
+  Time Pilot, Space Pilot, Time Pilot '84, Mega Zone, Super Basketball: no CCW flip. Our board-flip
+  cores turned only the background, not the ships and players, and are withdrawn.
+  Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri): black screen, the official MRAs don't
+  load the colour PROMs. Time Pilot itself is fine.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
   go on to the game. The other Phelios entries start by themselves.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal

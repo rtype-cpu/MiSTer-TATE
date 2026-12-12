@@ -691,6 +691,78 @@
       "crt_verified": "",
       "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
       "entry": "_alternatives/_Tokio/Tokio - Scramble Formation (US).mra"
+    },
+    {
+      "id": "spaceplt_proms",
+      "group": "timepilot_proms",
+      "games": "Space Pilot [spaceplt]",
+      "file": "_Arcade/_alternatives/_Time Pilot/Space Pilot.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "1054363ef5f7438b6ed127379d56e4b0"
+      ],
+      "fixed_md5": "279cb41c088a893d74e104b9306ae133",
+      "fix_file": "files/timepilot/Space Pilot.mra",
+      "requires": [
+        "_Arcade/cores/TimePilot_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the 4 colour PROM lines and the DIP block of the distribution's Time Pilot.mra (same core, same PROMs)",
+      "problem": "Black screen: the MRA doesn't load the 4 colour PROMs (timeplt.e12, e9, b5, b4) and has no DIP switches",
+      "upstream_check": "Not needed when the MRA loads timeplt.e12",
+      "fixed_test": "re:crc=\"f7b7663e\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: the official MRA is black, this file shows and plays the game (tests/preinstall/shots/stk_spaceplt, stk_spaceplt_t2fix). Cabinet check pending",
+      "entry": "_alternatives/_Time Pilot/Space Pilot.mra"
+    },
+    {
+      "id": "timeplta_proms",
+      "group": "timepilot_proms",
+      "games": "Time Pilot (Atari) [timeplta]",
+      "file": "_Arcade/_alternatives/_Time Pilot/Time Pilot (Atari).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "9f05b61a9e4675a004b2bb1ec803f145"
+      ],
+      "fixed_md5": "7ffecdada92df25af71ce71293849376",
+      "fix_file": "files/timepilot/Time Pilot (Atari).mra",
+      "requires": [
+        "_Arcade/cores/TimePilot_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the 4 colour PROM lines and the DIP block of the distribution's Time Pilot.mra (same core, same PROMs)",
+      "problem": "Black screen: the MRA doesn't load the 4 colour PROMs (timeplt.e12, e9, b5, b4) and has no DIP switches",
+      "upstream_check": "Not needed when the MRA loads timeplt.e12",
+      "fixed_test": "re:crc=\"f7b7663e\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "same missing PROM lines and same fix as Space Pilot; this file has not been run on a MiSTer yet. Cabinet check pending",
+      "entry": "_alternatives/_Time Pilot/Time Pilot (Atari).mra"
+    },
+    {
+      "id": "timepltc_proms",
+      "group": "timepilot_proms",
+      "games": "Time Pilot (Centuri) [timepltc]",
+      "file": "_Arcade/_alternatives/_Time Pilot/Time Pilot (Centuri).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "fa3bf100a26afadc796656b85ac2cefd"
+      ],
+      "fixed_md5": "9a3cd2c4a2898c3f89c005e777460681",
+      "fix_file": "files/timepilot/Time Pilot (Centuri).mra",
+      "requires": [
+        "_Arcade/cores/TimePilot_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the 4 colour PROM lines and the DIP block of the distribution's Time Pilot.mra (same core, same PROMs)",
+      "problem": "Black screen: the MRA doesn't load the 4 colour PROMs (timeplt.e12, e9, b5, b4) and has no DIP switches",
+      "upstream_check": "Not needed when the MRA loads timeplt.e12",
+      "fixed_test": "re:crc=\"f7b7663e\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "same missing PROM lines and same fix as Space Pilot; this file has not been run on a MiSTer yet. Cabinet check pending",
+      "entry": "_alternatives/_Time Pilot/Time Pilot (Centuri).mra"
     }
   ]
 }

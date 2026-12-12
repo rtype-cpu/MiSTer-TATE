@@ -82,6 +82,8 @@ Game notes
   the game doesn't start (Other / Doesn't start). Set 1 works.
   Legendary Wings (US set 2): its official MRA is for an older ROM layout, so the background is
   scrambled (Other / Doesn't start). Legendary Wings (US) is the same program and works.
+  Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
+  Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
   Avengers (US, rev. C): stops at its ROM/RAM test, because its official MRA is incomplete. In Other
   until our corrected MRA is tested. The other versions work.
   Road Fighter (set 3, unencrypted): doesn't start, a screen of zeros (Other / Doesn't start). Set 2 is

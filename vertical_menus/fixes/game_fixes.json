@@ -1156,9 +1156,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13 (CW 1090, CCW 2893): official MRA stays on the test screen. The same MRA with the block: demo and game-over maze, upright (CW, tests/fullpass/adhoc/fasthang). CCW not loaded with the fix yet. ROM check: the program differs from Hangly Man 1000's in 2 of 16384 bytes, same DIP switch code"
+      "evidence": "cabinet pass 2026-12-13 (CW 1090, CCW 2893): official MRA stays on the test screen. The same MRA with the block: demo and game-over maze, upright (CW, tests/fullpass/adhoc/fasthang). CCW with the flip CFG: normal demo, upright, on the second MiSTer 2026-12-13. ROM check: the program differs from Hangly Man 1000's in 2 of 16384 bytes, same DIP switch code"
     },
     {
       "id": "nwpuc2b_switches",
@@ -1182,9 +1182,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 904 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 904 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "chtpuck_switches",
@@ -1208,9 +1208,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "fastpuck_switches",
@@ -1234,9 +1234,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "chtpman2_switches",
@@ -1260,9 +1260,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "fstpman2_switches",
@@ -1286,9 +1286,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "pacsnoop_switches",
@@ -1312,9 +1312,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 389 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. A small \"4E02 / 1D\" shows in a corner in both menus, probably part of the hack. ROM check: the program differs from the donor's in 389 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "chtpop_switches",
@@ -1338,9 +1338,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "namcosil_switches",
@@ -1364,9 +1364,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 330 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 330 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "fastpop_switches",
@@ -1390,9 +1390,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 0 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 0 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "chtpac3d_switches",
@@ -1416,9 +1416,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
     },
     {
       "id": "chtpac_switches",
@@ -1442,9 +1442,9 @@
       "upstream_check": "Not needed when the MRA has a switches default",
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
+      "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
     }
   ]
 }

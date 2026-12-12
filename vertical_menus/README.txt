@@ -73,6 +73,8 @@ Game notes
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly.
   FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
+  Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,
+  only the game files. They are in Other / Doesn't start and come back when Install finds the core.
   Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the
   official MRAs load graphics ROMs with their bytes swapped. In Other until our corrected MRAs are
   tested on a CRT. The other versions of both games load normally.

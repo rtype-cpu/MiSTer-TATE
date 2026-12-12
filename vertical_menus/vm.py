@@ -161,7 +161,7 @@ MARK_A, MARK_B = "; >>> vertical_menus (added by Scripts/vertical_menus.sh)", ";
 BOOT_TAG = "# vertical_menus: refresh the vertical menus after update_all"
 OTHER = "_9 Other vertical games"
 CAT = {"nofix": "_Upside down - no flip", "scaler": "_Needs the scaler option", "untested": "_Not tested yet",
-       "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "noroms": "_Missing ROMs"}
+       "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "nocore": "_Doesn't start", "noroms": "_Missing ROMs"}
 
 DRY = "--dry-run" in sys.argv
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -171,7 +171,7 @@ def say(*a): print(*a, flush=True)
 def load_manifest():
     try: m = json.load(open(MAN))
     except Exception: m = {}
-    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "hidden", "rbfs", "modused"): m.setdefault(k, {})
+    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused"): m.setdefault(k, {})
     return m
 
 def save_manifest(m):
@@ -396,6 +396,24 @@ def rom_problem(src):
             except ValueError: ok = n.lower() in names
             if not ok: return f"missing {n}" + (f" (crc {c})" if c else "") + " in " + "|".join(zips)
     return None
+
+def core_files():
+    """the .rbf files in _Arcade/cores, lower case; None when there are none or it can't be read (then no game is judged by its core)"""
+    try: out = [e.name.lower() for e in os.scandir(os.path.join(ARC, "cores")) if e.name.lower().endswith(".rbf") and not e.is_dir(follow_symlinks=False)]
+    except OSError: return None
+    return out or None
+
+def have_core(rbf, files):
+    """would the MiSTer find a core for this <rbf>? Its own rule: <rbf> or Arcade-<rbf>, then . or _, case ignored"""
+    if not rbf or files is None: return True
+    r = rbf.lower(); heads = (r + ".", r + "_", "arcade-" + r + ".", "arcade-" + r + "_")
+    return any(f.startswith(heads) for f in files)
+
+def entry_rbf(g, src, fix):
+    """the <rbf> the menu entry will name: ours when the entry is a copy that sets it, else the MRA's"""
+    if g.get("rbf") and (fix in ("osd", "dip", "nvram", "scaler") or g["rbf"] == g["core"] or loadfix(g)): return g["rbf"]
+    try: return mra_tag(open(src, encoding="utf-8", errors="replace").read(), "rbf")
+    except OSError: return ""
 
 def modcores_on(t=None):
     """the "Install modified cores" tick (an install from before the option had them: on)"""
@@ -819,7 +837,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         os.makedirs(d, exist_ok=True)
         if not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores)
     m.setdefault("corelinks", {})[cores] = menu
-    cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms"), 0)
+    cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
+    corefs = core_files(); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
     if roms is None: roms = romcheck_on()
     if adult is None: adult = adult_on()
     noroms = []
@@ -851,6 +870,10 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
         if fix == "parked": cnt["parked"] = cnt.get("parked", 0) + 1; continue
         if fix == "one-way": continue
+        rbf = entry_rbf(g, src, fix) if fix not in ("hangs", "broken") else ""
+        if not have_core(rbf, corefs) and not (g.get("modcore") and g["modcore"].lower().startswith((rbf.lower() + "_", rbf.lower() + "."))):
+            other_link(m, menu, d, "nocore", src, base_name); cnt["nocore"] += 1; nocore.append([g["mra"], rbf]); continue
+        if rbf and not g.get("modcore"): corewant.add(rbf)
         why = rom_problem(src) if roms else None
         if why:                                        # "Only games with ROMs": Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
@@ -959,6 +982,14 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt[fix] += 1
         entries.append((dst, g, {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix]))
     m["missing"][menu] = missing
+    was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
+    m["nocore"][menu] = nocore; m["corewant"][menu] = sorted(corewant)
+    ulog(*[f"{menu}: no {now_[x]} core in _Arcade/cores, moved to Other / Doesn't start: {x}" for x in sorted(set(now_) - set(was))],
+         *[f"{menu}: {was[x]} core found, back in the list: {x}" for x in sorted(set(was) - set(now_)) if have_core(was[x], corefs)])
+    nlst = os.path.join(HERE, f"missing_cores_{menu}.txt")    # the games whose core isn't on this MiSTer (core, MRA)
+    if not DRY:
+        if nocore: open(nlst, "w", encoding="utf-8").write("\n".join(f"{r}\t{x}" for x, r in nocore) + "\n")
+        elif os.path.exists(nlst): os.remove(nlst)
     save_romcache()
     lst = os.path.join(HERE, f"missing_roms_{menu}.txt")      # what each Missing ROMs game lacks (setname, MRA, first problem)
     if not DRY:
@@ -990,8 +1021,9 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     say(f"{name}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
         + (f", {cnt['nvram']} test menu flip" if cnt["nvram"] else "")
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
-    say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt['noroms']} games"
+    say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
+    if nocore: say(f"  {len(nocore)} games with no core on this MiSTer ({', '.join(sorted({x[1] for x in nocore}))}; they come back when Install finds one)")
     if org: say(f"  Organized folders: {len(org)} groups")
     if cnt["missing"]: say(f"  not on this MiSTer: {cnt['missing']}")
     if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (our earlier copy was the wrong region)")
@@ -1257,6 +1289,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
         del m["ini"][menu]; ini_update(m)
     m["missing"].pop(menu, None)
     if not keep_cores:       # a rebuild (install) settles the cores after it, so they aren't deleted and copied again
+        m["nocore"].pop(menu, None); m["corewant"].pop(menu, None)
         m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
     prune_dirs(os.path.join(ROOT, d_))
@@ -1360,7 +1393,7 @@ def update_jobs(t):
         say(f"Update jobs: the check took over {SCAN_LIMIT} s, skipped"); ulog(f"update check gave up after {SCAN_LIMIT} s"); return
     if not c["todo"]: say("Update jobs: nothing changed by update_all"); return
     why = []
-    if c["clean"]: why.append(f"{c['broken']} dead links, {c['changed']} changed MRAs, {c['added']} games back")
+    if c["clean"]: why.append(f"{c['broken']} dead links, {c['changed']} changed MRAs, {c['added']} games back, {c['nocore']} cores gone")
     if c["new"]: why.append(f"{len(c['new'])} new vertical MRAs")
     if c["retire"]: why.append("official core flip support changed")
     if c["restore"]: why.append(f"{c['restore']} of our ini/settings/save files missing")
@@ -1406,6 +1439,10 @@ def check():
         if not p or stamp(p) != [size, mt]: changed += 1; names.add(rel)
     out["changed"] = changed
     added = [r for menu in m["missing"] for r in m["missing"][menu] if src_path(r)]
+    have = core_files()         # a core came for a game in Other, or one the menus use is gone
+    came = {x for v in m["nocore"].values() for x, r in v if have is not None and have_core(r, have)}
+    gone = {r for v in m["corewant"].values() for r in v if not have_core(r, have)}
+    added = sorted(set(added) | came); out["nocore"] = len(gone); names.update(f"core {r}" for r in gone)
     out["added"] = len(added); names.update(added)
     if t.get("hide") and m["hidden"]:
         back = sorted(arcade_units()); out["unhidden"] = len(back); names.update(back)
@@ -1442,7 +1479,7 @@ def refresh(if_changed):
         ulog(f"update check gave up after {SCAN_LIMIT} s, nothing changed"); say("update check took too long, nothing changed"); return
     if if_changed and not c["todo"]: return
     why = []
-    if c["clean"]: why.append(f"{c['broken']} dead links, {c['changed']} changed MRAs, {c['added']} games back, {c['unhidden']} unhidden")
+    if c["clean"]: why.append(f"{c['broken']} dead links, {c['changed']} changed MRAs, {c['added']} games back, {c['nocore']} cores gone, {c['unhidden']} unhidden")
     if c["new"]: why.append(f"{len(c['new'])} new vertical MRAs")
     if c["retire"]: why.append("official core flip support changed")
     if c["restore"]: why.append(f"{c['restore']} of our ini/settings/save files missing")

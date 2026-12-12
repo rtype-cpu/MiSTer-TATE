@@ -71,6 +71,8 @@ Game notes
   in a 15 kHz mode. Hammer Away has no CCW flip.
   Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly.
+  Shao-lin's Road (set 2): its official MRA is for an older ROM layout, so the picture is garbled and
+  the game doesn't start (Other / Doesn't start). Set 1 works.
   Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't
   work from a pad. Our CCW copies have the right order.
   Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl

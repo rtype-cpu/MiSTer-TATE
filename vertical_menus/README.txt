@@ -82,6 +82,9 @@ Game notes
   the game doesn't start (Other / Doesn't start). Set 1 works.
   Legendary Wings (US set 2): its official MRA is for an older ROM layout, so the background is
   scrambled (Other / Doesn't start). Legendary Wings (US) is the same program and works.
+  Kick and Kick-Man: upright in CW as they are. CCW needs the core's Flip Screen option, which we
+  haven't checked yet, so they're in Other there for now.
+  Kick (cocktail): mirrored left to right, with or without the flip, so it's in Other in both menus.
   Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
   Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
   Avengers (US, rev. C): stops at its ROM/RAM test, because its official MRA is incomplete. In Other

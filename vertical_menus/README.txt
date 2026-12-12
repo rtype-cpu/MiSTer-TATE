@@ -62,6 +62,8 @@ Install game fixes
   are left out ("not on this MiSTer") and update.log says why.
 
 Game notes
+  Joust 2 (CW): OSD Flip Screen switches the board's own flip circuit, so it isn't an added flip; the
+  core file keeps its older name, RT-Joust2-AddFlip.
   SNK Triple Z80 games on the meatcores core (Arcade-SNKTripleZ80): Ikari Warriors and Victory Road
   (CW), ASO, HAL21, Jumping Cross and T.N.K III (CCW) use the core's own OSD Rotation 180, an added
   core option and not a flip of the original board. The Ikari board has no flip; the other boards'

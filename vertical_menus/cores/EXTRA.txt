@@ -6,7 +6,6 @@ RT-SegaVICZ80-AddFlip   Pulsar: OSD Flip 180 (added), status bit 6
 RT-TomSVRYs16-AddFlip  Paparazzi: OSD Flip 180 (added), status bit 1
 RT-atarisys2-AddFlip  APB (9 sets): OSD Flip 180 (added), status bit 103, full-frame DDRAM flip (one frame late) [frame buffer added: 1 frame late]
 RT-SegaVCO-AddFlip   Turbo: OSD Flip 180 (added), status bit 11, frame-buffer flip (one frame late) [frame buffer added: 1 frame late]
-RT-Joust2-AddFlip Joust 2: OSD Flip Screen (status bit 7) XOR the board's flip latch (CB80)
 RT-AtomiswaveDV1-AddFlip    Atomiswave (Animal Basket x2, Block Pong-Pong, WaiWai Drive): OSD Flip 180 (added), status bit 13, frame buffer read backwards [existing frame buffer read reversed: no added delay]
 RT-AtariTetris-AddFlip   Atari Tetris cocktail sets: OSD Flip 180 (added), status bit 21, mirrored playfield fetch counters
 RT-Leland-AddFlip   Asylum (meathax Leland): OSD Flip 180 (added), status bit 25, CRT retimer reads the frame buffer backwards [existing frame buffer read reversed: delay not measured, at most 1 frame]

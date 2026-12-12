@@ -31,7 +31,7 @@ def counts(mod):
             if p in ("link", "dip", "osd", "nvram"):
                 c["main"] += 1
                 if g.get("adult"): c["adult"] += 1     # in the main list unless Hide adult games is ticked
-            else:
+            elif p != "parked":     # left out of the menus altogether
                 c["other"] += 1
                 if p == "scaler-off": c["scaler"] += 1
         out[menu] = c
@@ -185,7 +185,8 @@ def describe(key, st, checks, cnt):
                "Games in this menu will be pre-configured for CCW.",
         "scaler": "Modifies MiSTer.ini to enable the scaler for games that won't flip by their DIP "
                   f"or core menu settings. Moves about {cnt['cw']['scaler']} games "
-                  f"into the CW list, {cnt['ccw']['scaler']} into CCW.\f" + scaler_list(modsel(checks)),
+                  f"into the CW list, {cnt['ccw']['scaler']} into CCW. They get a 15 kHz video_mode of their own "
+                  "unless yours is 15 kHz already.\f" + scaler_list(modsel(checks)),
         "romcheck": "Leaves out games whose ROM zips, ROM files or CHDs aren't on this MiSTer (checks the "
                     "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.",
         "organize": "Adds folders that sort the games by A-Z, year, decade, maker, genre, core, players "

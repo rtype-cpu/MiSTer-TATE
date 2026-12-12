@@ -14,7 +14,9 @@ Menu
                           when Install modified cores is off
   Install game fixes      fixed copies of games whose MiSTer files don't load or run right (below)
   Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
-  Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn
+  Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn. Unless your
+                          global video_mode is 15 kHz, each entry gets a 15 kHz one ([Menu]'s if that
+                          is 15 kHz), so the CRT never gets the HDMI mode
   Update handling...      what Install does after update_all (below)
   More settings...        the CW / CCW folder names, Hide adult games, auto-update
   Check for updates       asks GitHub for a newer script and game data; asks before downloading
@@ -58,6 +60,12 @@ Install game fixes
   .gamefixes; their md5 must match the copies tested on a CRT. No ROM data comes with the
   script. Without the zip (or with another 01.bin, or a changed official MRA) the two entries
   are left out ("not on this MiSTer") and update.log says why.
+
+Game notes
+  Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
+  go on to the game. The other Phelios entries start by themselves.
+  Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal
+  measures 15.63 kHz / 50 Hz, but the CRT doesn't hold it. The originals stay in _Arcade.
 
 Saved settings of the original games
   An as-is entry is a link to the original MRA, so it would share the original's saved DIPs

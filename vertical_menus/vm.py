@@ -618,6 +618,7 @@ def place(g, menu, scaler):
     """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' (Other)"""
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
+    if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
     if not nf: return "nofix" if menu == "ccw" and g.get("ccw") == "nofix" else "link"   # ccw=nofix: horizontal game, sideways on CCW too
@@ -634,6 +635,11 @@ def src_path(rel):
         p = os.path.join(base, rel)
         if os.path.isfile(p): return p
     return None
+
+def gen_setname(g, menu):
+    """the setname of a flipped copy with its own .CFG: games.csv "own_set" when another core has the same setname (Chequered
+    Flag FF / TomSVR: they would share one .CFG), else the game's; tools/check_setnames.py fails the data build on a clash"""
+    return new_setname(g.get("own_set") or g["setname"] or g["core"], menu)
 
 def new_setname(s, menu):
     t = "_" + TAG[menu]
@@ -816,6 +822,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             fixed = st in ("needed", "unknown") and use is not None
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
+        if fix == "parked": cnt["parked"] = cnt.get("parked", 0) + 1; continue
         why = rom_problem(src) if roms else None
         if why:                                        # "Only games with ROMs": Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
@@ -888,10 +895,10 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             new = edit_mra(text, dip_default=g["dip_default"], rbf=g.get("rbf") or None, switches=sw if os.path.isfile(sw) else None)
             if new is None: other_link(m, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
             if g["osd_bits"]:   # a core option the DIP needs too (Batrider: Rotate Screen = No + Screen Flip DIP)
-                ns = new_setname(g["setname"] or g["core"], menu)
+                ns = gen_setname(g, menu)
                 new = edit_mra(new, setname=ns); bits = g["osd_bits"]
         else:   # osd or scaler: own setname, so the .CFG (and ini section) apply to our copy only
-            ns = new_setname(g["setname"] or g["core"], menu)
+            ns = gen_setname(g, menu)
             new = edit_mra(text, setname=ns, rbf=g.get("rbf") or None)   # rbf: a test core that can turn it (Exerion CCW)
             if new is None: other_link(m, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
             bits = g["osd_bits"] if fix == "osd" else g["scaler_bits"]
@@ -954,6 +961,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (our earlier copy was the wrong region)")
     if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
+    if cnt.get("parked"): say(f"  {cnt['parked']} games left out (a 15 kHz CRT doesn't hold their picture)")
     if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
     if mod == "nofb":
         nfb = sum(1 for g in games() if is_fb(g) and g.get("modcore") and needs_flip(g, menu))
@@ -1062,10 +1070,67 @@ def ini_read():
 def ini_write(text):
     tmp = INI + ".tmp"; open(tmp, "wb").write(text.encode("latin-1")); os.replace(tmp, INI)
 
+# Main_MiSTer applies every matching section in file order, so a [setname] section keeps [MiSTer]'s video_mode unless it has
+# its own. With vga_scaler=1 the VGA output carries that mode: a global HDMI mode (640x480 = 31.5 kHz, 1080p = 67 kHz) would
+# go to the CRT. So unless the global mode is already 15 kHz, each of our sections gets a 15 kHz video_mode.
+NTSC15 = "640,30,60,70,240,4,4,14,12587"      # 15.73 kHz / 60 Hz: Main's own 15 kHz mode (video.cpp tvmodes), also the usual [Menu] one
+PRESET_KHZ = (45.0, 48.4, 31.5, 31.3, 64.0, 37.9, 31.5, 37.5, 67.5, 56.3, 47.7, 36.7, 88.8, 106.6, 88.8)    # video_mode=0-14
+
+def mode_khz(v):
+    """line rate (kHz) of a video_mode value: preset number, w,h,Hz or a modeline; None = not set / not understood"""
+    t = [x.strip() for x in (v or "").split(",") if x.strip()]; n = []
+    for x in t:
+        try: n.append(float(int(x, 0)))
+        except ValueError:
+            try: n.append(float(x))
+            except ValueError: break
+    if len(n) == 1: return PRESET_KHZ[int(n[0])] if 0 <= n[0] < len(PRESET_KHZ) else None
+    if len(n) == 3: return n[1] * n[2] * 1.04 / 1000                         # CVT: about 4% blanking lines
+    if len(n) in (9, 11) and sum(n[:4]): return n[8] / sum(n[:4])            # pixel clock in kHz / pixels per line
+    return None
+
+def is15(v):
+    k = mode_khz(v); return k is not None and 14.5 <= k <= 16.5
+
+def ini_values(text, *sections):
+    """{key: value} as Main ends up with them for these sections (later lines win), our own block left out"""
+    text = re.sub(re.escape(MARK_A) + r".*?" + re.escape(MARK_B), "", text, flags=re.S); out = {}; on = False
+    for l in text.splitlines():
+        l = l.split(";")[0].strip()
+        if l.startswith("["): on = l[1:].split("]")[0].strip().lower() in sections
+        elif on and "=" in l: k, v = l.split("=", 1); out[k.strip().lower()] = v.strip()
+    return out
+
+def scaler_mode(text):
+    """(the video_mode line our scaler sections need, "" = the global mode is 15 kHz already; the global mode's kHz or None)"""
+    g = ini_values(text, "mister", "arcade", "arcade_vertical")
+    if g.get("direct_video") == "1": return "", None                          # the scaler's mode isn't used then
+    k = mode_khz(g.get("video_mode"))
+    if is15(g.get("video_mode")) and all(is15(g[x]) for x in ("video_mode_ntsc", "video_mode_pal") if g.get(x)): return "", k
+    own = ini_values(text, "menu").get("video_mode", "")                      # the user's own 15 kHz menu mode, proven on their CRT
+    mode = own if is15(own) else NTSC15
+    return [f"video_mode={mode}"] + [f"{x}={mode}" for x in ("video_mode_ntsc", "video_mode_pal") if g.get(x)], k
+
+def scaler_risk(text):
+    """the user's own [sections] with vga_scaler=1 and no 15 kHz video_mode: they send the global mode to the VGA output"""
+    if not scaler_mode(text)[0]: return []
+    text = re.sub(re.escape(MARK_A) + r".*?" + re.escape(MARK_B), "", text, flags=re.S)
+    names = dict.fromkeys(x.strip() for x in re.findall(r"^[ \t]*\[([^\]\r\n]+)\]", text, re.M))
+    out = []
+    for s in names:
+        v = ini_values(text, s.lower())
+        if v.get("vga_scaler") == "1" and not is15(v.get("video_mode")): out.append(s)
+    return out
+
 def ini_sections(m, menu, setnames):
     if not os.path.exists(INI): say("  no MiSTer.ini found, scaler entries not added"); return
     m["ini"][menu] = setnames; ini_update(m)
     say(f"  MiSTer.ini: {len(setnames)} [setname] sections with vga_scaler=1 (between the vertical_menus markers)")
+    mode, k = scaler_mode(ini_read())
+    if mode:
+        say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so our scaler sections use {mode[0]}")
+        bad = scaler_risk(ini_read())
+        if bad: say(f"  WARNING: your own MiSTer.ini sections {', '.join('[' + x + ']' for x in bad[:6])} send it to the VGA output (vga_scaler=1, no 15 kHz video_mode); left as they are")
 
 def ini_update(m):
     """one marked block at the end of MiSTer.ini with both menus' sections; none when there are none.
@@ -1081,7 +1146,8 @@ def ini_update(m):
     m["ini_added"] = ["", ""]
     if names:
         eol = CRLF if CRLF in text else LF
-        block = eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1" for s in dict.fromkeys(names)] + [MARK_B])
+        mode = "".join(eol + l for l in scaler_mode(text)[0])
+        block = eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1{mode}" for s in dict.fromkeys(names)] + [MARK_B])
         body = text.rstrip(CRLF); tail = text[len(body):]
         added = eol + eol + block + (tail if tail else eol)
         text = body + added; m["ini_added"] = [added, tail]
@@ -1555,7 +1621,7 @@ def cores_needed(t):
         if not t.get(menu): continue
         for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
-            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken") and (g["mra"].startswith("@own/") or fix != "link"):
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked") and (g["mra"].startswith("@own/") or fix != "link"):
                 need.add(g["modcore"])
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
 

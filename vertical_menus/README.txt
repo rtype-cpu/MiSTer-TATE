@@ -105,7 +105,9 @@ Game notes
   Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri): black screen, the official MRAs don't
   load the colour PROMs. Time Pilot itself is fine.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
-  go on to the game. The other Phelios entries start by themselves.
+  go on to the game. The CCW entry of the other Phelios starts by itself.
+  Assault, Cosmo Gang the Video, Dragon Saber and Phelios (Namco System 2, all versions) in CW: they
+  stop at a TIP or WARNING screen on a first start: press P1 Start.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal
   measures 15.63 kHz / 50 Hz, but the CRT doesn't hold it. The originals stay in _Arcade.
 

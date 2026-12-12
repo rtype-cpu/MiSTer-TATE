@@ -75,6 +75,11 @@ def nv_verified(g):
     if os.path.basename(p) == g["setname"] + ".nvm":     # per-core saves exist for this setname, none for this core
         return not any(f.startswith(g["setname"] + "__") for f in os.listdir(NVSRC))
     return True
+def start_save(g, menu):
+    """nvram/cw.<setname>.<core>.nvm: a save with the flip OFF for a game that is upright as it is, but stops at a first-start
+    notice ("TIP", "WARNING ... EXIT = 1P START") until P1 Start when its NVRAM is blank (Namco System 2); else None"""
+    p = os.path.join(NVSRC, f"{menu}.{g['setname']}.{g['core']}.nvm")
+    return p if not g["mra"].startswith("@own/") and os.path.isfile(p) else None
 def nv_backup(paths, why):
     """copy these save files (those that exist) into backups/nvram-<time>.tgz, keep the newest NVBK_KEEP; returns the file"""
     import tarfile
@@ -848,6 +853,28 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     used = set(); restored = []; nvkept = []; nvback = []; isolated = []
     if gfix is None: gfix = gamefixes_on()
     gfx = game_fixes(); gstate = m.setdefault("gamefixes", {}); glog = []
+    def put_save(g, dst, tmpl):
+        """config/nvram/<our copy>.nvm from our template tmpl; a save that is there, or was backed up, is kept"""
+        nvp = os.path.join(NVR, os.path.basename(dst)[:-4] + ".nvm")
+        gone = nvp in m["cfgs"] and not os.path.exists(nvp) and restore    # ours, deleted since: put it back
+        if gone: restored.append(nvp)
+        stale = (nvp in m["cfgs"] and os.path.isfile(nvp)
+                 and md5(nvp)[:16] in NV_SUPERSEDED.get(g["setname"], ()))   # our wrong template, never played
+        if stale: cnt["nvfix"] = cnt.get("nvfix", 0) + 1
+        if os.path.isfile(nvp) and nvp not in m["cfgs"]:
+            have = open(nvp, "rb").read()
+            if md5_bytes(have) == md5(tmpl) or have == nv_saved(nvp): m["cfgs"][nvp] = menu   # ours (put back by nvrestore)
+            else: nvkept.append(nvp)      # not ours: never touched
+        if gone or stale or (nvp not in m["cfgs"] and not os.path.exists(nvp)):    # never overwrite a saved one
+            if not os.path.isdir(NVR): m["made_nvr"] = True     # so revert takes the folder away again
+            if stale: nv_backup([nvp], f"Install: replacing our old save template {os.path.basename(nvp)}")
+            back = None if stale else nv_saved(nvp)     # removed earlier and backed up then: the user's own copy
+            if back is not None and md5_bytes(back) != md5(tmpl): nvback.append(nvp)
+            if not DRY:
+                os.makedirs(NVR, exist_ok=True)
+                if back is not None: open(nvp, "wb").write(back)
+                else: shutil.copyfile(tmpl, nvp)
+            m["cfgs"][nvp] = menu
     for g in rows(mod):
         src = src_path(g["mra"]); fixed = False
         r = gfx.get(g["mra"])
@@ -889,6 +916,14 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); continue
             other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); continue
         home = d if g["kind"] == "main" else os.path.join(d, alts)
+        st = start_save(g, menu) if fix == "link" and not fixed else None
+        if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
+            dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
+            new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), setname=gen_setname(g, menu))
+            put_save(g, dst, st)
+            if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+            m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt["link"] += 1; cnt["startsave"] = cnt.get("startsave", 0) + 1
+            entries.append((dst, g, "as-is")); continue
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
             text = open(src, encoding="utf-8", errors="replace").read()
             why = saved_setting(g, text, base_name)        # the same saves as the original (same name / setname)?
@@ -929,26 +964,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if g.get("rbf"):   # on a modified core that honours the setting (Psikyo SH2)
                 new = edit_mra(text, rbf=g["rbf"])
                 if new is None: other_link(m, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
-            nvp = os.path.join(NVR, os.path.basename(dst)[:-4] + ".nvm")
-            gone = nvp in m["cfgs"] and not os.path.exists(nvp) and restore    # ours, deleted since: put it back
-            if gone: restored.append(nvp)
-            stale = (nvp in m["cfgs"] and os.path.isfile(nvp)
-                     and md5(nvp)[:16] in NV_SUPERSEDED.get(g["setname"], ()))   # our wrong template, never played
-            if stale: cnt["nvfix"] = cnt.get("nvfix", 0) + 1
-            if os.path.isfile(nvp) and nvp not in m["cfgs"]:
-                have = open(nvp, "rb").read()
-                if md5_bytes(have) == md5(nv_src(g)) or have == nv_saved(nvp): m["cfgs"][nvp] = menu   # ours (put back by nvrestore)
-                else: nvkept.append(nvp)      # not ours: never touched
-            if gone or stale or (nvp not in m["cfgs"] and not os.path.exists(nvp)):    # never overwrite a saved one
-                if not os.path.isdir(NVR): m["made_nvr"] = True     # so revert takes the folder away again
-                if stale: nv_backup([nvp], f"Install: replacing our old save template {os.path.basename(nvp)}")
-                back = None if stale else nv_saved(nvp)     # removed earlier and backed up then: the user's own copy
-                if back is not None and md5_bytes(back) != md5(nv_src(g)): nvback.append(nvp)
-                if not DRY:
-                    os.makedirs(NVR, exist_ok=True)
-                    if back is not None: open(nvp, "wb").write(back)
-                    else: shutil.copyfile(nv_src(g), nvp)
-                m["cfgs"][nvp] = menu
+            put_save(g, dst, nv_src(g))
         elif fix == "dip":
             sw = os.path.join(SWD, g["setname"] + ".xml")
             new = edit_mra(text, dip_default=g["dip_default"], rbf=g.get("rbf") or None, switches=sw if os.path.isfile(sw) else None)
@@ -1029,6 +1045,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (our earlier copy was the wrong region)")
     if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
+    if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
     if cnt.get("parked"): say(f"  {cnt['parked']} games left out (a 15 kHz CRT doesn't hold their picture)")
     if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
     if mod == "nofb":
@@ -1359,6 +1376,7 @@ def other_tool(t=None):
         for g in rows(mod):
             fix = place(g, menu, sc)
             if fix not in ("link", "dip") or g["mra"].startswith("@own/"): continue
+            if fix == "link" and start_save(g, menu): continue   # own setname
             if fix == "dip" and g["osd_bits"]: continue          # own setname
             files = [os.path.join("config", (g["setname"] or g["core"]) + ".CFG")]
             if fix == "link": files.append(os.path.join("config", "dips", os.path.basename(g["mra"])[:-4] + ".dip"))

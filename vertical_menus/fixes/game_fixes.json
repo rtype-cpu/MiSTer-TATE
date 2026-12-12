@@ -1109,6 +1109,30 @@
       "second_mister_verified": "",
       "crt_verified": "",
       "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "roadfu_set2prog",
+      "group": "roadfu_set2prog",
+      "games": "Road Fighter (set 3, unencrypted) [roadfu]",
+      "file": "_Arcade/_alternatives/_Road Fighter/Road Fighter (set 3, unencrypted).mra",
+      "entry": "_alternatives/_Road Fighter/Road Fighter (set 3, unencrypted).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "73d167b2e89e76b89bce7f35ca3ba97d"
+      ],
+      "fixed_md5": "68458246ed84425cfed52508946372d6",
+      "fix_file": "files/roadfu/Road Fighter (set 3, unencrypted).mra",
+      "requires": [
+        "_Arcade/cores/jtroadf*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the program ROMs of set 2 (opcodes encrypted), nothing else",
+      "problem": "Doesn't start, a screen of zeros: the set's opcodes are already decrypted and the core decrypts them again",
+      "upstream_check": "Not needed when the MRA loads set 2's program ROM 5g",
+      "fixed_test": "re:crc=\"d8070d30\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-12 (CW 858, CCW 2667): official MRA shows zeros. ROM check: the fixed file builds the same image as Road Fighter (set 2), byte for byte (205352 bytes, md5 6c292e9a66128e2de629be87dd0e4893), same DIPs; set 2 runs in both menus. Not run on a MiSTer yet"
     }
   ]
 }

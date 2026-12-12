@@ -84,6 +84,8 @@ Game notes
   tested on a CRT. The other versions of both games load normally.
   Shao-lin's Road (set 2): its official MRA is for an older ROM layout, so the picture is garbled and
   the game doesn't start (Other / Doesn't start). Set 1 works.
+  Road Fighter (set 3, unencrypted): its program ROMs are already decrypted and the core decrypts them
+  again, so it doesn't start (Other / Doesn't start). Set 2 is the same program and works.
   Legendary Wings (US set 2): its official MRA is for an older ROM layout, so the background is
   scrambled (Other / Doesn't start). Legendary Wings (US) is the same program and works.
   Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on

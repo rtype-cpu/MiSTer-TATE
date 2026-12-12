@@ -722,7 +722,7 @@ def remove_cores(m, keep=()):
 
 # ---------------------------------------------------------------- saved settings of the original game
 # An as-is entry is a link: it shares the original MRA's config/dips/<MRA name>.dip and config/nvram/<MRA name>.nvm, and the
-# <setname>.CFG. A save that turns the picture (Batrider USA's 2023 .dip with Flip on) turns our entry too. Such an entry
+# <setname>.CFG (or <setname>_v<N>.CFG). A save that turns the picture (Batrider USA's 2023 .dip with Flip on) turns our entry too. Such an entry
 # becomes its own copy, "<name> [CW].mra" (own .dip/.nvm; with a CFG reason also its own setname <set>_vcw), which starts
 # from the MRA's defaults. Checked at every Install: when the save goes or is back to stock, the entry is a link again.
 # The user's saves are never touched.
@@ -750,6 +750,17 @@ def hexbytes(v):
     try: return bytes(int(x, 16) for x in out)
     except ValueError: return b""
 
+_cfgnames = {}
+def cfg_files(sn, fresh=False):
+    """the saved core settings of a setname: <setname>.CFG and <setname>_v<N>.CFG (a core with a config version, e.g. IGSPGM
+    _v1). All of them count: which version the installed core reads is not known here. One folder listing per Install."""
+    if fresh or not _cfgnames:
+        _cfgnames.clear(); _cfgnames[""] = []
+        for f in sorted(os.listdir(CFG)) if os.path.isdir(CFG) else []:
+            k = re.fullmatch(r"(.+?)(_v\d+)?\.CFG", f)
+            if k: _cfgnames.setdefault(k.group(1), []).append(f)
+    return [os.path.join(CFG, f) for f in _cfgnames.get(sn, [])] if sn else []
+
 def saved_setting(g, text, launch_name):
     """why the original game's saved settings would change this as-is entry, or "" (reasons: dip, cfg, nvram)"""
     osd, nvcores, dipflip = flip_info(); why = []
@@ -766,8 +777,8 @@ def saved_setting(g, text, launch_name):
         elif base and have[:len(base)] != base: why.append("dip: saved DIP settings differ from the MRA's defaults")
         elif not base and any(have): why.append("dip: saved DIP settings")
     sn = mra_tag(text, "setname") or g["setname"]
-    cp = os.path.join(CFG, sn + ".CFG") if sn else ""
-    if cp and os.path.isfile(cp):
+    for cp in cfg_files(sn):
+        if not os.path.isfile(cp): continue
         have = int.from_bytes(open(cp, "rb").read()[:16], "little")
         known = osd.get(g.get("rbf") or g["core"]) or osd.get(g["core"])
         if known:
@@ -775,6 +786,7 @@ def saved_setting(g, text, launch_name):
                 rng, _ = b.split("="); lo, hi = map(int, rng.split("-"))
                 if (have >> lo) & ((1 << (hi - lo + 1)) - 1): why.append(f"cfg: the saved core settings have the flip option on (bits {rng})"); break
         elif have & ~1: why.append("cfg: saved core settings (the flip option of this core is not known)")
+        if any(w.startswith("cfg:") for w in why): break
     np_ = os.path.join(NVR, launch_name[:-4] + ".nvm")
     if os.path.isfile(np_) and (g["core"] in nvcores or (g.get("rbf") or "") in nvcores):
         why.append("nvram: a saved EEPROM/NVRAM of a game whose flip is kept there")
@@ -787,6 +799,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     old_ini = list(m["ini"].get(menu, []))
     remove_menu(m, menu, quiet=True, keep_cfg=True, keep_cores=True)
     m.setdefault("dirs", {})[menu] = name
+    cfg_files("", fresh=True)
     alts = "_Alternatives"
     cores = os.path.join(d, "cores")                # where the MiSTer looks for the games' cores
     if not DRY:

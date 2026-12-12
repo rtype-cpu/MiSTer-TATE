@@ -956,7 +956,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                     if not DRY: os.makedirs(od, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); continue
             other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); continue
-        home = d if g["kind"] == "main" else os.path.join(d, alts)
+        home = d if g["kind"] in ("main", "main-" + menu) else os.path.join(d, alts)
         st = start_save(g, menu) if fix == "link" and not fixed else None
         if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))

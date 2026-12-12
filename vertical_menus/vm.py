@@ -623,6 +623,7 @@ def place(g, menu, scaler):
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
+    if menu == "cw" and g.get("ccw") == "only": return "one-way"    # our CCW copy of a game that is right as it is in CW: not in CW at all
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
     if not nf: return "nofix" if menu == "ccw" and g.get("ccw") == "nofix" else "link"   # ccw=nofix: horizontal game, sideways on CCW too
@@ -849,6 +850,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
         if fix == "parked": cnt["parked"] = cnt.get("parked", 0) + 1; continue
+        if fix == "one-way": continue
         why = rom_problem(src) if roms else None
         if why:                                        # "Only games with ROMs": Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
@@ -1655,7 +1657,7 @@ def cores_needed(t):
         if not t.get(menu): continue
         for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
-            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
                 need.add(g["modcore"])
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
 

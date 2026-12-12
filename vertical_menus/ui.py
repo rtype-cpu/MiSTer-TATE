@@ -31,7 +31,7 @@ def counts(mod):
             if p in ("link", "dip", "osd", "nvram"):
                 c["main"] += 1
                 if g.get("adult"): c["adult"] += 1     # in the main list unless Hide adult games is ticked
-            elif p != "parked":     # left out of the menus altogether
+            elif p not in ("parked", "one-way"):     # left out of the menus altogether
                 c["other"] += 1
                 if p == "scaler-off": c["scaler"] += 1
         out[menu] = c

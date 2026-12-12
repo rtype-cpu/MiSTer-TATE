@@ -83,8 +83,9 @@ Game notes
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
   the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
-  Jr. Pac-Man and its Speedup Hack: no CCW flip for now. The core's Flip Screen turns the tiles and
-  sprites but not the background layout, so the picture is scrambled. CW is fine.
+  Jr. Pac-Man and its Speedup Hack, CCW: these need Install modified cores. The stock core's Flip Screen
+  scrambles the background. Install copies your own button map (the game's, else Pac-Man's) to the CCW
+  entry when it has none; it never replaces a map, and Remove takes out only a copy you haven't changed.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the
   maker's manual prints that switch as NOT IN USE.
   Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,

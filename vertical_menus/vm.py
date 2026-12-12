@@ -176,7 +176,7 @@ def say(*a): print(*a, flush=True)
 def load_manifest():
     try: m = json.load(open(MAN))
     except Exception: m = {}
-    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared"): m.setdefault(k, {})
+    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "maps"): m.setdefault(k, {})
     return m
 
 def save_manifest(m):
@@ -1050,6 +1050,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         m["nvshared"][nvp] = [menu, md5(tmpl)]
         ulog(f"{menu}: start-up save put in (there was none): {nvp}")
     nvshared_drop(m, menu, keep=shared)
+    copy_maps(m, menu, {gen_setname(g, menu): g["setname"] for _, g, how in entries if how == "core flip" and g["setname"] in MAPFROM})
     m["missing"][menu] = missing
     was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
     m["nocore"][menu] = nocore; m["corewant"][menu] = sorted(corewant)
@@ -1333,6 +1334,37 @@ def boot_hook(m, on):
     return None
 
 # ---------------------------------------------------------------- remove / revert
+# MiSTer names a button map after the setname: <setname>_input_<pad>_v3.map (and <setname>_advanced_input_...). Our copy has its own
+# setname, so a map the user saved isn't used and the buttons fall back to the defaults. For the games below Install copies the
+# user's own map: {setname: whose maps to look for, in order} (the same core and the same button list, so the map fits).
+MAPFROM = {"jrpacman": ("jrpacman", "pacman"), "jrpacmanf": ("jrpacmanf", "jrpacman", "pacman")}
+INP = os.path.join(CFG, "inputs")
+
+def copy_maps(m, menu, want):
+    """want {our setname: the game's}. Copies only when our setname has no map at all; never overwrites, and one the user deleted stays away"""
+    try: names = os.listdir(INP)
+    except OSError: names = []
+    def maps(sn): return [f for f in names if re.match(re.escape(sn) + r"_(advanced_)?input_.*\.map$", f, re.I)]
+    for p, (mm, h) in list(m["maps"].items()):           # games no longer in this menu
+        if mm == menu and not any(os.path.basename(p).lower().startswith(ns.lower() + "_") for ns in want): map_drop(m, p)
+    for ns, sn in want.items():
+        if maps(ns) or any(os.path.basename(p).lower().startswith(ns.lower() + "_") for p in m["maps"]): continue
+        for s in MAPFROM[sn]:
+            if not maps(s): continue
+            for f in maps(s):
+                src, dst = os.path.join(INP, f), os.path.join(INP, ns + f[len(s):])
+                if not DRY: shutil.copyfile(src, dst)
+                m["maps"][dst] = [menu, md5(src)]
+                ulog(f"{menu}: button map copied from the user's own (there was none): {f} -> {os.path.basename(dst)}")
+            break
+
+def map_drop(m, p):
+    """take out a button map we copied, only while it is still what we copied"""
+    h = m["maps"].pop(p)[1]
+    if os.path.isfile(p) and md5(p) == h:
+        if not DRY: os.remove(p)
+    elif os.path.isfile(p): ulog(f"button map changed since we copied it, left as it is: {p}")
+
 def nvshared_drop(m, menu, keep=()):
     """take out this menu's start-up saves that share the official entry's save name, only those nobody has played on (still
     byte for byte what we put in); any other stays and isn't ours any more"""
@@ -1357,6 +1389,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
     if not keep_cfg:
         nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p.startswith(NVR + os.sep)], f"Remove {menu}")
         nvshared_drop(m, menu)
+        for p in [p for p, v in m["maps"].items() if v[0] == menu]: map_drop(m, p)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg: continue
         if os.path.exists(p) and not DRY: os.remove(p)

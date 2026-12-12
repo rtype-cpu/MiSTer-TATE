@@ -21,5 +21,4 @@ RT-SuperBreakout-AddFlip Super Breakout x2 (CW): OSD Flip 180 (added), status bi
 RT-TankBattalion-AddFlip Tank Battalion (CCW): OSD Flip Screen (added), status bit 15, mirrored video counters (no frame buffer, no delay)
 RT-SMSSysE-AddFlip Megumi Rescue, Riddle of Pythagoras (CCW): OSD Flip 180 (added), status bit 68, lines drawn in reverse order + one-line buffer (1 line late)
 Ikari Warriors x2, Victory Road x2 (meatcores Arcade-SNKTripleZ80, CW): the core's own OSD Rotation 180 (a core option the board didn't have), line-buffer flip, stock core
-Reaktor [added flip] MRA (CCW): 13 ROM bytes make the IRQ set the board's LS259 flip latch Q0, which the game never writes; stock Reaktor_bazset core
 Music Ball [added flip] (CW): made at Install from the user's own musicbal.zip (decrypted program ROM + 2 bytes keep the board's flip bit on); stock ffspeedbal core

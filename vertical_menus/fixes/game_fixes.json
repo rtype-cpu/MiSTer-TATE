@@ -1133,6 +1133,318 @@
       "second_mister_verified": "",
       "crt_verified": "",
       "evidence": "cabinet pass 2026-12-12 (CW 858, CCW 2667): official MRA shows zeros. ROM check: the fixed file builds the same image as Road Fighter (set 2), byte for byte (205352 bytes, md5 6c292e9a66128e2de629be87dd0e4893), same DIPs; set 2 runs in both menus. Not run on a MiSTer yet"
+    },
+    {
+      "id": "fasthang_switches",
+      "group": "pacman_switches",
+      "games": "Hangly Man (fast) [fasthang]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Hangly Man [f] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Hangly Man [f] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "281926d89032d99a24275cd2adf9ead0"
+      ],
+      "fixed_md5": "198b4e255f7db17efd56755dbd568b3d",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Hangly Man 1000 - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet pass 2026-12-13 (CW 1090, CCW 2893): official MRA stays on the test screen. The same MRA with the block: demo and game-over maze, upright (CW, tests/fullpass/adhoc/fasthang). CCW not loaded with the fix yet. ROM check: the program differs from Hangly Man 1000's in 2 of 16384 bytes, same DIP switch code"
+    },
+    {
+      "id": "nwpuc2b_switches",
+      "group": "pacman_switches",
+      "games": "New Puc2 (Set 2) [nwpuc2b]",
+      "file": "_Arcade/_alternatives/_Pac-Man/New Puc2 (Set 2) - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/New Puc2 (Set 2) - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "5f3f1eb272f19f0c3ac0b15759cf706a"
+      ],
+      "fixed_md5": "4f8cae9b8715dca11af55792bb891912",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "New Puck-2 - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 904 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "chtpuck_switches",
+      "group": "pacman_switches",
+      "games": "New Puck-X (cheat) [chtpuck]",
+      "file": "_Arcade/_alternatives/_Pac-Man/New Puck-X [c] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/New Puck-X [c] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "c0da9aaf8a329747549730410a2aad3a"
+      ],
+      "fixed_md5": "2911aad2e65bfb804a91ed170584cf7a",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "New Puck-X.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "fastpuck_switches",
+      "group": "pacman_switches",
+      "games": "New Puck-X (fast) [fastpuck]",
+      "file": "_Arcade/_alternatives/_Pac-Man/New Puck-X [f] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/New Puck-X [f] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "aa28de899d962cb530583a8399ce4034"
+      ],
+      "fixed_md5": "b58f69dd405b8216500ffd7dde921676",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "New Puck-X.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "chtpman2_switches",
+      "group": "pacman_switches",
+      "games": "New Puck2 (cheat) [chtpman2]",
+      "file": "_Arcade/_alternatives/_Pac-Man/New Puck2 [c] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/New Puck2 [c] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "76f78669f0e957218ec5d87b39d37c5b"
+      ],
+      "fixed_md5": "f25f8c428ec5eb2d37940eb8e5d676e6",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "New Puck-2 - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "fstpman2_switches",
+      "group": "pacman_switches",
+      "games": "New Puck2 (fast) [fstpman2]",
+      "file": "_Arcade/_alternatives/_Pac-Man/New Puck2 [f] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/New Puck2 [f] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "c54728d1d06db2eef5bdf50865a30c36"
+      ],
+      "fixed_md5": "4b72e51303b7b554baf7be8dcc72d039",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "New Puck-2 - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "pacsnoop_switches",
+      "group": "pacman_switches",
+      "games": "Pac Snoop v1.3 (fast) [pacsnoop]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Pac Snoop v1.3 [f] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Pac Snoop v1.3 [f] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "260bd14a33c15f65cfc7eb6ccd01a138"
+      ],
+      "fixed_md5": "35c22700b406957a8f3511f98e3db141",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Elton Pac - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 389 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "chtpop_switches",
+      "group": "pacman_switches",
+      "games": "Pac-man (Popeye) (cheat) [chtpop]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Pac-man (Popeye) [c] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Pac-man (Popeye) [c] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "87da8594db30677089a55fa3df1b3b3f"
+      ],
+      "fixed_md5": "5b8aaeefef6354fc46765b2c099e121a",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Elton Pac - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "namcosil_switches",
+      "group": "pacman_switches",
+      "games": "Pacman (Namco) (Sil hack) (cheat) [namcosil]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Pacman (Namco) (Sil hack) [c] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Pacman (Namco) (Sil hack) [c] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "1a9998c47c000b3790f24705249aefa6"
+      ],
+      "fixed_md5": "2d311b8267cb57352387243a6bad65e3",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Abortman - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 330 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "fastpop_switches",
+      "group": "pacman_switches",
+      "games": "Pacman (Popeye) (fast) [fastpop]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Pacman (Popeye) [f] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Pacman (Popeye) [f] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "dcadfd4ccdb088318f0234671f18c83c"
+      ],
+      "fixed_md5": "99afd2ece6848968b237637e9c8443e5",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Pac-Man (Midway, speedup hack).mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 0 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "chtpac3d_switches",
+      "group": "pacman_switches",
+      "games": "Pacman 3D (cheat) [chtpac3d]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Pacman 3D [c] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Pacman 3D [c] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "ca2748efe52a7a474d573b2428c029e8"
+      ],
+      "fixed_md5": "1ca79a82ca80c46b4bd284f3c4f816e7",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Pacman 3D - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+    },
+    {
+      "id": "chtpac_switches",
+      "group": "pacman_switches",
+      "games": "Pacman (cheat) [chtpac]",
+      "file": "_Arcade/_alternatives/_Pac-Man/Pacman [c] - HBMame.mra",
+      "entry": "_alternatives/_Pac-Man/Pacman [c] - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "d94bc81278c72998d82ac48351a3f947"
+      ],
+      "fixed_md5": "06168ad4f61d64f8dd6924e1bc937447",
+      "fix_file": "files/pacman_switches/switches.xml",
+      "donor": "Elton Pac - HBMame.mra",
+      "switches_default": "FF,FF,C9",
+      "requires": [
+        "_Arcade/cores/[Pp]ac[Mm]an_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default FF,FF,C9) that the other Pac-Man versions have",
+      "problem": "Stays on the service test screen: the MRA has no DIP switch settings, so the game reads all switches as on",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "predicted from the empty <switches></switches>, not loaded with the fix yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
     }
   ]
 }

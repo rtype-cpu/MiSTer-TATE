@@ -457,7 +457,8 @@ def is_fb(g):
 # ---------------------------------------------------------------- game fixes (games that don't load or run right, not flips)
 # fixes/game_fixes.json (the project's catalogue, same file and checks as its check_fixes.py): per fix the official file
 # ("file", from the card root), its known-broken md5s, the md5 of the fixed file, the cores it needs ("requires"), the type
-# (replace_file: our file in fixes/files; rbf_swap: the official MRA with <rbf>from_rbf</rbf> -> to_rbf), "entry" (the game's
+# (replace_file: our file in fixes/files; rbf_swap: the official MRA with <rbf>from_rbf</rbf> -> to_rbf;
+# add_switches: the official MRA with its empty <switches></switches> replaced by the block in fix_file), "entry" (the game's
 # games.csv mra), "fixed_test" (how the official file looks once fixed upstream: md5:<hex>, re:<regex>, rbf:<name>,
 # rbf!=<name>; ";" = any) and "crt_verified" (empty = not shipped). Official files are never changed: the TATE menus get a
 # fixed copy. The state of each, at every Install (logged when it changes):
@@ -525,6 +526,14 @@ def gfix_file(f, official):
     if f["type"] == "rbf_swap" and official and os.path.isfile(official):
         t = open(official, "rb").read().decode("latin-1")     # byte for byte
         data, n = sub1(r"<rbf>\s*" + re.escape(f["from_rbf"]) + r"\s*</rbf>", "<rbf>" + f["to_rbf"] + "</rbf>", t)
+        if not n: return None
+        out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
+        os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data.encode("latin-1"))
+        return out
+    if f["type"] == "add_switches" and official and os.path.isfile(official):     # an empty <switches></switches>: the block its siblings have
+        t = open(official, "rb").read().decode("latin-1")
+        blk = open(os.path.join(GFIX, f["fix_file"]), "rb").read().decode("latin-1").strip()
+        data, n = sub1(r"<switches>\s*</switches>|<switches\s*/>", lambda m: blk, t)
         if not n: return None
         out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
         os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data.encode("latin-1"))

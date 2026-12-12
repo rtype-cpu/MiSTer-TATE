@@ -1637,6 +1637,28 @@
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
       "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip"
+    },
+    {
+      "id": "raidendx_old_stale",
+      "group": "stale_mra_raidendx",
+      "games": "Raiden DX (old file) [raidendx]",
+      "file": "_Arcade/Raiden DX.mra",
+      "entry": "Raiden DX.mra",
+      "type": "drop_from_menus",
+      "broken_md5": [
+        "3811c578499c5e2548e2699034b96603"
+      ],
+      "fixed_md5": "",
+      "requires": [],
+      "source": "Broken file: an older MiSTer distribution MRA (mameversion 0264, August 2026), left behind on the card. Raiden DX (UK).mra is the same set (raidendx) in the new layout",
+      "problem": "Garbled, frozen tiles: the MRA was written for an older Raiden2 core with another ROM layout. Raiden DX (UK) is the same game and works",
+      "upstream_check": "Not needed once the file is gone from the card (MISSING); a different version of it (CHANGED) must be tested again",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "clean_install": "no: distribution_mister lists only Raiden DX (UK).mra (downloader store 2026-12-09)",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet pass 2026-12-13 with Raiden2_20260825, CW: n=1404 (this file) garbled and frozen, n=1403 (Raiden DX (UK)) upright and running. CCW uses the same file, not loaded there"
     }
   ]
 }

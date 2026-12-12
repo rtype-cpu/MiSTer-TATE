@@ -55,6 +55,8 @@ Install game fixes
   fix and each game's state on this MiSTer.
   Raiden II (easier: Germany, US set 1, US prototype 11-16; harder: Raiden DX hardware, Korea): the
   official MRAs load only two of the four program ROMs (black screen). Both menus have fixed copies.
+  Raiden DX.mra: an old file that may still be on the card, made for an older core (scrambled
+  picture). Both menus leave it out; Raiden DX (UK) is the same game and works.
   Music Ball: its main CPU ROM is encrypted and the core doesn't decrypt it (black screen; the
   original entry is in Other / Doesn't start). Install reads your own games/mame/musicbal.zip,
   checks 01.bin's crc, decrypts it (the published MAME method) and writes the two entries'

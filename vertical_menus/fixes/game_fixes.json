@@ -616,6 +616,81 @@
       "crt_verified": "",
       "evidence": "second MiSTer 2026-12-12: only the World set was played with the new line; same core and same line. Cabinet coin/start check pending. Our CCW copies already get the new line (vm.py BUTTONS)",
       "entry": "_alternatives/_StarForce/megaforcu.mra"
+    },
+    {
+      "id": "tokio_mcufix",
+      "group": "tokio_mcufix",
+      "games": "Tokio - Scramble Formation (newer) [tokio]",
+      "file": "_Arcade/Tokio - Scramble Formation (newer).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtbubl",
+      "to_rbf": "RT-jtbubl-McuFix",
+      "broken_md5": [
+        "a0d9c8ab29bae7d1d627d831a167e229"
+      ],
+      "fixed_md5": "36d56b15fe31ee934f4f1152574e6bf9",
+      "requires": [
+        "_Arcade/cores/RT-jtbubl-McuFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtbubl-McuFix_20261212.rbf (md5 7941ca61f796de5526c280f10b35f5b2), 4 lines in jtkunio_mcu.v against jotego/jtcores e379464c",
+      "problem": "Freezes a few seconds into the demo on jtbubl releases from 2026-10-25 on: a byte sent to the MC68705 gets lost and both CPUs wait for each other",
+      "upstream_check": "Not needed once a jtbubl release newer than 2026-12-04 runs the demo for 3 minutes; the MRA alone can't show that. Without our core the 2026-10-12 jtbubl release also runs",
+      "fixed_test": "rbf!=jtbubl",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: demo runs about 3 minutes where the 2026-10-25, 11-15 and 12-04 releases stop on one frame. Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
+      "entry": "Tokio - Scramble Formation (newer).mra"
+    },
+    {
+      "id": "tokioo_mcufix",
+      "group": "tokio_mcufix",
+      "games": "Tokio - Scramble Formation (older) [tokioo]",
+      "file": "_Arcade/_alternatives/_Tokio/Tokio - Scramble Formation (older).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtbubl",
+      "to_rbf": "RT-jtbubl-McuFix",
+      "broken_md5": [
+        "60bb67d2759513adb5612e3b2894bf2f"
+      ],
+      "fixed_md5": "2ed3db20caa3b34b64330540a35273ca",
+      "requires": [
+        "_Arcade/cores/RT-jtbubl-McuFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtbubl-McuFix_20261212.rbf (md5 7941ca61f796de5526c280f10b35f5b2), 4 lines in jtkunio_mcu.v against jotego/jtcores e379464c",
+      "problem": "Freezes a few seconds into the demo on jtbubl releases from 2026-10-25 on: a byte sent to the MC68705 gets lost and both CPUs wait for each other",
+      "upstream_check": "Not needed once a jtbubl release newer than 2026-12-04 runs the demo for 3 minutes; the MRA alone can't show that. Without our core the 2026-10-12 jtbubl release also runs",
+      "fixed_test": "rbf!=jtbubl",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
+      "entry": "_alternatives/_Tokio/Tokio - Scramble Formation (older).mra"
+    },
+    {
+      "id": "tokiou_mcufix",
+      "group": "tokio_mcufix",
+      "games": "Tokio - Scramble Formation (US) [tokiou]",
+      "file": "_Arcade/_alternatives/_Tokio/Tokio - Scramble Formation (US).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtbubl",
+      "to_rbf": "RT-jtbubl-McuFix",
+      "broken_md5": [
+        "87cf6d8de198916aadcbdaf97eba89b9"
+      ],
+      "fixed_md5": "277291ddb129341ba52eb821efe3d539",
+      "requires": [
+        "_Arcade/cores/RT-jtbubl-McuFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtbubl-McuFix_20261212.rbf (md5 7941ca61f796de5526c280f10b35f5b2), 4 lines in jtkunio_mcu.v against jotego/jtcores e379464c",
+      "problem": "Freezes a few seconds into the demo on jtbubl releases from 2026-10-25 on: a byte sent to the MC68705 gets lost and both CPUs wait for each other",
+      "upstream_check": "Not needed once a jtbubl release newer than 2026-12-04 runs the demo for 3 minutes; the MRA alone can't show that. Without our core the 2026-10-12 jtbubl release also runs",
+      "fixed_test": "rbf!=jtbubl",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
+      "entry": "_alternatives/_Tokio/Tokio - Scramble Formation (US).mra"
     }
   ]
 }

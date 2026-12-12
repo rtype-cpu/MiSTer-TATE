@@ -73,6 +73,9 @@ Game notes
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly.
   Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't
   work from a pad. Our CCW copies have the right order.
+  Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl
+  core releases from 25 October 2026 on. It's a fault in the core, not the flip; the 12 October
+  release (jtbubl_20261012.rbf) runs.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
   go on to the game. The other Phelios entries start by themselves.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal

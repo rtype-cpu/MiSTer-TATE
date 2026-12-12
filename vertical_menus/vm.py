@@ -412,6 +412,10 @@ def modsel(t=None):
     t = settings()["ticks"] if t is None else t
     return False if not modcores_on(t) else (True if fbflips_on(t) else "nofb")
 
+LOADFIX = ("RT-jtbubl-McuFix",)     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
+def loadfix(g):
+    return bool(g.get("modcore")) and g.get("rbf") in LOADFIX
+
 def is_fb(g):
     """the game's flip stores the picture in a frame buffer (games.csv flip_impl framebuffer / framebuffer-existing)"""
     return (g.get("flip_impl") or "").startswith("framebuffer")
@@ -827,6 +831,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     for g in rows(mod):
         src = src_path(g["mra"]); fixed = False
         r = gfx.get(g["mra"])
+        if r and r.get("to_rbf") in LOADFIX: r = None          # the row itself names our core (and falls back with the modified cores tick)
         if r and r["type"] in GFIX_DROP:
             st, why, _ = gfix_state(r, gfix)
             if gstate.get(g["mra"]) != st: glog.append(f"game fix {r['id']} {g['mra']}: {st} ({why})")
@@ -848,7 +853,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if why:                                        # "Only games with ROMs": Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
-        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link"): used.add(g["modcore"])   # an as-is official MRA keeps its core
+        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)): used.add(g["modcore"])   # an as-is official MRA keeps its core
         if fix in ("nofix", "scaler-off", "untested", "hangs", "broken"):        # shows upside down: Other folder, not the list
             cnt[fix] += 1
             if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
@@ -880,13 +885,14 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if fix == "link":
             text = open(src, encoding="utf-8", errors="replace").read()
             why = saved_setting(g, text, base_name)
-            if why:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
-                new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
+            lf = loadfix(g)         # a core that fixes the game itself: a copy that names it
+            if why or lf:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
+                new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=g["rbf"] if lf else None)
                 if new is not None:
-                    dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
+                    dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
                     if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt["link"] += 1
-                    cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
+                    if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
                     entries.append((dst, g, "as-is")); continue
             dst = os.path.join(home, base_name)
             link(m, menu, src, dst); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
@@ -1649,7 +1655,7 @@ def cores_needed(t):
         if not t.get(menu): continue
         for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
-            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked") and (g["mra"].startswith("@own/") or fix != "link"):
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
                 need.add(g["modcore"])
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
 

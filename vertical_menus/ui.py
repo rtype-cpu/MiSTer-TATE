@@ -143,6 +143,7 @@ def gamefix_help(on):
         rs = [r for r in ship if r.get("group", r["id"]) == gname]
         title = game(rs[0]) if len(rs) == 1 else f"{game(rs[0]).split(' (')[0].split(' -')[0]} ({len(rs)} MRAs)"
         out += f"\f{title}\nProblem: {rs[0]['problem']}\nFix: {what(rs[0])}" + (f"\nChecked on a CRT: {rs[0]['crt_verified']}" if rs[0].get("crt_verified") else "")
+        if rs[0].get("menus"): out += "\nOnly in the " + " and ".join(x.upper() for x in rs[0]["menus"]) + " menu until the other one is checked"
     word = {"needed": "fix used", "upstream": "fixed upstream: official file", "unknown": "official changed: ours kept",
             "blocked": "can't apply", "off": "off", "dropped": "left out of the menus", "retired": "file gone, rule retired"}
     lines = [f"{game(r)[:38]}: {word.get(r['state'], r['state'])}" for r in ship]

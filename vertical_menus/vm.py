@@ -460,7 +460,7 @@ def is_fb(g):
 # (replace_file: our file in fixes/files; rbf_swap: the official MRA with <rbf>from_rbf</rbf> -> to_rbf;
 # add_switches: the official MRA with its empty <switches></switches> replaced by the block in fix_file), "entry" (the game's
 # games.csv mra), "fixed_test" (how the official file looks once fixed upstream: md5:<hex>, re:<regex>, rbf:<name>,
-# rbf!=<name>; ";" = any) and "crt_verified" (empty = not shipped). Official files are never changed: the TATE menus get a
+# rbf!=<name>; ";" = any), "crt_verified" (empty = not shipped) and "menus" (optional: only in these menus, ["cw"]). Official files are never changed: the TATE menus get a
 # fixed copy. The state of each, at every Install (logged when it changes):
 #   needed    the official file is a known-broken one (or missing, for our own MRA entries): the fixed copy is used
 #   upstream  the official file is the fixed one (APPLIED) or passes fixed_test: the menu uses the official file again
@@ -898,6 +898,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     for g in rows(mod):
         src = src_path(g["mra"]); fixed = False
         r = gfx.get(g["mra"])
+        if r and menu not in (r.get("menus") or [menu]): r = None     # checked in the other menu only: the official file here
         if r and r.get("to_rbf") in LOADFIX: r = None          # the row itself names our core (and falls back with the modified cores tick)
         if r and r["type"] in GFIX_DROP:
             st, why, _ = gfix_state(r, gfix)

@@ -61,6 +61,10 @@ Install game fixes
   are left out ("not on this MiSTer") and update.log says why.
 
 Game notes
+  SNK Triple Z80 games on the meatcores core (Arcade-SNKTripleZ80): Ikari Warriors and Victory Road
+  (CW), ASO, HAL21, Jumping Cross and T.N.K III (CCW) use the core's own OSD Rotation 180, an added
+  core option and not a flip of the original board. The Ikari board has no flip; the other boards'
+  Flip Screen DIP breaks the game on this core (T.N.K III: probably, not tested). No frame buffer.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
   go on to the game. The other Phelios entries start by themselves.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal

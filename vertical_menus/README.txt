@@ -82,6 +82,8 @@ Game notes
   the game doesn't start (Other / Doesn't start). Set 1 works.
   Legendary Wings (US set 2): its official MRA is for an older ROM layout, so the background is
   scrambled (Other / Doesn't start). Legendary Wings (US) is the same program and works.
+  F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
+  DIP on. CW is fine, and F-1 Grand Prix (the first game) flips correctly.
   Kick and Kick-Man: upright in CW as they are. CCW needs the core's Flip Screen option, which we
   haven't checked yet, so they're in Other there for now.
   Kick (cocktail): mirrored left to right, with or without the flip, so it's in Other in both menus.

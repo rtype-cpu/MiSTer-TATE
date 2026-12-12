@@ -77,6 +77,8 @@ Game notes
   is the main entry; these are under Alternatives in CCW.
   FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
+  Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
+  the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
   Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,
   only the game files. They are in Other / Doesn't start and come back when Install finds the core.
   Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the

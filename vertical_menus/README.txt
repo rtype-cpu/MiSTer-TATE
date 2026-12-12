@@ -119,6 +119,8 @@ Game notes
   cores turned only the background, not the ships and players, and are withdrawn.
   Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri): black screen, the official MRAs don't
   load the colour PROMs. Time Pilot itself is fine.
+  Paddle Mania [MD]: sometimes stops at "ROM ERROR!" when it loads, with the official core as well as
+  with our CCW flip core, so it isn't the flip. Load it again.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
   go on to the game. The CCW entry of the other Phelios starts by itself.
   Assault, Cosmo Gang the Video, Dragon Saber and Phelios (Namco System 2, all versions) in CW: they

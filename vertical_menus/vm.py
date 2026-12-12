@@ -648,6 +648,14 @@ def new_setname(s, menu):
 def copy_name(mra, menu):
     return f"{mra[:-4]} [{menu.upper()} flip].mra"
 
+# an official MRA whose pad buttons are in the wrong order: {setname: (names it has, names the core wants, default)}; our copies only,
+# and only while the official line is still the wrong one
+BUTTONS = {s: ("Fire,-,Start 1P,-,Coin", "Fire,Start 1P,Coin,Pause,Start 2P", "A,Start,Select,L,R") for s in ("megaforc", "megaforcu")}
+def fix_buttons(text, g):
+    b = BUTTONS.get(g["setname"])
+    if not b: return text
+    return re.sub(r'<buttons\b[^>]*\bnames="' + re.escape(b[0]) + r'"[^>]*>', lambda _: f'<buttons default="{b[2]}" names="{b[1]}">', text, count=1)
+
 def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
     if rbf:     # the MRA names the wrong core (meathax's _Meatcores Meta Fox / Arbalester say jtarblst)
         text, n = re.subn(r"<rbf>.*?</rbf>", f"<rbf>{rbf}</rbf>", text, count=1, flags=re.S)
@@ -842,7 +850,14 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
         if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link"): used.add(g["modcore"])   # an as-is official MRA keeps its core
         if fix in ("nofix", "scaler-off", "untested", "hangs", "broken"):        # shows upside down: Other folder, not the list
-            other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); cnt[fix] += 1; continue
+            cnt[fix] += 1
+            if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
+                new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), rbf=g["rbf"])
+                if new is not None:
+                    od = os.path.join(d, OTHER, CAT["scaler" if fix == "scaler-off" else fix]); dst = uniq(m, os.path.join(od, base_name))
+                    if not DRY: os.makedirs(od, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+                    m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); continue
+            other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); continue
         home = d if g["kind"] == "main" else os.path.join(d, alts)
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
             text = open(src, encoding="utf-8", errors="replace").read()
@@ -875,7 +890,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                     entries.append((dst, g, "as-is")); continue
             dst = os.path.join(home, base_name)
             link(m, menu, src, dst); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
-        text = open(src, encoding="utf-8", errors="replace").read()
+        text = fix_buttons(open(src, encoding="utf-8", errors="replace").read(), g)
         dst = uniq(m, os.path.join(home, copy_name(os.path.basename(g["mra"]), menu)))
         bits = ""
         if fix == "nvram":     # a plain copy: the core names the game's EEPROM file after the MRA file,

@@ -225,7 +225,7 @@
       "entry": "_Meatcores/Arbalester.mra",
       "fixed_test": "rbf!=jtarblst",
       "upstream_ref": "",
-      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CCW Arbalester (2) copy with Arcade-Arbalester loads, attract drawn, upside down on the CW cabinet = correct CCW"
+      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CCW Arbalester (2) copy with Arcade-Arbalester loads, attract drawn, upside down on the CW cabinet = correct CCW. Flip Screen DIP On on this core (CW): ground layer 80-110 lines off in play (second MiSTer 2026-12-12), so the CW entry is in Other (round 73); this fix only makes the game load"
     },
     {
       "id": "metafox_rbf",
@@ -250,7 +250,7 @@
       "entry": "_Meatcores/Meta Fox.mra",
       "fixed_test": "rbf!=jtarblst",
       "upstream_ref": "",
-      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CCW Meta Fox (2) copy with Arcade-Arbalester loads, gameplay drawn, upside down on the CW cabinet = correct CCW"
+      "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CCW Meta Fox (2) copy with Arcade-Arbalester loads, gameplay drawn, upside down on the CW cabinet = correct CCW. Flip Screen DIP On on this core (CW): ground layer 80-110 lines off in play (second MiSTer 2026-12-12), so the CW entry is in Other (round 73); this fix only makes the game load"
     },
     {
       "id": "agalleta_reset",
@@ -568,6 +568,54 @@
       "second_mister_verified": "2026-12-12",
       "crt_verified": "",
       "evidence": "MAME: the title comes up from a blank EEPROM; second MiSTer 2026-12-12: 3 of 3 loads reach the title and story without input (builds/phelios_ff_autostart). Not checked on the CRT yet"
+    },
+    {
+      "id": "megaforc_buttons",
+      "group": "megaforce_buttons",
+      "games": "Mega Force (World) [megaforc]",
+      "file": "_Arcade/_alternatives/_StarForce/Megaforce.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "b3de49d6a229a29ab900d0e6f2f8e8cd"
+      ],
+      "fixed_md5": "db53d73f81134cc6383c3f85232e41c9",
+      "fix_file": "files/megaforce/Megaforce.mra",
+      "requires": [
+        "_Arcade/cores/Starforce_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the buttons line of the distribution's Star Force.mra (same core)",
+      "problem": "Coin and Start don't work from a pad: the buttons line has the old order (Fire, -, Start 1P, -, Coin); the core wants Fire, Start 1P, Coin, Pause, Start 2P",
+      "upstream_check": "Not needed when the MRA's buttons line starts Fire,Start 1P,Coin",
+      "fixed_test": "re:names=\"Fire,Start 1P,Coin",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: coin, start and play with the new line on the CCW copy. Cabinet coin/start check pending. Our CCW copies already get the new line (vm.py BUTTONS)",
+      "entry": "_alternatives/_StarForce/Megaforce.mra"
+    },
+    {
+      "id": "megaforcu_buttons",
+      "group": "megaforce_buttons",
+      "games": "Mega Force (US) [megaforcu]",
+      "file": "_Arcade/_alternatives/_StarForce/megaforcu.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "2b9a1884609e3a93ddce5e76eb3fa659"
+      ],
+      "fixed_md5": "505b1fd3ccbef8082066f600ef720252",
+      "fix_file": "files/megaforce/megaforcu.mra",
+      "requires": [
+        "_Arcade/cores/Starforce_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the buttons line of the distribution's Star Force.mra (same core)",
+      "problem": "Coin and Start don't work from a pad: the buttons line has the old order (Fire, -, Start 1P, -, Coin); the core wants Fire, Start 1P, Coin, Pause, Start 2P",
+      "upstream_check": "Not needed when the MRA's buttons line starts Fire,Start 1P,Coin",
+      "fixed_test": "re:names=\"Fire,Start 1P,Coin",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: only the World set was played with the new line; same core and same line. Cabinet coin/start check pending. Our CCW copies already get the new line (vm.py BUTTONS)",
+      "entry": "_alternatives/_StarForce/megaforcu.mra"
     }
   ]
 }

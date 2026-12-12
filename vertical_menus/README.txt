@@ -69,6 +69,10 @@ Game notes
   Sonic Boom, Wrestle War, Desert Breaker): our board-flip cores are withdrawn until they are fixed
   (sprites mirrored left to right). In the CW menu these games use the scaler (tick Scaler ini),
   in a 15 kHz mode. Hammer Away has no CCW flip.
+  Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
+  layer is far off with the Flip Screen DIP on. The other version of each game flips correctly.
+  Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't
+  work from a pad. Our CCW copies have the right order.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
   go on to the game. The other Phelios entries start by themselves.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal

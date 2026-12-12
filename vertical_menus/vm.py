@@ -176,7 +176,7 @@ def say(*a): print(*a, flush=True)
 def load_manifest():
     try: m = json.load(open(MAN))
     except Exception: m = {}
-    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused"): m.setdefault(k, {})
+    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared"): m.setdefault(k, {})
     return m
 
 def save_manifest(m):
@@ -467,6 +467,10 @@ def is_fb(g):
 #   unknown   the official file changed (CHANGED) and doesn't pass fixed_test: the fixed copy is kept, logged for review
 #   blocked   a needed core is missing (NO-CORE): the official file is used
 #   off       the "Install game fixes" tick is off: the official file is used
+# nvram: a start-up save (fix_file) for a game that waits at a first-start screen without one. Only put in when the game has no
+# save; a save that is there is never changed. Our own copies ("[CW flip]") have their own save name: handled like the other
+# saves (backed up at Remove). A plain link shares the save name of the official entry ("nvshared"): what we put there is
+# taken out at Remove only while it is still byte for byte ours; once the game has written to it, it stays.
 # derive_patch: our MRA is made at Install from the official MRA and the user's own ROM zip ("derive": which zip part by
 # crc, the algorithm, bytes to set, the <patch> to insert; "derived_md5" = the CRT-tested result): no ROM data ships with the
 # script. The game's entry gets that MRA only when it can be made and its md5 matches; otherwise (no zip, other crc, tick off,
@@ -602,6 +606,15 @@ def gfix_state(f, on=True):
         if not on: return "off", "the Install game fixes tick is off", official
         if not official: return "retired", "the file is gone from this MiSTer", None
         return "dropped", "left out of the menus: " + (f.get("problem") or "a duplicate or withdrawn MRA"), None
+    if f.get("type") == "nvram":              # third value: the save to put in, not an MRA
+        if not on: return "off", "the Install game fixes tick is off", None
+        if chk == "MISSING": return "blocked", "the official file is not on this MiSTer", None
+        if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
+        tmpl = os.path.join(GFIX, f["fix_file"])
+        if not os.path.isfile(tmpl) or md5(tmpl) != f.get("nvram_md5"): return "blocked", "our save file is missing or damaged", None
+        sz = re.search(r'<nvram\b[^>]*\bsize="(\d+)"', open(off, encoding="utf-8", errors="replace").read())
+        if not sz or int(sz.group(1)) != os.path.getsize(tmpl): return "blocked", "the official MRA's save size changed", None
+        return "needed", "a start-up save, put in only when the game has none", tmpl
     if not on: return "off", "the Install game fixes tick is off", official
     if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official
     if chk == "APPLIED": return "upstream", "the official file is the fixed one", official
@@ -895,6 +908,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 if back is not None: open(nvp, "wb").write(back)
                 else: shutil.copyfile(tmpl, nvp)
             m["cfgs"][nvp] = menu
+    nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
     for g in rows(mod):
         src = src_path(g["mra"]); fixed = False
         r = gfx.get(g["mra"])
@@ -907,6 +921,12 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if st == "dropped": cnt["dropped"] = cnt.get("dropped", 0) + 1; continue
             r = None
         if adult and g.get("adult"): cnt["adult"] = cnt.get("adult", 0) + 1; continue     # Hide adult games: not in the menu, folders or Other
+        if r and r["type"] == "nvram":
+            st, why, tmpl = gfix_state(r, gfix)
+            if gstate.get(g["mra"]) != st: glog.append(f"game fix {r['id']} {g['mra']}: {st} ({why})")
+            gstate[g["mra"]] = st
+            if st == "needed": nvstart[g["mra"]] = tmpl
+            r = None
         if r:
             st, why, use = gfix_state(r, gfix)
             if gstate.get(g["mra"]) != st: glog.append(f"game fix {r['id']} {g['mra']}: {st} ({why})")
@@ -1018,6 +1038,18 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
         m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt[fix] += 1
         entries.append((dst, g, {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix]))
+    shared = set()
+    for dst, g, _ in entries:
+        tmpl = nvstart.get(g["mra"])
+        if not tmpl: continue
+        if os.path.basename(dst) != os.path.basename(g["mra"]): put_save(g, dst, tmpl); continue     # our copy: its own save name
+        nvp = os.path.join(NVR, os.path.basename(dst)[:-4] + ".nvm"); shared.add(nvp)                # the official entry's save name
+        if os.path.lexists(nvp): continue                  # the player's save, or ours from before: never touched
+        if not os.path.isdir(NVR): m["made_nvr"] = True
+        if not DRY: os.makedirs(NVR, exist_ok=True); shutil.copyfile(tmpl, nvp)
+        m["nvshared"][nvp] = [menu, md5(tmpl)]
+        ulog(f"{menu}: start-up save put in (there was none): {nvp}")
+    nvshared_drop(m, menu, keep=shared)
     m["missing"][menu] = missing
     was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
     m["nocore"][menu] = nocore; m["corewant"][menu] = sorted(corewant)
@@ -1301,6 +1333,16 @@ def boot_hook(m, on):
     return None
 
 # ---------------------------------------------------------------- remove / revert
+def nvshared_drop(m, menu, keep=()):
+    """take out this menu's start-up saves that share the official entry's save name, only those nobody has played on (still
+    byte for byte what we put in); any other stays and isn't ours any more"""
+    for p, (mm, h) in list(m["nvshared"].items()):
+        same = os.path.isfile(p) and md5(p) == h
+        if mm != menu or (p in keep and same): continue
+        if same and p not in keep and not DRY: os.remove(p)
+        elif os.path.isfile(p): ulog(f"{menu}: start-up save has been played on, left as it is: {p}")
+        del m["nvshared"][p]
+
 def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
     n = 0
     for key in ("links", "files"):
@@ -1314,6 +1356,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
         del m["corelinks"][p]
     if not keep_cfg:
         nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p.startswith(NVR + os.sep)], f"Remove {menu}")
+        nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg: continue
         if os.path.exists(p) and not DRY: os.remove(p)

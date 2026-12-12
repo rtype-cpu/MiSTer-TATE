@@ -1,5 +1,5 @@
 {
-  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy.",
+  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy.",
   "fixes": [
     {
       "id": "ckong2_ckongfix",
@@ -1659,6 +1659,231 @@
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
       "evidence": "cabinet pass 2026-12-13 with Raiden2_20260825, CW: n=1404 (this file) garbled and frozen, n=1403 (Raiden DX (UK)) upright and running. CCW uses the same file, not loaded there"
+    },
+    {
+      "id": "qix_startnvm",
+      "group": "qix_first_start",
+      "games": "Qix [qix]",
+      "file": "_Arcade/Qix.mra",
+      "entry": "Qix.mra",
+      "type": "nvram",
+      "broken_md5": [
+        "7395bbf09d1a1a092413c541c8933b59"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/qix.nvm",
+      "nvram_md5": "3a4940c6385f4a0902de760944d64814",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "qixb_startnvm",
+      "group": "qix_first_start",
+      "games": "Qix (Set 2) [qixb]",
+      "file": "_Arcade/_alternatives/_Qix/Qix (Set 2).mra",
+      "entry": "_alternatives/_Qix/Qix (Set 2).mra",
+      "type": "nvram",
+      "broken_md5": [
+        "ef292cc997571def312f962269ef7c6a"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/qixb.nvm",
+      "nvram_md5": "193e6278d4a2aead39b88156b30aa9af",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "qixa_startnvm",
+      "group": "qix_first_start",
+      "games": "Qix (Set 3, Original Taito) [qixa]",
+      "file": "_Arcade/_alternatives/_Qix/Qix (Set 3, Original Taito).mra",
+      "entry": "_alternatives/_Qix/Qix (Set 3, Original Taito).mra",
+      "type": "nvram",
+      "broken_md5": [
+        "845c87f040e1882b6bb8b6fc7984f56e"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/qixa.nvm",
+      "nvram_md5": "193e6278d4a2aead39b88156b30aa9af",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "qixo_startnvm",
+      "group": "qix_first_start",
+      "games": "Qix (Set 4) [qixo]",
+      "file": "_Arcade/_alternatives/_Qix/Qix (Set 4).mra",
+      "entry": "_alternatives/_Qix/Qix (Set 4).mra",
+      "type": "nvram",
+      "broken_md5": [
+        "cc1a0ed07d5ecd1820b8f197d5733db9"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/qixo.nvm",
+      "nvram_md5": "b87b18d5393e1e95d69dc97537215bab",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "qix2_startnvm",
+      "group": "qix_first_start",
+      "games": "Qix II (Tournament) [qix2]",
+      "file": "_Arcade/Qix II (Tournament).mra",
+      "entry": "Qix II (Tournament).mra",
+      "type": "nvram",
+      "broken_md5": [
+        "4ac810b5ba2c1bda7cbe81f5734883ca"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/qix2.nvm",
+      "nvram_md5": "a81d6208496ba39b14013460a906c8dd",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "complexx_startnvm",
+      "group": "qix_first_start",
+      "games": "Complex X [complexx]",
+      "file": "_Arcade/Complex X.mra",
+      "entry": "Complex X.mra",
+      "type": "nvram",
+      "broken_md5": [
+        "420ec12a98317b3c9a425d250fe875c8"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/complexx.nvm",
+      "nvram_md5": "47392caad72b82c68918778734a794d0",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "sdungeon_startnvm",
+      "group": "qix_first_start",
+      "games": "Space Dungeon [sdungeon]",
+      "file": "_Arcade/Space Dungeon.mra",
+      "entry": "Space Dungeon.mra",
+      "type": "nvram",
+      "broken_md5": [
+        "d07e3a84e6be470c5f23eaf78070e9aa"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/sdungeon.nvm",
+      "nvram_md5": "ecd186ffb42f30b9da26107526f4a673",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "slither_startnvm",
+      "group": "qix_first_start",
+      "games": "Slither [slither]",
+      "file": "_Arcade/Slither.mra",
+      "entry": "Slither.mra",
+      "type": "nvram",
+      "broken_md5": [
+        "2d8096c45813ed8327f3f339d2356080"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/slither.nvm",
+      "nvram_md5": "0e92fc8a2a54df8db56410cc6bedf94f",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (operator settings menu)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the operator settings menu in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "elecyoyo_startnvm",
+      "group": "qix_first_start",
+      "games": "The Electric Yo-Yo [elecyoyo]",
+      "file": "_Arcade/The Electric Yo-Yo.mra",
+      "entry": "The Electric Yo-Yo.mra",
+      "type": "nvram",
+      "broken_md5": [
+        "744ca867222d8a1d17c379129a426f61"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/elecyoyo.nvm",
+      "nvram_md5": "dcf68faabf755e50a9670bbf95cfbf92",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
     }
   ]
 }

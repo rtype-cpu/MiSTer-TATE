@@ -39,7 +39,8 @@ Install modified cores
 Frame-buffer flip cores (on unless unticked; only with Install modified cores)
   Some boards never had a screen flip. For some of them the only way to add one was to store the
   picture in a frame buffer and send it out reversed. "Frame buffer added": a store added for the
-  flip, the picture is one frame (1/60 s) late (APB, Turbo; Tank Cocktail one field). "Existing frame buffer read reversed": the core's own frame store read backwards
+  flip, the picture is one frame (1/60 s) late (APB, Turbo,
+  Dirt Fox and Metal Hawk in CCW; Tank Cocktail one field). "Existing frame buffer read reversed": the core's own frame store read backwards
   (Atomiswave: no added delay; Leland football and Asylum: not measured, at most one frame).
   Unticked, these games use the stock core: the Other folder (or the scaler where that works).
   The help pages list the cores and games; games.csv column flip_impl says which kind each is.
@@ -70,7 +71,8 @@ Game notes
   (sprites mirrored left to right). In the CW menu these games use the scaler (tick Scaler ini),
   in a 15 kHz mode. Hammer Away has no CCW flip.
   Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
-  layer is far off with the Flip Screen DIP on. The other version of each game flips correctly.
+  layer is far off with the Flip Screen DIP on. The other version of each game flips correctly and
+  is the main entry; these are under Alternatives in CCW.
   FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
   Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,

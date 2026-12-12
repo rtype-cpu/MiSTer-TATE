@@ -859,6 +859,256 @@
       "second_mister_verified": "",
       "crt_verified": "",
       "evidence": "cabinet pass 2026-12-12 (CW 928, CCW 2735): hangs on the ROM/RAM test; US, rev. A and rev. D run (926, 927, 931). ROM check: the fixed file differs from rev. A only in the two program ROMs. Not run on a MiSTer yet"
+    },
+    {
+      "id": "kchamp_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ (US) [kchamp]",
+      "file": "_Arcade/Karate Champ (US).mra",
+      "entry": "Karate Champ (US).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "a8d676a074278d06cd0a96e8cffad325"
+      ],
+      "fixed_md5": "703bc9947f3312ff7f26a0c6d53e3af8",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-12",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: 0 black of 20 loads, stock core 3 black of 19. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "kchampvs_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ Player Vs Player (US, set 1) [kchampvs]",
+      "file": "_Arcade/Karate Champ Player Vs Player (US, set 1).mra",
+      "entry": "Karate Champ Player Vs Player (US, set 1).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "bbbad288f2a0d3b641608397759a6b41"
+      ],
+      "fixed_md5": "0f7ac6c423ed82285012423ff334352a",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "kchamptec_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ (Tecfri bootleg) [kchamptec]",
+      "file": "_Arcade/_alternatives/_Karate Champ/Karate Champ (Tecfri bootleg).mra",
+      "entry": "_alternatives/_Karate Champ/Karate Champ (Tecfri bootleg).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "2313ffd19b8bf912057af7e1f9e37e68"
+      ],
+      "fixed_md5": "3bf0b54d75690e4797fce03f0c6cf51f",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "kchamp2p_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ (US, 2 players) [kchamp2p]",
+      "file": "_Arcade/_alternatives/_Karate Champ/Karate Champ (US, 2 players).mra",
+      "entry": "_alternatives/_Karate Champ/Karate Champ (US, 2 players).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "6dcf7ccb9c95b2dd5974424d0b24c4f6"
+      ],
+      "fixed_md5": "f9961ac468ab4ed419089ddeaa621ab4",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "karateda_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Dou (Arfyc bootleg) [karateda]",
+      "file": "_Arcade/_alternatives/_Karate Champ/Karate Dou (Arfyc bootleg).mra",
+      "entry": "_alternatives/_Karate Champ/Karate Dou (Arfyc bootleg).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "0de18c085d1488b4b726ae627884b9c2"
+      ],
+      "fixed_md5": "351f067f6c05a72f0e3e24cb2f348a51",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "karatedo_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Dou (Japan) [karatedo]",
+      "file": "_Arcade/_alternatives/_Karate Champ/Karate Dou (Japan).mra",
+      "entry": "_alternatives/_Karate Champ/Karate Dou (Japan).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "4196b525df4f7ba524d50d6aad9f5ca1"
+      ],
+      "fixed_md5": "6182b7be1729ee3c19c5ec682fee0a9c",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "kchampvs2_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ Player Vs Player (US, set 2) [kchampvs2]",
+      "file": "_Arcade/_alternatives/_Karate Champ Player Vs Player/Karate Champ Player Vs Player (US, set 2).mra",
+      "entry": "_alternatives/_Karate Champ Player Vs Player/Karate Champ Player Vs Player (US, set 2).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "c46b765ce20acda6a8a68a9bf64625a6"
+      ],
+      "fixed_md5": "36c1ad8d29f4c98b116e9c248eefa0ac",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "kchampvs3_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ Player Vs Player (US, set 3) [kchampvs3]",
+      "file": "_Arcade/_alternatives/_Karate Champ Player Vs Player/Karate Champ Player Vs Player (US, set 3).mra",
+      "entry": "_alternatives/_Karate Champ Player Vs Player/Karate Champ Player Vs Player (US, set 3).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "652c236e18cc8653e4490ea1bc10fc5f"
+      ],
+      "fixed_md5": "90218b40a38b4bbc762ef9bf62bd8341",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "kchampvs4_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Karate Champ Player Vs Player (US, set 4) [kchampvs4]",
+      "file": "_Arcade/_alternatives/_Karate Champ Player Vs Player/Karate Champ Player Vs Player (US, set 4).mra",
+      "entry": "_alternatives/_Karate Champ Player Vs Player/Karate Champ Player Vs Player (US, set 4).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "5d9b8a801ad93f6da60a3980b02d6fe1"
+      ],
+      "fixed_md5": "3cbe39cc6e3af87e6e3169717c3f3b54",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+    },
+    {
+      "id": "karatevs_nmifix",
+      "group": "kchamp_nmifix",
+      "games": "Taisen Karate Dou (Japan) [karatevs]",
+      "file": "_Arcade/_alternatives/_Karate Champ Player Vs Player/Taisen Karate Dou (Japan).mra",
+      "entry": "_alternatives/_Karate Champ Player Vs Player/Taisen Karate Dou (Japan).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtkchamp",
+      "to_rbf": "RT-jtkchamp-NmiFix",
+      "broken_md5": [
+        "59fad9ada7658a29cfe35c1dc441af3d"
+      ],
+      "fixed_md5": "5387f6efe5a49906e8426320ea7785ce",
+      "requires": [
+        "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution / jtcores), unchanged; the fault is in the core. Fix: RT-jtkchamp-NmiFix_20261212.rbf (md5 dc449d0beda0c2d9bd22ae3f7e889e26), 1 line in jtkchamp_main.v against jotego/jtcores e379464c",
+      "problem": "Black screen on about 15 % of loads: the core lets the vertical blank NMI in at reset, before the game has set its stack",
+      "upstream_check": "Not needed once jtkchamp keeps the NMI off at reset; the MRA alone can't show that",
+      "fixed_test": "rbf!=jtkchamp",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
     }
   ]
 }

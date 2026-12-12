@@ -430,7 +430,7 @@ def modsel(t=None):
     t = settings()["ticks"] if t is None else t
     return False if not modcores_on(t) else (True if fbflips_on(t) else "nofb")
 
-LOADFIX = ("RT-jtbubl-McuFix",)     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
+LOADFIX = ("RT-jtbubl-McuFix", "RT-jtkchamp-NmiFix")     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
 def loadfix(g):
     return bool(g.get("modcore")) and g.get("rbf") in LOADFIX
 

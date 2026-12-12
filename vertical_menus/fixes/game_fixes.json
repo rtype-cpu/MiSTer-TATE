@@ -811,6 +811,30 @@
       "second_mister_verified": "2026-12-12",
       "crt_verified": "",
       "evidence": "cabinet pass 2026-12-12 (CW 828, CCW 2637): official MRA. Second MiSTer 2026-12-12: the fixed file and its CCW copy pass in play, stage 1 as in MAME (tests/preinstall/t5f.png, t5fm.png). ROM check: the 8 files in the fixed order are byte for byte gx669f03.5e of Flak Attack (Japan). Cabinet check pending"
+    },
+    {
+      "id": "lwings2_layout",
+      "group": "stale_mra",
+      "games": "Legendary Wings (US set 2) [lwings2]",
+      "file": "_Arcade/Arcade/_alternatives/_Legendary Wings/Legendary Wings (US set 2).mra",
+      "entry": "Arcade/_alternatives/_Legendary Wings/Legendary Wings (US set 2).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "6c7e13420c3ddab6f8452998a749405c"
+      ],
+      "fixed_md5": "07c586b8458d9f4c43c216e63d94c511",
+      "fix_file": "files/lwings2/Legendary Wings (US set 2).mra",
+      "requires": [
+        "_Arcade/cores/jtsectnz*.rbf"
+      ],
+      "source": "Broken file: 2023 jotego MRA (mameversion 0251), old ROM layout. Fix: today's Legendary Wings (US) MRA with set 2's ROM names and CRCs",
+      "problem": "Scrambled background tiles: no filler after the text ROM, so the graphics load too low; text and sprite bytes swapped",
+      "upstream_check": "Not needed when the MRA has the 0x1C000 filler after the text ROM",
+      "fixed_test": "re:repeat=\"0x1C000\"",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "cabinet pass 2026-12-12 (CW 899, CCW 2707): scrambled. ROM check: the fixed file loads the same program, sound and text data as Legendary Wings (US) and the same graphics as Ares no Tsubasa (Japan, rev. B); both pass on the cabinet in both menus. Not run on a MiSTer yet"
     }
   ]
 }

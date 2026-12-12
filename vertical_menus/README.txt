@@ -65,6 +65,10 @@ Game notes
   (CW), ASO, HAL21, Jumping Cross and T.N.K III (CCW) use the core's own OSD Rotation 180, an added
   core option and not a flip of the original board. The Ikari board has no flip; the other boards'
   Flip Screen DIP breaks the game on this core (T.N.K III: probably, not tested). No frame buffer.
+  Sega System 16 / 18 (Action Fighter, Ace Attacker, Major League, Passing Shot, Center Court,
+  Sonic Boom, Wrestle War, Desert Breaker): our board-flip cores are withdrawn until they are fixed
+  (sprites mirrored left to right). In the CW menu these games use the scaler (tick Scaler ini),
+  in a 15 kHz mode. Hammer Away has no CCW flip.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
   go on to the game. The other Phelios entries start by themselves.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal

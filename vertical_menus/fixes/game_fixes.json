@@ -838,6 +838,7 @@
       "file": "_Arcade/Arcade/_alternatives/_Legendary Wings/Legendary Wings (US set 2).mra",
       "entry": "Arcade/_alternatives/_Legendary Wings/Legendary Wings (US set 2).mra",
       "type": "replace_file",
+      "without": "broken",
       "broken_md5": [
         "6c7e13420c3ddab6f8452998a749405c"
       ],
@@ -851,9 +852,9 @@
       "upstream_check": "Not needed when the MRA has the 0x1C000 filler after the text ROM",
       "fixed_test": "re:repeat=\"0x1C000\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-12 (CW 899, CCW 2707): scrambled. ROM check: the fixed file loads the same program, sound and text data as Legendary Wings (US) and the same graphics as Ares no Tsubasa (Japan, rev. B); both pass on the cabinet in both menus. Not run on a MiSTer yet"
+      "second_mister_verified": "2026-12-14",
+      "crt_verified": "2026-12-14",
+      "evidence": "cabinet pass 2026-12-12 (CW 899, CCW 2707): scrambled. ROM check: the fixed file loads the same program, sound and text data as Legendary Wings (US) and the same graphics as Ares no Tsubasa (Japan, rev. B); both pass on the cabinet in both menus. spare MiSTer 2026-12-14, CW and CCW: demo runs, right way round, picture whole (builds/firsttests/spare). Cabinet CRT 2026-12-14, as test copies: CW and CCW: background drawn right, right way round (mister2/cabslot/runs/batch30)"
     },
     {
       "id": "avengersa_header",
@@ -862,6 +863,7 @@
       "file": "_Arcade/_alternatives/_Avengers/Avengers (US, rev. C).mra",
       "entry": "_alternatives/_Avengers/Avengers (US, rev. C).mra",
       "type": "replace_file",
+      "without": "broken",
       "broken_md5": [
         "6afe4031535a0e47da72640509a37cf2"
       ],
@@ -875,9 +877,9 @@
       "upstream_check": "Not needed when the MRA has the patch at 0x1024D",
       "fixed_test": "re:patch offset=\"0x1024D\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-12 (CW 928, CCW 2735): hangs on the ROM/RAM test; US, rev. A and rev. D run (926, 927, 931). ROM check: the fixed file differs from rev. A only in the two program ROMs. Not run on a MiSTer yet"
+      "second_mister_verified": "2026-12-14",
+      "crt_verified": "2026-12-14",
+      "evidence": "cabinet pass 2026-12-12 (CW 928, CCW 2735): hangs on the ROM/RAM test; US, rev. A and rev. D run (926, 927, 931). ROM check: the fixed file differs from rev. A only in the two program ROMs. spare MiSTer 2026-12-14, CW and CCW: demo runs, right way round, picture whole (builds/firsttests/spare). CCW was run only with RT-jttrojan_20261213b. Cabinet CRT 2026-12-14, as test copies: CW on stock jttrojan and on RT-jttrojan_20261213b, CCW on RT-jttrojan_20261213b: start, right way round (mister2/cabslot/runs/batch18, batch31)"
     },
     {
       "id": "kchamp_nmifix",
@@ -1136,6 +1138,7 @@
       "file": "_Arcade/_alternatives/_Road Fighter/Road Fighter (set 3, unencrypted).mra",
       "entry": "_alternatives/_Road Fighter/Road Fighter (set 3, unencrypted).mra",
       "type": "replace_file",
+      "without": "broken",
       "broken_md5": [
         "73d167b2e89e76b89bce7f35ca3ba97d"
       ],
@@ -1149,9 +1152,9 @@
       "upstream_check": "Not needed when the MRA loads set 2's program ROM 5g",
       "fixed_test": "re:crc=\"d8070d30\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-12 (CW 858, CCW 2667): official MRA shows zeros. ROM check: the fixed file builds the same image as Road Fighter (set 2), byte for byte (205352 bytes, md5 6c292e9a66128e2de629be87dd0e4893), same DIPs; set 2 runs in both menus. Not run on a MiSTer yet"
+      "second_mister_verified": "2026-12-14",
+      "crt_verified": "2026-12-14",
+      "evidence": "cabinet pass 2026-12-12 (CW 858, CCW 2667): official MRA shows zeros. ROM check: the fixed file builds the same image as Road Fighter (set 2), byte for byte (205352 bytes, md5 6c292e9a66128e2de629be87dd0e4893), same DIPs; set 2 runs in both menus. spare MiSTer 2026-12-14, CW and CCW: demo runs, right way round, picture whole (builds/firsttests/spare). Cabinet CRT 2026-12-14, as test copies: CW and CCW: start, right way round (mister2/cabslot/runs/batch30)"
     },
     {
       "id": "fasthang_switches",
@@ -2129,8 +2132,8 @@
       "fixed_test": "rbf!=traverseusa",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md): does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00. Cabinet CRT 2026-12-14, as test copies: CW and CCW: picture holds still, right way round. The end of HI-SCORE and the map labels fall off the screen edge in both menus (mister2/cabslot/runs/batch20)"
     },
     {
       "id": "shtrider_timing",
@@ -2154,8 +2157,8 @@
       "fixed_test": "rbf!=traverseusa",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md): does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00. Cabinet CRT 2026-12-14, as test copies: CW and CCW: picture holds still, right way round (mister2/cabslot/runs/batch20)"
     },
     {
       "id": "travrusab_timing",
@@ -2164,6 +2167,7 @@
       "file": "_Arcade/_alternatives/_Traverse USA/Traverse USA (bootleg).mra",
       "entry": "_alternatives/_Traverse USA/Traverse USA (bootleg).mra",
       "type": "replace_file",
+      "to_rbf": "RT-TraverseUSA",
       "broken_md5": [
         "53ae958c6f18f22349b4ca8963182178"
       ],
@@ -2178,8 +2182,8 @@
       "fixed_test": "rbf!=traverseusa",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md): does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00. Cabinet CRT 2026-12-14, as test copies: CW and CCW: picture holds still, right way round. The end of HI-SCORE and the map labels fall off the screen edge in both menus (mister2/cabslot/runs/batch20)"
     },
     {
       "id": "mototour_timing",
@@ -2188,6 +2192,7 @@
       "file": "_Arcade/_alternatives/_Traverse USA/MotoTour - Zippy Race (Tecfri license).mra",
       "entry": "_alternatives/_Traverse USA/MotoTour - Zippy Race (Tecfri license).mra",
       "type": "replace_file",
+      "to_rbf": "RT-TraverseUSA",
       "broken_md5": [
         "28e1821aa07d4391a14428161bfe5d5e"
       ],
@@ -2202,8 +2207,8 @@
       "fixed_test": "rbf!=traverseusa",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md): does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00. Cabinet CRT 2026-12-14, as test copies: CW and CCW: picture holds still, right way round. The end of HI-SCORE and the map labels fall off the screen edge in both menus (mister2/cabslot/runs/batch20)"
     },
     {
       "id": "alcon_jtslap",
@@ -2227,8 +2232,8 @@
       "fixed_test": "rbf!=jtslap",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped)"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge (mister2/cabslot/runs/batch21, batch22)"
     },
     {
       "id": "slapfigha_jtslap",
@@ -2252,8 +2257,8 @@
       "fixed_test": "rbf!=jtslap",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped)"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge (mister2/cabslot/runs/batch21, batch22)"
     },
     {
       "id": "slapfigh_jtslap",
@@ -2277,8 +2282,8 @@
       "fixed_test": "rbf!=jtslap",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped)"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge (mister2/cabslot/runs/batch21, batch22)"
     },
     {
       "id": "tigerh_jtslap",
@@ -2302,8 +2307,8 @@
       "fixed_test": "rbf!=jtslap",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped)"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge (mister2/cabslot/runs/batch21, batch22)"
     },
     {
       "id": "tigerhj_jtslap",
@@ -2327,8 +2332,8 @@
       "fixed_test": "rbf!=jtslap",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped)"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge (mister2/cabslot/runs/batch21, batch22)"
     },
     {
       "id": "timesold_alpha68k",
@@ -2426,8 +2431,8 @@
       "fixed_test": "re:crc=\"57ed9879\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_bat*). Cabinet 2026-12-13, CW, with the switches only: starts, background scrambled. The present file has not been on the cabinet. MAME draws this set clean; converted as MAME does, the two ROMs equal the Xevious ones byte for byte",
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_bat*). Cabinet 2026-12-13, CW, with the switches only: starts, background scrambled. MAME draws this set clean; converted as MAME does, the two ROMs equal the Xevious ones byte for byte. Cabinet CRT 2026-12-14, as test copies: this file, CW and CCW: start, right way round, background clean in CW; the CCW photos only show the title (mister2/cabslot/runs/batch28)",
       "without": "broken"
     },
     {
@@ -2454,10 +2459,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-13",
-      "menus": [
-        "cw"
-      ],
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_gao*). Cabinet 2026-12-13, CW: passes (builds/xevious_switches/cabinet_check_20261213.png). CCW not run on the cabinet",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_gao*). Cabinet 2026-12-13, CW: passes (builds/xevious_switches/cabinet_check_20261213.png). Cabinet CRT 2026-12-14, as test copies: CCW: starts, right way round (mister2/cabslot/runs/batch28)",
       "without": "broken"
     },
     {
@@ -2481,8 +2483,8 @@
       "fixed_test": "re:crc=\"57ed9879\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xvs*). Cabinet check pending",
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xvs*). Cabinet CRT 2026-12-14, as test copies: this file, CW and CCW: start, right way round, background clean (mister2/cabslot/runs/batch28, batch29)",
       "without": "broken"
     },
     {
@@ -2509,10 +2511,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-13",
-      "menus": [
-        "cw"
-      ],
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x02*). Cabinet 2026-12-13, CW: passes (builds/xevious_switches/cabinet_check_20261213.png). CCW not run on the cabinet",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x02*). Cabinet 2026-12-13, CW: passes (builds/xevious_switches/cabinet_check_20261213.png). Cabinet CRT 2026-12-14, as test copies: CCW: starts, right way round (mister2/cabslot/runs/batch29)",
       "without": "broken"
     },
     {
@@ -2538,8 +2537,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x03*). Cabinet check pending",
+      "crt_verified": "2026-12-14",
+      "menus": ["cw"],
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x03*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch28)",
       "without": "broken"
     },
     {
@@ -2565,8 +2565,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x04*). Cabinet check pending",
+      "crt_verified": "2026-12-14",
+      "menus": ["cw"],
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x04*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch29)",
       "without": "broken"
     },
     {
@@ -2592,8 +2593,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x05*). Cabinet check pending",
+      "crt_verified": "2026-12-14",
+      "menus": ["cw"],
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x05*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch28)",
       "without": "broken"
     },
     {
@@ -2619,8 +2621,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xbk*). Cabinet check pending",
+      "crt_verified": "2026-12-14",
+      "menus": ["cw"],
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xbk*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch29)",
       "without": "broken"
     }
   ]

@@ -124,6 +124,16 @@ def cfg_changed(m, menu):
         if mm != menu or not p.lower().endswith(".cfg") or not os.path.isfile(p): continue
         if open(p, "rb").read().hex() != m.get("cfgdata", {}).get(p): out.append(p)
     return out
+def drop_cfg(m, ns):
+    """a copy that starts from the defaults: our own flip settings from an Install with other ticks (modified cores off) go,
+    as long as they are still what we wrote; settings the user saved stay"""
+    for p in [p for p in m["cfgs"] if os.path.dirname(p) == CFG and re.fullmatch(re.escape(ns) + r"(_v[0-9a-z]+)?\.CFG", os.path.basename(p), re.I)]:
+        try: cur = open(p, "rb").read().hex()
+        except OSError: continue
+        if cur != m.get("cfgdata", {}).get(p): continue
+        if not DRY: os.remove(p)
+        del m["cfgs"][p]; m["cfgdata"].pop(p, None)
+
 def cfg_check():
     """per menu: how many of our .CFG files the user changed, and how many changed ones deleted earlier can be put back"""
     m = load_manifest()
@@ -1055,6 +1065,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             text = open(src, encoding="utf-8", errors="replace").read()
             why = saved_setting(g, text, base_name)        # the same saves as the original (same name / setname)?
             new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
+            if new is not None and "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
             if new is None: new, why = text, ""
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
             if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
@@ -1076,6 +1087,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if why or lf:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
                 new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=g["rbf"] if lf else None)
                 if new is not None:
+                    if "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
                     dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
                     if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt["link"] += 1

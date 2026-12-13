@@ -118,24 +118,31 @@ Game notes
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the
   maker's manual prints that switch as NOT IN USE.
-  Slap Fight (A76, A77), Tiger-Heli (US, Japan) and Alcon (US), the Jotego versions: these need Install
-  modified cores. Jotego doesn't release his core for MiSTer, so RT-jtslap is our build of his public
+  Slap Fight (A76, A77), Tiger-Heli (US, Japan) and Alcon (US), the Jotego versions: these need Modified
+  core files. Jotego doesn't release his core for MiSTer, so RT-jtslap is our build of his public
   source. Without it they are in Other / Doesn't start. The bootlegs run on another, official core.
-  Time Soldiers (2 versions) and Battle Field: the old alpha68k core garbles the title logo. With Install
-  game fixes the menus show only the [MD] versions, as long as those are on this MiSTer.
+  Time Soldiers (2 versions) and Battle Field: the old alpha68k core garbles the title logo. With Game
+  fixes the menus show only the [MD] versions, as long as those are on this MiSTer.
   Xevious versions without DIP switch settings (Gaous, Xevious 2002, 2003, 2004, 2005, Black,
-  Battles, Xevios): the official MRAs stay on the test grid. Gaous and Xevious 2002 have a fixed
-  copy in CW. The others wait in Other / Doesn't start until their fix is checked on a CRT.
+  Battles, Xevios): the official MRAs stay on the test grid, so these need Game fixes. Gaous,
+  Xevious 2002, Battles and Xevios have a fixed copy in CW and CCW. 2003, 2004, 2005 and Black have
+  one in CW; their CCW waits in Other / Doesn't start until it is checked on a CRT.
   Mustache Boy (Japan): its core shows the picture in landscape, so it is in neither menu.
   Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the
   official MRAs load graphics ROMs with their bytes swapped. In Other until our corrected MRAs are
   tested on a CRT. The other versions of both games load normally.
   Shao-lin's Road (set 2): its official MRA is for an older ROM layout, so the picture is garbled and
   the game doesn't start (Other / Doesn't start). Set 1 works.
-  Road Fighter (set 3, unencrypted): its program ROMs are already decrypted and the core decrypts them
-  again, so it doesn't start (Other / Doesn't start). Set 2 is the same program and works.
-  Legendary Wings (US set 2): its official MRA is for an older ROM layout, so the background is
-  scrambled (Other / Doesn't start). Legendary Wings (US) is the same program and works.
+  Road Fighter (set 3, unencrypted), Legendary Wings (US set 2) and Avengers (US, rev. C): these need
+  Game fixes. Their official MRAs don't start or scramble the background; without the fix they are in
+  Other / Doesn't start.
+  Avengers (US, rev. C and D), CCW: with Modified core files our RT-jttrojan core turns the logo with the
+  rest of the picture. The other versions use the official core.
+  Traverse USA (2 versions), MotoTour and Shot Rider: on the official core the picture rolls on a CRT.
+  With Modified core files and Game fixes our RT-TraverseUSA core draws 282 lines at 55 Hz, as in the
+  board's schematics, and it holds still. On Traverse USA and MotoTour the end of HI-SCORE and the map
+  labels are still off the edge of the screen.
+  Gundhara (2 versions), CW: the core's CRT adjust option moves the picture up so the CREDIT line shows.
   Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on
   a CRT. On HDMI it may wrap around; set CRT Adjust to Off there.
   F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
@@ -155,10 +162,6 @@ Game notes
   status lines aren't cut off on a CRT (additional functionality over the original hardware).
   Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
   Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
-  Avengers (US, rev. C): stops at its ROM/RAM test, because its official MRA is incomplete. In Other
-  until our corrected MRA is tested. The other versions work.
-  Road Fighter (set 3, unencrypted): doesn't start, a screen of zeros (Other / Doesn't start). Set 2 is
-  the same program and works.
   Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't
   work from a pad. Our CCW copies have the right order.
   Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl

@@ -1434,7 +1434,7 @@ Vanguard.mra,vanguard,SNK6502,Vanguard,main,up,inferred,osd,22-22=1,,,Flip Scree
 Vapor Trail - Hyper Offence Formation (World revision 1).mra,vaportra,deco16,Vapor Trail - Hyper Offence Formation (World revision 1),main,down,tested,none-known,,,,"CW: no fix: the Flip Screen DIP (bit 14) has no effect on the closed deco16 core (CW full pass 2026-12-11 n=336; mister2/vapor/cmp.png, same frame with it On and Off); CCW as-is",,1989,Data East Corporation,,2,,,,,,,,,,
 "Vapor Trail - Hyper Offence Formation (World, Rev. 1).mra",vaportra,vaportra_mister,"Vapor Trail - Hyper Offence Formation (World, Rev. 1)",main,down,tested,dip,,,"6b,bf",Screen Rotation: Off -> On (bits 14),,1989,Data East Corporation,Shoot 'Em Up,2,,,,,,,,,,
 Varth Operation Thunderstorm (World 920714).mra,varth,jtcps1,Varth: Operation Thunderstorm (World 920714),main,down,tested,dip,,,"ff,f4,8f",Flip Screen: Off -> On (bits 20),,1992,Capcom,Shooter - Flying Vertical,2 (simultaneous),,yes,,,,,,,,
-Vastar.mra,vastar,Vastar,Vastar,main,up,inferred,osd,22-22=1,,,CRT Flip=On,,1983,Orca (Sesame Japan license),Shooter,2 (alternating),,,,,,,,,,
+Vastar.mra,vastar,Vastar,Vastar,main,down,tested,osd,22-22=1,,,CRT Flip=On,,1983,Orca (Sesame Japan license),Shooter,2 (alternating),,,,,,,,,,
 Victory Road.mra,victroad,IkariWarriors,Victory Road,main,up,tested,osd,15-15=1,,,Flip=On,,1986,SNK,Shooter - Walking,2 (simultaneous),,,,,,,,,,
 Victory.mra,victorycb,galaxian,Victory,main,down,tested,osd,6-6=1,,,Flip Vertical=On,,1982,Bootleg,Shooter - Field,2 (alternating),,,,,,,,,,
 Vimana (Japan).mra,vimanaj,vimana,Vimana (Japan),main,down,inferred,dip,,,"02,00,00,00,00,00,00,00",Screen Rotation: Off -> On (bits 1),,1989,Toaplan,Shooter - Flying Vertical,2 (simultaneous),,,,,,,,,,

@@ -1884,6 +1884,72 @@
       "second_mister_verified": "2026-12-13",
       "crt_verified": "",
       "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round (tests/preinstall/qix_nvm)"
+    },
+    {
+      "id": "mrjong_gfx",
+      "group": "mrjong_colours",
+      "games": "Mr. Jong [mrjong], the official MRA",
+      "file": "_Arcade/Mr. Jong.mra",
+      "entry": "Mr. Jong.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "2f3692d58b8101ab58ad9760ebee02e6"
+      ],
+      "fixed_md5": "9f1a620dda6e8e76ee2e2c5b3e9cc699",
+      "fix_file": "files/mrjong/Mr. Jong.mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution. Fix: the two graphics ROM lines swapped, mj21 before mj20, the order MAME loads them in",
+      "problem": "Red and blue are swapped: the MRA loads the two graphics ROMs in the wrong order. Crazy Blocks and BlockBuster are right",
+      "upstream_check": "Not needed when the MRA lists mj21 before mj20",
+      "fixed_test": "re:(?s)name=\"mj21\".*name=\"mj20\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). Not checked on the cabinet yet"
+    },
+    {
+      "id": "mrjong_gfx_rt",
+      "group": "mrjong_colours",
+      "games": "Mr. Jong [mrjong] on RT-MrJong",
+      "file": "Scripts/vertical_menus/mra/Mr. Jong [MrJongFliptest].mra",
+      "entry": "@own/Mr. Jong [MrJongFliptest].mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "998bd4497f5b715de818806bbfed0d88"
+      ],
+      "fixed_md5": "04877835e9b79b3e59913d724c3d120d",
+      "fix_file": "files/mrjong/Mr. Jong [MrJongFliptest].mra",
+      "requires": [],
+      "source": "Broken file: our own MRA, which copied the official part order. Fix: the two graphics ROM lines swapped, mj21 before mj20, the order MAME loads them in",
+      "problem": "Red and blue are swapped: the MRA loads the two graphics ROMs in the wrong order. Crazy Blocks and BlockBuster are right",
+      "upstream_check": "Not needed when the MRA lists mj21 before mj20",
+      "fixed_test": "re:(?s)name=\"mj21\".*name=\"mj20\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Not checked on the cabinet yet"
+    },
+    {
+      "id": "mrjong_gfx_board",
+      "group": "mrjong_colours",
+      "games": "Mr. Jong [mrjong] on RT-MrJongBoard (held, not in the menus yet)",
+      "file": "Scripts/vertical_menus/mra/Mr. Jong [RT-MrJongBoard].mra",
+      "entry": "@own/Mr. Jong [RT-MrJongBoard].mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "b6525690e28f4dc41a2f609c36fc1b72"
+      ],
+      "fixed_md5": "e0fb160fcab73e9bd56b50b2b8588e15",
+      "fix_file": "files/mrjong/Mr. Jong [RT-MrJongBoard].mra",
+      "requires": [],
+      "source": "Broken file: our own MRA, which copied the official part order. Fix: the two graphics ROM lines swapped, mj21 before mj20, the order MAME loads them in",
+      "problem": "Red and blue are swapped: the MRA loads the two graphics ROMs in the wrong order. Crazy Blocks and BlockBuster are right",
+      "upstream_check": "Not needed when the MRA lists mj21 before mj20",
+      "fixed_test": "re:(?s)name=\"mj21\".*name=\"mj20\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Not checked on the cabinet yet"
     }
   ]
 }

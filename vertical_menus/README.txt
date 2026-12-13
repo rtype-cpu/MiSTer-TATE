@@ -92,8 +92,9 @@ Game notes
   backwards. A corrected core is being made. CCW is fine.
   Scooter Shooter: no CCW flip for now. With the Flip Screen DIP on, the riders and shots don't show.
   A corrected core is being worked on. CW is fine.
-  Minefield and Apocaljpse Now, CCW: no flip for now. The core's flip leaves the background shading
-  unturned, so sky and ground swap colours. A corrected core is being worked on. CW is fine.
+  Minefield, Rescue and Apocaljpse Now, CCW: no flip for now. The core's flip leaves the background
+  shading unturned, so the sky and the ground or sea are shaded wrong. A corrected
+  core is being worked on. CW is fine.
   Jr. Pac-Man and its Speedup Hack, CCW: these need Install modified cores. The stock core's Flip Screen
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the

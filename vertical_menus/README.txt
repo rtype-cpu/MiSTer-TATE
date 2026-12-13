@@ -98,9 +98,10 @@ Game notes
   Scooter Shooter, CCW: this needs Install modified cores. With the official core's flip the riders and
   shots don't show. On our cabinet a faint copy of the score line shows at the edge of the screen. It is
   probably a reflection in the bezel and still has to be checked in person.
-  Minefield, Rescue and Apocaljpse Now, CCW: no flip for now. The core's flip leaves the background
-  shading unturned, so the sky and the ground or sea are shaded wrong. A corrected
-  core is being worked on. CW is fine.
+  Minefield, Rescue and Apocaljpse Now, CCW: these need Install modified cores. The official core's flip
+  leaves the background shading unturned, so the sky and the ground or sea are shaded wrong. Our
+  RT-Scramble-Shade core turns the shading too. Whether the original board did that isn't proven. CW
+  uses the official core.
   Jr. Pac-Man and its Speedup Hack, CCW: these need Install modified cores. The stock core's Flip Screen
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the

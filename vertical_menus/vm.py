@@ -543,6 +543,13 @@ def gfix_dead(f, src, g, menu, scaler):
     if not f.get("without") or not src or not os.path.isfile(src) or md5(src) not in f.get("broken_md5", []): return False
     return f["without"] == "broken" or not (g.get("modcore") and place(g, menu, scaler) in ("osd", "dip", "nvram"))     # "broken-official": works on our core
 
+def gfix_waiting(g, r, src, menu, scaler):
+    """a fix that isn't checked yet (not at all, or not in this menu) doesn't go in; when the official file doesn't work without it,
+    the game waits in Other / Doesn't start. Only for a game that would be in the list: one already in Other keeps its folder"""
+    if r and menu in (r.get("menus") or [menu]): return False
+    f = r or next((x for x in game_fixes(True) if not x.get("crt_verified") and x.get("type") not in GFIX_DROP and gfix_entry(x) == g["mra"]), None)
+    return bool(f) and place(g, menu, scaler) in ("link", "osd", "dip", "nvram", "scaler") and gfix_dead(f, src, g, menu, scaler)
+
 def gfix_file(f, official):
     """our fixed MRA (an rbf_swap copy is written now), or None"""
     if f["type"] == "replace_file":
@@ -950,6 +957,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         g = menu_row(g, menu)
         src = src_path(g["mra"]); fixed = False; fcore = ""
         r = gfx.get(g["mra"])
+        if gfix_waiting(g, r, src, menu, scaler): g = dict(g, fix="broken")
         if r and menu not in (r.get("menus") or [menu]): r = None     # checked in the other menu only: the official file here
         if r and r.get("to_rbf") in LOADFIX: r = None          # the row itself names our core (and falls back with the modified cores tick)
         if r and r["type"] in GFIX_DROP:

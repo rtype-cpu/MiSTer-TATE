@@ -117,6 +117,9 @@ Game notes
   source. Without it they are in Other / Doesn't start. The bootlegs run on another, official core.
   Time Soldiers (2 versions) and Battle Field: the old alpha68k core garbles the title logo. With Install
   game fixes the menus show only the [MD] versions, as long as those are on this MiSTer.
+  Xevious versions without DIP switch settings (Gaous, Xevious 2002, 2003, 2004, 2005, Black,
+  Battles, Xevios): the official MRAs stay on the test grid. Gaous and Xevious 2002 have a fixed
+  copy in CW. The others wait in Other / Doesn't start until their fix is checked on a CRT.
   Mustache Boy (Japan): its core shows the picture in landscape, so it is in neither menu.
   Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the
   official MRAs load graphics ROMs with their bytes swapped. In Other until our corrected MRAs are

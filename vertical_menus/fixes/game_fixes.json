@@ -2404,6 +2404,224 @@
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
       "evidence": "cabinet pass rows CW 6 and 13, CCW 1855 and 1862 (this file and the [MD] one); test MiSTer: logo garbled on every load of Time Soldiers (4 of 4), clean on Alpha68kMD. To undo: empty crt_verified"
+    },
+    {
+      "id": "battles2_switches",
+      "group": "xevious_switches",
+      "games": "Battles [battles2]",
+      "file": "_Arcade/_alternatives/_Xevious/Battles (set 2).mra",
+      "entry": "_alternatives/_Xevious/Battles (set 2).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "3e92ffa698bb37592c07b8c029f5f96f"
+      ],
+      "fixed_md5": "55110ea681fe00854ccd3c00396cb060",
+      "fix_file": "files/xevious_switches/Battles (set 2).mra",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra; and two ROMs are taken from Xevious (xvi_18.4r, xvi_9.2a) instead of this version's own. They hold the same data: this board stores it in another bit order, which MAME converts and the core doesn't. ROM checksum updated. No ROM data",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings. With switches, the background and some sprites are scrambled: two of its ROMs are in another bit order than the core expects",
+      "upstream_check": "Not needed when the MRA has a switches default and loads xvi_9.2a and xvi_18.4r data in Xevious order",
+      "fixed_test": "re:crc=\"57ed9879\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_bat*). Cabinet 2026-12-13, CW, with the switches only: starts, background scrambled. The present file has not been on the cabinet. MAME draws this set clean; converted as MAME does, the two ROMs equal the Xevious ones byte for byte",
+      "without": "broken"
+    },
+    {
+      "id": "gaous_switches",
+      "group": "xevious_switches",
+      "games": "Gaous [gaous]",
+      "file": "_Arcade/_alternatives/_Xevious/Gaous - HBMame.mra",
+      "entry": "_alternatives/_Xevious/Gaous - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "33e44f75da01f1cef5cf132f93acda7d"
+      ],
+      "fixed_md5": "bd065e58704e2874cd75a58453ec9614",
+      "fix_file": "files/xevious_switches/switches_block.xml",
+      "donor": "Xevious.mra",
+      "switches_default": "00,1d",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "2026-12-13",
+      "menus": [
+        "cw"
+      ],
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_gao*). Cabinet 2026-12-13, CW: passes (builds/xevious_switches/cabinet_check_20261213.png). CCW not run on the cabinet",
+      "without": "broken"
+    },
+    {
+      "id": "xevios_switches",
+      "group": "xevious_switches",
+      "games": "Xevios [xevios]",
+      "file": "_Arcade/_alternatives/_Xevious/Xevios.mra",
+      "entry": "_alternatives/_Xevious/Xevios.mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "877364722d44bcf35a1a4561c9eeaee7"
+      ],
+      "fixed_md5": "05a680ad8e0bf8201f6124c53f64824d",
+      "fix_file": "files/xevious_switches/Xevios.mra",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra; and two ROMs are taken from Xevious (xvi_18.4r, xvi_9.2a) instead of this version's own. They hold the same data: this board stores it in another bit order, which MAME converts and the core doesn't. ROM checksum updated. No ROM data",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings. With switches, the background and some sprites are scrambled: two of its ROMs are in another bit order than the core expects",
+      "upstream_check": "Not needed when the MRA has a switches default and loads xvi_9.2a and xvi_18.4r data in Xevious order",
+      "fixed_test": "re:crc=\"57ed9879\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xvs*). Cabinet check pending",
+      "without": "broken"
+    },
+    {
+      "id": "xevioush_switches",
+      "group": "xevious_switches",
+      "games": "Xevious 2002 [xevioush]",
+      "file": "_Arcade/_alternatives/_Xevious/Xevious 2002 - HBMame.mra",
+      "entry": "_alternatives/_Xevious/Xevious 2002 - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "0fe4244312c140b8f55ce64b94241072"
+      ],
+      "fixed_md5": "ae02df6ecae2b98d23802f07f78ec846",
+      "fix_file": "files/xevious_switches/switches_block.xml",
+      "donor": "Xevious.mra",
+      "switches_default": "00,1d",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "2026-12-13",
+      "menus": [
+        "cw"
+      ],
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x02*). Cabinet 2026-12-13, CW: passes (builds/xevious_switches/cabinet_check_20261213.png). CCW not run on the cabinet",
+      "without": "broken"
+    },
+    {
+      "id": "xevious3_switches",
+      "group": "xevious_switches",
+      "games": "Xevious 2003 [xevious3]",
+      "file": "_Arcade/_alternatives/_Xevious/Xevious 2003 - HBMame.mra",
+      "entry": "_alternatives/_Xevious/Xevious 2003 - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "dc22bad38bc8ee6259be1693e9f185de"
+      ],
+      "fixed_md5": "80b846fec320cf7d30359d28321e24fc",
+      "fix_file": "files/xevious_switches/switches_block.xml",
+      "donor": "Xevious.mra",
+      "switches_default": "00,1d",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x03*). Cabinet check pending",
+      "without": "broken"
+    },
+    {
+      "id": "xevious4_switches",
+      "group": "xevious_switches",
+      "games": "Xevious 2004 [xevious4]",
+      "file": "_Arcade/_alternatives/_Xevious/Xevious 2004 - HBMame.mra",
+      "entry": "_alternatives/_Xevious/Xevious 2004 - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "102c47e589741bda3cc02a4458c6aa57"
+      ],
+      "fixed_md5": "91d70c25cd08366c0ce8cbfb20532df4",
+      "fix_file": "files/xevious_switches/switches_block.xml",
+      "donor": "Xevious.mra",
+      "switches_default": "00,1d",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x04*). Cabinet check pending",
+      "without": "broken"
+    },
+    {
+      "id": "xevious5_switches",
+      "group": "xevious_switches",
+      "games": "Xevious 2005 [xevious5]",
+      "file": "_Arcade/_alternatives/_Xevious/Xevious 2005 - HBMame.mra",
+      "entry": "_alternatives/_Xevious/Xevious 2005 - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "e0e8dad0d86b6aecc36e7aaae33ae3c3"
+      ],
+      "fixed_md5": "0d7deb5650d18ae7130adc0d8ac37a74",
+      "fix_file": "files/xevious_switches/switches_block.xml",
+      "donor": "Xevious.mra",
+      "switches_default": "00,1d",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x05*). Cabinet check pending",
+      "without": "broken"
+    },
+    {
+      "id": "xeviblk_switches",
+      "group": "xevious_switches",
+      "games": "Xevious Black [xeviblk]",
+      "file": "_Arcade/_alternatives/_Xevious/Xevious Black - HBMame.mra",
+      "entry": "_alternatives/_Xevious/Xevious Black - HBMame.mra",
+      "type": "add_switches",
+      "broken_md5": [
+        "2b8fb77105496d3523cacb25e9b4bcfb"
+      ],
+      "fixed_md5": "01aae7b2a0141d9a67a8b05f0efe08a1",
+      "fix_file": "files/xevious_switches/switches_block.xml",
+      "donor": "Xevious.mra",
+      "switches_default": "00,1d",
+      "requires": [
+        "_Arcade/cores/[Xx]evious_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution. Fix: the DIP switch block (default 00,1d) of Xevious.mra",
+      "problem": "Stays on the test grid: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed when the MRA has a switches default",
+      "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xbk*). Cabinet check pending",
+      "without": "broken"
     }
   ]
 }

@@ -88,7 +88,9 @@ Game notes
   cores. Its menu has a Game Flip option (changing it restarts the game). Off, in CW, is the original
   game. On, in CCW, the core keeps the game's own cocktail flip on, with a small ROM patch that is only
   there while it's on, and moves the picture 8 pixels so it fits (that move is additional functionality
-  over the original hardware). Without modified cores the official version is in CW only.
+  over the original hardware). Without modified cores, CW has the official version and CCW has our
+  [cocktail flip] game file on the official core. There the HI-SCORE label at the top is half off the
+  edge, and the core opens its menu by itself when the game starts: close it with the menu button.
   Cosmo Police Galivan, Ufo Robo Dangar, Ninja Emaki and Youma Ninpou Chou on the rmGalivan core, CW:
   these need Install modified cores. With the official core's flip the sprites stay upside down.
   Nostradamus (all versions), CW: this needs Install modified cores. With the official core's flip the

@@ -84,8 +84,7 @@ Game notes
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
   the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
   Jr. Pac-Man and its Speedup Hack, CCW: these need Install modified cores. The stock core's Flip Screen
-  scrambles the background. Install copies your own button map (the game's, else Pac-Man's) to the CCW
-  entry when it has none; it never replaces a map, and Remove takes out only a copy you haven't changed.
+  scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the
   maker's manual prints that switch as NOT IN USE.
   Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,
@@ -139,6 +138,7 @@ Saved settings of the original games
   from the MRA's defaults. Checked at every Install: when the save is gone or back to stock, it
   is a link again. The list is in own_copies_cw.txt / own_copies_ccw.txt and update.log. Your
   saves are never touched.
+  Flipped menu copies use the core's default buttons, not maps saved for the original game.
 
 Update handling (no boot check: the jobs run when you press Install)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,

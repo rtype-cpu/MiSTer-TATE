@@ -82,8 +82,10 @@ Game notes
   is the main entry; these are under Alternatives in CCW.
   FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
-  Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
-  the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
+  Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores), CW: these need Install
+  modified cores. With the official cores' flip the text sits a few pixels off. On Galmedes's high-score
+  screen the text at the bottom is 7 pixels off in CW: that's how the game itself draws it. CCW uses the
+  official cores.
   Megumi Rescue [Game Flip], CW and CCW: uses our RT-SMSSysE-GameFlip core, so it needs Install modified
   cores. Its menu has a Game Flip option (changing it restarts the game). Off, in CW, is the original
   game. On, in CCW, the core keeps the game's own cocktail flip on, with a small ROM patch that is only

@@ -155,6 +155,9 @@ Game notes
   cores turned only the background, not the ships and players, and are withdrawn.
   Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri), CW: these need Install game fixes. The
   official game files don't load the colour PROMs, so the screen stays black.
+  Tutankham II: a 2026 version that needs its own ROM zip, tutankhm2.zip, next to tutankhm.zip. Without
+  it the screen stays black, so each Install checks for the ROMs, also with Only games with ROMs
+  unticked: not there = Other / Missing ROMs, there = back in both menus.
   Paddle Mania [MD]: sometimes stops at "ROM ERROR!" when it loads, with the official core as well as
   with our CCW flip core, so it isn't the flip. Load it again.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to

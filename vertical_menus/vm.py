@@ -24,7 +24,7 @@ the newer one and is kept.
 
 "Only games with ROMs" (tick romcheck, off unless ticked): games whose ROM zips, ROMs (by CRC) or CHDs aren't on
 this MiSTer go to Other / Missing ROMs (missing_roms_<menu>.txt says what each lacks); zip lists cached in
-romcheck_cache.json.
+romcheck_cache.json. Entries with a zip in games.csv column need_zip are checked at every Install, with or without the tick.
 
 "Install modified cores" (tick modcores, on unless unticked): some games only turn with cores we modified to
 add a screen flip, each flipping the picture as close as possible to how the original game hardware did it.
@@ -326,6 +326,9 @@ def official_flips():
 # Only the zips' directories are read (no unpacking); each zip's list is cached by path, size and mtime.
 ROMDIRS = [os.path.join(ROOT, "games", "mame"), os.path.join(ROOT, "games", "hbmame"), os.path.join(ARC, "mame"), os.path.join(ARC, "hbmame")]
 ROMCACHE = os.path.join(HERE, "romcheck_cache.json")
+# the other places the MiSTer looks for games/mame (USB, network share): only for the games.csv need_zip entries, which are checked at every Install
+NEEDDIRS = [os.path.join(b, p, z) for b in [os.path.join(os.path.dirname(ROOT), f"usb{n}") for n in range(6)] + [os.path.join(ROOT, "cifs")]
+            for p in ("games", "") for z in ("mame", "hbmame")]
 ROM_OPTIONAL = {"jtbeta.zip"}      # jotego's beta key: only needed by beta cores, released cores run without it
 
 def adult_on(t=None):
@@ -389,8 +392,8 @@ def save_romcache():
         tmp = ROMCACHE + ".tmp"; json.dump(_rc, open(tmp, "w", encoding="utf-8")); os.replace(tmp, ROMCACHE)
     _rc_dirty = False
 
-def rom_problem(src):
-    """None when everything the MRA loads is on this MiSTer, else what is missing (first problem found)"""
+def rom_problem(src, extra=()):
+    """None when everything the MRA loads is on this MiSTer, else what is missing (first problem found); extra: more folders with zips"""
     need = _mra_needs(src)
     if need is None: return None
     for f in need["files"]:
@@ -398,7 +401,7 @@ def rom_problem(src):
     for zips, parts in need["roms"]:
         lists = []
         for z in zips:
-            cands = [os.path.join(ROOT, "games", z.lstrip("/"))] if "/" in z else [os.path.join(d, z) for d in ROMDIRS + [os.path.dirname(src)]]
+            cands = [os.path.join(ROOT, "games", z.lstrip("/"))] if "/" in z else [os.path.join(d, z) for d in ROMDIRS + [os.path.dirname(src)] + list(extra)]
             p = next((c for c in cands if os.path.isfile(c)), None)
             if p:
                 zl = _zip_list(p)
@@ -574,14 +577,14 @@ def _musicbal_decrypt(rom):
     return out
 
 DERIVE = {"musicbal_decrypt": _musicbal_decrypt}
-ROMDIRS = ("games/mame", "_Arcade/mame", "games/hbmame", "_Arcade/hbmame")     # where MiSTer looks for arcade ROM zips
+GFIX_ROMDIRS = ("games/mame", "_Arcade/mame", "games/hbmame", "_Arcade/hbmame")     # where MiSTer looks for arcade ROM zips
 
 def derive_patch(f, official):
     """a derive_patch fix: (path of our MRA made from the official MRA and the user's own ROM, None) or (None, why)"""
     import zipfile, zlib
     d = f.get("derive") or {}
     if d.get("algo") not in DERIVE: return None, "unknown derive algorithm"
-    zp = next((os.path.join(ROOT, r, d["zip"]) for r in ROMDIRS if os.path.isfile(os.path.join(ROOT, r, d["zip"]))), None)
+    zp = next((os.path.join(ROOT, r, d["zip"]) for r in GFIX_ROMDIRS if os.path.isfile(os.path.join(ROOT, r, d["zip"]))), None)
     if not zp: return None, d["zip"] + " is not on this MiSTer"
     try:
         z = zipfile.ZipFile(zp)
@@ -907,7 +910,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
     if roms is None: roms = romcheck_on()
     if adult is None: adult = adult_on()
-    noroms = []
+    noroms = []; needzip = []
     ini_add = []; entries = []; missing = []
     if mod is None: mod = modsel()
     if restore is None: restore = uticks()["u_restore"]
@@ -973,8 +976,10 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if not have_core(rbf, corefs) and not (g.get("modcore") and g["modcore"].lower().startswith((rbf.lower() + "_", rbf.lower() + "."))):
             other_link(m, menu, d, "nocore", src, base_name); cnt["nocore"] += 1; nocore.append([g["mra"], rbf]); continue
         if rbf and not g.get("modcore"): corewant.add(rbf)
-        why = rom_problem(src) if roms else None
-        if why:                                        # "Only games with ROMs": Other / Missing ROMs
+        nz = g.get("need_zip") or ""                   # a zip most cards lack: checked whatever the "Only games with ROMs" tick says
+        why = rom_problem(src, NEEDDIRS if nz else ()) if roms or nz else None
+        if why and nz: needzip.append(f"{g['name']}: {nz}")
+        if why:                                        # Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
         if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g) or (fixed and fcore)): used.add(g["modcore"])   # an as-is official MRA keeps its core
@@ -1123,6 +1128,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
     say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
+    if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")
     if nocore: say(f"  {len(nocore)} games with no core on this MiSTer ({', '.join(sorted({x[1] for x in nocore}))}; they come back when Install finds one)")
     if org: say(f"  Organized folders: {len(org)} groups")
     if cnt["missing"]: say(f"  not on this MiSTer: {cnt['missing']}")

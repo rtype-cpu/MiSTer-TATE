@@ -190,9 +190,10 @@ def describe(key, st, checks, cnt):
                   f"into the CW list, {cnt['ccw']['scaler']} into CCW. They get a 15 kHz video_mode of their own "
                   "unless yours is 15 kHz already.\f" + scaler_list(modsel(checks)),
         "romcheck": "Leaves out games whose ROM zips, ROM files or CHDs aren't on this MiSTer (checks the "
-                    "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.",
+                    "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.\n"
+                    "Tutankham II is always checked, also without this tick: it needs tutankhm2.zip.",
         "organize": "Adds folders that sort the games by A-Z, year, decade, maker, genre, core, players "
-                    "and fix. The Other folder (no flip, needs the scaler, not tested) is always there.",
+                    "and fix. The Other folder (no flip, needs the scaler, missing ROMs, not tested) is always there.",
         "updates": "What to do after update_all: new games, removed games, official cores that gain a flip, our settings. "
                    "Opens its own screen. Nothing runs at boot: after update_all, run this script and press Install to do the ticked jobs.",
         "more": "Other settings: the names of the CW and CCW folders in the main menu. Opens its own screen.",

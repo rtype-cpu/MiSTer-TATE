@@ -282,14 +282,14 @@ def learn_row(rel):
     if base:
         b = base[0]
         row.update({k: b[k] for k in ("cw", "fix", "osd_bits", "cfg_suffix", "dip_default", "dip_note", "scaler_bits", "rbf")},
-                   cw_source="update_all: same set as " + os.path.basename(b["mra"]), core=b["core"])
+                   cw_source="update_all: same set as " + os.path.basename(b["mra"]), core=b["core"], ccw=b["ccw"] if b["ccw"].startswith("osd ") else "")
         return row
-    same = {(g["cw"], g["fix"], g["osd_bits"], g["cfg_suffix"]) for g in games()
+    same = {(g["cw"], g["fix"], g["osd_bits"], g["cfg_suffix"], g["ccw"] if g["ccw"].startswith("osd ") else "") for g in games()
             if g["core"] == core and g["cw"] in ("up", "down") and not g.get("modcore")}
     if len(same) == 1:
-        cw, fix, bits, suf = same.pop()
+        cw, fix, bits, suf, ccw = same.pop()
         if cw == "up" or fix == "osd":       # as-is, or a core option that turns every game on it
-            row.update(cw=cw, fix=fix if cw == "down" else "none", osd_bits=bits if fix == "osd" else "", cfg_suffix=suf if fix == "osd" else "",
+            row.update(cw=cw, fix=fix if cw == "down" else "none", osd_bits=bits if fix == "osd" else "", cfg_suffix=suf if fix == "osd" else "", ccw=ccw,
                        cw_source="update_all: core pattern", dip_note="every known game on this core behaves the same")
             return row
     row.update(cw="unknown", fix="none-known", cw_source="update_all: not tested yet")
@@ -669,6 +669,13 @@ def rows(mod, retire=None):
         out.append(g)
     return out
 
+def menu_row(g, menu):
+    """the game's row as this menu uses it: games.csv ccw "osd lo-hi=v" = the stock picture is wrong in both menus (Tac/Scan: sideways),
+    so CCW has a core setting of its own next to the CW one"""
+    c = g.get("ccw") or ""
+    if menu == "ccw" and c.startswith("osd "): return dict(g, cw="up", fix="osd", osd_bits=c[4:], ccw="")
+    return g
+
 def needs_flip(g, menu):
     """True = the picture must turn 180 for this menu, False = shows right as it is, None = unknown"""
     if g["cw"] not in ("up", "down"): return None
@@ -676,6 +683,7 @@ def needs_flip(g, menu):
 
 def place(g, menu, scaler):
     """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' (Other)"""
+    g = menu_row(g, menu)
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
@@ -804,6 +812,7 @@ def flip_info():
         for g in rows(True):
             c = g.get("rbf") or g["core"]
             if g["fix"] == "osd" and g["osd_bits"]: osd.setdefault(g["core"], set()).add(g["osd_bits"]); osd.setdefault(c, set()).add(g["osd_bits"])
+            if menu_row(g, "ccw") is not g: osd.setdefault(g["core"], set()).add(g["ccw"][4:]); osd.setdefault(c, set()).add(g["ccw"][4:])
             if g["fix"] == "nvram": nv.update({g["core"], c})
             if g["fix"] == "dip" and g["dip_default"]: dip[(g["setname"], g["core"])] = g["dip_default"]   # per core: an [MD] twin has its own DIP layout
         _flipinfo = ({k: sorted(v) for k, v in osd.items()}, nv, dip)
@@ -910,6 +919,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             m["cfgs"][nvp] = menu
     nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
     for g in rows(mod):
+        g = menu_row(g, menu)
         src = src_path(g["mra"]); fixed = False
         r = gfx.get(g["mra"])
         if r and menu not in (r.get("menus") or [menu]): r = None     # checked in the other menu only: the official file here

@@ -107,6 +107,8 @@ Game notes
   F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
   DIP on. A corrected core is waiting for a test. CW is fine, and F-1 Grand Prix (the first game)
   flips correctly.
+  Solar Fox: the official MCR1 core draws it wrong, with or without the flip: green background and garbage
+  tiles in play. In Other / Doesn't start in both menus until there is a fix.
   Kick and Kick-Man: upright in CW as they are. In CCW they're in Other for now: with the core's Flip
   Screen option the picture sits about 16 pixels low and loses the bottom line.
   Kick (cocktail): the official core mirrors it left to right. The CW entry uses our RT-MCR1 core, which

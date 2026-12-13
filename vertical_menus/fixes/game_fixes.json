@@ -1,5 +1,5 @@
 {
-  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy.",
+  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update).",
   "fixes": [
     {
       "id": "ckong2_ckongfix",
@@ -2016,6 +2016,29 @@
       "second_mister_verified": "2026-12-13",
       "crt_verified": "",
       "evidence": "Cabinet pass 1473/1474 (CW) and 3275/3276 (CCW): official MRA waits at the notice. Second MiSTer 2026-12-13, stock core Robotron_20261003, not flipped: goes straight to the title and demo (tests/preinstall/shots/sn_SNT_sinistar1). ROM md5 checked against the zip. Not run yet: RT-Robotron with Flip Screen on, and the cabinet"
+    },
+    {
+      "id": "solarfox_mcr1",
+      "group": "solarfox_mcr1",
+      "games": "Solar Fox [solarfox]",
+      "file": "_Arcade/Solar Fox.mra",
+      "entry": "Solar Fox.mra",
+      "type": "core_fault",
+      "broken_md5": [
+        "09ddca143adff12300270b52c14346d3"
+      ],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/MCR1_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution), unchanged; the fault is in the official core MCR1_20260418. No fix yet",
+      "problem": "Bright green background all the time and garbage tiles in play, with or without the flip. MAME is normal with the same ROMs",
+      "upstream_check": "Test again when a newer official MCR1 core than 20260418 arrives; the MRA alone can't show that",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13, MCR1_20260418: tests/preinstall/shots/audit5_F6_Solar_stock (no flip), audit5_F3_Solar_stock_flip. Cabinet pass n=969 and 2778 looked at the demo only: same green background. The menus list it under Other / Doesn't start (round 128)"
     }
   ]
 }

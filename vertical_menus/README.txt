@@ -89,8 +89,8 @@ Game notes
   starts: close it with the menu button.
   Cosmo Police Galivan, Ufo Robo Dangar, Ninja Emaki and Youma Ninpou Chou on the rmGalivan core, CW:
   these need Install modified cores. With the official core's flip the sprites stay upside down.
-  Nostradamus (all versions): no CW flip for now. With the Flip Screen DIP on, the background scrolls
-  backwards. A corrected core is being made. CCW is fine.
+  Nostradamus (all versions), CW: this needs Install modified cores. With the official core's flip the
+  background scrolls backwards. CCW uses the official core.
   Scooter Shooter, CCW: this needs Install modified cores. With the official core's flip the riders and
   shots don't show. On our cabinet a faint copy of the score line shows at the edge of the screen. It is
   probably a reflection in the bezel and still has to be checked in person.

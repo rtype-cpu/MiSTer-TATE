@@ -23,7 +23,7 @@ Copy the one file [`vertical_menus.sh`](https://raw.githubusercontent.com/rtype-
 to `/media/fat/Scripts/` and run **vertical_menus** from the Scripts menu. The first run downloads the
 script (~40 KB) and the game data (~900 KB), checks their sha256 and opens the menu; if the download
 fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
-The modified cores (~61 MB) are downloaded at Install, only when *Install modified cores* is ticked.
+The modified cores (~61 MB) are downloaded at Install, only when *Modified core files* (in *Install modified cores*) is ticked.
 **Remove** takes out everything it added; it never replaces an official core or MRA.
 
 Each start checks for a newer script or game data (a few seconds at most; *More settings* turns it off).
@@ -53,6 +53,9 @@ and sent out reversed. Two kinds, both marked in `vertical_menus/cores/EXTRA.txt
 
 The menu option *Frame-buffer flip cores* (under *Install modified cores*, on unless unticked) leaves
 these games out: they then use the stock core and go to the Other folder. Its help pages list the games.
+
+The same screen has *Modified MRAs* (our own MRA files for games on official cores) and *Game fixes*, both on
+unless unticked. Unticked, the official MRA is used.
 
 ## Other TATE tools
 

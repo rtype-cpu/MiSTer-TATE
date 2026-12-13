@@ -1,8 +1,8 @@
 """Draw the menu straight onto the MiSTer framebuffer, rotated for a sideways CRT.
 
 The Linux console on MiSTer can't rotate (the kernel has no FRAMEBUFFER_CONSOLE_ROTATION),
-so this draws its own text with a small bitmap font, in the look of update_all's dialog
-menus (blue screen, grey box, blue selection bar, button row):
+so this draws its own text with a small bitmap font: a black page with a title bar, a cyan
+cursor bar, drawn tick boxes, a button row and a line of key hints:
   rot "cw"  for a monitor turned clockwise (checked with the webcam on a CW cabinet)
   rot "ccw" for a monitor turned anticlockwise
   rot "0"   normal, unrotated
@@ -18,9 +18,11 @@ from fbfont import W as GW, H as GH, GLYPHS
 FB = "/dev/fb0"
 SYS = "/sys/class/graphics/fb0"
 
-# dialog colours (as update_all's whiptail/dialog screens)
-BLUE, GREY, WHITE, BLACK = 0x0000A8, 0xC0C0C0, 0xFFFFFF, 0x000000
-DARK, RED, YEL, CYAN = 0x404040, 0xA80000, 0xFFFF55, 0x00A8A8
+# the "Night" colours (tried out in script/prototype): black page, cyan cursor bar and headings
+BG, FG, WHITE, YEL = 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFF55
+BAR, SEL, SELFG = 0x0000A8, 0x55FFFF, 0x000000             # title bar; the line the cursor is on
+HEAD, RULE, HELP, DIM, DOTS, GREYED = 0x55FFFF, 0x0090A8, 0xC8C8C8, 0xA8A8A8, 0x606060, 0x808080
+TICK, PART = 0x00A800, 0xC87800                            # tick boxes: on, only some on
 
 class FBScreen:
     def __init__(self, rot="cw", scale=None, fbpath=FB, size=None):
@@ -47,10 +49,10 @@ class FBScreen:
         self.ox = (self.lw - self.cols * self.cw) // 2; self.oy = (self.lh - self.rows * self.ch) // 2
         self.fd = os.open(fbpath, os.O_RDWR | (os.O_CREAT if size else 0))
         if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush()   # hide the console cursor
-        self.clear(BLACK)
+        self.clear(BG)
 
     def close(self):
-        try: self.clear(BLACK); self.flush()
+        try: self.clear(BG); self.flush()
         finally:
             os.close(self.fd); sys.stdout.write("\033[?25h\033[2J\033[H"); sys.stdout.flush()
 
@@ -66,19 +68,13 @@ class FBScreen:
             o = y * self.lw; self.px[o + x0:o + x1] = row
 
     # ---- drawing in character cells ----
-    def cell(self, c, r): return self.ox + c * self.cw, self.oy + r * self.ch
+    def cell(self, c, r):
+        """top left pixel of a cell; r may be a fraction of a row (rounded to a whole font pixel)"""
+        return self.ox + c * self.cw, self.oy + int(r * self.ch / self.sy + 0.5) * self.sy
 
     def box(self, c0, r0, c1, r1, colour):
         """fill cells c0..c1-1, r0..r1-1"""
         x0, y0 = self.cell(c0, r0); x1, y1 = self.cell(c1, r1); self.fill(x0, y0, x1, y1, colour)
-
-    def frame(self, c0, r0, c1, r1, light=WHITE, dark=BLACK):
-        """a thin 3-D line inside the cell rectangle, like dialog's box border"""
-        x0, y0 = self.cell(c0, r0); x1, y1 = self.cell(c1, r1)
-        x0 += self.cw // 2; x1 -= self.cw // 2; y0 += self.ch // 2; y1 -= self.ch // 2
-        t, u = self.sy, self.sx
-        self.fill(x0, y0, x1, y0 + t, light); self.fill(x0, y0, x0 + u, y1, light)
-        self.fill(x0, y1 - t, x1, y1, dark); self.fill(x1 - u, y0, x1, y1, dark)
 
     def text(self, c, r, s, fg, bg=None):
         sx, sy = self.sx, self.sy
@@ -140,32 +136,60 @@ KEY_LEFT, KEY_RIGHT = (b"\x1b[D", b"h", b"a"), (b"\x1b[C", b"l", b"d")
 KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08", b"q")
 KEY_PGUP, KEY_PGDN = (b"\x1b[5~",), (b"\x1b[6~",)
 
-def panel(scr, title):
-    """the grey box over the whole screen (no screen title line above it), its title in the top edge"""
-    W, R = scr.cols, scr.rows
-    scr.clear(BLUE); scr.box(0, 0, W, R, GREY); scr.frame(0, 0, W, R)
-    scr.text(max(1, (W - len(title)) // 2), 0, title, BLUE, GREY)
+def panel(scr, title, right=""):
+    """a fresh page: title bar on top, right: a short notice at its right end"""
+    W = scr.cols
+    scr.clear(BG); scr.box(0, 0, W, 1, BAR); scr.text(1, 0, title.strip(), WHITE)
+    if right: scr.text(W - 1 - len(right), 0, right, YEL)
 
+BUTTON = {"Install": 0x006800, "Yes": 0x006800, "OK": 0x006800, "Remove": 0x900000}      # the others dark grey
 def draw_buttons(scr, row, buttons, sel, active=True):
-    labels = [f"<{b}>" for b in buttons]
-    gap = 1; total = sum(len(l) for l in labels) + gap * (len(labels) - 1)
-    c = max(2, (scr.cols - total) // 2)
-    for i, l in enumerate(labels):
-        on = active and i == sel
-        scr.text(c, row, l, WHITE if on else BLACK, BLUE if on else GREY)
-        if on: scr.text(c + 1, row, l[1], YEL, BLUE)     # hot letter, as dialog shows it
-        c += len(l) + gap
+    c = max(1, (scr.cols - sum(len(b) + 2 for b in buttons) - len(buttons) + 1) // 2)
+    for i, b in enumerate(buttons):
+        on = active and i == sel; n = len(b) + 2
+        scr.box(c, row, c + n, row + 1, SEL if on else BUTTON.get(b, 0x484848))
+        scr.text(c, row, f">{b}<" if on else f" {b} ", SELFG if on else WHITE)
+        c += n + 1
+
+def hint_bar(scr, hints):
+    """bottom line: what the buttons do here, [(key, word)]; what doesn't fit is left out"""
+    W, R = scr.cols, scr.rows; wide = W > 40; c = 1
+    scr.box(0, R - 1, W, R, BG)
+    for k, word in hints:
+        if wide: k = {"A": "A/Enter", "B": "B/Esc"}.get(k, k)
+        if c + len(k) + 1 + len(word) > W: break
+        scr.text(c, R - 1, k, HEAD); scr.text(c + len(k) + 1, R - 1, word, HELP); c += len(k) + len(word) + (4 if wide else 3)
+
+CHECK = ("......##", ".....##.", "#...##..", "##.##...", ".###....", "..#.....")
+def tick_box(scr, c, r, state, on):
+    """a drawn box: X = green with a tick, - = orange with a bar (only some are on), * = green with a dot (one of a list), space = empty"""
+    x0, y0 = scr.cell(c, r); u, v = scr.sx, scr.sy
+    def f(x, y, w, h, colour): scr.fill(x0 + x * u, y0 + y * v, x0 + (x + w) * u, y0 + (y + h) * v, colour)
+    f(0, 1, 12, 10, SELFG if on else FG)
+    if state == " ": f(1, 2, 10, 8, SEL if on else BG); return
+    f(1, 2, 10, 8, PART if state == "-" else TICK)
+    if state == "-": f(3, 5, 6, 2, WHITE)
+    elif state == "*": f(4, 4, 4, 4, WHITE)
+    else:
+        for y, row in enumerate(CHECK):
+            for x, ch in enumerate(row):
+                if ch == "#": f(2 + x, 3 + y, 1, 1, WHITE)
+
+def rule(scr, r, c0=1):
+    """a thin line at row r (may be a fraction) from column c0 to the right edge"""
+    x0, y0 = scr.cell(c0, r); x1, _ = scr.cell(scr.cols - 1, r); scr.fill(x0, y0, x1, y0 + scr.sy, RULE)
 
 def dialog(scr, title, body, buttons=("OK",), sel=0, key=None):
-    """update_all style message box: wrapped text and a button row. Returns the button index, or None.
+    """message box: wrapped text and a button row. Returns the button index, or None.
     key: a function returning the next key (tests); default reads the terminal."""
     key = key or read_key; top = 0
     while True:
         W = scr.cols; lines = wrap(body, W - 4); page = max(1, scr.rows - 5)
-        panel(scr, " " + title + " ")
-        for i, l in enumerate(lines[top:top + page]): scr.text(2, 1 + i, l, BLACK)
-        if top + page < len(lines): scr.text(W - 8, 1 + page, "more v", RED)
+        panel(scr, title)
+        for i, l in enumerate(lines[top:top + page]): scr.text(2, 1 + i, l, FG)
+        if top + page < len(lines): scr.text(W - 8, 1 + page, "more v", YEL)
         draw_buttons(scr, scr.rows - 2, buttons, sel)
+        hint_bar(scr, [("A", "press"), ("B", "back")] + ([("<>", "choose")] if len(buttons) > 1 else []) + ([("^v", "scroll")] if len(lines) > page else []))
         scr.flush()
         k = key()
         if k is None: return sel

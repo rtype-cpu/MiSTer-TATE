@@ -9,23 +9,22 @@ Menu
   Rotate this menu        draws this menu CW, CCW or normal (saved at once)
   Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW ticked
   Organized folders       A-Z, year, decade, maker, genre, core, players and fix folders
-  Install modified cores  games that only turn with a core we modified (see below)
-  Frame-buffer flip cores the modified cores whose flip stores the picture (below); greyed out
-                          when Install modified cores is off
-  Install game fixes      fixed copies of games whose MiSTer files don't load or run right (below)
+  Install modified cores  opens a screen with four ticks (below): Modified core files, Frame-buffer
+                          flip cores, Modified MRAs, Game fixes. Its box on the main menu: tick = all
+                          on, orange bar ([-]) = some on, empty = none
   Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
   Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn. Unless your
                           global video_mode is 15 kHz, each entry gets a 15 kHz one ([Menu]'s if that
                           is 15 kHz), so the CRT never gets the HDMI mode
-  Update handling...      what Install does after update_all (below)
-  More settings...        the CW / CCW folder names, Hide adult games, auto-update
+  Update handling         what Install does after update_all (below)
+  More settings           the CW / CCW folder names, Hide adult games, auto-update
   Check for updates       asks GitHub for a newer script and game data; asks before downloading
   Install                 shows the changes, asks, then applies the ticks (they are saved only here)
   Exit                    with changes not installed: Yes = Install, No = leave unchanged
 
 Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
 
-Install modified cores
+Install modified cores: Modified core files
   Methods used, in order: 1. implement or fix the original DIP settings; 2. connect the board's
   own flip circuit (used for cocktail mode) to a core setting; 3. use the game's own test-menu
   flip, with the core modified so the setting is saved; 4. fix core bugs that stopped a game
@@ -34,9 +33,9 @@ Install modified cores
   Our cores are added to _Arcade/cores under their own names next to the official ones. No
   official core or MRA is replaced, and Remove deletes only our copies. Each change is sent to
   the core's developer; when an official core supports the flip, the script switches back to it.
-  The per-core list is on the help pages of "Install modified cores".
+  The per-core list is on the help pages of "Modified core files".
 
-Frame-buffer flip cores (on unless unticked; only with Install modified cores)
+Frame-buffer flip cores (on unless unticked; only with Modified core files)
   Some boards never had a screen flip. For some of them the only way to add one was to store the
   picture in a frame buffer and send it out reversed. "Frame buffer added": a store added for the
   flip, the picture is one frame (1/60 s) late (APB, Turbo,
@@ -45,7 +44,14 @@ Frame-buffer flip cores (on unless unticked; only with Install modified cores)
   Unticked, these games use the stock core: the Other folder (or the scaler where that works).
   The help pages list the cores and games; games.csv column flip_impl says which kind each is.
 
-Install game fixes
+Modified MRAs (on unless unticked)
+  Our own MRA files for games on official cores: some choose another core or setting, others patch the
+  game's program as it loads so it draws its picture turned. They are extra files in the TATE folders;
+  the official MRAs stay as they are. MRAs for our own cores belong to Modified core files.
+  Unticked, the official MRA is used: in the menu if it can be upright, else in the Other folder.
+  Settings from before this tick existed: it starts like the old "Install modified cores" tick.
+
+Game fixes
   Fixes for games that don't load or run right with their MiSTer files (not flips), from
   fixes/game_fixes.json; only fixes checked on a CRT are used. The official MRA is never
   changed: the menus get a fixed copy, and Remove takes it out. Each Install checks every
@@ -88,27 +94,27 @@ Game notes
   official cores.
   Chequered Flag, the TomSVR versions: no CCW flip, the core only turns the HDMI picture. The FF version
   works in both menus. The Japan set only exists for the TomSVR core, so it has no CCW entry.
-  Drift Out (Europe, Cameltry conversion), CW and CCW: needs Install modified cores. On the official core
+  Drift Out (Europe, Cameltry conversion), CW and CCW: needs Modified core files. On the official core
   half of the track is black.
-  Megumi Rescue [Game Flip], CW and CCW: uses our RT-SMSSysE-GameFlip core, so it needs Install modified
-  cores. Its menu has a Game Flip option (changing it restarts the game). Off, in CW, is the original
+  Megumi Rescue [Game Flip], CW and CCW: uses our RT-SMSSysE-GameFlip core, so it needs Modified core
+  files. Its menu has a Game Flip option (changing it restarts the game). Off, in CW, is the original
   game. On, in CCW, the core keeps the game's own cocktail flip on, with a small ROM patch that is only
   there while it's on, and moves the picture 8 pixels so it fits (that move is additional functionality
   over the original hardware). Without modified cores, CW has the official version and CCW has our
   [cocktail flip] game file on the official core. There the HI-SCORE label at the top is half off the
   edge, and the core opens its menu by itself when the game starts: close it with the menu button.
   Cosmo Police Galivan, Ufo Robo Dangar, Ninja Emaki and Youma Ninpou Chou on the rmGalivan core, CW:
-  these need Install modified cores. With the official core's flip the sprites stay upside down.
-  Nostradamus (all versions), CW: this needs Install modified cores. With the official core's flip the
+  these need Modified core files. With the official core's flip the sprites stay upside down.
+  Nostradamus (all versions), CW: this needs Modified core files. With the official core's flip the
   background scrolls backwards. CCW uses the official core.
-  Scooter Shooter, CCW: this needs Install modified cores. With the official core's flip the riders and
+  Scooter Shooter, CCW: this needs Modified core files. With the official core's flip the riders and
   shots don't show. On our cabinet a faint copy of the score line shows at the edge of the screen. It is
   probably a reflection in the bezel and still has to be checked in person.
-  Minefield, Rescue and Apocaljpse Now, CCW: these need Install modified cores. The official core's flip
+  Minefield, Rescue and Apocaljpse Now, CCW: these need Modified core files. The official core's flip
   leaves the background shading unturned, so the sky and the ground or sea are shaded wrong. Our
   RT-Scramble-Shade core turns the shading too. Whether the original board did that isn't proven. CW
   uses the official core.
-  Jr. Pac-Man and its Speedup Hack, CCW: these need Install modified cores. The stock core's Flip Screen
+  Jr. Pac-Man and its Speedup Hack, CCW: these need Modified core files. The stock core's Flip Screen
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the
   maker's manual prints that switch as NOT IN USE.
@@ -135,16 +141,16 @@ Game notes
   F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
   DIP on. A corrected core is waiting for a test. CW is fine, and F-1 Grand Prix (the first game)
   flips correctly.
-  Solar Fox: needs Install game fixes. The official MRA starts it with empty settings: green background and
-  garbage tiles in play. Without the fix it is in Other / Doesn't start. CCW also needs Install modified
-  cores.
-  Turbo Tag: needs Install game fixes. With the official MRA most of each car is missing. Without the fix
+  Solar Fox: needs Game fixes. The official MRA starts it with empty settings: green background and
+  garbage tiles in play. Without the fix it is in Other / Doesn't start. CCW also needs Modified core
+  files.
+  Turbo Tag: needs Game fixes. With the official MRA most of each car is missing. Without the fix
   it is in Other / Doesn't start.
-  Kick and Kick-Man: upright in CW as they are. CCW needs Install modified cores: with the official
+  Kick and Kick-Man: upright in CW as they are. CCW needs Modified core files: with the official
   core's Flip Screen option the picture sits about 16 pixels low and loses the bottom line. Our RT-MCR1
   core moves the flipped picture back into place (additional functionality over the original hardware).
   Kick (cocktail): the official core mirrors it left to right. Both menus use our RT-MCR1 core, which
-  doesn't, so it needs Install modified cores.
+  doesn't, so it needs Modified core files.
   Argus and Valtric: our RT-Argus core also moves the picture 30 pixels, in CW and CCW, so the score and
   status lines aren't cut off on a CRT (additional functionality over the original hardware).
   Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
@@ -160,7 +166,7 @@ Game notes
   release (jtbubl_20261012.rbf) runs.
   Time Pilot, Space Pilot, Time Pilot '84, Mega Zone, Super Basketball: no CCW flip. Our board-flip
   cores turned only the background, not the ships and players, and are withdrawn.
-  Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri), CW: these need Install game fixes. The
+  Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri), CW: these need Game fixes. The
   official game files don't load the colour PROMs, so the screen stays black.
   Tutankham II: a 2026 version that needs its own ROM zip, tutankhm2.zip, next to tutankhm.zip. Without
   it the screen stays black, so each Install checks for the ROMs, also with Only games with ROMs

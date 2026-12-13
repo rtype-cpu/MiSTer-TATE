@@ -26,7 +26,7 @@ the newer one and is kept.
 this MiSTer go to Other / Missing ROMs (missing_roms_<menu>.txt says what each lacks); zip lists cached in
 romcheck_cache.json. Entries with a zip in games.csv column need_zip are checked at every Install, with or without the tick.
 
-"Install modified cores" (tick modcores, on unless unticked): some games only turn with cores we modified to
+"Modified core files" (tick modcores, on unless unticked; in the "Install modified cores" screen): some games only turn with cores we modified to
 add a screen flip, each flipping the picture as close as possible to how the original game hardware did it.
 Where a board never had a flip, a core can only add one: such cores are marked "additional functionality over
 the original hardware" (listed in cores/EXTRA.txt and the README; none in this version).
@@ -36,7 +36,8 @@ of this script. With the tick, the cores the menus use are copied to _Arcade/cor
 there; Remove deletes only the ones it copied). Without it, each such game uses the stock core: the scaler
 where that works and the scaler option is on, else the Other folder.
 
-"Frame-buffer flip cores" (tick fbflips, on unless unticked; only with "Install modified cores"): some boards
+"Modified MRAs" (tick mras, on unless unticked): our own MRAs on official cores. Off: left out, the official MRAs are used as they are.
+"Frame-buffer flip cores" (tick fbflips, on unless unticked; only with "Modified core files"): some boards
 never had a screen flip, and for some of them the only way was to store the picture in a frame buffer and send it out
 reversed (games.csv flip_impl "framebuffer": a store added for the flip, the picture is one frame late;
 "framebuffer-existing": the core's own frame store read backwards). Unticked, those games use their stock-core
@@ -125,7 +126,7 @@ def nv_restore(bk=None):
     say(f"{os.path.basename(bks[0])}: {n} save files put back" + (f", {kept} left as they are (already there)" if kept else ""))
     ulog(f"save files put back from {os.path.basename(bks[0])}: {n} (kept {kept} that were there)")
     return n
-MODC = os.path.join(HERE, "cores")     # our modified cores (games.csv "modcore"), copied to _Arcade/cores with "Install modified cores"
+MODC = os.path.join(HERE, "cores")     # our modified cores (games.csv "modcore"), copied to _Arcade/cores with "Modified core files"
 # modified cores that add a flip the original board never had ("additional functionality over the original hardware"):
 # one rbf name prefix per line in cores/EXTRA.txt; recorded in the manifest's "rbfs_extra" when copied
 def extra_cores():
@@ -436,14 +437,20 @@ def entry_rbf(g, src, fix):
     except OSError: return ""
 
 def modcores_on(t=None):
-    """the "Install modified cores" tick (an install from before the option had them: on)"""
+    """the "Modified core files" tick (an install from before the option had them: on)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("modcores", True))
 
 def fbflips_on(t=None):
-    """the "Frame-buffer flip cores" tick (on unless unticked; only counts with Install modified cores)"""
+    """the "Frame-buffer flip cores" tick (on unless unticked; only counts with Modified core files)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("fbflips", True))
+
+def mras_on(t=None):
+    """the "Modified MRAs" tick: our own MRAs that run on official cores (ticks from before it existed: as "Modified core files",
+    which was the one "Install modified cores" tick)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("mras", modcores_on(t)))
 
 def modsel(t=None):
     """what rows() gets as mod: False (no modified cores), True (all), "nofb" (all but the frame-buffer flips)"""
@@ -470,7 +477,7 @@ def is_fb(g):
 #   upstream  the official file is the fixed one (APPLIED) or passes fixed_test: the menu uses the official file again
 #   unknown   the official file changed (CHANGED) and doesn't pass fixed_test: the fixed copy is kept, logged for review
 #   blocked   a needed core is missing (NO-CORE): the official file is used
-#   off       the "Install game fixes" tick is off: the official file is used
+#   off       the "Game fixes" tick is off: the official file is used
 # "without" (optional): when the official file is used and is still a known-broken one, the game goes to Other / Doesn't start
 # instead of the list: "broken" = always, "broken-official" = only where the entry stays on the official core.
 # nvram: a start-up save (fix_file) for a game that waits at a first-start screen without one. Only put in when the game has no
@@ -485,7 +492,7 @@ GFIX = os.path.join(HERE, "fixes")
 GFIX_JSON = os.path.join(GFIX, "game_fixes.json")
 GFIX_BUILT = os.path.join(HERE, ".gamefixes")     # rbf_swap copies, written at Install (not in fixes/: data updates replace it)
 def gamefixes_on(t=None):
-    """the "Install game fixes" tick (on unless unticked)"""
+    """the "Game fixes" tick (on unless unticked)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("gamefixes", True))
 
@@ -619,7 +626,7 @@ def gfix_state(f, on=True, core="", ours=()):
     chk, off = gfix_check(f, core, ours)
     official = off if os.path.isfile(off) else None
     if f.get("type") == "derive_patch":       # never the official file in its place: made from the user's ROM, or left out
-        if not on: return "off", "the Install game fixes tick is off", None
+        if not on: return "off", "the Game fixes tick is off", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         if chk == "MISSING": return "blocked", "the official MRA is not on this MiSTer", None
         if chk != "NEEDED":
@@ -630,12 +637,12 @@ def gfix_state(f, on=True, core="", ours=()):
         if not ours: return "blocked", why, None
         return "needed", "made from your own " + f["derive"]["zip"], ours
     if f.get("type") in GFIX_DROP:
-        if not on: return "off", "the Install game fixes tick is off", official
+        if not on: return "off", "the Game fixes tick is off", official
         if not official: return "retired", "the file is gone from this MiSTer", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official     # the entry that takes its place isn't here
         return "dropped", "left out of the menus: " + (f.get("problem") or "a duplicate or withdrawn MRA"), None
     if f.get("type") == "nvram":              # third value: the save to put in, not an MRA
-        if not on: return "off", "the Install game fixes tick is off", None
+        if not on: return "off", "the Game fixes tick is off", None
         if chk == "MISSING": return "blocked", "the official file is not on this MiSTer", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         tmpl = os.path.join(GFIX, f["fix_file"])
@@ -643,7 +650,7 @@ def gfix_state(f, on=True, core="", ours=()):
         sz = re.search(r'<nvram\b[^>]*\bsize="(\d+)"', open(off, encoding="utf-8", errors="replace").read())
         if not sz or int(sz.group(1)) != os.path.getsize(tmpl): return "blocked", "the official MRA's save size changed", None
         return "needed", "a start-up save, put in only when the game has none", tmpl
-    if not on: return "off", "the Install game fixes tick is off", official
+    if not on: return "off", "the Game fixes tick is off", official
     if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official
     if chk == "APPLIED": return "upstream", "the official file is the fixed one", official
     if chk == "MISSING":
@@ -676,21 +683,26 @@ def core_available(f):
         except OSError: _listed = set()
     return f in _listed
 
-def rows(mod, retire=None):
+def rows(mod, retire=None, mras=True, pack=False):
     """games.csv as used: a game on one of our modified cores uses its stock-core fallback when the option is off
     or the core file isn't in Scripts/vertical_menus/cores ("skip": the official MRA has its own row already);
-    with "Switch to official cores" it uses the official core once official_flips.csv says that core flips it"""
+    with "Switch to official cores" it uses the official core once official_flips.csv says that core flips it.
+    pack True: count every modified core as there (the menu's numbers before the cores are downloaded).
+    mras False ("Modified MRAs" off): our MRAs on official cores are left out (the official MRA has its own row, else it is the fallback)"""
     out = []; off = official_flips() if (uticks()["u_retire"] if retire is None else retire) else {}
-    mras = {g["mra"] for g in games()}
-    patch = {f["mra"]: f for f in off.values() if f.get("mra") in mras}      # the official MRA has its own row: fix that one
+    have = {g["mra"] for g in games()}
+    patch = {f["mra"]: f for f in off.values() if f.get("mra") in have}      # the official MRA has its own row: fix that one
     for g in games():
+        if not mras and g["mra"].startswith("@own/") and not g.get("modcore"):
+            if g.get("fallback"): out.append(dict(g, **json.loads(g["fallback"])))
+            continue
         o = off.get((g["setname"], g.get("modcore", "").split("_")[0])) if g.get("modcore") else None
         if o is not None:
             if o.get("mra") in patch: continue            # our MRA steps aside for the official one
             out.append(dict(g, **o, modcore="", cw_source="official core flips it (official_flips.csv)")); continue
         if g["mra"] in patch and not g.get("modcore"):
             out.append(dict(g, **patch[g["mra"]], cw_source="official core flips it (official_flips.csv)")); continue
-        if g.get("modcore") and (not (mod and core_available(g["modcore"])) or (mod == "nofb" and is_fb(g))):
+        if g.get("modcore") and (not (mod and (pack or core_available(g["modcore"]))) or (mod == "nofb" and is_fb(g))):
             fb = g.get("fallback") or "skip"
             if fb == "skip": continue
             g = dict(g, **json.loads(fb), modcore="")
@@ -904,7 +916,7 @@ def saved_setting(g, text, launch_name):
         why.append("nvram: a saved EEPROM/NVRAM of a game whose flip is kept there")
     return "; ".join(why)
 
-def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, adult=None):
+def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, adult=None, mras=None):
     m = load_manifest(); name = dir_name(menu); d = os.path.join(ROOT, name)
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
@@ -926,6 +938,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     noroms = []; needzip = []
     ini_add = []; entries = []; missing = []
     if mod is None: mod = modsel()
+    if mras is None: mras = mras_on()
     if restore is None: restore = uticks()["u_restore"]
     used = set(); restored = []; nvkept = []; nvback = []; isolated = []
     if gfix is None: gfix = gamefixes_on()
@@ -953,7 +966,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 else: shutil.copyfile(tmpl, nvp)
             m["cfgs"][nvp] = menu
     nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
-    for g in rows(mod):
+    for g in rows(mod, mras=mras):
         g = menu_row(g, menu)
         src = src_path(g["mra"]); fixed = False; fcore = ""
         r = gfx.get(g["mra"])
@@ -1126,7 +1139,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     elif not DRY and os.path.exists(os.path.join(HERE, f"own_copies_{menu}.txt")): os.remove(os.path.join(HERE, f"own_copies_{menu}.txt"))
     unk = [k for k, v in gstate.items() if v == "unknown"]
     if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: our copy kept (see update.log)")
-    unv = [g["mra"] for g in rows(mod) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
+    unv = [g["mra"] for g in rows(mod, mras=mras) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
     if used: copy_cores(m, used)
     remove_cores(m, keep={f for v in m["modused"].values() for f in v})
@@ -1490,7 +1503,7 @@ def other_tool(t=None):
     risk = {}
     for menu in DIRS:
         if not t.get(menu): continue
-        for g in rows(mod):
+        for g in rows(mod, mras=mras_on(t)):
             fix = place(g, menu, sc)
             if fix not in ("link", "dip") or g["mra"].startswith("@own/"): continue
             if fix == "link" and start_save(g, menu): continue   # own setname
@@ -1580,7 +1593,7 @@ def apply(jobs=True):
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
-                                gfix=gamefixes_on(t), adult=adult_on(t))
+                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t))
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT))
     except TimeoutError: pass
@@ -1684,7 +1697,7 @@ def state():
         out["menus"][menu] = {"installed": installed(m, menu), "games": n, "scaler": len(m["ini"].get(menu, []))}
     out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on(); out["fbflips"] = fbflips_on()
     out["modcores_added"] = len(m["rbfs"])
-    out["gamefixes"] = gamefixes_on()
+    out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()
     out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}
@@ -1868,7 +1881,7 @@ def get_cores(need):
     except Exception as e:
         if DRY: say(f"Modified cores: download {len(need)} from GitHub at Install (GitHub not reachable now)"); return
         raise SystemExit(f"Could not reach GitHub to download {len(need)} modified cores ({str(e)[:120]}). Nothing was changed. "
-                         "Check the network, or untick Install modified cores.")
+                         "Check the network, or untick Modified core files (in Install modified cores).")
     part = up["cores"]; mb = f" ({part['size'] / 1048576:.0f} MB)" if part.get("size") else ""
     if DRY: say(f"Modified cores: download {len(need)} from GitHub{mb}"); return
     say(f"Modified cores: downloading {len(need)}{mb}...")
@@ -1887,7 +1900,7 @@ def get_cores(need):
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     left = {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
-    if left: raise SystemExit(f"The cores pack has no {', '.join(sorted(left))}. Nothing was changed. Untick Install modified cores.")
+    if left: raise SystemExit(f"The cores pack has no {', '.join(sorted(left))}. Nothing was changed. Untick Modified core files (in Install modified cores).")
     v = versions(); v["cores"] = part["version"]; save_versions(v)
     ulog(f"downloaded {n} modified cores (pack {part['version']})"); say(f"  {n} cores in Scripts/vertical_menus/cores")
 

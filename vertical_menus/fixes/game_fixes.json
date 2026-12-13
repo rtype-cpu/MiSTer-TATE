@@ -1905,7 +1905,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). Not checked on the cabinet yet"
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). Cabinet 2026-12-13, CW, swapped order on RT-MrJong-HAdjust: colours right (tests/fullpass/adhoc/mj34). CCW still to check, so it stays off in both menus"
     },
     {
       "id": "mrjong_gfx_rt",
@@ -1927,7 +1927,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Not checked on the cabinet yet"
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Cabinet 2026-12-13, CW, swapped order on RT-MrJong-HAdjust: colours right (tests/fullpass/adhoc/mj34). CCW still to check, so it stays off in both menus"
     },
     {
       "id": "mrjong_gfx_board",
@@ -1949,7 +1949,29 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "",
-      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Not checked on the cabinet yet"
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Cabinet 2026-12-13, CW, swapped order on RT-MrJong-HAdjust: colours right (tests/fullpass/adhoc/mj34). CCW still to check, so it stays off in both menus"
+    },
+    {
+      "id": "mrjong_gfx_hadj",
+      "group": "mrjong_colours",
+      "games": "Mr. Jong [mrjong] on RT-MrJong-HAdjust (held, not in the menus yet)",
+      "file": "Scripts/vertical_menus/mra/Mr. Jong [RT-MrJong-HAdjust].mra",
+      "entry": "@own/Mr. Jong [RT-MrJong-HAdjust].mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "004a00d892efb001ae46924bb94d137a"
+      ],
+      "fixed_md5": "e8fb30d80d80c138d5c77a3d2b9fb0fc",
+      "fix_file": "files/mrjong/Mr. Jong [RT-MrJong-HAdjust].mra",
+      "requires": [],
+      "source": "Broken file: our own MRA, which copied the official part order. Fix: the two graphics ROM lines swapped, mj21 before mj20, the order MAME loads them in",
+      "problem": "Red and blue are swapped: the MRA loads the two graphics ROMs in the wrong order. Crazy Blocks and BlockBuster are right",
+      "upstream_check": "Not needed when the MRA lists mj21 before mj20",
+      "fixed_test": "re:(?s)name=\"mj21\".*name=\"mj20\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). Cabinet 2026-12-13, CW, swapped order on RT-MrJong-HAdjust: colours right (tests/fullpass/adhoc/mj34). CCW still to check, so it stays off in both menus"
     },
     {
       "id": "sinistarp_cmos",

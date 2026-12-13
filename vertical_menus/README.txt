@@ -127,6 +127,8 @@ Game notes
   core moves the flipped picture back into place (additional functionality over the original hardware).
   Kick (cocktail): the official core mirrors it left to right. Both menus use our RT-MCR1 core, which
   doesn't, so it needs Install modified cores.
+  Argus and Valtric: our RT-Argus core also moves the picture 30 pixels, in CW and CCW, so the score and
+  status lines aren't cut off on a CRT (additional functionality over the original hardware).
   Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
   Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
   Avengers (US, rev. C): stops at its ROM/RAM test, because its official MRA is incomplete. In Other

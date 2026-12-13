@@ -90,8 +90,9 @@ Game notes
   these need Install modified cores. With the official core's flip the sprites stay upside down.
   Nostradamus (all versions): no CW flip for now. With the Flip Screen DIP on, the background scrolls
   backwards. A corrected core is being made. CCW is fine.
-  Scooter Shooter: no CCW flip for now. With the Flip Screen DIP on, the riders and shots don't show.
-  A corrected core is being worked on. CW is fine.
+  Scooter Shooter, CCW: this needs Install modified cores. With the official core's flip the riders and
+  shots don't show. On our cabinet a faint copy of the score line shows at the edge of the screen. It is
+  probably a reflection in the bezel and still has to be checked in person.
   Minefield, Rescue and Apocaljpse Now, CCW: no flip for now. The core's flip leaves the background
   shading unturned, so the sky and the ground or sea are shaded wrong. A corrected
   core is being worked on. CW is fine.

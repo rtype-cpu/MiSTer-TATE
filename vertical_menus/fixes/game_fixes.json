@@ -1,5 +1,5 @@
 {
-  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update).",
+  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update). without (optional, \"broken\"): when the fix is off or can't be used and the official file is still a known-broken one, the menus list the game under Other / Doesn't start.",
   "fixes": [
     {
       "id": "ckong2_ckongfix",
@@ -2039,7 +2039,8 @@
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-13",
       "evidence": "cabinet 2026-12-13, both menus, on RT-MCR1_20261213 (tests/fullpass/adhoc/solcw, solccw): black background, coin works, plays; the official MRA gave a green background (pass n=969, 2778). On the official core MCR1_20260418 without the flip, as the CW menu uses it: second MiSTer only (tests/preinstall/shots/audit5_F7_Solar_FF_stock). Was logged as a core fault in round 128",
-      "fix_file": "files/solarfox/Solar Fox.mra"
+      "fix_file": "files/solarfox/Solar Fox.mra",
+      "without": "broken"
     }
   ]
 }

@@ -467,6 +467,8 @@ def is_fb(g):
 #   unknown   the official file changed (CHANGED) and doesn't pass fixed_test: the fixed copy is kept, logged for review
 #   blocked   a needed core is missing (NO-CORE): the official file is used
 #   off       the "Install game fixes" tick is off: the official file is used
+# "without": "broken" (optional): when the official file is used and is still a known-broken one, the game goes to Other /
+# Doesn't start instead of the list.
 # nvram: a start-up save (fix_file) for a game that waits at a first-start screen without one. Only put in when the game has no
 # save; a save that is there is never changed. Our own copies ("[CW flip]") have their own save name: handled like the other
 # saves (backed up at Remove). A plain link shares the save name of the official entry ("nvshared"): what we put there is
@@ -522,6 +524,10 @@ def gfix_test(rule, text, digest):
         if k == "re" and re.search(v, text): return True
         if k == "rbf" and mra_tag(text, "rbf").lower() == v.lower(): return True
     return False
+
+def gfix_dead(f, src):
+    """without our fixed copy the game belongs in Other / Doesn't start: the fix says so ("without": "broken") and the file is a known-broken one"""
+    return f.get("without") == "broken" and bool(src) and os.path.isfile(src) and md5(src) in f.get("broken_md5", [])
 
 def gfix_file(f, official):
     """our fixed MRA (an rbf_swap copy is written now), or None"""
@@ -944,6 +950,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if use: src = use                       # the fixed copy, or the official file (upstream / off / blocked)
             elif st != "needed": src = None         # an own entry with no official file to fall back on
             fixed = st in ("needed", "unknown") and use is not None
+            if not fixed and gfix_dead(r, src): g = dict(g, fix="broken")     # no fixed copy, and the official file doesn't work: Other / Doesn't start
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
         if fix == "parked": cnt["parked"] = cnt.get("parked", 0) + 1; continue

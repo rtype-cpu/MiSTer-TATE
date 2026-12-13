@@ -117,8 +117,8 @@ Game notes
   DIP on. A corrected core is waiting for a test. CW is fine, and F-1 Grand Prix (the first game)
   flips correctly.
   Solar Fox: needs Install game fixes. The official MRA starts it with empty settings: green background and
-  garbage tiles in play. CCW also needs Install modified cores; there the picture still sits a few pixels
-  off and one end row is cut. A small adjustment is coming.
+  garbage tiles in play. Without the fix it is in Other / Doesn't start. CCW also needs Install modified
+  cores; there the picture still sits a few pixels off and one end row is cut. A small adjustment is coming.
   Kick and Kick-Man: upright in CW as they are. In CCW they're in Other for now: with the core's Flip
   Screen option the picture sits about 16 pixels low and loses the bottom line.
   Kick (cocktail): the official core mirrors it left to right. The CW entry uses our RT-MCR1 core, which

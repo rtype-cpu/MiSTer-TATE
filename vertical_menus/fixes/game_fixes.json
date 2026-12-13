@@ -2058,6 +2058,31 @@
       "evidence": "cabinet 2026-12-13, both menus, on RT-MCR1_20261213 (tests/fullpass/adhoc/solcw, solccw): black background, coin works, plays; the official MRA gave a green background (pass n=969, 2778). Cabinet 2026-12-13 also on the official core without the flip, as the CW menu uses it (tests/fullpass/adhoc/solst): upright, plays. Was logged as a core fault in round 128",
       "fix_file": "files/solarfox/Solar Fox.mra",
       "without": "broken"
+    },
+    {
+      "id": "turbotag_sprites",
+      "group": "turbotag_sprites",
+      "games": "Turbo Tag [turbotag]",
+      "file": "_Arcade/Turbo Tag (Prototype).mra",
+      "entry": "Turbo Tag (Prototype).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "fb5f06235379206e9203026260447d9a"
+      ],
+      "fixed_md5": "ba6ce2d1e0b0449bea41e8149c3295cd",
+      "fix_file": "files/turbotag/Turbo Tag (Prototype).mra",
+      "requires": [
+        "_Arcade/cores/[Mm][Cc][Rr]3[Ss]croll_*.rbf"
+      ],
+      "source": "Broken file: MiSTer distribution (the 8 sprite ROMs in the 32-bit interleave have no map=). Fix: each sprite ROM has its byte position (map=) set, so the sprite data loads in the right order. No ROM data",
+      "problem": "Most of each car is missing: the official MRA doesn't say which byte each sprite ROM goes to, so the sprite data loads in the wrong order",
+      "upstream_check": "Not needed when the official MRA has map= on the sprite ROMs (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:<part(?=[^>]*ttfg1\\.bin)[^>]*\\smap=",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, both menus: CW on the official core, no flip (tests/fullpass/adhoc/ttcw), CCW on RT-MCR3Scroll-AddFlip with the flip (ttccw): cars whole, plays. With the official MRA most of each car was missing (pass n=983, 2792)",
+      "without": "broken"
     }
   ]
 }

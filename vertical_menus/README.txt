@@ -120,6 +120,8 @@ Game notes
   Solar Fox: needs Install game fixes. The official MRA starts it with empty settings: green background and
   garbage tiles in play. Without the fix it is in Other / Doesn't start. CCW also needs Install modified
   cores; there the picture still sits a few pixels off and one end row is cut. A small adjustment is coming.
+  Turbo Tag: needs Install game fixes. With the official MRA most of each car is missing. Without the fix
+  it is in Other / Doesn't start.
   Kick and Kick-Man: upright in CW as they are. In CCW they're in Other for now: with the core's Flip
   Screen option the picture sits about 16 pixels low and loses the bottom line.
   Kick (cocktail): the official core mirrors it left to right. The CW entry uses our RT-MCR1 core, which

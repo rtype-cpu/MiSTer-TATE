@@ -1,0 +1,73 @@
+<misterromdescription>
+	<name>Traverse</name>
+	<region>USA</region>
+	<homebrew>no</homebrew>
+	<bootleg>no</bootleg>
+	<version>bootleg</version>
+	<alternative>Traverse USA</alternative>
+	<platform></platform>
+	<series></series>
+	<year>1983</year>
+	<manufacturer>Irem</manufacturer>
+	<manufacturer>Broderbund</manufacturer>
+	<category>Racing</category>
+
+	<setname>travrusab</setname>
+	<parent>travrusa</parent>
+	<mameversion>0218</mameversion>
+	<rbf>RT-TraverseUSA</rbf>
+	<about></about>
+
+	<resolution>15kHz</resolution>
+	<rotation>vertical (ccw)</rotation>
+	<flip>yes</flip>
+
+	<players>2 (alternating)</players>
+	<joystick>2-way horizontal</joystick>
+	<special_controls></special_controls>
+	<num_buttons>2</num_buttons>
+	<button_names></button_names>
+
+	<switches default="FF,FE,00">
+		<dip bits="0,1" ids="Max,Hi,Med,Low" name="Fuel Redcd on Collsn"></dip>
+		<dip bits="2" ids="Hi,Low" name="Fuel Consumption"></dip>
+		<dip bits="3" ids="Yes,No" name="Allow Continue"></dip>
+		<dip bits="4,7" ids="Free Play,Free Play,A 3C_1C / B 1C_6C,Not Used,1 Coin/7 Credits,A 2C_1C / B 1C_6C,1c/6cr,A 1C_1C / B 1C_6C,1c/5cr,Free Play,1c/4cr,A 3C_1C / B 1C_5C,1c/3cr,A 2C_1C / B 1C_5C,1c/2cr,A 1C_1C / B 1C_5C,Free Play,Not Used,A 3C_1C / B 1C_3C,Not Used,6 Coins/1 Credit,A 2C_1C / B 1C_3C,5 Coins/1 Credit,A 1C_1C / B 1C_3C,4 Coins/1 Credit,Free Play,3c/1cr,A 3C_1C / B 1C_2C,2c/1cr,A 2C_1C / B 1C_2C,1c/1cr,A 1C_1C / B 1C_2C" name="Coinage"></dip>
+		<dip bits="8" ids="On,Off" name="Flip Screen"></dip>
+		<dip bits="9" ids="Upright,Cocktail" name="Cabinet"></dip>
+		<dip bits="10" ids="Mode 2,Mode 1" name="Coin Mode"></dip>
+		<dip bits="11" ids="Km/H,M/H" name="Speed Type"></dip>
+		<dip bits="12" ids="On,Off" name="Stop Mode (Cheat)"></dip>
+		<dip bits="13" ids="Zippy Race,Traverse USA" name="Title"></dip>
+		<dip bits="14" ids="On,Off" name="Invulnerability (Cheat)"></dip>
+		<dip bits="15" ids="On,Off" name="Service Mode"></dip>
+		</switches>
+
+	<rom index="1"></rom>
+	<rom index="0" zip="travrusa.zip|travrusab.zip" md5="a41877e6ccd3259a7d4256279b637f9c">
+		<part crc="704ce6e4" name="at4.m3"/>
+		<part crc="686cb0e6" name="at5.l3"/>
+		<part crc="baf87d80" name="at6.k3"/>
+		<part crc="48091ebe" name="at7.h3"/>
+		<part crc="d2c0bc33" name="11.a1"/>
+		<part crc="d2c0bc33" name="11.a1"/>
+		<part crc="aa8994dd" name="zippyrac.001"/>
+		<part crc="3a046dd1" name="mr8.3c"/>
+		<part crc="1cc3d3f4" name="mr9.3a"/>
+		<part crc="00c0f46b" name="8.n3"/>
+		<part crc="73ade73b" name="9.m3"/>
+		<part crc="fcfeaa69" name="10.k3"/>
+		<part crc="c9724350" name="mmi6349.ij"/>
+		<part crc="76062638" name="tbp24s10.3"/>
+		<part crc="a1130007" name="tbp18s.2"/>
+	</rom>
+	<rom index="2"></rom>
+	<rom index="3"></rom>
+	<rom index="4"></rom>
+
+	<nvram></nvram>
+
+	<remark></remark>
+
+	<mratimestamp>20210430005030</mratimestamp>
+</misterromdescription>

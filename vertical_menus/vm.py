@@ -282,7 +282,7 @@ def learn_row(rel):
     if base:
         b = base[0]
         row.update({k: b[k] for k in ("cw", "fix", "osd_bits", "cfg_suffix", "dip_default", "dip_note", "scaler_bits", "rbf")},
-                   cw_source="update_all: same set as " + os.path.basename(b["mra"]), core=b["core"], ccw=b["ccw"] if b["ccw"].startswith("osd ") else "")
+                   cw_source="update_all: same set as " + os.path.basename(b["mra"]), core=b["core"], ccw=b["ccw"] if b["ccw"].startswith(("osd ", "pos ", "cwpos ")) else "")
         return row
     same = {(g["cw"], g["fix"], g["osd_bits"], g["cfg_suffix"], g["ccw"] if g["ccw"].startswith("osd ") else "") for g in games()
             if g["core"] == core and g["cw"] in ("up", "down") and not g.get("modcore")}
@@ -450,7 +450,7 @@ def modsel(t=None):
     t = settings()["ticks"] if t is None else t
     return False if not modcores_on(t) else (True if fbflips_on(t) else "nofb")
 
-LOADFIX = ("RT-jtbubl-McuFix", "RT-jtkchamp-NmiFix", "RT-TaitoF2")     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
+LOADFIX = ("RT-jtbubl-McuFix", "RT-jtkchamp-NmiFix", "RT-TaitoF2", "RT-jtslap")     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
 def loadfix(g):
     return bool(g.get("modcore")) and g.get("rbf") in LOADFIX
 
@@ -625,6 +625,7 @@ def gfix_state(f, on=True, core="", ours=()):
     if f.get("type") in GFIX_DROP:
         if not on: return "off", "the Install game fixes tick is off", official
         if not official: return "retired", "the file is gone from this MiSTer", None
+        if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official     # the entry that takes its place isn't here
         return "dropped", "left out of the menus: " + (f.get("problem") or "a duplicate or withdrawn MRA"), None
     if f.get("type") == "nvram":              # third value: the save to put in, not an MRA
         if not on: return "off", "the Install game fixes tick is off", None
@@ -694,6 +695,10 @@ def menu_row(g, menu):
     so CCW has a core setting of its own next to the CW one"""
     c = g.get("ccw") or ""
     if menu == "ccw" and c.startswith("osd "): return dict(g, cw="up", fix="osd", osd_bits=c[4:], ccw="")
+    # "pos lo-hi=v" (CCW) / "cwpos lo-hi=v" (CW): the picture is the right way up as stock in that menu, but sits too low on a CRT: our own
+    # copy (own setname) with the core's picture position option set; the MRA's own DIPs, no flip
+    for m, k in (("ccw", "pos "), ("cw", "cwpos ")):
+        if menu == m and c.startswith(k): return dict(g, cw="down" if m == "cw" else "up", fix="osd", osd_bits=c[len(k):], dip_default="", dip_note="picture position", ccw="", posonly="1")
     return g
 
 def needs_flip(g, menu):
@@ -708,6 +713,7 @@ def place(g, menu, scaler):
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
+    if g["fix"] == "horizontal": return "horizontal"    # the core puts out a landscape picture: in no menu and no Other folder
     if g.get("ccw") == ("only" if menu == "cw" else "never"): return "one-way"    # "only" = not in CW at all (our CCW copy of a game that is right as it is in CW), "never" = not in CCW at all
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
@@ -767,7 +773,7 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
         if not n: return None
     return text
 
-NO_BIT0 = {"RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
+NO_BIT0 = {"Seta", "RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
 
 def cfg_bytes(bits, core=""):
     """'lo-hi=v' -> 16-byte status word with only that option set (bit 0 = reset, as Main writes it)"""
@@ -833,7 +839,7 @@ def flip_info():
         for g in rows(True):
             c = g.get("rbf") or g["core"]
             if g["fix"] == "osd" and g["osd_bits"]: osd.setdefault(g["core"], set()).add(g["osd_bits"]); osd.setdefault(c, set()).add(g["osd_bits"])
-            if menu_row(g, "ccw") is not g: osd.setdefault(g["core"], set()).add(g["ccw"][4:]); osd.setdefault(c, set()).add(g["ccw"][4:])
+            if (g["ccw"] or "").startswith("osd "): osd.setdefault(g["core"], set()).add(g["ccw"][4:]); osd.setdefault(c, set()).add(g["ccw"][4:])
             if g["fix"] == "nvram": nv.update({g["core"], c})
             if g["fix"] == "dip" and g["dip_default"]: dip[(g["setname"], g["core"])] = g["dip_default"]   # per core: an [MD] twin has its own DIP layout
         _flipinfo = ({k: sorted(v) for k, v in osd.items()}, nv, dip)
@@ -971,6 +977,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
         if fix == "parked": cnt["parked"] = cnt.get("parked", 0) + 1; continue
+        if fix == "horizontal": cnt["horizontal"] = cnt.get("horizontal", 0) + 1; continue
         if fix == "one-way": continue
         rbf = entry_rbf(g, src, fix) if fix not in ("hangs", "broken") else ""
         if not have_core(rbf, corefs) and not (g.get("modcore") and g["modcore"].lower().startswith((rbf.lower() + "_", rbf.lower() + "."))):
@@ -1034,7 +1041,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             dst = os.path.join(home, base_name)
             link(m, menu, src, dst); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
         text = fix_buttons(open(src, encoding="utf-8", errors="replace").read(), g)
-        dst = uniq(m, os.path.join(home, copy_name(os.path.basename(g["mra"]), menu)))
+        dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if g.get("posonly") else copy_name(os.path.basename(g["mra"]), menu)))
         bits = ""
         if fix == "nvram":     # a plain copy: the core names the game's EEPROM file after the MRA file,
             new = text         # so the copy gets its own, with the game's test-menu flip set
@@ -1072,8 +1079,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if fix == "scaler": ini_add.append(ns)
         if not DRY:
             os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
-        m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt[fix] += 1
-        entries.append((dst, g, {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix]))
+        m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); cnt["link" if g.get("posonly") else fix] += 1
+        entries.append((dst, g, "as-is" if g.get("posonly") else {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix]))
     shared = set()
     for dst, g, _ in entries:
         tmpl = nvstart.get(g["mra"])
@@ -1137,6 +1144,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
     if cnt.get("parked"): say(f"  {cnt['parked']} games left out (a 15 kHz CRT doesn't hold their picture)")
+    if cnt.get("horizontal"): say(f"  {cnt['horizontal']} game{'s' if cnt['horizontal'] > 1 else ''} left out (the core shows it in landscape)")
     if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
     if mod == "nofb":
         nfb = sum(1 for g in games() if is_fb(g) and g.get("modcore") and needs_flip(g, menu))
@@ -1837,7 +1845,7 @@ def cores_needed(t):
         if not t.get(menu): continue
         for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
-            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked", "horizontal", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
                 need.add(g["modcore"])
             elif g.get("modcore") and fix == "link" and gamefixes_on(t) and game_fixes().get(g["mra"]) and menu in (game_fixes()[g["mra"]].get("menus") or [menu]) \
                     and gfix_core(game_fixes()[g["mra"]], g) and gfix_check(game_fixes()[g["mra"]], g["modcore"])[0] in ("NEEDED", "CHANGED"):

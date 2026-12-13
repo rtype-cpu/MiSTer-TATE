@@ -2106,6 +2106,304 @@
       "crt_verified": "2026-12-13",
       "evidence": "cabinet 2026-12-13, both menus: CW on the official core, no flip (tests/fullpass/adhoc/ttcw), CCW on RT-MCR3Scroll-AddFlip with the flip (ttccw): cars whole, plays. With the official MRA most of each car was missing (pass n=983, 2792)",
       "without": "broken"
+    },
+    {
+      "id": "travrusa_timing",
+      "group": "traverse_timing",
+      "games": "Traverse USA / Zippy Race (US) [travrusa]",
+      "file": "_Arcade/Traverse USA- Zippy Race (US).mra",
+      "entry": "Traverse USA- Zippy Race (US).mra",
+      "type": "rbf_swap",
+      "broken_md5": [
+        "901be0481ff468bf6d39088e8e177972"
+      ],
+      "from_rbf": "traverseusa",
+      "to_rbf": "RT-TraverseUSA",
+      "fixed_md5": "fa07c7e5bbe0df3737766a516ac229bd",
+      "requires": [
+        "_Arcade/cores/RT-TraverseUSA_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution). Fix: RT-TraverseUSA_20261213.rbf (md5 6003f750303a8b44146ddafa0d4fc2ca), 2 lines in rtl/traverse_usa.vhd: 282 lines at 55.41 Hz, the M52 schematics' value, instead of 312 lines at 50.08 Hz; line rate stays 15.627 kHz",
+      "problem": "The picture rolls on the CRT: the official core draws 312 lines at 50 Hz",
+      "upstream_check": "Not needed once an official TraverseUSA core draws 282 lines; the MRA alone can't show that",
+      "fixed_test": "rbf!=traverseusa",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+    },
+    {
+      "id": "shtrider_timing",
+      "group": "traverse_timing",
+      "games": "Shot Rider [shtrider]",
+      "file": "_Arcade/Shot Rider (B-Board 89624B-1).mra",
+      "entry": "Shot Rider (B-Board 89624B-1).mra",
+      "type": "rbf_swap",
+      "broken_md5": [
+        "83851653a625363a6edb8c8162860f12"
+      ],
+      "from_rbf": "traverseusa",
+      "to_rbf": "RT-TraverseUSA",
+      "fixed_md5": "d2aa49c1a0d321ffe077d19521af8ec8",
+      "requires": [
+        "_Arcade/cores/RT-TraverseUSA_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution). Fix: RT-TraverseUSA_20261213.rbf (md5 6003f750303a8b44146ddafa0d4fc2ca), 2 lines in rtl/traverse_usa.vhd: 282 lines at 55.41 Hz, the M52 schematics' value, instead of 312 lines at 50.08 Hz; line rate stays 15.627 kHz",
+      "problem": "The picture rolls on the CRT: the official core draws 312 lines at 50 Hz",
+      "upstream_check": "Not needed once an official TraverseUSA core draws 282 lines; the MRA alone can't show that",
+      "fixed_test": "rbf!=traverseusa",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+    },
+    {
+      "id": "travrusab_timing",
+      "group": "traverse_timing",
+      "games": "Traverse USA (bootleg) [travrusab]",
+      "file": "_Arcade/_alternatives/_Traverse USA/Traverse USA (bootleg).mra",
+      "entry": "_alternatives/_Traverse USA/Traverse USA (bootleg).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "53ae958c6f18f22349b4ca8963182178"
+      ],
+      "fix_file": "files/traverse/Traverse USA (bootleg).mra",
+      "fixed_md5": "964502a7f44dc30556611193a52732bd",
+      "requires": [
+        "_Arcade/cores/RT-TraverseUSA_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution). Fix: RT-TraverseUSA_20261213.rbf (md5 6003f750303a8b44146ddafa0d4fc2ca), 2 lines in rtl/traverse_usa.vhd: 282 lines at 55.41 Hz, the M52 schematics' value, instead of 312 lines at 50.08 Hz; line rate stays 15.627 kHz. Also the US version's DIP switch block in place of the empty one",
+      "problem": "The picture rolls on the CRT: the official core draws 312 lines at 50 Hz. The CW entry also stays on the memory test: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed once an official TraverseUSA core draws 282 lines; the MRA alone can't show that",
+      "fixed_test": "rbf!=traverseusa",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+    },
+    {
+      "id": "mototour_timing",
+      "group": "traverse_timing",
+      "games": "MotoTour / Zippy Race (Tecfri license) [mototour]",
+      "file": "_Arcade/_alternatives/_Traverse USA/MotoTour - Zippy Race (Tecfri license).mra",
+      "entry": "_alternatives/_Traverse USA/MotoTour - Zippy Race (Tecfri license).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "28e1821aa07d4391a14428161bfe5d5e"
+      ],
+      "fix_file": "files/traverse/MotoTour - Zippy Race (Tecfri license).mra",
+      "fixed_md5": "5f19622240cda7a6e515812f5d144625",
+      "requires": [
+        "_Arcade/cores/RT-TraverseUSA_*.rbf"
+      ],
+      "source": "Official MRA (MiSTer distribution). Fix: RT-TraverseUSA_20261213.rbf (md5 6003f750303a8b44146ddafa0d4fc2ca), 2 lines in rtl/traverse_usa.vhd: 282 lines at 55.41 Hz, the M52 schematics' value, instead of 312 lines at 50.08 Hz; line rate stays 15.627 kHz. Also the US version's DIP switch block in place of the empty one",
+      "problem": "The picture rolls on the CRT: the official core draws 312 lines at 50 Hz. The CW entry also stays on the memory test: the MRA has no DIP switch settings",
+      "upstream_check": "Not needed once an official TraverseUSA core draws 282 lines; the MRA alone can't show that",
+      "fixed_test": "rbf!=traverseusa",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: starts and plays, CW and CCW (notes/non_flip_fixes_20261213.md). Cabinet check pending: does the rolling stop. Flip Screen: CW default FF,FE,00, CCW FF,FF,00"
+    },
+    {
+      "id": "alcon_jtslap",
+      "group": "jtslap_core",
+      "games": "Alcon (US) [alcon]",
+      "file": "_Arcade/Alcon (US).mra",
+      "entry": "Alcon (US).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtslap",
+      "to_rbf": "RT-jtslap",
+      "broken_md5": [
+        "ad0c42c748ef428cfbf72bfdbdf65d02"
+      ],
+      "fixed_md5": "bf4fd2fbe2f95f578a21cb0aa2a2836f",
+      "requires": [
+        "_Arcade/cores/RT-jtslap_*.rbf"
+      ],
+      "source": "Official MRA (jtcores), unchanged; its core isn't released for MiSTer. Fix: RT-jtslap_20261213.rbf (md5 946d2066d54709406aada94cd52715f9), built from jotego/jtcores: 1 line in cores/slap/cfg/macros.def, plus the generated header file",
+      "problem": "Doesn't load: the MRA names the jtslap core, which has no MiSTer release",
+      "upstream_check": "Not needed once an official jtslap core is in _Arcade/cores",
+      "fixed_test": "rbf!=jtslap",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped)"
+    },
+    {
+      "id": "slapfigha_jtslap",
+      "group": "jtslap_core",
+      "games": "Slap Fight (A76 set) [slapfigha]",
+      "file": "_Arcade/_alternatives/_Alcon/Slap Fight (A76 set, GX-006-A PCB).mra",
+      "entry": "_alternatives/_Alcon/Slap Fight (A76 set, GX-006-A PCB).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtslap",
+      "to_rbf": "RT-jtslap",
+      "broken_md5": [
+        "3baae44fdfa9849c40b14938bfa3d27a"
+      ],
+      "fixed_md5": "e4344c76ba11c5152b6c4543f902698e",
+      "requires": [
+        "_Arcade/cores/RT-jtslap_*.rbf"
+      ],
+      "source": "Official MRA (jtcores), unchanged; its core isn't released for MiSTer. Fix: RT-jtslap_20261213.rbf (md5 946d2066d54709406aada94cd52715f9), built from jotego/jtcores: 1 line in cores/slap/cfg/macros.def, plus the generated header file",
+      "problem": "Doesn't load: the MRA names the jtslap core, which has no MiSTer release",
+      "upstream_check": "Not needed once an official jtslap core is in _Arcade/cores",
+      "fixed_test": "rbf!=jtslap",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped)"
+    },
+    {
+      "id": "slapfigh_jtslap",
+      "group": "jtslap_core",
+      "games": "Slap Fight (A77 set) [slapfigh]",
+      "file": "_Arcade/_alternatives/_Alcon/Slap Fight (A77 set, 8606M PCB).mra",
+      "entry": "_alternatives/_Alcon/Slap Fight (A77 set, 8606M PCB).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtslap",
+      "to_rbf": "RT-jtslap",
+      "broken_md5": [
+        "21b00b3f600785770e37af282631b201"
+      ],
+      "fixed_md5": "2adebb08a54c7f8f3048df28f2efce03",
+      "requires": [
+        "_Arcade/cores/RT-jtslap_*.rbf"
+      ],
+      "source": "Official MRA (jtcores), unchanged; its core isn't released for MiSTer. Fix: RT-jtslap_20261213.rbf (md5 946d2066d54709406aada94cd52715f9), built from jotego/jtcores: 1 line in cores/slap/cfg/macros.def, plus the generated header file",
+      "problem": "Doesn't load: the MRA names the jtslap core, which has no MiSTer release",
+      "upstream_check": "Not needed once an official jtslap core is in _Arcade/cores",
+      "fixed_test": "rbf!=jtslap",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 3F (games.csv has CW and CCW swapped)"
+    },
+    {
+      "id": "tigerh_jtslap",
+      "group": "jtslap_core",
+      "games": "Tiger-Heli (US) [tigerh]",
+      "file": "_Arcade/Tiger-Heli (US).mra",
+      "entry": "Tiger-Heli (US).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtslap",
+      "to_rbf": "RT-jtslap",
+      "broken_md5": [
+        "2f59db7ed89472b1874a4d03336f43fe"
+      ],
+      "fixed_md5": "7269a081c18f811436e75b917f6c6115",
+      "requires": [
+        "_Arcade/cores/RT-jtslap_*.rbf"
+      ],
+      "source": "Official MRA (jtcores), unchanged; its core isn't released for MiSTer. Fix: RT-jtslap_20261213.rbf (md5 946d2066d54709406aada94cd52715f9), built from jotego/jtcores: 1 line in cores/slap/cfg/macros.def, plus the generated header file",
+      "problem": "Doesn't load: the MRA names the jtslap core, which has no MiSTer release",
+      "upstream_check": "Not needed once an official jtslap core is in _Arcade/cores",
+      "fixed_test": "rbf!=jtslap",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped)"
+    },
+    {
+      "id": "tigerhj_jtslap",
+      "group": "jtslap_core",
+      "games": "Tiger-Heli (Japan) [tigerhj]",
+      "file": "_Arcade/_alternatives/_Tiger-Heli/Tiger-Heli (Japan).mra",
+      "entry": "_alternatives/_Tiger-Heli/Tiger-Heli (Japan).mra",
+      "type": "rbf_swap",
+      "from_rbf": "jtslap",
+      "to_rbf": "RT-jtslap",
+      "broken_md5": [
+        "1eb33398375b1faf718ea5deb7eaa591"
+      ],
+      "fixed_md5": "8c8634afa54c962b318f4691c6cb791d",
+      "requires": [
+        "_Arcade/cores/RT-jtslap_*.rbf"
+      ],
+      "source": "Official MRA (jtcores), unchanged; its core isn't released for MiSTer. Fix: RT-jtslap_20261213.rbf (md5 946d2066d54709406aada94cd52715f9), built from jotego/jtcores: 1 line in cores/slap/cfg/macros.def, plus the generated header file",
+      "problem": "Doesn't load: the MRA names the jtslap core, which has no MiSTer release",
+      "upstream_check": "Not needed once an official jtslap core is in _Arcade/cores",
+      "fixed_test": "rbf!=jtslap",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz (notes/non_flip_fixes_20261213.md). Cabinet check pending. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped)"
+    },
+    {
+      "id": "timesold_alpha68k",
+      "group": "alpha68k_logo",
+      "games": "Time Soldiers (US Rev 3), alpha68k core",
+      "file": "_Arcade/Time Soldiers (US Rev 3).mra",
+      "entry": "Time Soldiers (US Rev 3).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [
+        "ed8daeb506eb0fcc1d93ff530937cd88"
+      ],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Alpha68kMD_*.rbf",
+        "_Arcade/Time Soldiers (US Rev 3) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution file for the Alpha68k core (Alpha68k_20221223, still the newest). The [MD] file runs the same set on the Alpha68kMD core",
+      "problem": "The title logo is garbled on the old alpha68k core; the [MD] entry of the same set shows it right. Left out only while the [MD] file and the Alpha68kMD core are on the MiSTer",
+      "upstream_check": "Not needed once a newer Alpha68k core draws the logo right",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "clean_install": "yes",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "cabinet pass rows CW 12 and 20, CCW 1861 and 1869 (this file and the [MD] one); test MiSTer: logo garbled on every load of Time Soldiers (4 of 4), clean on Alpha68kMD. To undo: empty crt_verified"
+    },
+    {
+      "id": "timesold1_alpha68k",
+      "group": "alpha68k_logo",
+      "games": "Time Soldiers (US Rev 1), alpha68k core",
+      "file": "_Arcade/_alternatives/_Time Soldiers/Time Soldiers (US Rev 1).mra",
+      "entry": "_alternatives/_Time Soldiers/Time Soldiers (US Rev 1).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [
+        "fc9fe4a59f47bfc519189b2c6be8580b"
+      ],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Alpha68kMD_*.rbf",
+        "_Arcade/_alternatives/_Time Soldiers/Time Soldiers (US Rev 1) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution file for the Alpha68k core (Alpha68k_20221223, still the newest). The [MD] file runs the same set on the Alpha68kMD core",
+      "problem": "The title logo is garbled on the old alpha68k core; the [MD] entry of the same set shows it right. Left out only while the [MD] file and the Alpha68kMD core are on the MiSTer",
+      "upstream_check": "Not needed once a newer Alpha68k core draws the logo right",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "clean_install": "yes",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "cabinet pass rows CW 9 and 17, CCW 1858 and 1866 (this file and the [MD] one); test MiSTer: logo garbled on every load of Time Soldiers (4 of 4), clean on Alpha68kMD. To undo: empty crt_verified"
+    },
+    {
+      "id": "btlfield_alpha68k",
+      "group": "alpha68k_logo",
+      "games": "Battle Field (Japan), alpha68k core",
+      "file": "_Arcade/_alternatives/_Time Soldiers/Battle Field (Japan).mra",
+      "entry": "_alternatives/_Time Soldiers/Battle Field (Japan).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [
+        "3f76d8ae66edd3caf69ba32084071064"
+      ],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Alpha68kMD_*.rbf",
+        "_Arcade/_alternatives/_Time Soldiers/Battle Field (Japan) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution file for the Alpha68k core (Alpha68k_20221223, still the newest). The [MD] file runs the same set on the Alpha68kMD core",
+      "problem": "The title logo is garbled on the old alpha68k core; the [MD] entry of the same set shows it right. Left out only while the [MD] file and the Alpha68kMD core are on the MiSTer",
+      "upstream_check": "Not needed once a newer Alpha68k core draws the logo right",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "clean_install": "yes",
+      "second_mister_verified": "2026-12-11",
+      "crt_verified": "2026-12-11",
+      "evidence": "cabinet pass rows CW 6 and 13, CCW 1855 and 1862 (this file and the [MD] one); test MiSTer: logo garbled on every load of Time Soldiers (4 of 4), clean on Alpha68kMD. To undo: empty crt_verified"
     }
   ]
 }

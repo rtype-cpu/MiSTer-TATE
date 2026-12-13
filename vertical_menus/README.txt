@@ -112,8 +112,12 @@ Game notes
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the
   maker's manual prints that switch as NOT IN USE.
-  Slap Fight, Tiger-Heli and Alcon (US), the Jotego versions: there is no jtslap core for MiSTer yet,
-  only the game files. They are in Other / Doesn't start and come back when Install finds the core.
+  Slap Fight (A76, A77), Tiger-Heli (US, Japan) and Alcon (US), the Jotego versions: these need Install
+  modified cores. Jotego doesn't release his core for MiSTer, so RT-jtslap is our build of his public
+  source. Without it they are in Other / Doesn't start. The bootlegs run on another, official core.
+  Time Soldiers (2 versions) and Battle Field: the old alpha68k core garbles the title logo. With Install
+  game fixes the menus show only the [MD] versions, as long as those are on this MiSTer.
+  Mustache Boy (Japan): its core shows the picture in landscape, so it is in neither menu.
   Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the
   official MRAs load graphics ROMs with their bytes swapped. In Other until our corrected MRAs are
   tested on a CRT. The other versions of both games load normally.

@@ -1,0 +1,81 @@
+<misterromdescription>
+	<name>Megumi Rescue (Japan) [cocktail flip]</name>
+	<region>Japan</region>
+	<homebrew>no</homebrew>
+	<bootleg>no</bootleg>
+	<version></version>
+	<alternative></alternative>
+	<platform>Sega System E</platform>
+	<series></series>
+	<year>1987</year>
+	<manufacturer>Sega / Exa</manufacturer>
+	<category>Ball and Paddle</category>
+
+	<setname>megrescu_rtc</setname>
+	<parent>megrescu</parent>
+	<mameversion>0245</mameversion>
+	<rbf>SMS</rbf>
+	<about></about>
+
+	<resolution>15kHz</resolution>
+	<rotation>vertical (cw)</rotation>
+	<flip></flip>
+
+	<players>2</players>
+	<joystick>8-way</joystick>
+	<buttons names="Launch/Button1,Button2,Start,Coin,Pause,-,-,-,SaveState" default="A,B,Start,Select,R" count="1"/>
+	
+	<switches base="24" default="FF,FF,FF">
+		<!-- SWA -->
+		<!-- SWB -->
+		<dip name="Lives" bits="10,11" ids="Cheat,4,3,2"/>
+		<dip name="Cabinet" bits="12" ids="Upright,Cocktail"/>
+		<!-- SWC -->
+		<dip name="Service Toggle" bits="18" ids="On,Off"/>
+		<dip name="Service Mode" bits="19" ids="On,Off"/>
+	</switches>
+	
+	<rom index="0" zip="megrescu.zip" type="merged" md5="31084284291fe1328d7963a3eda660fa">
+		<!-- banks, size: 0x40000 -->
+		<part crc="278CABA8" name="v10_30ic.5"/>
+		<part crc="BDA242D1" name="v10_30ic.4"/>
+		<part crc="56E36F85" name="v10_30ic.3"/>
+		<part crc="5B74C767" name="v10_30ic.2"/>
+		<part crc="278CABA8" name="v10_30ic.5"/>
+		<part crc="BDA242D1" name="v10_30ic.4"/>
+		<part crc="56E36F85" name="v10_30ic.3"/>
+		<part crc="5B74C767" name="v10_30ic.2"/>
+
+		<!-- maincpu, size: 0x8000 -->
+		<part crc="490d0059" name="v10_30ic.7"/>
+		<!-- forced cocktail flip: flag C018 always on, title drawn turned, player 1 controls kept -->
+		<patch offset="0x4001A">3E FF 32 18 C0 C3 B1 53</patch>
+		<patch offset="0x45EA4">CD 1A 00</patch>
+		<patch offset="0x45ED0">00 00 00</patch>
+		<patch offset="0x46462">00 00 00</patch>
+		<patch offset="0x46498">36 FF</patch>
+		<patch offset="0x453BE">06</patch>
+		<patch offset="0x453C6">07</patch>
+		<patch offset="0x45414">06</patch>
+		<patch offset="0x4541C">06</patch>
+		<patch offset="0x45424">07</patch>
+		<patch offset="0x4548C">CD B3 06 00 00 00</patch>
+		<patch offset="0x454C0">CD B3 06 00</patch>
+		<patch offset="0x403F7">00 00</patch>
+		<patch offset="0x42480">18 02</patch>
+		<patch offset="0x43D07">00 00</patch>
+		<patch offset="0x443E7">18 04</patch>
+		<patch offset="0x44451">00 00</patch>
+		<patch offset="0x456F6">18 06</patch>
+	</rom>
+	<rom index="4">
+		<part>04</part>
+	</rom>
+<!--
+	<nvram index="4" size="3"/>
+-->
+
+	<remark></remark>
+
+	<mratimestamp>20220531000000</mratimestamp>
+</misterromdescription>

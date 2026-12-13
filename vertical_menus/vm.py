@@ -413,11 +413,12 @@ def rom_problem(src):
             if not ok: return f"missing {n}" + (f" (crc {c})" if c else "") + " in " + "|".join(zips)
     return None
 
-def core_files():
-    """the .rbf files in _Arcade/cores, lower case; None when there are none or it can't be read (then no game is judged by its core)"""
+def core_files(ours=()):
+    """the .rbf files in _Arcade/cores, lower case; None when there are none or it can't be read (then no game is judged by its core).
+    ours: file names (lower case) to leave out: the cores we copied, which the running Install may take out again"""
     try: out = [e.name.lower() for e in os.scandir(os.path.join(ARC, "cores")) if e.name.lower().endswith(".rbf") and not e.is_dir(follow_symlinks=False)]
     except OSError: return None
-    return out or None
+    return [f for f in out if f not in ours] or None
 
 def have_core(rbf, files):
     """would the MiSTer find a core for this <rbf>? Its own rule: <rbf> or Arcade-<rbf>, then . or _, case ignored"""
@@ -501,13 +502,22 @@ def gfix_entry(f):
     if f.get("entry"): return f["entry"]
     return f["file"][len("_Arcade/"):] if f.get("file", "").startswith("_Arcade/") else ""
 
-def gfix_check(f):
-    """check_fixes.py's state of the official file: (NEEDED / APPLIED / CHANGED / MISSING / NO-CORE, its path)"""
+def gfix_core(f, g):
+    """the modified core this game's fix loads (Air Gallet: the row's own core, also where the entry needs no flip), or \"\""""
+    r = f.get("to_rbf") or ""; c = g.get("modcore") or ""      # rows() empties modcore when the modified cores are off
+    return c if r and c.lower().startswith((r.lower() + "_", r.lower() + ".")) else ""
+
+def gfix_check(f, core="", ours=()):
+    """check_fixes.py's state of the official file: (NEEDED / APPLIED / CHANGED / MISSING / NO-CORE, its path)
+    core: a modified core this Install will put in; ours: the ones an earlier Install put in (lower case), which count only as "core\""""
+    def have(r):
+        fs = [os.path.basename(p) for p in __import__("glob").glob(os.path.join(ROOT, r))]
+        return any(x.lower() not in ours for x in fs) or bool(core) and __import__("fnmatch").fnmatch(core, os.path.basename(r))
     p = os.path.join(ROOT, f["file"])
     if not os.path.isfile(p) and f["file"].startswith("_Arcade/"):
         h = os.path.join(HID, f["file"][len("_Arcade/"):]); p = h if os.path.isfile(h) else p
     if not os.path.isfile(p): return "MISSING", p
-    if not all(__import__("glob").glob(os.path.join(ROOT, r)) for r in f.get("requires", [])): return "NO-CORE", p
+    if not all(have(r) for r in f.get("requires", [])): return "NO-CORE", p
     h = md5(p)
     if h == f.get("fixed_md5"): return "APPLIED", p
     if h in f.get("broken_md5", []): return "NEEDED", p
@@ -594,9 +604,9 @@ def derive_patch(f, official):
     os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(raw)     # like an rbf_swap copy (also for a dry run)
     return out, None
 
-def gfix_state(f, on=True):
+def gfix_state(f, on=True, core="", ours=()):
     """(state, why, the MRA the menu should use: None = the game's own source)"""
-    chk, off = gfix_check(f)
+    chk, off = gfix_check(f, core, ours)
     official = off if os.path.isfile(off) else None
     if f.get("type") == "derive_patch":       # never the official file in its place: made from the user's ROM, or left out
         if not on: return "off", "the Install game fixes tick is off", None
@@ -892,7 +902,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores)
     m.setdefault("corelinks", {})[cores] = menu
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
-    corefs = core_files(); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
+    ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
+    corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
     if roms is None: roms = romcheck_on()
     if adult is None: adult = adult_on()
     noroms = []
@@ -927,7 +938,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
     for g in rows(mod):
         g = menu_row(g, menu)
-        src = src_path(g["mra"]); fixed = False
+        src = src_path(g["mra"]); fixed = False; fcore = ""
         r = gfx.get(g["mra"])
         if r and menu not in (r.get("menus") or [menu]): r = None     # checked in the other menu only: the official file here
         if r and r.get("to_rbf") in LOADFIX: r = None          # the row itself names our core (and falls back with the modified cores tick)
@@ -946,7 +957,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if st == "needed": nvstart[g["mra"]] = tmpl
             r = None
         if r:
-            st, why, use = gfix_state(r, gfix)
+            fcore = gfix_core(r, g); st, why, use = gfix_state(r, gfix, fcore, ours)
             if gstate.get(g["mra"]) != st: glog.append(f"game fix {r['id']} {g['mra']}: {st} ({why})")
             gstate[g["mra"]] = st
             if use: src = use                       # the fixed copy, or the official file (upstream / off / blocked)
@@ -965,7 +976,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if why:                                        # "Only games with ROMs": Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
-        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)): used.add(g["modcore"])   # an as-is official MRA keeps its core
+        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g) or (fixed and fcore)): used.add(g["modcore"])   # an as-is official MRA keeps its core
         if fix in ("nofix", "scaler-off", "untested", "hangs", "broken"):        # shows upside down: Other folder, not the list
             cnt[fix] += 1
             if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
@@ -1797,6 +1808,9 @@ def cores_needed(t):
             fix = place(g, menu, bool(t.get("scaler")))
             if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
                 need.add(g["modcore"])
+            elif g.get("modcore") and fix == "link" and gamefixes_on(t) and game_fixes().get(g["mra"]) and menu in (game_fixes()[g["mra"]].get("menus") or [menu]) \
+                    and gfix_core(game_fixes()[g["mra"]], g) and gfix_check(game_fixes()[g["mra"]], g["modcore"])[0] in ("NEEDED", "CHANGED"):
+                need.add(g["modcore"])      # an as-is entry whose game fix loads our core
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
 
 def get_cores(need):

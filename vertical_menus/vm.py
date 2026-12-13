@@ -701,6 +701,7 @@ def needs_flip(g, menu):
 def place(g, menu, scaler):
     """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' (Other)"""
     g = menu_row(g, menu)
+    if g["fix"] == "own": return "one-way"      # our own MRA on our core takes its place in both menus (the fallback brings it back)
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
@@ -763,7 +764,7 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
         if not n: return None
     return text
 
-NO_BIT0 = {"RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
+NO_BIT0 = {"RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
 
 def cfg_bytes(bits, core=""):
     """'lo-hi=v' -> 16-byte status word with only that option set (bit 0 = reset, as Main writes it)"""

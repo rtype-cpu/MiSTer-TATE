@@ -1,5 +1,5 @@
 <misterromdescription>
-	<name>Megumi Rescue (Japan) [cocktail flip]</name>
+	<name>Megumi Rescue (Japan) [Game Flip]</name>
 	<region>Japan</region>
 	<homebrew>no</homebrew>
 	<bootleg>no</bootleg>
@@ -11,10 +11,10 @@
 	<manufacturer>Sega / Exa</manufacturer>
 	<category>Ball and Paddle</category>
 
-	<setname>megrescu_rtc</setname>
+	<setname>megrescu_rtg</setname>
 	<parent>megrescu</parent>
 	<mameversion>0245</mameversion>
-	<rbf>SMS</rbf>
+	<rbf>RT-SMSSysE-GameFlip</rbf>
 	<about></about>
 
 	<resolution>15kHz</resolution>
@@ -48,28 +48,9 @@
 
 		<!-- maincpu, size: 0x8000 -->
 		<part crc="490d0059" name="v10_30ic.7"/>
-		<!-- forced cocktail flip: flag C018 always on, title drawn turned, player 1 controls kept -->
-		<patch offset="0x4001A">3E FF 32 18 C0 C3 B1 53</patch>
-		<patch offset="0x45EA4">CD 1A 00</patch>
-		<patch offset="0x45ED0">00 00 00</patch>
-		<patch offset="0x46462">00 00 00</patch>
-		<patch offset="0x46498">36 FF</patch>
-		<patch offset="0x453BE">06</patch>
-		<patch offset="0x453C6">07</patch>
-		<patch offset="0x45414">06</patch>
-		<patch offset="0x4541C">06</patch>
-		<patch offset="0x45424">07</patch>
-		<patch offset="0x4548C">CD B3 06 00 00 00</patch>
-		<patch offset="0x454C0">CD B3 06 00</patch>
-		<patch offset="0x403F7">00 00</patch>
-		<patch offset="0x42480">18 02</patch>
-		<patch offset="0x43D07">00 00</patch>
-		<patch offset="0x443E7">18 04</patch>
-		<patch offset="0x44451">00 00</patch>
-		<patch offset="0x456F6">18 06</patch>
 	</rom>
 	<rom index="4">
-		<part>04</part>
+		<part>04 01</part>
 	</rom>
 <!--
 	<nvram index="4" size="3"/>

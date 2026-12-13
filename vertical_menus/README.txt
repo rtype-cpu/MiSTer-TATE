@@ -84,9 +84,11 @@ Game notes
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
   the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
-  Megumi Rescue, CCW: our game file keeps the game's own cocktail flip on, on the official core. The
-  HI-SCORE label at the top is half off the edge. The SMS core opens its menu by itself when the game
-  starts: close it with the menu button.
+  Megumi Rescue [Game Flip], CW and CCW: uses our RT-SMSSysE-GameFlip core, so it needs Install modified
+  cores. Its menu has a Game Flip option (changing it restarts the game). Off, in CW, is the original
+  game. On, in CCW, the core keeps the game's own cocktail flip on, with a small ROM patch that is only
+  there while it's on, and moves the picture 8 pixels so it fits (that move is additional functionality
+  over the original hardware). Without modified cores the official version is in CW only.
   Cosmo Police Galivan, Ufo Robo Dangar, Ninja Emaki and Youma Ninpou Chou on the rmGalivan core, CW:
   these need Install modified cores. With the official core's flip the sprites stay upside down.
   Nostradamus (all versions), CW: this needs Install modified cores. With the official core's flip the

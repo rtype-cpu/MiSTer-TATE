@@ -1950,6 +1950,50 @@
       "second_mister_verified": "2026-12-13",
       "crt_verified": "",
       "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after (tests/preinstall/shots/mjg_stk and mjg). This copy itself has not been run: same ROM block. Not checked on the cabinet yet"
+    },
+    {
+      "id": "sinistarp_cmos",
+      "group": "sinistar_prototypes",
+      "games": "Sinistar (AMOA-82 prototype) [sinistarp]",
+      "file": "_Arcade/_alternatives/_Sinistar/Sinistar (AMOA-82 prototype).mra",
+      "entry": "_alternatives/_Sinistar/Sinistar (AMOA-82 prototype).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "e7fc0630b9722052b8e967d81204b719"
+      ],
+      "fixed_md5": "fc59089c530169413331e51026a961fa",
+      "fix_file": "files/sinistar/Sinistar (AMOA-82 prototype).mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution. Fix: the 1,024-byte settings block inside rom index 0 is the prototype's own factory default as in MAME, instead of revision 3's; its md5 attribute updated. Nothing else differs",
+      "problem": "Stops at FACTORY SETTINGS RESTORED until Advance is pressed: the MRA has the settings block of a later version",
+      "upstream_check": "Not needed when the MRA's ROM md5 is the prototype's",
+      "fixed_test": "re:md5=\"7b4c56fc9a65763cbc711653b4a0edba\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "Cabinet pass 1473/1474 (CW) and 3275/3276 (CCW): official MRA waits at the notice. Second MiSTer 2026-12-13, stock core Robotron_20261003, not flipped: goes straight to the title and demo (tests/preinstall/shots/sn_SNT_sinistarp). ROM md5 checked against the zip. Not run yet: RT-Robotron with Flip Screen on, and the cabinet"
+    },
+    {
+      "id": "sinistar1_cmos",
+      "group": "sinistar_prototypes",
+      "games": "Sinistar (prototype version) [sinistar1]",
+      "file": "_Arcade/Arcade/_alternatives/_Sinistar/Sinistar (prototype version).mra",
+      "entry": "Arcade/_alternatives/_Sinistar/Sinistar (prototype version).mra",
+      "type": "replace_file",
+      "broken_md5": [
+        "26c5765a0abe0bd7e2d524595d109e2b"
+      ],
+      "fixed_md5": "325df31ac003cb866900e97e6724e9a8",
+      "fix_file": "files/sinistar/Sinistar (prototype version).mra",
+      "requires": [],
+      "source": "Broken file: MiSTer distribution. Fix: the 1,024-byte settings block inside rom index 0 is the prototype's own factory default as in MAME, instead of revision 3's; its md5 attribute updated. Nothing else differs",
+      "problem": "Stops at FACTORY SETTINGS RESTORED until Advance is pressed: the MRA has the settings block of a later version",
+      "upstream_check": "Not needed when the MRA's ROM md5 is the prototype's",
+      "fixed_test": "re:md5=\"7b4c56fc9a65763cbc711653b4a0edba\"",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "",
+      "evidence": "Cabinet pass 1473/1474 (CW) and 3275/3276 (CCW): official MRA waits at the notice. Second MiSTer 2026-12-13, stock core Robotron_20261003, not flipped: goes straight to the title and demo (tests/preinstall/shots/sn_SNT_sinistar1). ROM md5 checked against the zip. Not run yet: RT-Robotron with Flip Screen on, and the cabinet"
     }
   ]
 }

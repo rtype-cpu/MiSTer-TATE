@@ -86,6 +86,8 @@ Game notes
   modified cores. With the official cores' flip the text sits a few pixels off. On Galmedes's high-score
   screen the text at the bottom is 7 pixels off in CW: that's how the game itself draws it. CCW uses the
   official cores.
+  Chequered Flag, the TomSVR versions: no CCW flip, the core only turns the HDMI picture. The FF version
+  works in both menus. The Japan set only exists for the TomSVR core, so it has no CCW entry.
   Drift Out (Europe, Cameltry conversion), CW and CCW: needs Install modified cores. On the official core
   half of the track is black.
   Megumi Rescue [Game Flip], CW and CCW: uses our RT-SMSSysE-GameFlip core, so it needs Install modified

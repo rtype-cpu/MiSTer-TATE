@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.nvm binary
 *.rbf binary
+# kept byte for byte: the same file as tested (CRLF, as the official one)
+vertical_menus/fixes/files/solarfox/* -text

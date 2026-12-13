@@ -2023,22 +2023,23 @@
       "games": "Solar Fox [solarfox]",
       "file": "_Arcade/Solar Fox.mra",
       "entry": "Solar Fox.mra",
-      "type": "core_fault",
+      "type": "replace_file",
       "broken_md5": [
         "09ddca143adff12300270b52c14346d3"
       ],
-      "fixed_md5": "",
+      "fixed_md5": "2546a41cc97558e3ebd21fdd803a392a",
       "requires": [
         "_Arcade/cores/MCR1_*.rbf"
       ],
-      "source": "Official MRA (MiSTer distribution), unchanged; the fault is in the official core MCR1_20260418. No fix yet",
-      "problem": "Bright green background all the time and garbage tiles in play, with or without the flip. MAME is normal with the same ROMs",
-      "upstream_check": "Test again when a newer official MCR1 core than 20260418 arrives; the MRA alone can't show that",
-      "fixed_test": "",
+      "source": "Broken file: MiSTer distribution (its battery RAM part, rom index 4, is empty). Fix: the battery RAM starts filled with FF, like an erased board, so the game loads its factory settings. No ROM data",
+      "problem": "Green background, garbage tiles in play and no ships: the battery RAM starts as zeros, which the game takes for its settings. MAME is normal with the same ROMs",
+      "upstream_check": "Not needed when the official MRA fills rom index 4 (fixed_test) or is our file (APPLIED)",
+      "fixed_test": "re:<rom index=\"4\"[^>]*>\\s*<part",
       "upstream_ref": "",
-      "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, MCR1_20260418: tests/preinstall/shots/audit5_F6_Solar_stock (no flip), audit5_F3_Solar_stock_flip. Cabinet pass n=969 and 2778 looked at the demo only: same green background. The menus list it under Other / Doesn't start (round 128)"
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, both menus, on RT-MCR1_20261213 (tests/fullpass/adhoc/solcw, solccw): black background, coin works, plays; the official MRA gave a green background (pass n=969, 2778). On the official core MCR1_20260418 without the flip, as the CW menu uses it: second MiSTer only (tests/preinstall/shots/audit5_F7_Solar_FF_stock). Was logged as a core fault in round 128",
+      "fix_file": "files/solarfox/Solar Fox.mra"
     }
   ]
 }

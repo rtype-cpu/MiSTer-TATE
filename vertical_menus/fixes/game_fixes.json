@@ -1,5 +1,5 @@
 {
-  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update). without (optional, \"broken\"): when the fix is off or can't be used and the official file is still a known-broken one, the menus list the game under Other / Doesn't start.",
+  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update). without (optional, \"broken\", or \"broken-official\" = only on the official core): when the fix is off or can't be used and the official file is still a known-broken one, the menus list the game under Other / Doesn't start.",
   "fixes": [
     {
       "id": "ckong2_ckongfix",
@@ -200,7 +200,8 @@
       "fixed_test": "md5:eb4698d5fe742fc83053e12c02f684fa",
       "upstream_ref": "",
       "evidence": "cabinet 2026-12-11 11:31Z (webcam, mister2/cabslot/photos): CW [CW flip] copy upright, CCW as-is exactly upside down; title screen drawn",
-      "clean_install": "yes: in the current distribution_mister db (from MRA-Alternatives_MiSTer, 2026-08-23 copy)"
+      "clean_install": "yes: in the current distribution_mister db (from MRA-Alternatives_MiSTer, 2026-08-23 copy)",
+      "without": "broken"
     },
     {
       "id": "arbalest_rbf",
@@ -275,7 +276,8 @@
       "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
-      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW",
+      "without": "broken-official"
     },
     {
       "id": "agalletah_reset",
@@ -300,7 +302,8 @@
       "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
-      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW",
+      "without": "broken-official"
     },
     {
       "id": "agalletak_reset",
@@ -325,7 +328,8 @@
       "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
-      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW",
+      "without": "broken-official"
     },
     {
       "id": "agalletat_reset",
@@ -350,7 +354,8 @@
       "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
-      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW",
+      "without": "broken-official"
     },
     {
       "id": "agalletau_reset",
@@ -375,7 +380,8 @@
       "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
-      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW",
+      "without": "broken-official"
     },
     {
       "id": "agalletaj_reset",
@@ -400,7 +406,8 @@
       "upstream_ref": "MAME src/mame/cave/cave.cpp sailormn_startup",
       "second_mister_verified": "2026-12-11",
       "crt_verified": "2026-12-11",
-      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW"
+      "evidence": "Second MiSTer 2026-12-11: stock core all-black frame (mister2/shots/agalleta_stock.png); RT core title screen for all 6 older sets (mister2/shots/agallet_older_*_rt.png). Cabinet: CCW as-is black after reboot+retry (pass n=2069-2071); CW nvram copies on RT core fine; cabinet 2026-12-11 11:52Z webcam (mister2/cabslot/photos_ag): CCW copy on RT-CaveBanpresto runs attract, upside down on the CW cabinet = correct CCW",
+      "without": "broken-official"
     },
     {
       "id": "blueprntj_japan_stale",
@@ -1158,7 +1165,8 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13 (CW 1090, CCW 2893): official MRA stays on the test screen. The same MRA with the block: demo and game-over maze, upright (CW, tests/fullpass/adhoc/fasthang). CCW with the flip CFG: normal demo, upright, on the second MiSTer 2026-12-13. ROM check: the program differs from Hangly Man 1000's in 2 of 16384 bytes, same DIP switch code"
+      "evidence": "cabinet pass 2026-12-13 (CW 1090, CCW 2893): official MRA stays on the test screen. The same MRA with the block: demo and game-over maze, upright (CW, tests/fullpass/adhoc/fasthang). CCW with the flip CFG: normal demo, upright, on the second MiSTer 2026-12-13. ROM check: the program differs from Hangly Man 1000's in 2 of 16384 bytes, same DIP switch code",
+      "without": "broken"
     },
     {
       "id": "nwpuc2b_switches",
@@ -1468,7 +1476,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2egc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2egc). ROM check: the four parts are 262144 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2eg_prg_2",
@@ -1492,7 +1501,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2egc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eg). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2egc). ROM check: the four parts are 262144 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2eua_prg",
@@ -1516,7 +1526,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2euac). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2euac). ROM check: the four parts are 262144 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2eua_prg_2",
@@ -1540,7 +1551,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2euac). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eua). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2euac). ROM check: the four parts are 262144 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2eup_prg",
@@ -1564,7 +1576,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2eup_prg_2",
@@ -1588,7 +1601,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW. The fixed MRA with Flip Screen on (7F,FF): title and demo play, upright in CW (tests/fullpass/adhoc/raiden2eup). CCW, cabinet 2026-12-13: the fixed MRA with the stock switches (FF,FF) runs past the black screen to title and demo, right way round for CCW (tests/fullpass/adhoc/raiden2eupc). ROM check: the four parts are 262144 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2dx_prg",
@@ -1612,7 +1626,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raiden2dx_prg_2",
@@ -1636,7 +1651,8 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip"
+      "evidence": "cabinet pass 2026-12-13: official MRA black in CW and CCW. The fixed MRA runs title and demo, right way round, in CW with Flip Screen on (7F,FF; tests/fullpass/adhoc/raiden2dxw) and in CCW with the stock switches (FF,FF; adhoc/raiden2dxc). ROM check: the four parts are 524288 bytes each and in raiden2.zip",
+      "without": "broken"
     },
     {
       "id": "raidendx_old_stale",
@@ -1658,7 +1674,8 @@
       "clean_install": "no: distribution_mister lists only Raiden DX (UK).mra (downloader store 2026-12-09)",
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet pass 2026-12-13 with Raiden2_20260825, CW: n=1404 (this file) garbled and frozen, n=1403 (Raiden DX (UK)) upright and running. CCW uses the same file, not loaded there"
+      "evidence": "cabinet pass 2026-12-13 with Raiden2_20260825, CW: n=1404 (this file) garbled and frozen, n=1403 (Raiden DX (UK)) upright and running. CCW uses the same file, not loaded there",
+      "without": "broken"
     },
     {
       "id": "qix_startnvm",

@@ -52,7 +52,8 @@ Install game fixes
   fix against the official file: still broken = our copy; the official file is fixed (same
   as ours, or passes the fix's upstream test) = the menu uses it again; changed but not
   known to be fixed = our copy is kept and update.log says so. The help pages list every
-  fix and each game's state on this MiSTer.
+  fix and each game's state on this MiSTer. With this off, games that don't work on their
+  official file go to Other / Doesn't start; games with only wrong colours stay in the list.
   Raiden II (easier: Germany, US set 1, US prototype 11-16; harder: Raiden DX hardware, Korea): the
   official MRAs load only two of the four program ROMs (black screen). Both menus have fixed copies.
   Raiden DX.mra: an old file that may still be on the card, made for an older core (scrambled

@@ -133,7 +133,7 @@ def fb_table():
     lines = [f"{'Core (RT-)':<19}{'CW':>3}{'CCW':>5}"]
     for k, v in sorted(per.items(), key=lambda kv: kv[0].lower()):
         lines.append(f"{short(k) + ('' if v['how'] == 'framebuffer' else '+'):<19}{v['cw']:>3}{v['ccw']:>5}")
-    lines.append("+ reads the board's own frame store backwards")
+    lines.append("+ core's own store, no added lag")
     gl = [f"{n[:33]}{f' x{c}' if c > 1 else ''} {m}" for (n, m), c in sorted(games.items(), key=lambda kv: kv[0][0].lower())]
     pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(gl[i:i + 9]) for i in range(0, len(gl), 9))
     tot = {m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}
@@ -248,7 +248,7 @@ def describe(key, st, checks, cnt):
                 "2. Connect the board's own flip circuit (used for cocktail mode) to a core setting.\n"
                 "3. Use the game's own test-menu flip, but the core is modified so the setting is saved.\n"
                 "4. Fix core bugs that stopped a game running on a CRT.\n"
-                "5. Last resort: add a flip the board never had (marked * below)."
+                "5. Last resort: add a flip the board never had (marked * below). Atomiswave: reads the system's own frame buffer in reverse, no extra buffer or lag."
                 "\fNo official core is replaced. Each change is sent to the core's developer. When an official core gains the flip, "
                 "the script switches back to it and removes ours.\f" + table)
     return {

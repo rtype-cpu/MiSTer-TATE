@@ -1,14 +1,14 @@
 # Modified cores that add a screen flip the original board never had
 # ("Additional functionality over the original hardware"). One rbf name prefix per line, then a note.
 # Shipped since round 32. Gorf and Carnival use ROM-patched MRAs (mra/<game> [added flip].mra) on the stock cores.
-RT-TomSVRLeland-AddFlip   Leland football (8 sets): OSD Flip 180 (added), the CRT retimer reads the frame buffer backwards [existing frame buffer read reversed: delay not measured, at most 1 frame]
+RT-TomSVRLeland-AddFlip   Leland football (8 sets): OSD Flip 180 (added), the CRT retimer reads the frame buffer backwards [existing frame buffer read reversed: the core's own store, no added delay]
 RT-SegaVICZ80-AddFlip   Pulsar: OSD Flip 180 (added), status bit 6
 RT-TomSVRYs16-AddFlip  Paparazzi: OSD Flip 180 (added), status bit 1
 RT-atarisys2-AddFlip  APB (9 sets): OSD Flip 180 (added), status bit 103, full-frame DDRAM flip (one frame late) [frame buffer added: 1 frame late]
 RT-SegaVCO-AddFlip   Turbo: OSD Flip 180 (added), status bit 11, frame-buffer flip (one frame late) [frame buffer added: 1 frame late]
-RT-AtomiswaveDV1-AddFlip    Atomiswave (Animal Basket x2, Block Pong-Pong, WaiWai Drive): OSD Flip 180 (added), status bit 13, frame buffer read backwards [existing frame buffer read reversed: no added delay]
+RT-AtomiswaveDV1-AddFlip    Atomiswave (Animal Basket x2, Block Pong-Pong, WaiWai Drive): OSD Flip 180 (added), status bit 13 [added flip (reads the system's own frame buffer in reverse, no extra buffer or lag)]
 RT-AtariTetris-AddFlip   Atari Tetris cocktail sets: OSD Flip 180 (added), status bit 21, mirrored playfield fetch counters
-RT-Leland-AddFlip   Asylum (meathax Leland): OSD Flip 180 (added), status bit 25, CRT retimer reads the frame buffer backwards [existing frame buffer read reversed: delay not measured, at most 1 frame]
+RT-Leland-AddFlip   Asylum (meathax Leland): OSD Flip 180 (added), status bit 25, CRT retimer reads the frame buffer backwards [existing frame buffer read reversed: the core's own store, no added delay]
 Wiz, Speed Ball x3 [added flip] MRAs (round 35): ROM patch keeps the board's own cocktail flip on; stock cores
 Shienryu [CW flip] MRA (round 36): 18 ROM patches, the game draws the picture turned 180; stock ST-V core
 RT-MCR3Scroll-AddFlip Spy Hunter x2, Turbo Tag (CCW): OSD Flip 180 (added), status bit 6

@@ -2055,7 +2055,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-13",
-      "evidence": "cabinet 2026-12-13, both menus, on RT-MCR1_20261213 (tests/fullpass/adhoc/solcw, solccw): black background, coin works, plays; the official MRA gave a green background (pass n=969, 2778). Cabinet 2026-12-13 also on the official core without the flip, as the CW menu uses it (tests/fullpass/adhoc/solst): upright, plays. Was logged as a core fault in round 128",
+      "evidence": "cabinet 2026-12-13, both menus, on RT-MCR1_20261213 (tests/fullpass/adhoc/solcw, solccw): black background, coin works, plays; the official MRA gave a green background (pass n=969, 2778). Cabinet 2026-12-13 also on the official core without the flip, as the CW menu uses it (tests/fullpass/adhoc/solst): upright, plays. Was logged as a core fault in round 128. CCW again on RT-MCR1_20261213b 2026-12-13: whole border in view",
       "fix_file": "files/solarfox/Solar Fox.mra",
       "without": "broken"
     },

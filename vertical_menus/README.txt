@@ -119,13 +119,14 @@ Game notes
   flips correctly.
   Solar Fox: needs Install game fixes. The official MRA starts it with empty settings: green background and
   garbage tiles in play. Without the fix it is in Other / Doesn't start. CCW also needs Install modified
-  cores; there the picture still sits a few pixels off and one end row is cut. A small adjustment is coming.
+  cores.
   Turbo Tag: needs Install game fixes. With the official MRA most of each car is missing. Without the fix
   it is in Other / Doesn't start.
-  Kick and Kick-Man: upright in CW as they are. In CCW they're in Other for now: with the core's Flip
-  Screen option the picture sits about 16 pixels low and loses the bottom line.
-  Kick (cocktail): the official core mirrors it left to right. The CW entry uses our RT-MCR1 core, which
-  doesn't, so it needs Install modified cores. CCW: in Other, like Kick.
+  Kick and Kick-Man: upright in CW as they are. CCW needs Install modified cores: with the official
+  core's Flip Screen option the picture sits about 16 pixels low and loses the bottom line. Our RT-MCR1
+  core moves the flipped picture back into place (additional functionality over the original hardware).
+  Kick (cocktail): the official core mirrors it left to right. Both menus use our RT-MCR1 core, which
+  doesn't, so it needs Install modified cores.
   Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
   Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
   Avengers (US, rev. C): stops at its ROM/RAM test, because its official MRA is incomplete. In Other

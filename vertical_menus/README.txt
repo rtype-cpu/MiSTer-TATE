@@ -83,6 +83,10 @@ Game notes
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores): no CW flip for now. With
   the Flip Screen DIP on, the text sits a few pixels off. CCW is fine, and so is Asuka & Asuka.
+  Nostradamus (all versions): no CW flip for now. With the Flip Screen DIP on, the background scrolls
+  backwards. A corrected core is being made. CCW is fine.
+  Scooter Shooter: no CCW flip for now. With the Flip Screen DIP on, the riders and shots don't show.
+  A corrected core is being worked on. CW is fine.
   Jr. Pac-Man and its Speedup Hack, CCW: these need Install modified cores. The stock core's Flip Screen
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the

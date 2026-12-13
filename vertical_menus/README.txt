@@ -31,7 +31,8 @@ Install modified cores: Modified core files
   running on a CRT; 5. last resort: add a flip the board never had (listed in cores/EXTRA.txt,
   "Additional functionality over the original hardware").
   Atomiswave (4 games): added flip that reads the system's own frame buffer in reverse, with no extra
-  buffer or lag, so it isn't one of the frame-buffer flip cores.
+  buffer or lag. Leland football (8 sets) and Asylum: added flip that reads the official core's own
+  frame store in reverse, also with no extra buffer or lag. So these aren't frame-buffer flip cores.
   Our cores are added to _Arcade/cores under their own names next to the official ones. No
   official core or MRA is replaced, and Remove deletes only our copies. Each change is sent to
   the core's developer; when an official core supports the flip, the script switches back to it.
@@ -39,12 +40,10 @@ Install modified cores: Modified core files
 
 Frame-buffer flip cores (on unless unticked; only with Modified core files)
   Some boards never had a screen flip. For some of them the only way to add one was to store the
-  picture in a frame buffer and send it out reversed. "Frame buffer added": a store added for the
-  flip, the picture is one frame (1/60 s) late (APB, Turbo, Dirt Fox and Metal Hawk in CCW; Tank
-  Cocktail one field). "Existing frame buffer read reversed": the official core already stores each
-  frame for its CRT output, and it is read backwards, with no added delay (Leland football, Asylum).
+  picture in a frame buffer and send it out reversed. The picture is one frame (1/60 s) late: APB,
+  Turbo, Dirt Fox and Metal Hawk in CCW; Tank Cocktail one field.
   Unticked, these games use the stock core: the Other folder (or the scaler where that works).
-  The help pages list the cores and games; games.csv column flip_impl says which kind each is.
+  The help pages list the cores and games (games.csv column flip_impl: framebuffer).
 
 Modified MRAs (on unless unticked)
   Our own MRA files for games on official cores: some choose another core or setting, others patch the

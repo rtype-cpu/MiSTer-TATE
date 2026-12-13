@@ -39,8 +39,8 @@ where that works and the scaler option is on, else the Other folder.
 "Modified MRAs" (tick mras, on unless unticked): our own MRAs on official cores. Off: left out, the official MRAs are used as they are.
 "Frame-buffer flip cores" (tick fbflips, on unless unticked; only with "Modified core files"): some boards
 never had a screen flip, and for some of them the only way was to store the picture in a frame buffer and send it out
-reversed (games.csv flip_impl "framebuffer": a store added for the flip, the picture is one frame late;
-"framebuffer-existing": the core's own frame store read backwards; not "scanout", where the board itself has the frame buffer). Unticked, those games use their stock-core
+reversed (games.csv flip_impl "framebuffer": a store used only for the flip, the picture is one frame late; not "scanout" or
+"corestore", where the system or the official core already has the store and it is only read backwards). Unticked, those games use their stock-core
 fallback like the modified cores are off (the scaler or the Other folder).
 
 Every file and ini line it makes is listed in the manifest, so revert removes exactly that.
@@ -494,7 +494,7 @@ def loadfix(g):
     return bool(g.get("modcore")) and g.get("rbf") in LOADFIX
 
 def is_fb(g):
-    """the game's flip stores the picture in a frame buffer (games.csv flip_impl framebuffer / framebuffer-existing)"""
+    """the game's flip stores the picture in a frame buffer (games.csv flip_impl framebuffer)"""
     return (g.get("flip_impl") or "").startswith("framebuffer")
 
 # ---------------------------------------------------------------- game fixes (games that don't load or run right, not flips)

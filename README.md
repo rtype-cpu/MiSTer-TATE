@@ -42,16 +42,13 @@ official core gains the flip, the script switches back to it and removes our cop
 The core files are in the release zips, not in git.
 
 A few boards never had a flip and the only way to add one was a **frame buffer**: the picture is stored
-and sent out reversed. Two kinds, both marked in `vertical_menus/cores/EXTRA.txt` and in `games.csv`
-(column `flip_impl`):
+and sent out reversed, one frame (1/60 s) late. These are APB (9 sets), Turbo, Dirt Fox and Metal Hawk
+(2 sets) in CCW, and Tank Cocktail (one field late). They are marked in `vertical_menus/cores/EXTRA.txt`
+and in `games.csv` (column `flip_impl`: `framebuffer`).
 
-- *frame buffer added*: a store added just for the flip, so the picture is one frame (1/60 s) late:
-  APB (9 sets), Turbo, Dirt Fox and Metal Hawk (2 sets) in CCW, and Tank Cocktail (one field late).
-- *existing frame buffer read reversed*: the core already keeps a frame store and it is read backwards:
-  Leland football (8 sets) and Asylum (CRT retimer, no added delay).
-
-Atomiswave (4 games) isn't one of them: the system itself draws into a frame buffer, and our core only reads
-that in reverse, with no extra buffer or lag. The flip is still additional functionality, the system has none.
+Three other cores add a flip by reading a picture store that is already there in reverse, with no extra
+buffer or lag: Atomiswave (4 games, the system's own frame buffer), Leland football (8 sets) and Asylum (the
+official core's own frame store). The flip is still additional functionality, these systems have none.
 
 The menu option *Frame-buffer flip cores* (under *Install modified cores*, on unless unticked) leaves
 these games out: they then use the stock core and go to the Other folder. Its help pages list the games.

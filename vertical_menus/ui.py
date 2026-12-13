@@ -126,14 +126,13 @@ def fb_table():
         for g in V.rows(True, pack=True):
             p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
             if g.get("modcore") and V.is_fb(g) and p in ("link", "dip", "osd", "nvram") and (g["mra"].startswith("@own/") or p != "link"):
-                k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0, "how": g["flip_impl"]})[menu] += 1
+                k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
                 n = re.sub(r"\s*\[[^]]*\]", "", g.get("name") or os.path.basename(g["mra"])[:-4])
                 games.setdefault((n, menu.upper()), 0); games[(n, menu.upper())] += 1
     short = lambda k: (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "")[:18]
     lines = [f"{'Core (RT-)':<19}{'CW':>3}{'CCW':>5}"]
     for k, v in sorted(per.items(), key=lambda kv: kv[0].lower()):
-        lines.append(f"{short(k) + ('' if v['how'] == 'framebuffer' else '+'):<19}{v['cw']:>3}{v['ccw']:>5}")
-    lines.append("+ core's own store, no added lag")
+        lines.append(f"{short(k):<19}{v['cw']:>3}{v['ccw']:>5}")
     gl = [f"{n[:33]}{f' x{c}' if c > 1 else ''} {m}" for (n, m), c in sorted(games.items(), key=lambda kv: kv[0][0].lower())]
     pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(gl[i:i + 9]) for i in range(0, len(gl), 9))
     tot = {m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}
@@ -236,7 +235,7 @@ def describe(key, st, checks, cnt):
     if key == "fbflips":
         tot, ncores, table = fb_table()
         return ("Some boards never had a screen flip. For these games we added one by storing the picture in a frame buffer "
-                "and sending it out reversed. The picture can be one frame (1/60 s) behind the game. "
+                "and sending it out reversed. The picture is one frame (1/60 s) behind the game. "
                 f"CW {tot['cw']} / CCW {tot['ccw']} games, {ncores} cores. Off: these games go to Other (or use the scaler)."
                 + ("" if checks["modcores"] else "\nOnly applies when Modified core files is ticked.") + "\f" + table)
     if key == "modcores":
@@ -248,7 +247,7 @@ def describe(key, st, checks, cnt):
                 "2. Connect the board's own flip circuit (used for cocktail mode) to a core setting.\n"
                 "3. Use the game's own test-menu flip, but the core is modified so the setting is saved.\n"
                 "4. Fix core bugs that stopped a game running on a CRT.\n"
-                "5. Last resort: add a flip the board never had (marked * below). Atomiswave: reads the system's own frame buffer in reverse, no extra buffer or lag."
+                "5. Last resort: add a flip the board never had (marked * below). Atomiswave reads the system's own frame buffer in reverse, Leland football and Asylum the official core's own frame store: no extra buffer or lag."
                 "\fNo official core is replaced. Each change is sent to the core's developer. When an official core gains the flip, "
                 "the script switches back to it and removes ours.\f" + table)
     return {

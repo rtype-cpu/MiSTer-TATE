@@ -719,9 +719,13 @@
       "fixed_test": "re:crc=\"f7b7663e\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: the official MRA is black, this file shows and plays the game (tests/preinstall/shots/stk_spaceplt, stk_spaceplt_t2fix). Cabinet check pending",
-      "entry": "_alternatives/_Time Pilot/Space Pilot.mra"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-12: the official MRA is black; second MiSTer 2026-12-13: this file, stock core TimePilot_20240525: demo, coin, start and steering right (tests/tp_clones_dec13/shots/tpw_space). Cabinet 2026-12-13, CW: upright, right colours (tests/fullpass/adhoc/tpsp), run with the full pass's own MRA copy: same ROM and PROM parts and DIPs, plus a high-score block. CCW is not covered by this: it uses research/nofix/timepilot, cabinet check pending",
+      "entry": "_alternatives/_Time Pilot/Space Pilot.mra",
+      "menus": [
+        "cw"
+      ],
+      "without": "broken"
     },
     {
       "id": "timeplta_proms",
@@ -742,10 +746,14 @@
       "upstream_check": "Not needed when the MRA loads timeplt.e12",
       "fixed_test": "re:crc=\"f7b7663e\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "same missing PROM lines and same fix as Space Pilot; this file has not been run on a MiSTer yet. Cabinet check pending",
-      "entry": "_alternatives/_Time Pilot/Time Pilot (Atari).mra"
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13: this file, stock core TimePilot_20240525: demo, coin, start and steering right (tests/tp_clones_dec13/shots/tpw_atari). Cabinet 2026-12-13, CW: upright, right colours (tests/fullpass/adhoc/tpat), run with the full pass's own MRA copy: same ROM and PROM parts and DIPs, plus a high-score block. CCW is not covered by this: it uses research/nofix/timepilot, cabinet check pending",
+      "entry": "_alternatives/_Time Pilot/Time Pilot (Atari).mra",
+      "menus": [
+        "cw"
+      ],
+      "without": "broken"
     },
     {
       "id": "timepltc_proms",
@@ -766,10 +774,14 @@
       "upstream_check": "Not needed when the MRA loads timeplt.e12",
       "fixed_test": "re:crc=\"f7b7663e\"",
       "upstream_ref": "",
-      "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "same missing PROM lines and same fix as Space Pilot; this file has not been run on a MiSTer yet. Cabinet check pending",
-      "entry": "_alternatives/_Time Pilot/Time Pilot (Centuri).mra"
+      "second_mister_verified": "2026-12-13",
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13: this file, stock core TimePilot_20240525: demo, coin, start and steering right (tests/tp_clones_dec13/shots/tpw_cent). Cabinet 2026-12-13, CW: upright, right colours (tests/fullpass/adhoc/tpce), run with the full pass's own MRA copy: same ROM and PROM parts and DIPs, plus a high-score block. CCW is not covered by this: it uses research/nofix/timepilot, cabinet check pending",
+      "entry": "_alternatives/_Time Pilot/Time Pilot (Centuri).mra",
+      "menus": [
+        "cw"
+      ],
+      "without": "broken"
     },
     {
       "id": "labyrunr_gfx",

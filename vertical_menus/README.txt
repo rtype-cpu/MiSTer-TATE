@@ -151,8 +151,8 @@ Game notes
   release (jtbubl_20261012.rbf) runs.
   Time Pilot, Space Pilot, Time Pilot '84, Mega Zone, Super Basketball: no CCW flip. Our board-flip
   cores turned only the background, not the ships and players, and are withdrawn.
-  Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri): black screen, the official MRAs don't
-  load the colour PROMs. Time Pilot itself is fine.
+  Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri), CW: these need Install game fixes. The
+  official game files don't load the colour PROMs, so the screen stays black.
   Paddle Mania [MD]: sometimes stops at "ROM ERROR!" when it loads, with the official core as well as
   with our CCW flip core, so it isn't the flip. Load it again.
   Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to

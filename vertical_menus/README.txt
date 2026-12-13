@@ -190,6 +190,18 @@ Saved settings of the original games
   saves are never touched.
   Flipped menu copies use the core's default buttons, not maps saved for the original game.
 
+Remove
+  Deletes both menu folders with our copies, the RT- cores we added, our settings files (.CFG) and
+  start-up saves (.nvm), and our block in MiSTer.ini. Games an older version had hidden show again.
+  Settings files you changed since (other core options saved): it asks whether to keep them (the
+  default) or delete them; unchanged ones hold only the flip and go without a question. Unticking one
+  menu and pressing Install does the same for that menu. Deleted .CFG and .nvm files are backed up to
+  vertical_menus/backups/ (last 5 backups kept). The next Install asks whether to put changed settings
+  back; played saves come back by themselves.
+  Stays: official games, cores and ROMs, your own files and MiSTer.ini lines, the DIP settings and
+  button maps the MiSTer saved for our copies, and this script with its downloaded cores, log and
+  backups.
+
 Update handling (no boot check: the jobs run when you press Install)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,
                           else they go to Other / Not tested yet

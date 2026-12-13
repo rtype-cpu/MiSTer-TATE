@@ -82,7 +82,7 @@ def start_save(g, menu):
     p = os.path.join(NVSRC, f"{menu}.{g['setname']}.{g['core']}.nvm")
     return p if not g["mra"].startswith("@own/") and os.path.isfile(p) else None
 def nv_backup(paths, why):
-    """copy these save files (those that exist) into backups/nvram-<time>.tgz, keep the newest NVBK_KEEP; returns the file"""
+    """copy these save and settings files (those that exist) into backups/nvram-<time>.tgz, keep the newest NVBK_KEEP; returns the file"""
     import tarfile
     paths = [x for x in paths if os.path.isfile(x)]
     if not paths or DRY: return None
@@ -92,23 +92,43 @@ def nv_backup(paths, why):
     with tarfile.open(bk, "w:gz") as tf:
         for x in paths: tf.add(x, arcname=os.path.relpath(x, ROOT))
     for old in nv_backups()[NVBK_KEEP:]: os.remove(old)
-    ulog(f"{why}: {len(paths)} save files backed up to {os.path.relpath(bk, ROOT)}")
+    global _nvsaved; _nvsaved = None
+    ulog(f"{why}: {len(paths)} save and settings files backed up to {os.path.relpath(bk, ROOT)}")
     return bk
 def nv_backups():
     """our save backups, newest first"""
     return sorted((os.path.join(NVBK, f) for f in os.listdir(NVBK) if f.startswith("nvram-") and f.endswith(".tgz")),
                   key=os.path.getmtime, reverse=True) if os.path.isdir(NVBK) else []
 def nv_saved(p):
-    """the newest backed-up copy of this save file (bytes), or None"""
+    """the newest backed-up copy of this save or settings file (bytes), or None"""
     import tarfile
-    rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
-    for bk in nv_backups():
-        try:
-            with tarfile.open(bk) as tf:
-                try: return tf.extractfile(rel).read()
-                except KeyError: continue
-        except (OSError, tarfile.TarError): continue
-    return None
+    global _nvsaved
+    if _nvsaved is None:            # read once: a backup holds hundreds of small files
+        _nvsaved = {}
+        for bk in nv_backups():
+            try:
+                with tarfile.open(bk) as tf:
+                    for x in tf:
+                        if x.isfile() and x.name not in _nvsaved: _nvsaved[x.name] = tf.extractfile(x).read()
+            except (OSError, EOFError, tarfile.TarError): continue
+    return _nvsaved.get(os.path.relpath(p, ROOT).replace(os.sep, "/"))
+_nvsaved = None
+
+# our .CFG files (one per flipped copy): a menu that goes takes them with it, except the ones the user changed since (other options
+# saved in the OSD), unless told to delete those too (--delete-cfg). Every deleted one is in the backup; the changed ones are listed in
+# the manifest's "cfguser", so a later Install can put them back (--cfg-back)
+def cfg_changed(m, menu):
+    """our .CFG files of this menu that aren't what we wrote any more (no record of what we wrote: counted as changed)"""
+    out = []
+    for p, mm in m["cfgs"].items():
+        if mm != menu or not p.lower().endswith(".cfg") or not os.path.isfile(p): continue
+        if open(p, "rb").read().hex() != m.get("cfgdata", {}).get(p): out.append(p)
+    return out
+def cfg_check():
+    """per menu: how many of our .CFG files the user changed, and how many changed ones deleted earlier can be put back"""
+    m = load_manifest()
+    return {menu: {"changed": len(cfg_changed(m, menu)), "back": sum(1 for p, mm in m["cfguser"].items()
+            if mm == menu and not os.path.exists(p) and nv_saved(p) is not None)} for menu in DIRS}
 def nv_restore(bk=None):
     """put the save files of a backup (default: the newest) back where they are missing; never overwrites one"""
     import tarfile
@@ -170,6 +190,8 @@ CAT = {"nofix": "_Upside down - no flip", "scaler": "_Needs the scaler option", 
        "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "nocore": "_Doesn't start", "noroms": "_Missing ROMs"}
 
 DRY = "--dry-run" in sys.argv
+DEL_CFG = "--delete-cfg" in sys.argv      # a menu that goes: also delete the .CFG files the user changed
+CFG_BACK = "--cfg-back" in sys.argv        # Install: put the changed .CFG files back that an earlier Remove deleted
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 def say(*a): print(*a, flush=True)
@@ -177,7 +199,7 @@ def say(*a): print(*a, flush=True)
 def load_manifest():
     try: m = json.load(open(MAN))
     except Exception: m = {}
-    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared"): m.setdefault(k, {})
+    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser"): m.setdefault(k, {})
     return m
 
 def save_manifest(m):
@@ -940,7 +962,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if mod is None: mod = modsel()
     if mras is None: mras = mras_on()
     if restore is None: restore = uticks()["u_restore"]
-    used = set(); restored = []; nvkept = []; nvback = []; isolated = []
+    used = set(); restored = []; nvkept = []; nvback = []; cfgback = []; isolated = []
     if gfix is None: gfix = gamefixes_on()
     gfx = game_fixes(); gstate = m.setdefault("gamefixes", {}); glog = []
     def put_save(g, dst, tmpl):
@@ -1095,7 +1117,9 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                     if not DRY: open(cfgp, "wb").write(want)
                     wrote[cfgp] = want.hex()
             elif not os.path.exists(cfgp):      # never overwrite settings the user saved
-                if not DRY: os.makedirs(CFG, exist_ok=True); open(cfgp, "wb").write(want)
+                back = nv_saved(cfgp) if CFG_BACK and cfgp in m["cfguser"] else None     # changed by the user, deleted with the menu
+                if back is not None: cfgback.append(cfgp)
+                if not DRY: os.makedirs(CFG, exist_ok=True); open(cfgp, "wb").write(want if back is None else back)
                 m["cfgs"][cfgp] = menu; wrote[cfgp] = want.hex()
             if fix == "scaler": ini_add.append(ns)
         if not DRY:
@@ -1114,6 +1138,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         m["nvshared"][nvp] = [menu, md5(tmpl)]
         ulog(f"{menu}: start-up save put in (there was none): {nvp}")
     nvshared_drop(m, menu, keep=shared)
+    if cfgback: say(f"  {len(cfgback)} of your changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
+    for p in [p for p, mm in m["cfguser"].items() if mm == menu]: del m["cfguser"][p]      # asked once, at the first Install after
     m["missing"][menu] = missing
     was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
     m["nocore"][menu] = nocore; m["corewant"][menu] = sorted(corewant)
@@ -1420,11 +1446,13 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
         if mm != menu: continue
         if os.path.islink(p) and not DRY: os.remove(p)
         del m["corelinks"][p]
+    changed = [] if keep_cfg else cfg_changed(m, menu); kept = [] if DEL_CFG else changed
     if not keep_cfg:
-        nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p.startswith(NVR + os.sep)], f"Remove {menu}")
+        nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p not in kept], f"Remove {menu}")
+        if DEL_CFG: m["cfguser"].update(dict.fromkeys(changed, menu))
         nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
-        if mm != menu or keep_cfg: continue
+        if mm != menu or keep_cfg or p in kept: continue       # kept: still listed as ours, so a later Remove asks again
         if os.path.exists(p) and not DRY: os.remove(p)
         del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); n += 1
     if m.get("made_nvr") and not any(v for v in m["cfgs"] if v.startswith(NVR + os.sep)):
@@ -1440,7 +1468,8 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
         m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
     prune_dirs(os.path.join(ROOT, d_))
-    if not quiet and n: say(f"{d_}: removed {n} files")
+    if not quiet and n: say(f"{d_}: {'remove' if DRY else 'removed'} {n} files")
+    if changed and not DRY: say(f"  {len(changed)} settings files you changed: " + ("kept" if kept else "deleted (with a backup)"))
     if not quiet: m.get("dirs", {}).pop(menu, None)
 
 def revert():
@@ -1921,6 +1950,7 @@ if __name__ == "__main__":
     elif cmd == "apply": apply()
     elif cmd == "refresh": refresh("--if-changed" in sys.argv)
     elif cmd == "check": print(json.dumps(check()))
+    elif cmd == "cfgcheck": print(json.dumps(cfg_check()))
     elif cmd == "state": print(json.dumps(state()))
     elif cmd == "checkupdate": print(json.dumps(check_update()))
     elif cmd == "update":          # update script|data (Check for updates)

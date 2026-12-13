@@ -286,7 +286,7 @@ def describe(key, st, checks, cnt):
         "Log": "Shows the last lines of update.log: what the update jobs did at the last Install.",
         "Install": "Applies the ticks: builds, updates or removes menus, and does the ticked Update handling jobs. Shows "
                    "the changes and asks first." + (f" update_all changed {ch} games: this refreshes them." if ch else ""),
-        "Remove": "Removes everything this script added and shows hidden games again. Your own files are not touched.",
+        "Remove": REMOVE_TEXT,
         "Exit": "Leaves. If you changed any ticks or names, asks first whether to save them (Install) or leave without changing anything.",
     }[key]
 
@@ -441,10 +441,39 @@ def do_install(scr, checks, st):
     busy(scr, "Working out the changes...")
     preview = vm("apply", "--dry-run", ticks=t).replace("[dry run] ", "")
     if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + "\n\nGo ahead?", ["Install", "Cancel"]) != 0: return False
+    gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
+    opts = []
+    for q, menus in ((ask_settings, gone), (ask_back, new)):
+        o = q(scr, menus) if menus else []
+        if o is None: return False
+        opts += o
     s = V.settings(); s.update(t); V.save_settings(s)          # saved only once confirmed
     busy(scr, "Installing...")
-    ask(scr, "Done", vm("apply") or "Nothing to change.", ["OK"])
+    ask(scr, "Done", vm("apply", *opts) or "Nothing to change.", ["OK"])
     return True
+
+def ask_settings(scr, menus):
+    """our .CFG files the user changed, when these menus go: [] = keep them, ["--delete-cfg"] = delete them too, None = back.
+    The unchanged ones hold only our flip and go without a question"""
+    c = json.loads(vm("cfgcheck")); n = sum(c[m]["changed"] for m in menus)
+    if not n: return []
+    r = ask(scr, "Your settings", (f"You changed core options in {n} of our games (.CFG files)." if n > 1 else "You changed core options in 1 of our games (a .CFG file).")
+            + "\n\nKeep: they stay on the card and are used again if you reinstall.\n\nDelete: they go too. A backup is kept, and the next Install "
+              "can put them back.", ["Keep", "Delete"])
+    return None if r is None else ["--delete-cfg"] if r == 1 else []
+
+def ask_back(scr, menus):
+    """changed settings deleted by an earlier Remove: ["--cfg-back"] = put them back, [] = start fresh, None = back"""
+    c = json.loads(vm("cfgcheck")); n = sum(c[m]["back"] for m in menus)
+    if not n: return []
+    r = ask(scr, "Your settings", f"An earlier Remove deleted {n} settings file{'s' if n > 1 else ''} (.CFG) you had changed. The backup is still here."
+            "\n\nFresh: start with the normal settings.\n\nPut back: use your changed settings again.", ["Fresh", "Put back"])
+    return None if r is None else ["--cfg-back"] if r == 1 else []
+
+REMOVE_TEXT = ("Deletes:\n- both menu folders\n- our copies and RT- cores\n- our .CFG and .nvm files\n  (a backup is kept)\n- our MiSTer.ini lines\n"
+               "Asks before deleting settings you changed.\n\n"
+               "Stays:\n- official games and cores\n- ROMs and your own files\n- your MiSTer.ini lines\n- saved DIPs, button maps\n"
+               "- this script, its cores, log and backups\n\nGames an older version hid show again.")
 
 def show_log(scr):
     try: lines = open(V.ULOG, encoding="utf-8", errors="replace").read().splitlines()[-12:]
@@ -765,9 +794,9 @@ def main():
                 if do_install(scr, checks, st):
                     installed_now(st, checks)
             elif BUTTONS[btn] == "Remove":
-                if ask(scr, "Remove", "Remove both vertical menus, their settings files, the MiSTer.ini and "
-                       "startup lines this script added, and show hidden games again?", ["Remove", "Cancel"]) == 0:
-                    busy(scr, "Removing..."); out = vm("revert")
+                opts = ask_settings(scr, ("cw", "ccw")) if ask(scr, "Remove", REMOVE_TEXT, ["Remove", "Cancel"]) == 0 else None
+                if opts is not None:
+                    busy(scr, "Removing..."); out = vm("revert", *opts)
                     load_state(st); checks.clear(); checks.update(init_checks(st))
                     ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
     finally:

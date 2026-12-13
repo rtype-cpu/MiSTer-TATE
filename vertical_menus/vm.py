@@ -1496,6 +1496,30 @@ def other_tool_report(t=None):
         ulog(f"another TATE tool found ({', '.join(o['found'])}): {n} of our games share its settings files",
              *[f"  shares settings with it: {g}" for g in o["games"]])
 
+def core_clashes(t=None):
+    """RT- cores in _Arcade/cores that aren't ours and clash with one the menus use, as (file, our file, loads): loads = the MiSTer picks
+    it instead of ours (same name, later date), else its name only starts the same (a test copy; the MiSTer tells them apart)"""
+    if not modcores_on(t): return []
+    want = {g["modcore"] for g in games() if g.get("modcore")}; names = {f.lower().split("_")[0]: f for f in want}
+    ours = {f.lower() for f in want} | {os.path.basename(p).lower() for p in load_manifest()["rbfs"]}; out = []
+    for f in core_files(ours) or []:
+        if not f.startswith(("rt-", "arcade-rt-")): continue
+        hit = [n for n in names if have_core(n, [f])]
+        if hit:
+            if f > names[hit[0]].lower(): out.append((f, names[hit[0]], True))
+            continue
+        near = [n for n in names if f.startswith(n)]
+        if near: out.append((f, names[max(near, key=len)], False))
+    return sorted(out)
+
+def core_clash_report(t=None):
+    """warning lines for Install; nothing is deleted or renamed"""
+    for f, our, loads in core_clashes(t):
+        s = f"_Arcade/cores/{f}: " + (f"the MiSTer will load it instead of our {our}. Remove or rename it to use ours" if loads
+                                      else f"its name starts like our {our} (a test copy?). Our menus don't use it; nothing to do unless you want it gone")
+        say(("WARNING: " if loads else "Note: ") + s)
+        if not DRY: ulog(s)
+
 def update_jobs(t):
     """the ticked Update handling jobs, run by Install (there is no boot check any more): what update_all changed
     since the last Install; learns new games and official-core changes before the menus are rebuilt"""
@@ -1523,7 +1547,7 @@ def update_jobs(t):
 def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
     t = settings()["ticks"]
-    other_tool_report(t)
+    other_tool_report(t); core_clash_report(t)
     get_cores(cores_needed(t))      # before anything changes: a failed download leaves the card as it was
     if jobs: update_jobs(t)
     m = load_manifest()

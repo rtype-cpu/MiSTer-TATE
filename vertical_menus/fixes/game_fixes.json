@@ -1191,8 +1191,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 904 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2914): maze and demo run, turned right (attract only). CW (row 1111) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 904 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "chtpuck_switches",
@@ -1217,8 +1218,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2917): maze and demo run, turned right (attract only). CW (row 1114) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "fastpuck_switches",
@@ -1243,8 +1245,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2919): maze and demo run, turned right (attract only). CW (row 1115) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "chtpman2_switches",
@@ -1269,8 +1272,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2920): maze and demo run, turned right (attract only). CW (row 1117) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "fstpman2_switches",
@@ -1295,8 +1299,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2921): maze and demo run, turned right (attract only). CW (row 1118) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 2 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "pacsnoop_switches",
@@ -1321,8 +1326,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. A small \"4E02 / 1D\" shows in a corner in both menus, probably part of the hack. ROM check: the program differs from the donor's in 389 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2945): maze and demo run, turned right (attract only). CW (row 1142) not run on the cabinet: the same file without the flip. A small \"4E02 / 1D\" shows in a corner in both menus, probably part of the hack. ROM check: the program differs from the donor's in 389 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "chtpop_switches",
@@ -1347,8 +1353,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2949): maze and demo run, turned right (attract only). CW (row 1146) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "namcosil_switches",
@@ -1373,8 +1380,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 330 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2969): maze and demo run, turned right (attract only). CW (row 1166) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 330 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "fastpop_switches",
@@ -1399,8 +1407,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 0 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2973): maze and demo run, turned right (attract only). CW (row 1170) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 0 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "chtpac3d_switches",
@@ -1425,8 +1434,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2978): maze and demo run, turned right (attract only). CW (row 1175) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "chtpac_switches",
@@ -1451,8 +1461,9 @@
       "fixed_test": "re:<switches[^>]*default=\"[^\"]+\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. No cabinet check yet. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code"
+      "crt_verified": "2026-12-13",
+      "evidence": "second MiSTer 2026-12-13, CW and CCW: normal demo, upright, no test screen. Cabinet 2026-12-13, CCW (row 2979): maze and demo run, turned right (attract only). CW (row 1176) not run on the cabinet: the same file without the flip. ROM check: the program differs from the donor's in 55 of 16384 bytes and reads the DIP switches at the same places with the same code",
+      "without": "broken"
     },
     {
       "id": "raiden2eg_prg",

@@ -86,6 +86,8 @@ Game notes
   modified cores. With the official cores' flip the text sits a few pixels off. On Galmedes's high-score
   screen the text at the bottom is 7 pixels off in CW: that's how the game itself draws it. CCW uses the
   official cores.
+  Drift Out (Europe, Cameltry conversion), CW and CCW: needs Install modified cores. On the official core
+  half of the track is black.
   Megumi Rescue [Game Flip], CW and CCW: uses our RT-SMSSysE-GameFlip core, so it needs Install modified
   cores. Its menu has a Game Flip option (changing it restarts the game). Off, in CW, is the original
   game. On, in CCW, the core keeps the game's own cocktail flip on, with a small ROM patch that is only

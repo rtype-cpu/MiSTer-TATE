@@ -103,9 +103,10 @@ Game notes
   F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
   DIP on. A corrected core is waiting for a test. CW is fine, and F-1 Grand Prix (the first game)
   flips correctly.
-  Kick and Kick-Man: upright in CW as they are. CCW needs the core's Flip Screen option, which we
-  haven't checked yet, so they're in Other there for now.
-  Kick (cocktail): mirrored left to right, with or without the flip, so it's in Other in both menus.
+  Kick and Kick-Man: upright in CW as they are. In CCW they're in Other for now: with the core's Flip
+  Screen option the picture sits about 16 pixels low and loses the bottom line.
+  Kick (cocktail): the official core mirrors it left to right. The CW entry uses our RT-MCR1 core, which
+  doesn't, so it needs Install modified cores. CCW: in Other, like Kick.
   Kingdom Grandprix and Shippu Mahou Daisakusen on the kingdmgp_mister core: no CW flip, its Screen
   Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
   Avengers (US, rev. C): stops at its ROM/RAM test, because its official MRA is incomplete. In Other

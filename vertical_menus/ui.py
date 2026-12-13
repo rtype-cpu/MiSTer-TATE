@@ -91,7 +91,7 @@ SHORT = {"rotate": "Turns this menu's picture", "cw": "Folder for a CW monitor",
          "mras": "Our MRAs on official cores", "gamefixes": "Games that don't run right", "u_new": "Puts new games in the menus", "u_clean": "Removed or renamed games",
          "u_retire": "When they gain the flip", "u_restore": "Flips and MiSTer.ini lines", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
          "names_reset": "Back to the default names", "noadult": "Leaves adults only games out", "autoupd": "Asks GitHub at each start", "apply": "Install with these settings",
-         "Install": "Applies the ticks, asks first", "Remove": "Undoes it all, asks first", "Exit": "Back to the MiSTer menu", "Back": "Back, keeps these ticks", "Log": "What the update jobs did"}
+         "Install": "Builds the menus, asks first", "Remove": "Undoes it all, asks first", "Exit": "Back to the MiSTer menu", "Back": "Back, keeps these ticks", "Log": "What the update jobs did"}
 HIDE_WARN = ""      # "Hide other games" is gone (older installs: Install shows the hidden games again)
 
 PRESETS = {"cw": ["_[ TATE CW ]", "_TATE CW", "_Vertical CW", "_Arcade TATE CW"],
@@ -207,8 +207,8 @@ def gamefix_help(on):
         if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
         src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
     out = (f"{len(groups)} fixes, {len(ship)} games. For games that don't load or run right with their MiSTer files (not flips). "
-           "Only fixes checked on a CRT are used. The official MRA is never changed: the menus get a fixed copy, "
-           "and Remove takes it out. When update_all brings an official file that is fixed, the menus use it again. "
+           "Only fixes checked on a CRT are used. The menus get a fixed copy, the official MRA stays as it is. "
+           "When update_all brings an official file that is fixed, the menus use that. "
            "The last pages show each game's state on this MiSTer.")
     for gname in groups:
         rs = [r for r in ship if r.get("group", r["id"]) == gname]
@@ -237,22 +237,20 @@ def describe(key, st, checks, cnt):
         tot, ncores, table = fb_table()
         return ("Some boards never had a screen flip. For these games we added one by storing the picture in a frame buffer "
                 "and sending it out reversed. The picture can be one frame (1/60 s) behind the game. "
-                f"CW {tot['cw']} / CCW {tot['ccw']} games, {ncores} cores. Off: these games go to Other."
+                f"CW {tot['cw']} / CCW {tot['ccw']} games, {ncores} cores. Off: these games go to Other (or use the scaler)."
                 + ("" if checks["modcores"] else "\nOnly applies when Modified core files is ticked.") + "\f" + table)
     if key == "modcores":
         tot, table = modcore_table()
-        return (f"Games: CW {tot['cw']} / CCW {tot['ccw']} use a modified core.\n"
-                "This script has the ability to install cores that have been modified to allow screen rotation where they previously did not support it."
+        return (f"Cores we changed so more games can turn: CW {tot['cw']} / CCW {tot['ccw']} games. They are added next to the official cores as RT-...\n"
+                "Off: these games use the official core, or go to Other if it can't turn them."
                 "\fMethods used, in order:\n"
                 "1. Implement or fix the original DIP settings.\n"
                 "2. Connect the board's own flip circuit (used for cocktail mode) to a core setting.\n"
                 "3. Use the game's own test-menu flip, but the core is modified so the setting is saved.\n"
                 "4. Fix core bugs that stopped a game running on a CRT.\n"
                 "5. Last resort: add a flip the board never had (marked * below)."
-                "\fOur cores are added under their own names next to the official ones. No official core or MRA is replaced, "
-                "and Remove deletes only our copies.\n"
-                "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
-                "the script switches back to it and removes our copy.\f" + table)
+                "\fNo official core is replaced. Each change is sent to the core's developer. When an official core gains the flip, "
+                "the script switches back to it and removes ours.\f" + table)
     return {
         "rotate": f"Current TATE mode: {ROT_LONG[st['rot']]}",
         "cw": f"Adds a {name('cw')} folder to the main menu: about {cnt['cw']['main']} games that show upright on a monitor "
@@ -284,9 +282,10 @@ def describe(key, st, checks, cnt):
                      "(an official core or a better method now flips it); only those games' lines, nothing else in the file.",
         "Back": "Back to the main menu. Install there saves these ticks.",
         "Log": "Shows the last lines of update.log: what the update jobs did at the last Install.",
-        "Install": "Applies the ticks: builds, updates or removes menus, and does the ticked Update handling jobs. Shows "
-                   "the changes and asks first." + (f" update_all changed {ch} games: this refreshes them." if ch else ""),
-        "Remove": REMOVE_TEXT,
+        # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
+        "Install": (f"Refreshes the menus: update_all changed {ch} games. " if ch else "Builds the ticked menus, removes unticked ones. ")
+                   + "Lists every change and asks before it starts.",
+        "Remove": "Takes out both menus and what we added. Your own files stay. Lists it all and asks before it starts.",
         "Exit": "Leaves. If you changed any ticks or names, asks first whether to save them (Install) or leave without changing anything.",
     }[key]
 
@@ -440,7 +439,7 @@ def do_install(scr, checks, st):
     t = ticks_of(checks)
     busy(scr, "Working out the changes...")
     preview = vm("apply", "--dry-run", ticks=t).replace("[dry run] ", "")
-    if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + "\n\nGo ahead?", ["Install", "Cancel"]) != 0: return False
+    if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + INSTALL_TEXT + "\n\nGo ahead?", ["Install", "Cancel"]) != 0: return False
     gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
     opts = []
     for q, menus in ((ask_settings, gone), (ask_back, new)):
@@ -469,6 +468,10 @@ def ask_back(scr, menus):
     r = ask(scr, "Your settings", f"An earlier Remove deleted {n} settings file{'s' if n > 1 else ''} (.CFG) you had changed. The backup is still here."
             "\n\nFresh: start with the normal settings.\n\nPut back: use your changed settings again.", ["Fresh", "Put back"])
     return None if r is None else ["--cfg-back"] if r == 1 else []
+
+INSTALL_TEXT = ("\n\nFor our copies only it also writes flip settings (.CFG, some .nvm). Games that can't turn go to Other, sorted by reason.\n\n"
+                "Never changes:\n- official games and cores\n- ROMs and your saves\n- button maps\n- your MiSTer.ini lines\n\n"
+                "Run it again after update_all to refresh the menus.")
 
 REMOVE_TEXT = ("Deletes:\n- both menu folders\n- our copies and RT- cores\n- our .CFG and .nvm files\n  (a backup is kept)\n- our MiSTer.ini lines\n"
                "Asks before deleting settings you changed.\n\n"

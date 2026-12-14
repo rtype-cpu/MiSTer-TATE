@@ -1193,6 +1193,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     unv = [g["mra"] for g in rows(mod, mras=mras) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
     if used: copy_cores(m, used)
+    lost = [] if DRY else sorted(f for f in used if not os.path.isfile(os.path.join(ARC, "cores", f)))      # an entry must not name a core that isn't there
+    if lost: say(f"  WARNING: {len(lost)} modified cores are not in _Arcade/cores, their games won't start: {', '.join(lost)}. Run Install again."); ulog(f"{menu}: cores missing after Install: {', '.join(lost)}")
     remove_cores(m, keep={f for v in m["modused"].values() for f in v})
     if ini_add: ini_sections(m, menu, ini_add)
     dropped = sorted(set(old_ini) - set(ini_add))       # games that no longer need the scaler: only their sections go

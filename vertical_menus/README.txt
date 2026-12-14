@@ -179,8 +179,9 @@ Game notes
   Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't
   work from a pad. Our CCW copies have the right order.
   Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl
-  core releases from 25 October 2026 on. It's a fault in the core, not the flip; the 12 October
-  release (jtbubl_20261012.rbf) runs.
+  core releases from 25 October 2026 on. It's a fault in the core, not the flip. Both menus use our
+  RT-jtbubl-McuFix core, which doesn't freeze, so it needs Modified core files. Without it, the 12
+  October release (jtbubl_20261012.rbf) runs.
   Time Pilot, Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (versions L and H), CCW: our [CCW]
   copies keep the board's own cocktail flip on, on the official cores. Mega Zone's copies skip the
   game's ROM test at power-on. Time Pilot (Atari), Time Pilot (Centuri) and the other Mega Zone versions

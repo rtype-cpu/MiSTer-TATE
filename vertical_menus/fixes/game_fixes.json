@@ -646,8 +646,8 @@
       "fixed_test": "rbf!=jtbubl",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: demo runs about 3 minutes where the 2026-10-25, 11-15 and 12-04 releases stop on one frame. Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-12: demo runs about 3 minutes where the 2026-10-25, 11-15 and 12-04 releases stop on one frame. Cabinet CRT 2026-12-14: CW and CCW passed, demo still running after 2 minutes, right way round, in play. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
       "entry": "Tokio - Scramble Formation (newer).mra"
     },
     {
@@ -671,8 +671,8 @@
       "fixed_test": "rbf!=jtbubl",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Cabinet CRT 2026-12-14: CW and CCW passed, demo still running after 2 minutes, right way round, in play. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
       "entry": "_alternatives/_Tokio/Tokio - Scramble Formation (older).mra"
     },
     {
@@ -696,8 +696,8 @@
       "fixed_test": "rbf!=jtbubl",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Coin/play, cabinet and CCW flip not tested yet. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-12: demo runs about 90 seconds where the 2026-10-25, 11-15 and 12-04 releases stop (seen with tokio; this set froze the same way on the cabinet). Cabinet CRT 2026-12-14: CW and CCW passed, demo still running after 2 minutes, right way round, in play. Load fix, not a flip. The menus apply it through games.csv (round 74), not through this entry",
       "entry": "_alternatives/_Tokio/Tokio - Scramble Formation (US).mra"
     },
     {

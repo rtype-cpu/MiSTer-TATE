@@ -115,6 +115,7 @@ Game notes
   leaves the background shading unturned, so the sky and the ground or sea are shaded wrong. Our
   RT-Scramble-Shade core turns the shading too. Whether the original board did that isn't proven. CW
   uses the official core.
+  Dr. Micro, CW: the flip puts the score row at the top just off the edge of the tube.
   Super Qix: our RT-TomSVRSqixMcuFix core stops the game giving itself credits and counting coins double.
   CCW uses it for every version, where it also turns the picture. CW uses it for V1.0, V1.1, V1.2 and US;
   the bootlegs and Perestroika Girls stay on the official core in CW.

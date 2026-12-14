@@ -490,8 +490,9 @@ def modsel(t=None):
     return False if not modcores_on(t) else (True if fbflips_on(t) else "nofb")
 
 LOADFIX = ("RT-jtbubl-McuFix", "RT-jtkchamp-NmiFix", "RT-TaitoF2", "RT-jtslap")     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
+LOADFIX_SETS = {"RT-TomSVRSqixMcuFix": ("sqix", "sqixr0", "sqixr1", "sqixu")}      # the same, but only for these games of the core (the ones checked as-is)
 def loadfix(g):
-    return bool(g.get("modcore")) and g.get("rbf") in LOADFIX
+    return bool(g.get("modcore")) and (g.get("rbf") in LOADFIX or g.get("setname") in LOADFIX_SETS.get(g.get("rbf"), ()))
 
 def is_fb(g):
     """the game's flip stores the picture in a frame buffer (games.csv flip_impl framebuffer)"""

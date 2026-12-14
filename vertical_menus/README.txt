@@ -80,10 +80,14 @@ Game notes
   (CW), ASO, HAL21, Jumping Cross and T.N.K III (CCW) use the core's own OSD Rotation 180, an added
   core option and not a flip of the original board. The Ikari board has no flip; the other boards'
   Flip Screen DIP breaks the game on this core (T.N.K III: probably, not tested). No frame buffer.
-  Sega System 16 / 18 (Action Fighter, Ace Attacker, Major League, Passing Shot, Center Court,
-  Sonic Boom, Wrestle War, Desert Breaker): our board-flip cores are withdrawn until they are fixed
-  (sprites mirrored left to right). In the CW menu these games use the scaler (tick Scaler ini),
-  in a 15 kHz mode. Hammer Away has no CCW flip.
+  Sega System 16 (Action Fighter, Ace Attacker, Major League, Passing Shot, Center Court, Sonic Boom,
+  Wrestle War), CW: our RT-jts16 and RT-jts16b cores use the board's own flip, no scaler.
+  Sega System 18: Desert Breaker, CW, uses the scaler (tick Scaler ini). Hammer Away has no CCW flip.
+  Toobin', CCW: the official core sends 25 kHz, not 15 kHz. Only load it on a monitor that takes that.
+  Its CW entry goes through the scaler at 15 kHz.
+  Scaler games, CW: the picture is upright but squashed to about half the height of the tube (Toobin',
+  Desert Breaker; Tetris to about a third). Tempest is fine. With Modified core files off, more games
+  use the scaler and are probably squashed too.
   Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly and
   is the main entry; these are under Alternatives in CCW.

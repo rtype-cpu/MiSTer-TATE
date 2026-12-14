@@ -828,9 +828,10 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
 NO_BIT0 = {"Seta", "RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
 
 def cfg_bytes(bits, core=""):
-    """'lo-hi=v' -> 16-byte status word with only that option set (bit 0 = reset, as Main writes it)"""
-    rng, v = bits.split("="); lo, hi = map(int, rng.split("-"))
-    return ((int(v) << lo) | (0 if core in NO_BIT0 else 1)).to_bytes(16, "little")
+    """'lo-hi=v', or several joined with + -> 16-byte status word with only those options set (bit 0 = reset, as Main writes it)"""
+    n = 0 if core in NO_BIT0 else 1
+    for b in bits.split("+"): rng, v = b.split("="); n |= int(v) << int(rng.split("-")[0])
+    return n.to_bytes(16, "little")
 
 def stamp(p):
     st = os.stat(p); return [st.st_size, int(st.st_mtime)]
@@ -918,8 +919,10 @@ def cfg_files(sn, fresh=False):
             if k: _cfgnames.setdefault(k.group(1), []).append(f)
     return [os.path.join(CFG, f) for f in _cfgnames.get(sn, [])] if sn else []
 
+INI_RISK = None      # the user's own risky [setname] sections, read once per run
 def saved_setting(g, text, launch_name):
     """why the original game's saved settings would change this as-is entry, or "" (reasons: dip, cfg, nvram)"""
+    global INI_RISK
     osd, nvcores, dipflip = flip_info(); why = []
     dp = os.path.join(CFG, "dips", launch_name[:-4] + ".dip")
     if os.path.isfile(dp):
@@ -944,6 +947,8 @@ def saved_setting(g, text, launch_name):
                 if (have >> lo) & ((1 << (hi - lo + 1)) - 1): why.append(f"cfg: the saved core settings have the flip option on (bits {rng})"); break
         elif have & ~1: why.append("cfg: saved core settings (the flip option of this core is not known)")
         if any(w.startswith("cfg:") for w in why): break
+    if INI_RISK is None: INI_RISK = {s.lower() for s in scaler_risk(ini_read())} if os.path.exists(INI) else set()
+    if sn.lower() in INI_RISK: why.append(f"cfg: your own MiSTer.ini section [{sn}] sends it through the scaler with no 15 kHz mode")
     np_ = os.path.join(NVR, launch_name[:-4] + ".nvm")
     if os.path.isfile(np_) and (g["core"] in nvcores or (g.get("rbf") or "") in nvcores):
         why.append("nvram: a saved EEPROM/NVRAM of a game whose flip is kept there")

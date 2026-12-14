@@ -827,7 +827,7 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
         if not n: return None
     return text
 
-NO_BIT0 = {"Seta", "RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
+NO_BIT0 = {"Seta", "RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A", "RT-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
 
 def cfg_bytes(bits, core=""):
     """'lo-hi=v', or several joined with + -> 16-byte status word with only those options set (bit 0 = reset, as Main writes it)"""
@@ -944,7 +944,7 @@ def saved_setting(g, text, launch_name):
         have = int.from_bytes(open(cp, "rb").read()[:16], "little")
         known = osd.get(g.get("rbf") or g["core"]) or osd.get(g["core"])
         if known:
-            for b in known:
+            for b in [x for k in known for x in k.split("+")]:
                 rng, _ = b.split("="); lo, hi = map(int, rng.split("-"))
                 if (have >> lo) & ((1 << (hi - lo + 1)) - 1): why.append(f"cfg: the saved core settings have the flip option on (bits {rng})"); break
         elif have & ~1: why.append("cfg: saved core settings (the flip option of this core is not known)")

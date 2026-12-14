@@ -94,6 +94,7 @@ Game notes
   Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly and
   is the main entry; these are under Alternatives in CCW.
+  HeliFire: no CW flip. The core's own flip turns the game but not the sky and sea colours. CCW is fine.
   FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
   (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores), CW: these need Install

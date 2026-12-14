@@ -115,6 +115,9 @@ Game notes
   leaves the background shading unturned, so the sky and the ground or sea are shaded wrong. Our
   RT-Scramble-Shade core turns the shading too. Whether the original board did that isn't proven. CW
   uses the official core.
+  Super Qix, CCW: our RT-TomSVRSqixMcuFix core turns the picture and stops the game giving itself credits
+  and counting coins double. CW uses the official core, which still does that on the versions with the
+  protection chip.
   Jr. Pac-Man and its Speedup Hack, CCW: these need Modified core files. The stock core's Flip Screen
   scrambles the background.
   Sky Smasher: the flip uses DIP SW1 no. 8. The board reads it and has the flip register, but the

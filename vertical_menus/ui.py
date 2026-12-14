@@ -451,11 +451,12 @@ def do_install(scr, checks, st):
     return True
 
 def ask_settings(scr, menus):
-    """our .CFG files the user changed, when these menus go: [] = keep them, ["--delete-cfg"] = delete them too, None = back.
-    The unchanged ones hold only our flip and go without a question"""
+    """our .CFG and .nvm files that changed since Install, when these menus go: [] = keep them, ["--delete-cfg"] = delete them too,
+    None = back. The unchanged ones hold only our flip and go without a question"""
     c = json.loads(vm("cfgcheck")); n = sum(c[m]["changed"] for m in menus)
     if not n: return []
-    r = ask(scr, "Your settings", (f"You changed core options in {n} of our games (.CFG files)." if n > 1 else "You changed core options in 1 of our games (a .CFG file).")
+    r = ask(scr, "Your settings", (f"{n} settings and save files of our games changed since Install" if n > 1 else "1 settings or save file of our games changed since Install")
+            + " (options you set, or saves from playing)."
             + "\n\nKeep: they stay on the card and are used again if you reinstall.\n\nDelete: they go too. A backup is kept, and the next Install "
               "can put them back.", ["Keep", "Delete"])
     return None if r is None else ["--delete-cfg"] if r == 1 else []
@@ -472,8 +473,8 @@ INSTALL_TEXT = ("\n\nFor our copies only it also writes flip settings (.CFG, som
                 "Never changes:\n- official games and cores\n- ROMs and your saves\n- button maps\n- your MiSTer.ini lines\n\n"
                 "Run it again after update_all to refresh the menus.")
 
-REMOVE_TEXT = ("Deletes:\n- both menu folders\n- our copies and RT- cores\n- our .CFG and .nvm files\n  (a backup is kept)\n- our MiSTer.ini lines\n"
-               "Asks before deleting settings you changed.\n\n"
+REMOVE_TEXT = ("Deletes:\n- both menu folders\n- our copies and RT- cores\n- .CFG and .nvm files we made\n  (a backup is kept)\n- our MiSTer.ini lines\n"
+               "Asks before deleting settings and saves that changed since.\n\n"
                "Stays:\n- official games and cores\n- ROMs and your own files\n- your MiSTer.ini lines\n- saved DIPs, button maps\n"
                "- this script, its cores, log and backups\n\nGames an older version hid show again.")
 

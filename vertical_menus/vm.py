@@ -114,16 +114,23 @@ def nv_saved(p):
     return _nvsaved.get(os.path.relpath(p, ROOT).replace(os.sep, "/"))
 _nvsaved = None
 
-# our .CFG files (one per flipped copy): a menu that goes takes them with it, except the ones the user changed since (other options
-# saved in the OSD), unless told to delete those too (--delete-cfg). Every deleted one is in the backup; the changed ones are listed in
-# the manifest's "cfguser", so a later Install can put them back (--cfg-back)
+# The .CFG and .nvm files an Install creates (one per flipped copy) are in the manifest: "cfgs" (path -> menu) plus what we put in
+# them, "cfgdata" (hex, .CFG) or "nvdata" (md5, .nvm). A menu that goes takes them with it only while they are still what we wrote.
+# Changed since (options saved in the OSD, a save the game wrote to): kept, unless told to delete those too (--delete-cfg). Every deleted
+# one is in the backup; the changed .CFG files are listed in "cfguser", so a later Install can put them back (--cfg-back).
+# A file that was there before the Install isn't ours and is never listed. Records from before 2026-12-14 can hold such saves (an
+# identical save was taken over) and have no "nvdata": where the origin isn't known, the file always stays.
+def origin_known(m, p):
+    return p in m.get("cfgdata", {}) if p.lower().endswith(".cfg") else p in m["nvdata"]
+def as_written(m, p):
+    """this recorded file is one we created, and still byte for byte what we put in it"""
+    if not origin_known(m, p): return False
+    try: cur = open(p, "rb").read()
+    except OSError: return False
+    return cur.hex() == m["cfgdata"][p] if p.lower().endswith(".cfg") else md5_bytes(cur) == m["nvdata"][p]
 def cfg_changed(m, menu):
-    """our .CFG files of this menu that aren't what we wrote any more (no record of what we wrote: counted as changed)"""
-    out = []
-    for p, mm in m["cfgs"].items():
-        if mm != menu or not p.lower().endswith(".cfg") or not os.path.isfile(p): continue
-        if open(p, "rb").read().hex() != m.get("cfgdata", {}).get(p): out.append(p)
-    return out
+    """the .CFG and .nvm files we created for this menu that aren't what we wrote any more"""
+    return [p for p, mm in m["cfgs"].items() if mm == menu and os.path.isfile(p) and origin_known(m, p) and not as_written(m, p)]
 def drop_cfg(m, ns):
     """a copy that starts from the defaults: our own flip settings from an Install with other ticks (modified cores off) go,
     as long as they are still what we wrote; settings the user saved stay"""
@@ -210,7 +217,7 @@ def say(*a): print(*a, flush=True)
 def load_manifest():
     try: m = json.load(open(MAN))
     except Exception: m = {}
-    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser"): m.setdefault(k, {})
+    for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata"): m.setdefault(k, {})
     return m
 
 def save_manifest(m):
@@ -842,15 +849,16 @@ def uniq(m, dst):
     """two games with the same file name (alternatives of different sets), or a name that is not ours
     already there: number it"""
     base, n = dst[:-4], 2
-    while dst in m["links"] or dst in m["files"] or (os.path.lexists(dst) and not os.path.islink(dst) and not DRY):
+    while dst in m["links"] or dst in m["files"] or (os.path.lexists(dst) and not DRY):     # ours are gone by now: a rebuild takes them out first
         dst = f"{base} ({n}).mra"; n += 1
     return dst
 
 def link(m, menu, target, dst):
+    to = os.path.relpath(target, os.path.dirname(dst))
+    if not DRY and dst not in m["links"] and os.path.islink(dst) and os.readlink(dst) == to: return     # the same link, there before us: it stays, and Remove leaves it
     dst = uniq(m, dst)
     if not DRY:
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if not os.path.lexists(dst): os.symlink(os.path.relpath(target, os.path.dirname(dst)), dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True); os.symlink(to, dst)
     m["links"][dst] = menu
 
 def other_link(m, menu, d, cat, src, base_name):
@@ -968,8 +976,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     cores = os.path.join(d, "cores")                # where the MiSTer looks for the games' cores
     if not DRY:
         os.makedirs(d, exist_ok=True)
-        if not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores)
-    m.setdefault("corelinks", {})[cores] = menu
+        if not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores); m.setdefault("corelinks", {})[cores] = menu
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
@@ -991,11 +998,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         stale = (nvp in m["cfgs"] and os.path.isfile(nvp)
                  and md5(nvp)[:16] in NV_SUPERSEDED.get(g["setname"], ()))   # our wrong template, never played
         if stale: cnt["nvfix"] = cnt.get("nvfix", 0) + 1
-        if os.path.isfile(nvp) and nvp not in m["cfgs"]:
-            have = open(nvp, "rb").read()
-            if md5_bytes(have) == md5(tmpl) or have == nv_saved(nvp): m["cfgs"][nvp] = menu   # ours (put back by nvrestore)
-            else: nvkept.append(nvp)      # not ours: never touched
-        if gone or stale or (nvp not in m["cfgs"] and not os.path.exists(nvp)):    # never overwrite a saved one
+        if os.path.lexists(nvp) and nvp not in m["cfgs"]: nvkept.append(nvp)     # there before us: never touched and never ours, not even when it is identical
+        if gone or stale or (nvp not in m["cfgs"] and not os.path.lexists(nvp)):    # never overwrite a saved one
             if not os.path.isdir(NVR): m["made_nvr"] = True     # so revert takes the folder away again
             if stale: nv_backup([nvp], f"Install: replacing our old save template {os.path.basename(nvp)}")
             back = None if stale else nv_saved(nvp)     # removed earlier and backed up then: the user's own copy
@@ -1005,6 +1009,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 if back is not None: open(nvp, "wb").write(back)
                 else: shutil.copyfile(tmpl, nvp)
             m["cfgs"][nvp] = menu
+            if not stale or nvp in m["nvdata"]: m["nvdata"][nvp] = md5(tmpl)     # the user's own copy put back differs from this, so it counts as changed and stays
     nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
     for g in rows(mod, mras=mras):
         g = menu_row(g, menu)
@@ -1136,7 +1141,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 elif cur is not None and cur.hex() == wrote.get(cfgp) and cur != want:
                     if not DRY: open(cfgp, "wb").write(want)
                     wrote[cfgp] = want.hex()
-            elif not os.path.exists(cfgp):      # never overwrite settings the user saved
+            elif not os.path.lexists(cfgp):      # never overwrite settings the user saved
                 back = nv_saved(cfgp) if CFG_BACK and cfgp in m["cfguser"] else None     # changed by the user, deleted with the menu
                 if back is not None: cfgback.append(cfgp)
                 if not DRY: os.makedirs(CFG, exist_ok=True); open(cfgp, "wb").write(want if back is None else back)
@@ -1494,15 +1499,19 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
         if mm != menu: continue
         if os.path.islink(p) and not DRY: os.remove(p)
         del m["corelinks"][p]
-    changed = [] if keep_cfg else cfg_changed(m, menu); kept = [] if DEL_CFG else changed
+    changed = [] if keep_cfg else cfg_changed(m, menu); kept = [] if DEL_CFG else changed; unsure = []
     if not keep_cfg:
-        nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p not in kept], f"Remove {menu}")
-        if DEL_CFG: m["cfguser"].update(dict.fromkeys(changed, menu))
+        unsure = [p for p, mm in m["cfgs"].items() if mm == menu and os.path.isfile(p) and not origin_known(m, p)]
+        nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p not in kept and p not in unsure], f"Remove {menu}")
+        if DEL_CFG: m["cfguser"].update({p: menu for p in changed if p.lower().endswith(".cfg")})
         nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg or p in kept: continue       # kept: still listed as ours, so a later Remove asks again
-        if os.path.exists(p) and not DRY: os.remove(p)
-        del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); n += 1
+        if p in unsure: ulog(f"{menu}: left as it is, it may have been there before our Install: {p}")
+        elif os.path.isfile(p):
+            if not DRY: os.remove(p)
+            n += 1
+        del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)
     if m.get("made_nvr") and not any(v for v in m["cfgs"] if v.startswith(NVR + os.sep)):
         try:
             if not DRY: os.rmdir(NVR)
@@ -1517,7 +1526,8 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
     prune_dirs(os.path.join(ROOT, d_))
     if not quiet and n: say(f"{d_}: {'remove' if DRY else 'removed'} {n} files")
-    if changed and not DRY: say(f"  {len(changed)} settings files you changed: " + ("kept" if kept else "deleted (with a backup)"))
+    if changed and not DRY: say(f"  {len(changed)} settings and save files changed since Install: " + ("kept" if kept else "deleted (with a backup)"))
+    if unsure and not DRY: say(f"  {len(unsure)} save files left on the card: they may have been there before Install (list: update.log)")
     if not quiet: m.get("dirs", {}).pop(menu, None)
 
 def revert():

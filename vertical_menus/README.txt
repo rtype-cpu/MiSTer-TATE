@@ -83,8 +83,11 @@ Game notes
   Sega System 16 (Action Fighter, Ace Attacker, Major League, Passing Shot, Center Court, Sonic Boom,
   Wrestle War), CW: our RT-jts16 and RT-jts16b cores use the board's own flip, no scaler.
   Sega System 18: Desert Breaker, CW, uses the scaler (tick Scaler ini). Hammer Away has no CCW flip.
-  Toobin', CCW: the official core sends 25 kHz, not 15 kHz. Only load it on a monitor that takes that.
-  Its CW entry goes through the scaler at 15 kHz.
+  Other / Not 15 kHz: the core doesn't send a 15 kHz picture, so don't load these on a 15 kHz CRT.
+  Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz and are fine, tick Scaler ini),
+  Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
+  If your own MiSTer.ini has a game's section that turns the scaler on with no 15 kHz video_mode,
+  Install names it and the line to add. Our entries don't use that section; the official file does.
   Scaler games, CW: the picture is upright but squashed to about half the height of the tube (Toobin',
   Desert Breaker; Tetris to about a third). Tempest is fine. With Modified core files off, more games
   use the scaler and are probably squashed too.

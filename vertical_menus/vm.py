@@ -197,7 +197,8 @@ MARK_A, MARK_B = "; >>> vertical_menus (added by Scripts/vertical_menus.sh)", ";
 BOOT_TAG = "# vertical_menus: refresh the vertical menus after update_all"
 OTHER = "_9 Other vertical games"
 CAT = {"nofix": "_Upside down - no flip", "scaler": "_Needs the scaler option", "untested": "_Not tested yet",
-       "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "nocore": "_Doesn't start", "noroms": "_Missing ROMs"}
+       "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "nocore": "_Doesn't start", "noroms": "_Missing ROMs",
+       "not15": "_Not 15 kHz"}
 
 DRY = "--dry-run" in sys.argv
 DEL_CFG = "--delete-cfg" in sys.argv      # a menu that goes: also delete the .CFG files the user changed
@@ -315,7 +316,7 @@ def learn_row(rel):
     if base:
         b = base[0]
         row.update({k: b[k] for k in ("cw", "fix", "osd_bits", "cfg_suffix", "dip_default", "dip_note", "scaler_bits", "rbf")},
-                   cw_source="update_all: same set as " + os.path.basename(b["mra"]), core=b["core"], ccw=b["ccw"] if b["ccw"].startswith(("osd ", "pos ", "cwpos ")) else "")
+                   cw_source="update_all: same set as " + os.path.basename(b["mra"]), core=b["core"], ccw=b["ccw"] if b["ccw"].startswith(("osd ", "pos ", "cwpos ", "not15")) else "")
         return row
     same = {(g["cw"], g["fix"], g["osd_bits"], g["cfg_suffix"], g["ccw"] if g["ccw"].startswith("osd ") else "") for g in games()
             if g["core"] == core and g["cw"] in ("up", "down") and not g.get("modcore")}
@@ -759,7 +760,7 @@ def needs_flip(g, menu):
     return (g["cw"] == "down") if menu == "cw" else (g["cw"] == "up")
 
 def place(g, menu, scaler):
-    """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' (Other)"""
+    """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' / 'not15' (Other)"""
     g = menu_row(g, menu)
     if g["fix"] == "own": return "one-way"      # our own MRA on our core takes its place in both menus (the fallback brings it back)
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
@@ -769,6 +770,7 @@ def place(g, menu, scaler):
     if g.get("ccw") == ("only" if menu == "cw" else "never"): return "one-way"    # "only" = not in CW at all (our CCW copy of a game that is right as it is in CW), "never" = not in CCW at all
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
+    if g.get("ccw") == "not15" and not (nf and g["scaler_bits"]): return "not15"     # its core sends more than 15 kHz (or no safe signal): only through our scaler section
     if not nf: return "nofix" if menu == "ccw" and g.get("ccw") == "nofix" else "link"   # ccw=nofix: horizontal game, sideways on CCW too
     if g["fix"] in ("osd", "dip"): return g["fix"]
     if g["fix"] == "nvram" and os.path.isfile(nv_src(g)): return "nvram" if nv_verified(g) else "untested"   # never an untested save
@@ -1048,16 +1050,16 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if why:                                        # Other / Missing ROMs
             other_link(m, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
-        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken")                 and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g) or (fixed and fcore)): used.add(g["modcore"])   # an as-is official MRA keeps its core
-        if fix in ("nofix", "scaler-off", "untested", "hangs", "broken"):        # shows upside down: Other folder, not the list
-            cnt[fix] += 1
+        if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15")                 and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g) or (fixed and fcore)): used.add(g["modcore"])   # an as-is official MRA keeps its core
+        if fix in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15"):        # shows upside down: Other folder, not the list
+            cnt[fix] = cnt.get(fix, 0) + 1; cat = "not15" if g.get("ccw") == "not15" else "scaler" if fix == "scaler-off" else fix
             if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
                 new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), rbf=g["rbf"])
                 if new is not None:
-                    od = os.path.join(d, OTHER, CAT["scaler" if fix == "scaler-off" else fix]); dst = uniq(m, os.path.join(od, base_name))
+                    od = os.path.join(d, OTHER, CAT[cat]); dst = uniq(m, os.path.join(od, base_name))
                     if not DRY: os.makedirs(od, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src); continue
-            other_link(m, menu, d, "scaler" if fix == "scaler-off" else fix, src, base_name); continue
+            other_link(m, menu, d, cat, src, base_name); continue
         home = d if g["kind"] in ("main", "main-" + menu) else os.path.join(d, alts)
         st = start_save(g, menu) if fix == "link" and not fixed else None
         if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
@@ -1198,7 +1200,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     say(f"{name}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
         + (f", {cnt['nvram']} test menu flip" if cnt["nvram"] else "")
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
-    say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt['noroms'] + cnt['nocore']} games"
+    say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
     if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")
     if nocore: say(f"  {len(nocore)} games with no core on this MiSTer ({', '.join(sorted({x[1] for x in nocore}))}; they come back when Install finds one)")
@@ -1208,6 +1210,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
+    if cnt.get("not15"): say(f"  {cnt['not15']} games in Other / {CAT['not15'][1:]}: their core doesn't send a 15 kHz picture, don't load them on a 15 kHz CRT")
+    risk_warn(menu)
     if cnt.get("parked"): say(f"  {cnt['parked']} games left out (a 15 kHz CRT doesn't hold their picture)")
     if cnt.get("horizontal"): say(f"  {cnt['horizontal']} game{'s' if cnt['horizontal'] > 1 else ''} left out (the core shows it in landscape)")
     if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
@@ -1370,6 +1374,31 @@ def scaler_risk(text):
         if v.get("vga_scaler") == "1" and not is15(v.get("video_mode")): out.append(s)
     return out
 
+def risk_warn(menu):
+    """the user's own risky sections, each with its games by name: our entries get their own setname (saved_setting), the official files keep it"""
+    if not os.path.exists(INI): return
+    bad = scaler_risk(ini_read())
+    if not bad: return
+    by = {}
+    for g in games(): by.setdefault(g["setname"].lower(), set()).add(re.sub(r" [\[(].*", "", g["name"]))
+    mode = scaler_mode(ini_read())[0][0]
+    for s in bad:
+        n = " / ".join(sorted(by.get(s.lower(), ()))) or "not one of our games"
+        say(f"  WARNING: your MiSTer.ini has its own [{s}] section ({n}) that turns the scaler on with no 15 kHz mode.")
+        say(f"    Don't load the official file of that game on a 15 kHz CRT, in _Arcade or in our Other folder. Our entries in the list are safe.")
+        say(f"    To fix it, add this line under [{s}]: {mode}  (we leave your sections as they are)")
+
+# horizontal games shown upright through the scaler: 4:3 lying down across the tube. Their .CFG picks [ARC1], this is its ratio
+AR_LYING = ("atetrisa", "atetrisb")
+def lying_ar(mode):
+    """custom_aspect_ratio_1 for such a game in a w,..,h,.. modeline: the scaler counts square pixels, the tube is 4:3 whatever the mode"""
+    v = [x.strip() for x in (mode or "").split(",")]
+    try: w, h = int(v[0]), int(v[4] if len(v) >= 9 else v[1])
+    except (ValueError, IndexError): w, h = 640, 240
+    a, b = w * 9, h * 16; x, y = a, b
+    while y: x, y = y, x % y
+    return f"{a // x}:{b // x}"
+
 def ini_sections(m, menu, setnames):
     if not os.path.exists(INI): say("  no MiSTer.ini found, scaler entries not added"); return
     m["ini"][menu] = setnames; ini_update(m)
@@ -1377,8 +1406,6 @@ def ini_sections(m, menu, setnames):
     mode, k = scaler_mode(ini_read())
     if mode:
         say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so our scaler sections use {mode[0]}")
-        bad = scaler_risk(ini_read())
-        if bad: say(f"  WARNING: your own MiSTer.ini sections {', '.join('[' + x + ']' for x in bad[:6])} send it to the VGA output (vga_scaler=1, no 15 kHz video_mode); left as they are")
 
 def ini_update(m):
     """one marked block at the end of MiSTer.ini with both menus' sections; none when there are none.
@@ -1395,7 +1422,10 @@ def ini_update(m):
     if names:
         eol = CRLF if CRLF in text else LF
         mode = "".join(eol + l for l in scaler_mode(text)[0])
-        block = eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1{mode}" for s in dict.fromkeys(names)] + [MARK_B])
+        used_mode = (scaler_mode(text)[0] or ["=" + ini_values(text, "mister", "arcade", "arcade_vertical").get("video_mode", "")])[0].split("=", 1)[1]
+        lying = {new_setname(g["setname"], "cw") for g in games() if g["setname"] in AR_LYING and "+" in g["scaler_bits"]}
+        ar = f"{eol}custom_aspect_ratio_1={lying_ar(used_mode)}"
+        block = eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1{mode}{ar if s in lying else ''}" for s in dict.fromkeys(names)] + [MARK_B])
         body = text.rstrip(CRLF); tail = text[len(body):]
         added = eol + eol + block + (tail if tail else eol)
         text = body + added; m["ini_added"] = [added, tail]
@@ -1913,7 +1943,7 @@ def cores_needed(t):
         if not t.get(menu): continue
         for g in rows(modsel(t)):
             fix = place(g, menu, bool(t.get("scaler")))
-            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "parked", "horizontal", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
+            if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15", "parked", "horizontal", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
                 need.add(g["modcore"])
             elif g.get("modcore") and fix == "link" and gamefixes_on(t) and game_fixes().get(g["mra"]) and menu in (game_fixes()[g["mra"]].get("menus") or [menu]) \
                     and gfix_core(game_fixes()[g["mra"]], g) and gfix_check(game_fixes()[g["mra"]], g["modcore"])[0] in ("NEEDED", "CHANGED"):

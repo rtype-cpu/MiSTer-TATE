@@ -23,7 +23,7 @@ Copy the one file [`vertical_menus.sh`](https://raw.githubusercontent.com/rtype-
 to `/media/fat/Scripts/` and run **vertical_menus** from the Scripts menu. The first run downloads the
 script (~40 KB) and the game data (~900 KB), checks their sha256 and opens the menu; if the download
 fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
-The modified cores (~77 MB) are downloaded at Install, only when *Modified core files* (in *Install modified cores*) is ticked.
+The modified cores (~78 MB) are downloaded at Install, only when *Modified core files* (in *Install modified cores*) is ticked.
 **Remove** takes out everything it added; it never replaces an official core or MRA.
 
 Each start checks for a newer script or game data (a few seconds at most; *More settings* turns it off).

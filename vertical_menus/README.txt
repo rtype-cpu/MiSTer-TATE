@@ -182,6 +182,8 @@ Game notes
   core releases from 25 October 2026 on. It's a fault in the core, not the flip. Both menus use our
   RT-jtbubl-McuFix core, which doesn't freeze, so it needs Modified core files. Without it, the 12
   October release (jtbubl_20261012.rbf) runs.
+  Polaris, CW: needs Modified core files. The official core's flip swaps the colours of the sky and the
+  sea; our RT-SpaceInvaders-PolarisBg core turns them with the picture. CCW uses the official core.
   Time Pilot, Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (versions L and H), CCW: our [CCW]
   copies keep the board's own cocktail flip on, on the official cores. Mega Zone's copies skip the
   game's ROM test at power-on. Time Pilot (Atari), Time Pilot (Centuri) and the other Mega Zone versions

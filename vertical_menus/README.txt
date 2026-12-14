@@ -95,8 +95,9 @@ Game notes
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly and
   is the main entry; these are under Alternatives in CCW.
   HeliFire: no CW flip. The core's own flip turns the game but not the sky and sea colours. CCW is fine.
-  FixEight: no CW flip for now. The game's own REVERSE SCREEN setting turns the picture, but the text
-  (scores, X-BOMB bar) lands in the wrong place during play. CCW is fine.
+  FixEight: needs Modified core files in both menus. Our RT-FixEight core keeps the game's own REVERSE
+  SCREEN setting and puts the text in the right place when it is on (CW). On our cabinet the bottom
+  line sits just off the edge of the tube.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores), CW: these need Install
   modified cores. With the official cores' flip the text sits a few pixels off. On Galmedes's high-score
   screen the text at the bottom is 7 pixels off in CW: that's how the game itself draws it. CCW uses the
@@ -137,15 +138,15 @@ Game notes
   Time Soldiers (2 versions) and Battle Field: the old alpha68k core garbles the title logo. With Game
   fixes the menus show only the [MD] versions, as long as those are on this MiSTer.
   Xevious versions without DIP switch settings (Gaous, Xevious 2002, 2003, 2004, 2005, Black,
-  Battles, Xevios): the official MRAs stay on the test grid, so these need Game fixes. Gaous,
-  Xevious 2002, Battles and Xevios have a fixed copy in CW and CCW. 2003, 2004, 2005 and Black have
-  one in CW; their CCW waits in Other / Doesn't start until it is checked on a CRT.
+  Battles, Xevios): the official MRAs stay on the test grid, so these need Game fixes. All
+  eight have a fixed copy in CW and CCW.
   Mustache Boy (Japan): its core shows the picture in landscape, so it is in neither menu.
-  Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): scrambled graphics, the
-  official MRAs load graphics ROMs with their bytes swapped. In Other until our corrected MRAs are
-  tested on a CRT. The other versions of both games load normally.
+  Labyrinth Runner (Japan) and Flak Attack (Japan, PWB 450593 sub-board): these need Game
+  fixes. The official MRAs load graphics ROMs with their bytes swapped, which scrambles the graphics;
+  without the fix they are in Other / Doesn't start. The other versions of both games load normally.
   Shao-lin's Road (set 2): its official MRA is for an older ROM layout, so the picture is garbled and
-  the game doesn't start (Other / Doesn't start). Set 1 works.
+  the game doesn't start (Other / Doesn't start). Our [fixed] copy works in both menus. This version's
+  only known ROM dump has 21 damaged sprite bytes, so set 1 is the better choice.
   Road Fighter (set 3, unencrypted), Legendary Wings (US set 2) and Avengers (US, rev. C): these need
   Game fixes. Their official MRAs don't start or scramble the background; without the fix they are in
   Other / Doesn't start.
@@ -180,8 +181,12 @@ Game notes
   Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl
   core releases from 25 October 2026 on. It's a fault in the core, not the flip; the 12 October
   release (jtbubl_20261012.rbf) runs.
-  Time Pilot, Space Pilot, Time Pilot '84, Mega Zone, Super Basketball: no CCW flip. Our board-flip
-  cores turned only the background, not the ships and players, and are withdrawn.
+  Time Pilot, Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (versions L and H), CCW: our [CCW]
+  copies keep the board's own cocktail flip on, on the official cores. Mega Zone's copies skip the
+  game's ROM test at power-on. Time Pilot (Atari), Time Pilot (Centuri) and the other Mega Zone versions
+  have no CCW flip yet: their copies still have to be checked on a CRT.
+  Super Basketball (4 versions), CCW: needs Modified core files. Our RT-jtsbaskt core turns the picture
+  with the board's own flip, the players too.
   Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri), CW: these need Game fixes. The
   official game files don't load the colour PROMs, so the screen stays black.
   Tutankham II: a 2026 version that needs its own ROM zip, tutankhm2.zip, next to tutankhm.zip. Without
@@ -189,8 +194,9 @@ Game notes
   unticked: not there = Other / Missing ROMs, there = back in both menus.
   Paddle Mania [MD]: sometimes stops at "ROM ERROR!" when it loads, with the official core as well as
   with our CCW flip core, so it isn't the flip. Load it again.
-  Phelios (FF): stops at a setup screen (EXIT = 1P START) on every load: press P1 Start to
-  go on to the game. The CCW entry of the other Phelios starts by itself.
+  Phelios (FF): the official MRA stops at a setup screen (EXIT = 1P START) on every load. With Game
+  fixes it goes straight to the game; without, press P1 Start. The CCW entry of the other Phelios
+  starts by itself.
   Assault, Cosmo Gang the Video, Dragon Saber and Phelios (Namco System 2, all versions) in CW: they
   stop at a TIP or WARNING screen on a first start: press P1 Start.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal

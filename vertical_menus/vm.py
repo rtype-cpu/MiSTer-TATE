@@ -695,7 +695,7 @@ def gfix_state(f, on=True, core="", ours=()):
     if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official
     if chk == "APPLIED": return "upstream", "the official file is the fixed one", official
     if chk == "MISSING":
-        if f["entry"].startswith("@own/"): return "needed", "the official file is not on this MiSTer", None
+        if gfix_entry(f).startswith("@own/"): return "needed", "the official file is not on this MiSTer", None
         return "blocked", "the official file is not on this MiSTer", None
     text = open(off, encoding="utf-8", errors="replace").read()
     if chk == "CHANGED" and gfix_test(f.get("fixed_test"), text, md5(off)):

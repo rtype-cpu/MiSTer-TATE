@@ -558,6 +558,7 @@
       "group": "phelios_ff",
       "games": "Phelios (FF, Namco, 1988) [phelios, ffphelios core]",
       "file": "_Arcade/Phelios (FF, Namco, 1988).mra",
+      "entry": "Phelios (FF, Namco, 1988).mra",
       "type": "replace_file",
       "broken_md5": [
         "65b1efcf906a4dfe8c8946a235464687"
@@ -573,8 +574,8 @@
       "fixed_test": "re:<nvram\\b;re:offset=\"0x27364\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "MAME: the title comes up from a blank EEPROM; second MiSTer 2026-12-12: 3 of 3 loads reach the title and story without input (builds/phelios_ff_autostart). Not checked on the CRT yet"
+      "crt_verified": "2026-12-14",
+      "evidence": "MAME: the title comes up from a blank EEPROM; second MiSTer 2026-12-12: 3 of 3 loads reach the title and story without input (builds/phelios_ff_autostart). Cabinet CRT 2026-12-14, CW: starts by itself (tests/fullpass/adhoc/fpphl)"
     },
     {
       "id": "megaforc_buttons",
@@ -804,8 +805,9 @@
       "fixed_test": "re:crc=\"15c8f5f9\" map=\"21\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-12 (CW 819, CCW 2628): official MRA scrambled. ROM check: 771d01.14a unswapped is byte for byte the World versions' graphics in their load order. Second MiSTer 2026-12-12: the fixed file and its CCW copy are clean and turn whole, title to play (tests/preinstall/t5l.png). Cabinet check pending"
+      "crt_verified": "2026-12-14",
+      "evidence": "cabinet pass 2026-12-12 (CW 819, CCW 2628): official MRA scrambled. ROM check: 771d01.14a unswapped is byte for byte the World versions' graphics in their load order. Second MiSTer 2026-12-12: the fixed file and its CCW copy are clean and turn whole, title to play (tests/preinstall/t5l.png). Cabinet CRT 2026-12-14: this file, CW and CCW: clean picture, right way round (tests/fullpass/adhoc/fplra, fplrb)",
+      "without": "broken"
     },
     {
       "id": "flkatcka_gfx",
@@ -828,8 +830,9 @@
       "fixed_test": "re:crc=\"f0ed4c1e\" map=\"10\"",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-12 (CW 828, CCW 2637): official MRA. Second MiSTer 2026-12-12: the fixed file and its CCW copy pass in play, stage 1 as in MAME (tests/preinstall/t5f.png, t5fm.png). ROM check: the 8 files in the fixed order are byte for byte gx669f03.5e of Flak Attack (Japan). Cabinet check pending"
+      "crt_verified": "2026-12-14",
+      "evidence": "cabinet pass 2026-12-12 (CW 828, CCW 2637): official MRA. Second MiSTer 2026-12-12: the fixed file and its CCW copy pass in play, stage 1 as in MAME (tests/preinstall/t5f.png, t5fm.png). ROM check: the 8 files in the fixed order are byte for byte gx669f03.5e of Flak Attack (Japan). Cabinet CRT 2026-12-14: this file, CW and CCW: clean picture, right way round (tests/fullpass/adhoc/fpfka, fpfkb)",
+      "without": "broken"
     },
     {
       "id": "lwings2_layout",
@@ -2538,8 +2541,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-14",
-      "menus": ["cw"],
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x03*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch28)",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x03*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW: starts, right way round (tests/fullpass/adhoc/fpxva) (mister2/cabslot/runs/batch28)",
       "without": "broken"
     },
     {
@@ -2566,8 +2568,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-14",
-      "menus": ["cw"],
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x04*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch29)",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x04*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW: starts, right way round (tests/fullpass/adhoc/fpxvb) (mister2/cabslot/runs/batch29)",
       "without": "broken"
     },
     {
@@ -2594,8 +2595,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-14",
-      "menus": ["cw"],
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x05*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch28)",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_x05*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW: starts, right way round (tests/fullpass/adhoc/fpxvc) (mister2/cabslot/runs/batch28)",
       "without": "broken"
     },
     {
@@ -2622,8 +2622,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-14",
-      "menus": ["cw"],
-      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xbk*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW not run on the cabinet (mister2/cabslot/runs/batch29)",
+      "evidence": "second MiSTer 2026-12-13, stock core Xevious_20240525, CW and CCW (OSD Flip Screen): title, score table and demo, right way round, terrain drawn right (builds/xevious_switches/spare/xev_xbk*). Cabinet CRT 2026-12-14, as test copies: CW: starts, right way round. CCW: starts, right way round (tests/fullpass/adhoc/fpxvd) (mister2/cabslot/runs/batch29)",
       "without": "broken"
     }
   ]

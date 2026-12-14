@@ -79,18 +79,21 @@ Game notes
   SNK Triple Z80 games on the meatcores core (Arcade-SNKTripleZ80): Ikari Warriors and Victory Road
   (CW), ASO, HAL21, Jumping Cross and T.N.K III (CCW) use the core's own OSD Rotation 180, an added
   core option and not a flip of the original board. The Ikari board has no flip; the other boards'
-  Flip Screen DIP breaks the game on this core (T.N.K III: probably, not tested). No frame buffer.
+  Flip Screen DIP breaks the game on this core. No frame buffer.
   Sega System 16 (Action Fighter, Ace Attacker, Major League, Passing Shot, Center Court, Sonic Boom,
   Wrestle War), CW: our RT-jts16 and RT-jts16b cores use the board's own flip, no scaler.
-  Sega System 18: Desert Breaker, CW, uses the scaler (tick Scaler ini). Hammer Away has no CCW flip.
+  Sega System 18: Desert Breaker (CW) and Hammer Away (CCW) need Modified core files. Our RT-jts18 core
+  uses the board's own flip and also turns the Mega Drive video layer, which the board couldn't:
+  additional functionality over the original hardware, no frame buffer. Up to 4 lines are cut at one end.
+  Without it Desert Breaker uses the scaler (tick Scaler ini) and Hammer Away has no CCW flip.
   Other / Not 15 kHz: the core doesn't send a 15 kHz picture, so don't load these on a 15 kHz CRT.
   Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz and are fine, tick Scaler ini),
   Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
   If your own MiSTer.ini has a game's section that turns the scaler on with no 15 kHz video_mode,
   Install names it and the line to add. Our entries don't use that section; the official file does.
-  Scaler games, CW: the picture is upright but squashed to about half the height of the tube (Toobin',
-  Desert Breaker; Tetris to about a third). Tempest is fine. With Modified core files off, more games
-  use the scaler and are probably squashed too.
+  Scaler games, CW: the picture is upright but squashed to about half the height of the tube (Toobin';
+  Tetris to about a third). Tempest is fine. With Modified core files off, more games use the scaler
+  (Desert Breaker and others) and are probably squashed too.
   Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
   layer is far off with the Flip Screen DIP on. The other version of each game flips correctly and
   is the main entry; these are under Alternatives in CCW.
@@ -159,9 +162,8 @@ Game notes
   Gundhara (2 versions), CW: the core's CRT adjust option moves the picture up so the CREDIT line shows.
   Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on
   a CRT. On HDMI it may wrap around; set CRT Adjust to Off there.
-  F-1 Grand Prix Part II: no CCW flip for now, the text lands in the wrong place with the Flip Screen
-  DIP on. A corrected core is waiting for a test. CW is fine, and F-1 Grand Prix (the first game)
-  flips correctly.
+  F-1 Grand Prix Part II, CCW: needs Modified core files. The official core puts the text in the wrong
+  place with the Flip Screen DIP on; our RT-jtf1gpr2 core corrects it. CW uses the official core.
   Solar Fox: needs Game fixes. The official MRA starts it with empty settings: green background and
   garbage tiles in play. Without the fix it is in Other / Doesn't start. CCW also needs Modified core
   files.

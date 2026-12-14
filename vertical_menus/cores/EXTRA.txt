@@ -26,3 +26,4 @@ RT-Tank-AddFlip Tank Cocktail (CCW): OSD Flip 180 (added), status bit 48, field 
 RT-NamcoS2STD Dirt Fox (CCW): the core's own OSD Flip screen, status bit 17, repaired (it was black) [frame buffer: 1 frame late]
 RT-NamcoS2MH Metal Hawk x2 (CCW): the core's own OSD Flip screen, status bit 17, repaired (it was black) [frame buffer: 1 frame late]
 RT-MrJong Mr. Jong, Crazy Blocks, BlockBuster (CW): OSD Flip Screen, status bit 18, the picture is turned in the renderer (no frame buffer, no delay)
+RT-jts18 Desert Breaker x2 (CW), Hammer Away (CCW): OSD Board flip, status bit 15: the board's flip line plus the Mega Drive VDP layer, which the board can't flip (one-line buffer, no frame buffer)

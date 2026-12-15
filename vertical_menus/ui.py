@@ -485,11 +485,11 @@ def init_checks(st):
     checks = {"cw": sm["cw"]["installed"], "ccw": sm["ccw"]["installed"],
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
-              "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", True), "newdir": s.get("newdir", True), "names": dict(s.get("names") or V.DIRS),
+              "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "names": dict(s.get("names") or V.DIRS),
               "sam": s.get("sam", False), **{k: True for k in UKEYS}}      # the update jobs: always on (no screen for them any more)
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if s.get("first_run"):     # never installed: every update job ticked, and Hide alternate versions (an install keeps its own)
-        checks.update(noalt=True, organize=True, **{k: True for k in UKEYS})     # Organized on too: the alternates stay there
+        checks.update(organize=True, **{k: True for k in UKEYS})
     # the menu ticks follow the saved Rotate (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless the user picked them before:
     # the saved "menus_by_hand" setting, or installed menus that differ from what Rotate would give
     want = {"cw": st["rot"] != "ccw", "ccw": st["rot"] == "ccw"}
@@ -945,9 +945,9 @@ def newdir_help(new):
 
 def noalt_help(c, checks):
     """Hide alternate versions: what the main lists keep; the alternates stay in the organized folders (a warning when those are off)"""
-    out = f"- {c['cw']['main']} CW / {c['ccw']['main']} CCW games\n- alternate sets stay in\n  the Organized folders"
+    out = "- hide _Alternatives\n- no games are removed\n- find them in Organized"
     if not checks["organize"]: out += "\n\x02- Organized folders is off!"
-    return out + f"\f- {c['cw']['althid']} CW / {c['ccw']['althid']} CCW hidden\n- {c['cw']['altfall']} CW / {c['ccw']['altfall']} CCW keep an\n  alternate (no main set)"
+    return out
 
 def hz50_help(c):
     """Hide 50 Hz games: the counts, then the games by name from page 2 (the help box pages them)"""

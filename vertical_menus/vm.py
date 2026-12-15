@@ -673,7 +673,7 @@ def no50_on(t=None):
 def noalt_on(t=None):
     """More settings "Hide alternate versions" (on unless unticked)"""
     t = settings()["ticks"] if t is None else t
-    return bool(t.get("noalt", True))
+    return bool(t.get("noalt", False))      # off by default: the alternates in each menu's _Alternatives folder
 
 def newdir_on(t=None):
     """More settings "New games folder" (on unless unticked)"""

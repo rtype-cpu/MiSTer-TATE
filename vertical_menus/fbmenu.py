@@ -47,14 +47,26 @@ class FBScreen:
         self.cols = (self.lw - 2 * self.mx) // self.cw; self.rows = (self.lh - 2 * self.my) // self.ch
         # centre the character grid in the safe area
         self.ox = (self.lw - self.cols * self.cw) // 2; self.oy = (self.lh - self.rows * self.ch) // 2
+        # a turned tube hides more at the bottom as seen (checked on the cabinet CRT 2026-12-15: the button row sat on the
+        # edge and the key hints under it were cut off): leave the last 2 rows empty
+        if rot in ("cw", "ccw"): self.rows -= 2
         self.fd = os.open(fbpath, os.O_RDWR | (os.O_CREAT if size else 0))
         if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush()   # hide the console cursor
         self.clear(BG)
 
-    def close(self):
-        try: self.clear(BG); self.flush()
+    def close(self, goodbye=None):
+        """goodbye: a last message left on the screen. The MiSTer then prints its own "Press any key to continue" on the
+        Linux console, which can't turn: the cursor goes to the console's last line but one, so that line stays small
+        at the edge (on the last line its newline would scroll the whole screen up)"""
+        try:
+            self.clear(BG)
+            if goodbye:
+                lines = wrap(goodbye, self.cols - 4); r0 = (self.rows - len(lines)) // 2
+                for i, l in enumerate(lines): self.text(max(1, (self.cols - len(l)) // 2), r0 + i, l, FG)
+            self.flush()
         finally:
-            os.close(self.fd); sys.stdout.write("\033[?25h\033[2J\033[H"); sys.stdout.flush()
+            os.close(self.fd)
+            sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if goodbye else "\033[2J\033[H")); sys.stdout.flush()
 
     # ---- drawing in logical (upright) pixels ----
     def clear(self, colour):

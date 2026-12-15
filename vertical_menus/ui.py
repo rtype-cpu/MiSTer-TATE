@@ -130,12 +130,12 @@ NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler
 ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist")
 OPENS = ("mods", "roms", "updates", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
 HEADS = {"cw": "MENUS", "mods": "GAMES", "updates": "SETTINGS", "name_cw": "FOLDER NAMES", "noadult": "OPTIONS", "apply": "APPLY"}     # a section starts at this line
-SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", "ccw": "Add a CCW monitor folder", "organize": "Add A-Z, year, maker folders",
+SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", "ccw": "Add a CCW monitor folder", "organize": "Sort games into folders",
          "mods": "Add cores, MRAs, game fixes", "romcheck": "Send missing ROMs to Other", "roms": "Send missing ROMs to Other", "romscan": "Check every game's ROMs",
          "romlist": "List the games found", "scaler": "Scale games that can't flip", "updates": "Pick jobs after update_all",
          "more": "Set names, adult, updates", "checkupd": "Get a newer script or data", "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer",
          "mras": "Turn games with MRA copies", "gamefixes": "Fix games that run wrong", "u_new": "Put new games in the menus", "u_clean": "Rebuild removed/renamed games",
-         "u_retire": "Switch to cores with the flip", "u_restore": "Put back flips, MiSTer.ini", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
+         "u_retire": "Switch to official cores", "u_restore": "Put back flips, MiSTer.ini", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
          "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "autoupd": "Ask GitHub at each start", "apply": "Install with these settings",
          "Install": "Build the menus", "Remove": "Undo it all", "Exit": "Go back to the MiSTer menu", "Back": "Go back, keep these ticks", "Log": "See what the update jobs did"}
 HIDE_WARN = ""      # "Hide other games" is gone (older installs: Install shows the hidden games again)
@@ -228,7 +228,7 @@ def mra_help():
             e[1] |= (g.get("flip_impl") or "").startswith("rom-patch")
     lines = [f"{n[:28]}{'*' if v[1] else ''} {'/'.join(sorted(v[0], reverse=True))}" for n, v in sorted(games.items(), key=lambda kv: kv[0].lower())]
     pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(lines[i:i + 9]) for i in range(0, len(lines), 9))
-    _cache["mra"] = (f"- on official cores\n- CW {tot['cw']} / CCW {tot['ccw']} games\n"
+    _cache["mra"] = (f"- the official cores run them\n- CW {tot['cw']} / CCW {tot['ccw']} games\n"
         "- * patches the program as it loads\n- no ROM data included" + pages)
     return _cache["mra"]
 
@@ -319,13 +319,13 @@ def describe(key, st, checks, cnt):
         "romscan": "- reads only, changes nothing\n- about 20 s the first time"
                    + (f"\n- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
         "romlist": missing_list(checks),
-        "organize": "- also genre, core, players and fix",
+        "organize": "- by A-Z, year, decade, maker\n- genre, core, players, fix",
         "updates": "- run by Install\n- nothing runs at boot",
         "more": "- folder names\n- adult games\n- auto-update",
         "checkupd": "- from GitHub\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "u_new": "- untested ones go to Other",
         "u_clean": "- after update_all\n- also replaced ones",
-        "u_retire": "- an official one, once it gains the flip\n- the modified one is removed",
+        "u_retire": "- once they gain the flip\n- the modified one is removed",
         "u_restore": "Put back deleted flip settings, saves and MiSTer.ini lines\n- never ones you changed",
         "Back": "- Install there saves these ticks",
         "Log": "- at the last Install",
@@ -474,7 +474,9 @@ def busy(scr, text):
 
 class Plain:   # no framebuffer (or VM_PLAIN=1): the same choices as numbered text
     cols, rows = 60, 24
-    def close(self): pass
+    def close(self, goodbye=None): pass
+
+BYE = "Press any button to go back to the MiSTer menu"      # left on the screen at Exit (the MiSTer's own prompt is sideways)
 
 def ask(scr, title, body, buttons):
     if isinstance(scr, Plain):
@@ -617,12 +619,14 @@ def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=No
     while True:
         draw_main(scr, st, checks, focus, btn, cnt, items=items, buttons=buttons, title=title, xl=xl, xd=xd, warn=warn)
         raw = F.read_key()
-        if page_key(raw, focus < n): continue
         if raw in F.KEY_UP: focus = (focus - 1) % (n + 1); continue
         if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (n + 1); continue
         if raw in F.KEY_LEFT and focus == n: btn = (btn - 1) % len(buttons); continue
         if raw in F.KEY_RIGHT and focus == n: btn = (btn + 1) % len(buttons); continue
         if raw in F.KEY_BACK: return None
+        if focus < n and raw in F.KEY_LEFT and DESC["pg"] == 0: return None      # Left goes back (on a later help page: the page before)
+        if focus < n and raw in F.KEY_RIGHT and items[focus] in OPENS: raw = b"\r"  # Right opens, like A
+        if page_key(raw, focus < n): continue
         if raw not in F.KEY_OK: continue
         r = act(items[focus] if focus < n else None, None if focus < n else buttons[btn])
         if r is not None: return r
@@ -821,7 +825,8 @@ def main():
                 import fbmenu as F
                 draw_main(scr, st, checks, focus, btn, cnt())
                 raw = F.read_key()
-                if page_key(raw, focus < len(ITEMS)): continue
+                if focus < len(ITEMS) and raw in F.KEY_RIGHT and ITEMS[focus] in OPENS: raw = b"\r"     # Right opens a screen, like A
+                elif page_key(raw, focus < len(ITEMS)): continue
                 if raw in F.KEY_UP: focus = (focus - 1) % (len(ITEMS) + 1); continue
                 if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (len(ITEMS) + 1); continue
                 if raw in F.KEY_LEFT and focus == len(ITEMS): btn = (btn - 1) % len(BUTTONS); continue
@@ -881,7 +886,7 @@ def main():
                     load_state(st); checks.clear(); checks.update(init_checks(st))
                     ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
     finally:
-        scr.close()
+        scr.close(BYE)
 
 if __name__ == "__main__":
     main()

@@ -51,7 +51,7 @@ class FBScreen:
         # edge and the key hints under it were cut off): leave the last 2 rows empty
         if rot in ("cw", "ccw"): self.rows -= 2
         self.fd = os.open(fbpath, os.O_RDWR | (os.O_CREAT if size else 0))
-        if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush()   # hide the console cursor
+        if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush(); raw_on()   # hide the console cursor; keys unbuffered, no echo
         self.clear(BG)
 
     def close(self, goodbye=None):
@@ -65,7 +65,7 @@ class FBScreen:
                 for i, l in enumerate(lines): self.text(max(1, (self.cols - len(l)) // 2), r0 + i, l, FG)
             self.flush()
         finally:
-            os.close(self.fd)
+            os.close(self.fd); raw_off()
             sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if goodbye else "\033[2J\033[H")); sys.stdout.flush()
 
     # ---- drawing in logical (upright) pixels ----
@@ -89,21 +89,20 @@ class FBScreen:
         x0, y0 = self.cell(c0, r0); x1, y1 = self.cell(c1, r1); self.fill(x0, y0, x1, y1, colour)
 
     def text(self, c, r, s, fg, bg=None):
-        sx, sy = self.sx, self.sy
+        """draw s from cell (c, r). Each glyph is a list of runs of lit pixels (made once), written as array slices: drawing pixel by
+        pixel took ~0.2 s a screen on the MiSTer's ARM, so key presses queued up behind the redraws (cabinet CRT 2026-12-15)"""
+        sx, sy, lw, px = self.sx, self.sy, self.lw, self.px; top = sy if self.ch >= (GH + 2) * sy else 0
         for i, chx in enumerate(s):
             if c + i >= self.cols: break
             x0, y0 = self.cell(c + i, r)
             if bg is not None: self.fill(x0, y0, x0 + self.cw, y0 + self.ch, bg)
-            o = ord(chx); g = GLYPHS[o - 32] if 32 <= o < 127 else GLYPHS[0]
-            for gy, bits in enumerate(g):
-                if not bits: continue
-                yy = y0 + gy * sy + (sy if self.ch >= (GH + 2) * sy else 0)
-                for gx in range(GW):
-                    if bits >> (GW - 1 - gx) & 1:
-                        xx = x0 + sx + gx * sx
-                        if sx == 1:
-                            for dy in range(sy): self.px[(yy + dy) * self.lw + xx] = fg
-                        else: self.fill(xx, yy, xx + sx, yy + sy, fg)
+            o = ord(chx); k = (o, fg, sx, sy, top, lw)
+            g = _GLYPH.get(k)
+            if g is None:        # (offset from the cell's top left pixel, run of fg pixels) for each lit run on each pixel row
+                g = _GLYPH[k] = [((gy * sy + top + dy) * lw + sx + gx * sx, _seg(fg, n * sx))
+                                 for gy, gx, n in _runs(o - 32 if 32 <= o < 127 else 0) for dy in range(sy)]
+            base = y0 * lw + x0
+            for off, seg in g: px[base + off:base + off + len(seg)] = seg
 
     # ---- turn the page and write it to the framebuffer ----
     def flush(self):
@@ -120,17 +119,68 @@ class FBScreen:
         data = b"".join(r.tobytes() + pad for r in rows)
         os.lseek(self.fd, 0, 0); os.write(self.fd, data)
 
+_RUNS, _SEGS, _GLYPH = {}, {}, {}
+def _runs(i):
+    """glyph i as (row, first column, length) runs of lit pixels"""
+    if i not in _RUNS:
+        out = []
+        for gy, bits in enumerate(GLYPHS[i]):
+            gx = 0
+            while gx < GW:
+                if bits >> (GW - 1 - gx) & 1:
+                    n = 1
+                    while gx + n < GW and bits >> (GW - 1 - gx - n) & 1: n += 1
+                    out.append((gy, gx, n)); gx += n
+                else: gx += 1
+        _RUNS[i] = out
+    return _RUNS[i]
+
+def _seg(colour, n):
+    k = (colour, n)
+    if k not in _SEGS: _SEGS[k] = array("I", [colour]) * n
+    return _SEGS[k]
+
+# keys: the terminal stays raw (no echo, no line buffer) while the menu is up; bytes read ahead wait in _buf, one key at a time comes out
+_raw, _buf = None, bytearray()
+def raw_on():
+    global _raw
+    if termios is None or _raw is not None: return
+    try: fd = sys.stdin.fileno(); _raw = termios.tcgetattr(fd); tty.setraw(fd)
+    except Exception: _raw = None
+def raw_off():
+    global _raw
+    if _raw is None: return
+    try: termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, _raw)
+    finally: _raw = None
+
+def pending():
+    """True when a key is already waiting: draw only when none is, so a held or quickly pressed key never lags behind the picture"""
+    return bool(_buf) or bool(select.select([sys.stdin.fileno()], [], [], 0)[0])
+
+def _key():
+    """one key from _buf: a byte, or a whole ESC [ ... sequence (arrows, PgUp/PgDn); a lone ESC is Esc"""
+    if _buf[0] != 0x1b or len(_buf) == 1: k = bytes(_buf[:1]); del _buf[:1]; return k
+    if _buf[1] not in (0x5b, 0x4f): k = bytes(_buf[:1]); del _buf[:1]; return k        # ESC then another key: Esc first
+    for j in range(2, len(_buf)):
+        if 0x40 <= _buf[j] <= 0x7e: k = bytes(_buf[:j + 1]); del _buf[:j + 1]; return k
+    return None                                                                    # sequence not complete yet
+
 def read_key():
-    fd = sys.stdin.fileno(); old = termios.tcgetattr(fd)
+    fd = sys.stdin.fileno(); own = _raw is None
+    if own: old = termios.tcgetattr(fd); tty.setraw(fd)
     try:
-        tty.setraw(fd); k = os.read(fd, 1)
-        if k == b"\x1b":
-            while select.select([fd], [], [], 0.05)[0]:
-                k += os.read(fd, 8)
-                if len(k) >= 3: break
-        return k
+        while True:
+            if _buf:
+                k = _key()
+                if k is not None and not (k == b"\x1b" and len(_buf) == 0 and select.select([fd], [], [], 0.05)[0]): return k
+                if k == b"\x1b": _buf[:0] = k                                       # more of the sequence came: read it first
+                elif k is not None: return k
+            if not select.select([fd], [], [], 0.05 if _buf else None)[0]:
+                if _buf: k = bytes(_buf); _buf.clear(); return k                      # an unfinished sequence: give it as it is
+                continue
+            _buf.extend(os.read(fd, 64))
     finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        if own: termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 def wrap(text, width):
     out = []

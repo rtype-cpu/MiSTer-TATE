@@ -655,10 +655,10 @@ def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=No
     import fbmenu as F
     focus, btn, n = 0, 0, len(items)
     while True:
-        draw_main(scr, st, checks, focus, btn, cnt, items=items, buttons=buttons, title=title, xl=xl, xd=xd, warn=warn)
-        raw = F.read_key()
-        if raw in F.KEY_UP: focus = (focus - 1) % (n + 1); continue
-        if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (n + 1); continue
+        if not F.pending(): draw_main(scr, st, checks, focus, btn, cnt, items=items, buttons=buttons, title=title, xl=xl, xd=xd, warn=warn)
+        raw = F.read_key()          # keys already waiting are handled first, the picture follows once none is (no lag behind the keys)
+        if raw in F.KEY_UP: focus = (focus - 1) % (n + 1); DESC["pg"] = 0; continue
+        if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (n + 1); DESC["pg"] = 0; continue
         if raw in F.KEY_LEFT and focus == n: btn = (btn - 1) % len(buttons); continue
         if raw in F.KEY_RIGHT and focus == n: btn = (btn + 1) % len(buttons); continue
         if raw in F.KEY_BACK: return None
@@ -861,12 +861,12 @@ def main():
                 else: continue
             else:
                 import fbmenu as F
-                draw_main(scr, st, checks, focus, btn, cnt())
+                if not F.pending(): draw_main(scr, st, checks, focus, btn, cnt())
                 raw = F.read_key()
                 if focus < len(ITEMS) and raw in F.KEY_RIGHT and ITEMS[focus] in OPENS: raw = b"\r"     # Right opens a screen, like A
                 elif page_key(raw, focus < len(ITEMS)): continue
-                if raw in F.KEY_UP: focus = (focus - 1) % (len(ITEMS) + 1); continue
-                if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (len(ITEMS) + 1); continue
+                if raw in F.KEY_UP: focus = (focus - 1) % (len(ITEMS) + 1); DESC["pg"] = 0; continue
+                if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (len(ITEMS) + 1); DESC["pg"] = 0; continue
                 if raw in F.KEY_LEFT and focus == len(ITEMS): btn = (btn - 1) % len(BUTTONS); continue
                 if raw in F.KEY_RIGHT and focus == len(ITEMS): btn = (btn + 1) % len(BUTTONS); continue
                 if raw in (b"r", b"R"): focus = 0; raw = b"\r"

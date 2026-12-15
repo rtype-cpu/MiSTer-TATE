@@ -195,6 +195,9 @@ Game notes
   Time Pilot (3 versions), Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (6 versions), CCW: our
   [CCW] copies keep the board's own cocktail flip on, on the official cores. Mega Zone's copies skip
   the game's ROM test at power-on.
+  Ganbare! Gonta!! 2 (Japan), CCW: needs Modified core files. The game's own test-menu setting SCREEN MODE:
+  REVERSE turns the board's picture; our RT-Deco156Simple core does what the board does with it, and our [CCW]
+  copy starts with that setting. The World version (Party Time) has no such flip.
   Reaktor, CCW: our [added flip] copy sets the board's flip latch, which the game never does, and turns
   the scroll and sprites to match. Additional functionality over the original hardware.
   Super Basketball (4 versions), CCW: needs Modified core files. Our RT-jtsbaskt core turns the picture

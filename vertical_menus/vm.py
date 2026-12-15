@@ -186,6 +186,7 @@ SEEN = os.path.join(HERE, "seen.json")          # vertical MRAs already in the f
 OFFICIAL = os.path.join(HERE, "official_flips.csv")   # official cores known to flip a game we run on a modified core
 SCAN_LIMIT = 300                                # seconds: the update check gives up (and changes nothing) after this
 DIRS = {"cw": "_[ TATE CW ]", "ccw": "_[ TATE CCW ]"}      # default top-level folders in /media/fat (More settings can rename them)
+DIRS_SHORT = {"cw": "the CW menu", "ccw": "the CCW menu"}
 NAME_MAX = 24
 NAME_BAD = re.compile(r'[\\/:*?"<>|]')
 NAME_TAKEN = ("_arcade", "_computer", "_console", "_other", "_utility", "_unstable", "_favorites", "_scripts")
@@ -217,6 +218,128 @@ CFG_BACK = "--cfg-back" in sys.argv        # Install: put the changed .CFG files
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 def say(*a): print(*a, flush=True)
+
+class Progress:
+    """the Install / Remove bar: with VM_PROGRESS set (ui.py), lines "\\x01P done total text" on stdout, at most 4 a second,
+    so drawing never slows the work. Weighted by real work (one unit per game, link or file), not by steps"""
+    def __init__(self):
+        self.on = bool(os.environ.get("VM_PROGRESS")); self.done = 0; self.total = 0; self.text = ""; self.t = 0.0
+        self.est = {}       # menu -> the units apply() counted in for its Install
+        self.t0 = self.tp = time.time(); self.times = {}      # step -> seconds (update.log)
+    def add(self, n): self.total += max(0, int(n))
+    def step(self, text, n=None):
+        if n is not None: self.add(n)
+        now = time.time()
+        if self.text: self.times[self.text] = self.times.get(self.text, 0.0) + now - self.tp
+        self.tp = now; self.text = text; self.emit(True)
+    def report(self, what):
+        """the time each step took, into update.log; the whole time, for the report"""
+        self.step(""); took = time.time() - self.t0
+        ulog(f"{what} took {mmss(took)}", *[f"  {mmss(v)}  {k}" for k, v in self.times.items() if v >= 0.5])
+        return f"{what} took {mmss(took)}"
+    def tick(self, n=1):
+        self.done += n; self.emit()
+    def emit(self, force=False):
+        if not self.on: return
+        now = time.time()
+        if not force and now - self.t < 0.25: return
+        self.t = now; tot = max(self.total, self.done, 1)
+        print(f"\x01P {self.done} {tot} {self.text}", flush=True)
+def mmss(sec):
+    sec = int(round(sec)); return f"{sec // 60} min {sec % 60:02d} s" if sec >= 60 else f"{sec} s"
+PROG = Progress()
+
+# ---------------------------------------------------------------- fewer writes: an Install only changes what changed
+# A rebuild takes the menu's entries out of the manifest but leaves the files where they are (_pending); every entry the new
+# build wants again is kept when it is the same (a link to the same file, a copy with the same bytes), and what is still
+# pending at the end is deleted. Remove still deletes exactly what the manifest lists.
+_pending = {}       # path -> "links" | "files" | "corelinks": ours from the last Install, not wanted again (yet)
+_names = {}         # folder -> lower-case names in it (the card's FAT ignores case), read once per folder
+_made = set()       # folders known to be there
+
+def _ls(d):
+    s = _names.get(d)
+    if s is None:
+        try: s = {x.lower() for x in os.listdir(d)}
+        except OSError: s = set()
+        _names[d] = s
+    return s
+
+def there(p):
+    """os.path.lexists, from one listing per folder"""
+    d, b = os.path.split(p); return b.lower() in _ls(d)
+
+def _added(p):
+    d, b = os.path.split(p)
+    if d in _names: _names[d].add(b.lower())
+
+def _gone(p):
+    d, b = os.path.split(p)
+    if d in _names: _names[d].discard(b.lower())
+
+def mkdirs(d):
+    if d in _made or DRY: return
+    if not there(d) or not os.path.isdir(d):
+        os.makedirs(d, exist_ok=True)
+        q = d
+        while q not in _made and q != os.path.dirname(q):    # each new level now shows in its parent's listing
+            _added(q); _made.add(q); q = os.path.dirname(q)
+    _made.add(d)
+
+def _drop(p):
+    """delete a file of ours from the last Install that this one writes again"""
+    _pending.pop(p, None)
+    try: os.remove(p)
+    except FileNotFoundError: pass
+    _gone(p)
+
+_defer = {}         # Hide alternate versions: entries meant for the hidden folder, written once keep_fallbacks has picked
+_defer_root = [None]    # the ones that go back into the menu (so those aren't written twice)
+
+def write_text(dst, new): write_bytes(dst, new.encode("utf-8"))
+
+def write_bytes(dst, data):
+    """one of our MRA copies: left alone when the file from the last Install already has these bytes"""
+    if DRY: return
+    if _defer_root[0] and dst.startswith(_defer_root[0] + os.sep): _defer[dst] = ("files", data); return
+    if _pending.get(dst) == "files" and not os.path.islink(dst):
+        try:
+            if os.path.getsize(dst) == len(data) and open(dst, "rb").read() == data: _pending.pop(dst); return
+        except OSError: pass
+    if dst in _pending: _drop(dst)
+    mkdirs(os.path.dirname(dst)); open(dst, "wb").write(data); _added(dst)
+
+def make_link(to, dst):
+    """a relative link: left alone when the last Install's link there already points the same way"""
+    if DRY: return
+    if _defer_root[0] and dst.startswith(_defer_root[0] + os.sep): _defer[dst] = ("links", to); return
+    if _pending.get(dst) == "links":
+        try:
+            if os.readlink(dst) == to: _pending.pop(dst); return
+        except OSError: pass
+    if dst in _pending: _drop(dst)
+    mkdirs(os.path.dirname(dst)); os.symlink(to, dst); _added(dst)
+
+def flush_deferred():
+    """the hidden folder's entries keep_fallbacks left there: written now"""
+    _defer_root[0] = None
+    for p, (kind, v) in list(_defer.items()):
+        if kind == "files": write_bytes(p, v)
+        else: make_link(v, p)
+    _defer.clear()
+
+def finish_pending(m):
+    """end of a rebuild: what the last Install made and this one doesn't want goes (never a path the manifest lists now)"""
+    left = [p for p in _pending if p not in m["links"] and p not in m["files"] and p not in m.get("corelinks", {})]
+    if left: PROG.step("Cleaning up old entries", len(left))
+    for p in left:
+        if not DRY:
+            try:
+                if os.path.islink(p) or os.path.isfile(p): os.remove(p)
+            except OSError: pass
+        PROG.tick()
+    _pending.clear(); _names.clear(); _made.clear()
+    return len(left)
 
 def load_manifest():
     try: m = json.load(open(MAN))
@@ -892,16 +1015,15 @@ def uniq(m, dst):
     """two games with the same file name (alternatives of different sets), or a name that is not ours
     already there: number it"""
     base, n = dst[:-4], 2
-    while dst in m["links"] or dst in m["files"] or (os.path.lexists(dst) and not DRY):     # ours are gone by now: a rebuild takes them out first
+    while dst in m["links"] or dst in m["files"] or (not DRY and dst not in _pending and there(dst)):     # ours are out of the manifest by now: a rebuild takes them out first (pending)
         dst = f"{base} ({n}).mra"; n += 1
     return dst
 
 def link(m, menu, target, dst):
     to = os.path.relpath(target, os.path.dirname(dst))
-    if not DRY and dst not in m["links"] and os.path.islink(dst) and os.readlink(dst) == to: return     # the same link, there before us: it stays, and Remove leaves it
+    if not DRY and dst not in m["links"] and dst not in _pending and there(dst) and os.path.islink(dst) and os.readlink(dst) == to: return     # the same link, there before us: it stays, and Remove leaves it
     dst = uniq(m, dst)
-    if not DRY:
-        os.makedirs(os.path.dirname(dst), exist_ok=True); os.symlink(to, dst)
+    make_link(to, dst)
     m["links"][dst] = menu
 
 def other_link(m, menu, d, cat, src, base_name):
@@ -1012,14 +1134,17 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
     old_ini = list(m["ini"].get(menu, []))
-    remove_menu(m, menu, quiet=True, keep_cfg=True, keep_cores=True)
+    M = menu.upper()
+    PROG.step(f"{M}: reading the game list")
+    remove_menu(m, menu, quiet=True, keep_cfg=True, keep_cores=True, rebuild=True)
     m.setdefault("dirs", {})[menu] = name
     cfg_files("", fresh=True)
     alts = "_Alternatives"
     cores = os.path.join(d, "cores")                # where the MiSTer looks for the games' cores
     if not DRY:
-        os.makedirs(d, exist_ok=True)
-        if not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores); m.setdefault("corelinks", {})[cores] = menu
+        mkdirs(d)
+        if _pending.get(cores) == "corelinks": _pending.pop(cores); m.setdefault("corelinks", {})[cores] = menu    # ours from the last Install: kept
+        elif not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores); _added(cores); m.setdefault("corelinks", {})[cores] = menu
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
@@ -1036,6 +1161,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if noalt is None: noalt = noalt_on()
     if newdir is None: newdir = newdir_on()
     store = os.path.join(d, ALT_STORE); seen_now = set()
+    _defer.clear(); _defer_root[0] = store if noalt else None
     gfx = game_fixes(); gstate = m.setdefault("gamefixes", {}); glog = []
     def put_save(g, dst, tmpl):
         """config/nvram/<our copy>.nvm from our template tmpl; a save that is there, or was backed up, is kept"""
@@ -1058,7 +1184,12 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             m["cfgs"][nvp] = menu
             if not stale or nvp in m["nvdata"]: m["nvdata"][nvp] = md5(tmpl)     # the user's own copy put back differs from this, so it counts as changed and stays
     nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
-    for g in rows(mod, mras=mras):
+    todo = list(rows(mod, mras=mras)); ng = len(org_groups())
+    est = PROG.est.pop(menu, None)
+    if est is None: est = len(todo) * (1 + ng); PROG.add(est)     # apply() plans both menus at the start, so the bar doesn't jump back
+    PROG.step(f"{M}: installing MRAs")
+    for g in todo:
+        PROG.tick()
         g = menu_row(g, menu)
         src = src_path(g["mra"]); fixed = False; fcore = ""
         if src and not g["mra"].startswith("@own/"): seen_now.add(g["mra"])      # an official MRA on this MiSTer (New games folder)
@@ -1112,7 +1243,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), rbf=g["rbf"])
                 if new is not None:
                     od = os.path.join(d, OTHER, CAT[cat]); dst = uniq(m, os.path.join(od, base_name))
-                    if not DRY: os.makedirs(od, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+                    write_text(dst, new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); continue
             other_link(m, menu, d, cat, src, base_name); continue
         home = d if g["kind"] in ("main", "main-" + menu) else store if noalt else os.path.join(d, alts)
@@ -1121,7 +1252,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
             new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), setname=gen_setname(g, menu))
             put_save(g, dst, st)
-            if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+            write_text(dst, new)
             m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1; cnt["startsave"] = cnt.get("startsave", 0) + 1
             entries.append((dst, g, "as-is")); continue
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
@@ -1131,7 +1262,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if new is not None and "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
             if new is None: new, why = text, ""
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
-            if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+            write_text(dst, new)
             m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
             if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
             entries.append((dst, g, "as-is")); continue
@@ -1140,7 +1271,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             new = edit_mra(text, rbf=g["rbf"])                             # which hangs on Jotego's core): a copy, not a link
             if new is not None:
                 dst = uniq(m, os.path.join(home, base_name))
-                if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+                write_text(dst, new)
                 m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
                 entries.append((dst, g, "as-is")); continue
         if fix == "link":
@@ -1152,7 +1283,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 if new is not None:
                     if "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
                     dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
-                    if not DRY: os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+                    write_text(dst, new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
                     if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
                     entries.append((dst, g, "as-is")); continue
@@ -1197,11 +1328,13 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 if not DRY: os.makedirs(CFG, exist_ok=True); open(cfgp, "wb").write(want if back is None else back)
                 m["cfgs"][cfgp] = menu; wrote[cfgp] = want.hex()
             if fix == "scaler": ini_add.append(ns)
-        if not DRY:
-            os.makedirs(home, exist_ok=True); open(dst, "w", encoding="utf-8").write(new)
+        write_text(dst, new)
         m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link" if g.get("posonly") else fix] += 1
         entries.append((dst, g, "as-is" if g.get("posonly") else {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix]))
-    if noalt: entries, cnt["althid"], cnt["altfall"] = keep_fallbacks(m, d, store, entries)
+    PROG.total += len(todo) + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
+    if noalt: PROG.step(f"{M}: placing alternate versions"); entries, cnt["althid"], cnt["altfall"] = keep_fallbacks(m, d, store, entries)
+    flush_deferred()
+    PROG.step(f"{M}: copying saves")
     shared = set()
     for dst, g, _ in entries:
         tmpl = nvstart.get(g["mra"])
@@ -1243,17 +1376,24 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: the fixed copy kept (see update.log)")
     unv = [g["mra"] for g in rows(mod, mras=mras) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
-    if used: copy_cores(m, used)
+    if used: PROG.step(f"{M}: copying modified cores"); copy_cores(m, used)
     lost = [] if DRY else sorted(f for f in used if not os.path.isfile(os.path.join(ARC, "cores", f)))      # an entry must not name a core that isn't there
     if lost: say(f"  WARNING: {len(lost)} modified cores are not in _Arcade/cores, their games won't start: {', '.join(lost)}. Run Install again."); ulog(f"{menu}: cores missing after Install: {', '.join(lost)}")
     remove_cores(m, keep={f for v in m["modused"].values() for f in v})
+    PROG.step(f"{M}: writing MiSTer.ini")
     if ini_add: ini_sections(m, menu, ini_add)
+    elif m["ini"].get(menu): del m["ini"][menu]; ini_update(m)      # none needed any more: our sections for this menu go
     dropped = sorted(set(old_ini) - set(ini_add))       # games that no longer need the scaler: only their sections go
     if dropped and old_ini and scaler:
         say(f"  MiSTer.ini: {len(dropped)} scaler sections no longer needed taken out ({', '.join(dropped[:6])}{', ...' if len(dropped) > 6 else ''})")
         ulog(*[f"MiSTer.ini: [{x}] no longer needs the scaler, its section taken out" for x in dropped])
     org = organize(m, menu, d, entries)
+    PROG.step(f"{M}: New games folder")
     new = new_folder(m, menu, d, store, entries, seen_now, newdir)
+    finish_pending(m)
+    prune_dirs(d)
+    if old and old != name: prune_dirs(os.path.join(ROOT, old))
+    PROG.step(f"{M}: saving the list of what Install made")
     save_manifest(m)
     main = cnt["link"] + cnt["dip"] + cnt["osd"] + cnt["nvram"] + cnt["scaler"] - cnt.get("althid", 0)     # the hidden alternates aren't in the list
     say(f"{name}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
@@ -1311,12 +1451,17 @@ def move_entry(m, src, dst):
     dst = uniq(m, dst)
     for key in ("links", "files"):
         if src not in m[key]: continue
-        if not DRY:
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if src in _defer:           # not written yet: straight to its new place
+            kind, v = _defer.pop(src)
+            if kind == "files": write_bytes(dst, v)
+            else: make_link(os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(src), v)), os.path.dirname(dst)), dst)
+        elif not DRY:
             if key == "links":
                 to = os.path.normpath(os.path.join(os.path.dirname(src), os.readlink(src)))
-                os.symlink(os.path.relpath(to, os.path.dirname(dst)), dst); os.remove(src)
-            else: os.replace(src, dst)
+                make_link(os.path.relpath(to, os.path.dirname(dst)), dst); os.remove(src); _gone(src)
+            else:
+                if dst in _pending: _drop(dst)
+                mkdirs(os.path.dirname(dst)); os.replace(src, dst); _gone(src); _added(dst)
         m[key][dst] = m[key].pop(src)
         if src in m["src"]: m["src"][dst] = m["src"].pop(src)
     return dst
@@ -1346,16 +1491,21 @@ def new_folder(m, menu, d, store, entries, seen_now, on):
     m.setdefault("newgames", {})[menu] = sorted(os.path.basename(x)[:-4] for x, _ in new)
     return new
 
+def org_groups():
+    return [k for k in settings().get("organize", []) if k in GROUPS]
+
 def new_since_install():
     """{menu: [names]} in the New games folders the last Install filled"""
     return {k: v for k, v in load_manifest().get("newgames", {}).items() if v}
 
 def organize(m, menu, d, entries):
     """sub-folders by year, maker, ... that link to the menu's own entries (no extra MRA copies)"""
-    want = [k for k in settings().get("organize", []) if k in GROUPS]; out = {}
+    want = org_groups(); out = {}
     for k in want:
         top = os.path.join(d, f"_{ORDER.index(k)} By {k}"); seen = set()     # _0 .. _8: the Other folder is _9
+        PROG.step(f"{menu.upper()}: linking files, By {k}")
         for dst, g, fix in entries:
+            PROG.tick()
             for sub in dict.fromkeys(GROUPS[k](g, fix)):
                 f = os.path.join(top, "_" + clean(sub)); seen.add(f)
                 link(m, menu, dst, os.path.join(f, os.path.basename(dst)))
@@ -1367,7 +1517,7 @@ def prune_dirs(d):
     if not os.path.isdir(d) or DRY: return
     for root, dirs, files in os.walk(d, topdown=False):
         try:
-            if not os.listdir(root): os.rmdir(root)
+            if not os.listdir(root): os.rmdir(root); _made.discard(root); _names.pop(root, None); _gone(root)
         except OSError: pass
 
 # ---------------------------------------------------------------- hiding the rest of _Arcade
@@ -1593,16 +1743,22 @@ def nvshared_drop(m, menu, keep=()):
         elif os.path.isfile(p): ulog(f"{menu}: start-up save has been played on, left as it is: {p}")
         del m["nvshared"][p]
 
-def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
-    n = 0
-    for key in ("links", "files"):
-        for p, mm in list(m[key].items()):
-            if mm != menu: continue
-            if os.path.lexists(p) and not DRY: os.remove(p)
-            del m[key][p]; m["src"].pop(p, None); n += 1
+def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=False, planned=False):
+    """rebuild (Install): the entries leave the manifest but stay on the card as _pending, for the new build to keep or delete"""
+    n = 0; mine = [(key, p) for key in ("links", "files") for p, mm in m[key].items() if mm == menu]
+    if not rebuild and mine: PROG.step(f"Removing {DIRS_SHORT.get(menu, menu)}", None if planned else len(mine))
+    for key, p in mine:
+        if rebuild: _pending[p] = key
+        else:
+            if not DRY:
+                try: os.remove(p)
+                except FileNotFoundError: pass
+            PROG.tick()
+        del m[key][p]; m["src"].pop(p, None); n += 1
     for p, mm in list(m.get("corelinks", {}).items()):
         if mm != menu: continue
-        if os.path.islink(p) and not DRY: os.remove(p)
+        if rebuild: _pending[p] = "corelinks"
+        elif os.path.islink(p) and not DRY: os.remove(p)
         del m["corelinks"][p]
     changed = [] if keep_cfg else cfg_changed(m, menu); kept = [] if DEL_CFG else changed; unsure = []
     if not keep_cfg:
@@ -1622,14 +1778,14 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
             if not DRY: os.rmdir(NVR)
             m.pop("made_nvr")
         except OSError: pass        # not empty: the core saved other games' EEPROMs there since
-    if m["ini"].get(menu):
+    if m["ini"].get(menu) and not rebuild:      # a rebuild sets its sections itself: MiSTer.ini written once, and only when it changes
         del m["ini"][menu]; ini_update(m)
     m["missing"].pop(menu, None)
     if not keep_cores:       # a rebuild (install) settles the cores after it, so they aren't deleted and copied again
         m["nocore"].pop(menu, None); m["corewant"].pop(menu, None)
         m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
-    prune_dirs(os.path.join(ROOT, d_))
+    if not rebuild: PROG.step("Removing empty folders"); prune_dirs(os.path.join(ROOT, d_))
     if not quiet and n: say(f"{d_}: {'remove' if DRY else 'removed'} {n} files")
     if changed and not DRY: say(f"  {len(changed)} settings and save files changed since Install: " + ("kept" if kept else "deleted (with a backup)"))
     if unsure and not DRY: say(f"  {len(unsure)} save files left on the card: they may have been there before Install (list: update.log)")
@@ -1637,7 +1793,8 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False):
 
 def revert():
     m = load_manifest()
-    for menu in DIRS: remove_menu(m, menu)
+    PROG.add(len(m["links"]) + len(m["files"]))       # both menus counted at the start: the bar doesn't jump back
+    for menu in DIRS: remove_menu(m, menu, planned=True)
     sam_off(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
@@ -1654,6 +1811,7 @@ def revert():
         s = settings(); s["ticks"] = {}; save_settings(s)
         for f in (LEARN, SEEN):
             if os.path.exists(f): os.remove(f)
+        PROG.done = PROG.total; PROG.step("Done"); say(PROG.report("Remove"))
 
 def remove(menu):
     m = load_manifest(); remove_menu(m, menu)
@@ -1829,10 +1987,16 @@ def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
     t = settings()["ticks"]
     other_tool_report(t); core_clash_report(t)
+    ng = len(org_groups())
+    for menu in DIRS:
+        if t.get(menu):
+            n = len(list(rows(modsel(t), mras=mras_on(t)))) * (1 + ng); PROG.est[menu] = n; PROG.add(n)
+    PROG.step("Checking cores")
     get_cores(cores_needed(t))      # before anything changes: a failed download leaves the card as it was
     if jobs: update_jobs(t)
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
+    PROG.step("Checking the other _Arcade games")
     moved, renewed, back = apply_hidden(m, bool(t.get("hide")))
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: {'hide' if DRY else 'hid'} {moved} other games/folders")
@@ -1841,12 +2005,16 @@ def apply(jobs=True):
         if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t), newdir=newdir_on(t))
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
+    PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
+    PROG.step("Noting the games found, for the update check")
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT))
     except TimeoutError: pass
     m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes
+    PROG.done = PROG.total; PROG.step("Done")
+    if not DRY: say(PROG.report("Install"))
     if r: say("linux/user-startup.sh: our old boot-check line taken out")
 
 def check():
@@ -1857,6 +2025,7 @@ def check():
     changed = 0
     for dst, (rel, size, mt) in m["src"].items():
         p = src_path(rel)
+        if not p and rel.startswith("@own/"): continue      # a game fix's own build (Music Ball): made again at each Install, nothing to compare
         if not p or stamp(p) != [size, mt]: changed += 1; names.add(rel)
     out["changed"] = changed
     added = [r for menu in m["missing"] for r in m["missing"][menu] if src_path(r)]

@@ -16,6 +16,24 @@ def vm(*a, ticks=None):
     r = subprocess.run([sys.executable, os.path.join(HERE, "vm.py"), *a], capture_output=True, text=True, env=env)
     return (r.stdout + r.stderr).strip()
 
+def vm_live(scr, title, *a, ticks=None):
+    """vm.py with the progress bar: its "\x01P done total step" lines move the bar (never backwards), the rest is its report"""
+    env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
+    if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
+    busy(scr, title, 0, 1, step="Starting")
+    p = subprocess.Popen([sys.executable, os.path.join(HERE, "vm.py"), *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, env=env, bufsize=1)
+    out = []; best = 0.0
+    for line in p.stdout:
+        if line.startswith("\x01P "):
+            f = line.rstrip("\n").split(" ", 3) + [""]
+            try: best = max(best, min(1.0, int(f[1]) / max(1, int(f[2]))))
+            except ValueError: continue
+            busy(scr, title, best, 1, step=f[3])
+        else: out.append(line)
+    p.wait()
+    return "".join(out).strip()
+
 # Rotate this menu: CW -> CCW -> normal -> CW (CW and CCW are 180 apart, so a flipped screen is one press away)
 ROT_NEXT = {"cw": "ccw", "ccw": "0", "0": "cw"}
 ROT_NAME = {"cw": "CW", "ccw": "CCW", "0": "Normal"}
@@ -584,18 +602,26 @@ def page_key(raw, on_item):
     if raw in F.KEY_PGUP or (on_item and raw in F.KEY_LEFT): DESC["pg"] = (DESC["pg"] - 1) % DESC["n"]; return True
     return False
 
-def busy(scr, text, n=None, total=None):
-    """a wait box; with n/total (the ROM scan) a bar and "N / total games" under the text"""
+_plain_step = [None]
+def busy(scr, text, n=None, total=None, step=None):
+    """a wait box; with n/total (the ROM scan) a bar and "N / total games" under the text;
+    with step (Install / Remove) a bar, the percentage and what is being done now"""
     import fbmenu as F
+    pct = f"{int(100 * min(n, total) / total)}%" if total and step is not None else ""
     if isinstance(scr, Plain):
-        print(text + (f" {n} / {total} games" if total else ""), flush=True); return
-    W, R = scr.cols, scr.rows; r0 = R // 2 - 2; h = 6 if total else 4
+        if step is None: print(text + (f" {n} / {total} games" if total else ""), flush=True)
+        elif step != _plain_step[0]: _plain_step[0] = step; print(f"  [{pct:>4}] {step}", flush=True)
+        return
+    W, R = scr.cols, scr.rows; r0 = R // 2 - 3; h = (9 if step is not None else 6) if total else 4
     scr.clear(F.BG); scr.box(0, r0, W, r0 + h, F.BAR)
     scr.text(2, r0 + 1.5, text[:W - 4], F.WHITE)
     if total:
         scr.box(2, r0 + 3, W - 2, r0 + 4, F.BG)                           # the bar's track
         scr.box(2, r0 + 3, 2 + (W - 4) * min(n, total) / total, r0 + 4, F.WHITE)
-        scr.text(2, r0 + 4.5, f"{n} / {total} games"[:W - 4], F.WHITE)
+        if step is None: scr.text(2, r0 + 4.5, f"{n} / {total} games"[:W - 4], F.WHITE)
+        else:
+            scr.text(2, r0 + 4.5, pct, F.YEL)
+            for i, l in enumerate(F.wrap(step, W - 4)[:2]): scr.text(2, r0 + 6 + i, l, F.HELP)
     scr.flush()
 
 class Plain:   # no framebuffer (or VM_PLAIN=1): the same choices as numbered text
@@ -673,8 +699,7 @@ def do_install(scr, checks, st):
         if o is None: return False
         opts += o
     s = V.settings(); s.update(t); V.save_settings(s)          # saved only once confirmed
-    busy(scr, "Installing...")
-    ask(scr, "Done", vm("apply", *opts) or "Nothing to change.", ["OK"])
+    ask(scr, "Done", vm_live(scr, "Installing", "apply", *opts) or "Nothing to change.", ["OK"])
     return True
 
 def ask_settings(scr, menus):
@@ -764,7 +789,7 @@ def save_report(st, checks, rows):
 def show_status(scr, st, checks):
     rows = status_rows(st, checks)
     while True:
-        b = ask(scr, "Status", status_text(rows, scr.cols - 2 if not isinstance(scr, Plain) else 40), ["Back", "Save report"])
+        b = ask(scr, "Status", status_text(rows, scr.cols - 4 if not isinstance(scr, Plain) else 40), ["Back", "Save report"])      # dialog() wraps at cols - 4
         if b != 1: return
         try:
             p = save_report(st, checks, rows)
@@ -1164,7 +1189,7 @@ def main():
             elif BUTTONS[btn] == "Remove":
                 opts = ask_settings(scr, ("cw", "ccw")) if ask(scr, "Remove", REMOVE_TEXT, ["Remove", "Cancel"]) == 0 else None
                 if opts is not None:
-                    busy(scr, "Removing..."); out = vm("revert", *opts)
+                    out = vm_live(scr, "Removing", "revert", *opts)
                     load_state(st); checks.clear(); checks.update(init_checks(st))
                     ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
     finally:

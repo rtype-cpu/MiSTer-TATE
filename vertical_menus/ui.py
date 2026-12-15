@@ -81,14 +81,14 @@ NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes",
          "romcheck": "Only games with ROMs", "organize": "Organized folders", "updates": "Update handling",
          "more": "More settings", "checkupd": "Check for updates",
-         "u_new": "Add new vertical games", "u_clean": "Clean up changes", "u_retire": "Use official cores", "u_restore": "Restore our settings"}
+         "u_new": "Add new vertical games", "u_clean": "Clean up changes", "u_retire": "Use official cores", "u_restore": "Restore flip settings"}
 ACTIONS = ("rotate", "updates", "more", "checkupd")
 OPENS = ("mods", "updates", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
 HEADS = {"cw": "MENUS", "mods": "GAMES", "updates": "SETTINGS", "name_cw": "FOLDER NAMES", "noadult": "OPTIONS", "apply": "APPLY"}     # a section starts at this line
 SHORT = {"rotate": "Turns this menu's picture", "cw": "Folder for a CW monitor", "ccw": "Folder for a CCW monitor", "organize": "By A-Z, year, maker and more",
          "mods": "Cores, MRAs and game fixes", "romcheck": "Missing ROMs go to Other", "scaler": "For games that can't flip", "updates": "Jobs after update_all",
-         "more": "Names, adult games, updates", "checkupd": "Get a newer script or data", "modcores": "Our cores that add a flip", "fbflips": "Flips made in a frame buffer",
-         "mras": "Our MRAs on official cores", "gamefixes": "Games that don't run right", "u_new": "Puts new games in the menus", "u_clean": "Removed or renamed games",
+         "more": "Names, adult games, updates", "checkupd": "Get a newer script or data", "modcores": "Cores changed to add a flip", "fbflips": "Flips made in a frame buffer",
+         "mras": "MRA copies on official cores", "gamefixes": "Games that don't run right", "u_new": "Puts new games in the menus", "u_clean": "Removed or renamed games",
          "u_retire": "When they gain the flip", "u_restore": "Flips and MiSTer.ini lines", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
          "names_reset": "Back to the default names", "noadult": "Leaves adults only games out", "autoupd": "Asks GitHub at each start", "apply": "Install with these settings",
          "Install": "Builds the menus, asks first", "Remove": "Undoes it all, asks first", "Exit": "Back to the MiSTer menu", "Back": "Back, keeps these ticks", "Log": "What the update jobs did"}
@@ -170,12 +170,11 @@ def mra_help():
             e[1] |= (g.get("flip_impl") or "").startswith("rom-patch")
     lines = [f"{n[:28]}{'*' if v[1] else ''} {'/'.join(sorted(v[0], reverse=True))}" for n, v in sorted(games.items(), key=lambda kv: kv[0].lower())]
     pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(lines[i:i + 9]) for i in range(0, len(lines), 9))
-    _cache["mra"] = (f"Our own MRA files for games that run on an official core: CW {tot['cw']} / CCW {tot['ccw']} games.\n"
-        "Some choose another core or setting. Others (marked * below) patch the game's program as it loads, so it draws its picture turned."
-        "\fAn MRA is a small text file that tells MiSTer which core and ROMs to load. Ours are extra files in the TATE folders: the official MRAs "
-        "stay as they are, and no ROM data comes with them.\n"
-        "MRAs that need one of our cores belong to Modified core files.\n"
-        "Off: these copies are left out. A game whose official MRA can't be turned is then only in the Other folder." + pages)
+    _cache["mra"] = (f"MRA copies for games on an official core: CW {tot['cw']} / CCW {tot['ccw']} games.\n"
+        "Some pick another core or setting; those marked * patch the program as it loads, so the game draws its picture turned."
+        "\fAn MRA is a small text file that tells MiSTer which core and ROMs to load. These copies are extra files in the TATE folders; "
+        "the official MRAs stay as they are, and no ROM data comes with them.\n"
+        "Off: the copies are left out, and a game whose official MRA can't be turned goes to Other." + pages)
     return _cache["mra"]
 
 def modsel(checks):
@@ -205,16 +204,15 @@ def gamefix_help(on):
         if r["type"] == "nvram": return "a ready-made save (English, factory settings), put in only when the game has no save yet; your own saves are never changed"
         if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
         src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
-    out = (f"{len(groups)} fixes, {len(ship)} games. For games that don't load or run right with their MiSTer files (not flips). "
-           "Only fixes checked on a CRT are used. The menus get a fixed copy, the official MRA stays as it is. "
-           "When update_all brings an official file that is fixed, the menus use that. "
-           "The last pages show each game's state on this MiSTer.")
+    out = (f"{len(groups)} fixes, {len(ship)} games that don't load or run right with their MiSTer files (not flips). "
+           "Only fixes checked on a CRT are used. The menus get a fixed copy; the official MRA stays as it is, "
+           "and once update_all brings a fixed one the menus use it. Last pages: each game's state on this MiSTer.")
     for gname in groups:
         rs = [r for r in ship if r.get("group", r["id"]) == gname]
         title = game(rs[0]) if len(rs) == 1 else f"{game(rs[0]).split(' (')[0].split(' -')[0]} ({len(rs)} MRAs)"
         out += f"\f{title}\nProblem: {rs[0]['problem']}\nFix: {what(rs[0])}" + (f"\nChecked on a CRT: {rs[0]['crt_verified']}" if rs[0].get("crt_verified") else "")
         if rs[0].get("menus"): out += "\nOnly in the " + " and ".join(x.upper() for x in rs[0]["menus"]) + " menu until the other one is checked"
-    word = {"needed": "fix used", "upstream": "fixed upstream: official file", "unknown": "official changed: ours kept",
+    word = {"needed": "fix used", "upstream": "fixed upstream: official file", "unknown": "official changed: copy kept",
             "blocked": "can't apply", "off": "off", "dropped": "left out of the menus", "retired": "file gone, rule retired"}
     lines = [f"{game(r)[:38]}: {word.get(r['state'], r['state'])}" for r in ship]
     for k in range(0, len(lines), 9):
@@ -234,8 +232,8 @@ def describe(key, st, checks, cnt):
     if key == "gamefixes": return gamefix_help(bool(checks["gamefixes"]))
     if key == "fbflips":
         tot, ncores, table = fb_table()
-        return ("Some boards never had a screen flip. For these games we added one by storing the picture in a frame buffer "
-                "and sending it out reversed. The picture is one frame (1/60 s) behind the game. "
+        return ("Flips added for boards that never had one: the picture is stored in a frame buffer and sent out reversed, "
+                "one frame (1/60 s) behind the game. "
                 f"CW {tot['cw']} / CCW {tot['ccw']} games, {ncores} cores. Off: these games go to Other (or use the scaler)."
                 + ("" if checks["modcores"] else "\nOnly applies when Modified core files is ticked.") + "\f" + table)
     if key == "modcores":
@@ -248,46 +246,40 @@ def describe(key, st, checks, cnt):
                 "2. Connect the board's own flip circuit (used for cocktail mode) to a core setting.\n"
                 "3. Use the game's own test-menu flip, but the core is modified so the setting is saved.\n"
                 "4. Fix core bugs that stopped a game running on a CRT.\n"
-                "5. Last resort: add a flip the board never had (marked * below). Atomiswave reads the system's own frame buffer in reverse, Leland football and Asylum the official core's own frame store: no extra buffer or lag."
-                "\fOur cores are added under their own names next to the official ones. No official core or MRA is replaced, "
-                "and Remove deletes only our copies.\n"
+                "5. Last resort: add a flip the board never had (marked * below). Atomiswave, Leland football and Asylum read the frame store they already have in reverse: no extra buffer or lag."
+                "\fModified cores are added under their own names next to the official ones. No official core or MRA is replaced, "
+                "and Remove deletes only the copies it made.\n"
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
-                "the script switches back to it and removes our copy.\f" + table)
+                "the script switches back to it and removes the modified one.\f" + table)
     return {
         "rotate": f"Current TATE mode: {ROT_LONG[st['rot']]}",
-        "cw": f"Adds a {name('cw')} folder to the main menu: about {cnt['cw']['main']} games that show upright on a monitor "
-              f"turned CW (clockwise), using the DIP switch or core flip. {cnt['cw']['other']} more are in its Other folder. "
-              "Games in this menu will be pre-configured for CW.",
-        "ccw": f"Adds a {name('ccw')} folder to the main menu: about {cnt['ccw']['main']} games that show upright on a monitor "
-               f"turned CCW (counter-clockwise). {cnt['ccw']['other']} more are in its Other folder. "
-               "Games in this menu will be pre-configured for CCW.",
-        "scaler": "Modifies MiSTer.ini to enable the scaler for games that won't flip by their DIP "
-                  f"or core menu settings. Moves about {cnt['cw']['scaler']} games "
-                  f"into the CW list, {cnt['ccw']['scaler']} into CCW. They get a 15 kHz video_mode of their own "
-                  "unless yours is 15 kHz already.\f" + scaler_list(checks),
+        "cw": f"Adds a {name('cw')} folder to the main menu: about {cnt['cw']['main']} games set up to show upright on a monitor "
+              f"turned CW (clockwise). {cnt['cw']['other']} more are in its Other folder.",
+        "ccw": f"Adds a {name('ccw')} folder to the main menu: about {cnt['ccw']['main']} games set up to show upright on a monitor "
+               f"turned CCW (counter-clockwise). {cnt['ccw']['other']} more are in its Other folder.",
+        "scaler": "Turns the picture with the scaler (MiSTer.ini lines) for games that can't flip otherwise: "
+                  f"about {cnt['cw']['scaler']} more games in CW, {cnt['ccw']['scaler']} in CCW. "
+                  "Each gets a 15 kHz video_mode unless yours is 15 kHz already.\f" + scaler_list(checks),
         "romcheck": "Leaves out games whose ROM zips, ROM files or CHDs aren't on this MiSTer (checks the "
-                    "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.\n"
-                    "Tutankham II is always checked, also without this tick: it needs tutankhm2.zip.",
-        "organize": "Adds folders that sort the games by A-Z, year, decade, maker, genre, core, players "
-                    "and fix. The Other folder (no flip, needs the scaler, missing ROMs, not tested) is always there.",
-        "updates": "What to do after update_all: new games, removed games, official cores that gain a flip, our settings. "
-                   "Opens its own screen. Nothing runs at boot: after update_all, run this script and press Install to do the ticked jobs.",
-        "more": "Other settings: the names of the CW and CCW folders in the main menu. Opens its own screen.",
+                    "zips' file lists, ~20 s the first time). They go to Other / Missing ROMs.",
+        "organize": "Adds folders sorting the games by A-Z, year, decade, maker, genre, core, players and fix.",
+        "updates": "What to do after update_all: new games, removed games, official cores that gain a flip, lost flip settings. "
+                   "Nothing runs at boot: after update_all, run this script and press Install.",
+        "more": "The CW and CCW folder names, adult games and auto-update.",
         "checkupd": "Checks GitHub for a newer version of this script and new supported games (game data). "
                     "Shows what's new and asks before downloading. Needs a network connection.\fInstalled:\n"
                     + vline().replace(" / ", "\n"),
         "u_new": "New vertical MRAs: given the fix of the same set or of their core, else put in Other / Not tested yet.",
         "u_clean": "Games update_all removed, renamed or replaced: rebuild their entries.",
-        "u_retire": "When official cores implement or fix screen rotation, then replace our custom cores with it",
-        "u_restore": "Put back our MiSTer.ini scaler block and our flip settings and saves if they were deleted. Never overwrites "
-                     "ones you changed. Also takes a game's scaler lines out of MiSTer.ini once it no longer needs the scaler "
-                     "(an official core or a better method now flips it); only those games' lines, nothing else in the file.",
+        "u_retire": "When an official core gains the flip, use it instead of the modified one.",
+        "u_restore": "Puts back the MiSTer.ini scaler block, flip settings and saves if they were deleted, never ones you changed. "
+                     "Takes a game's scaler lines out once it can flip without the scaler.",
         "Back": "Back to the main menu. Install there saves these ticks.",
         "Log": "Shows the last lines of update.log: what the update jobs did at the last Install.",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"Refreshes the menus: update_all changed {ch} games. " if ch else "Builds the ticked menus, removes unticked ones. ")
                    + "Lists every change and asks before it starts.",
-        "Remove": "Takes out both menus and what we added. Your own files stay. Lists it all and asks before it starts.",
+        "Remove": "Takes out both menus and everything Install added. Your own files stay. Lists it all and asks before it starts.",
         "Exit": "Leaves. If you changed any ticks or names, asks first whether to save them (Install) or leave without changing anything.",
     }[key]
 
@@ -458,7 +450,7 @@ def ask_settings(scr, menus):
     None = back. The unchanged ones hold only our flip and go without a question"""
     c = json.loads(vm("cfgcheck")); n = sum(c[m]["changed"] for m in menus)
     if not n: return []
-    r = ask(scr, "Your settings", (f"{n} settings and save files of our games changed since Install" if n > 1 else "1 settings or save file of our games changed since Install")
+    r = ask(scr, "Your settings", (f"{n} settings and save files of the TATE games changed since Install" if n > 1 else "1 settings or save file of the TATE games changed since Install")
             + " (options you set, or saves from playing)."
             + "\n\nKeep: they stay on the card and are used again if you reinstall.\n\nDelete: they go too. A backup is kept, and the next Install "
               "can put them back.", ["Keep", "Delete"])
@@ -472,11 +464,11 @@ def ask_back(scr, menus):
             "\n\nFresh: start with the normal settings.\n\nPut back: use your changed settings again.", ["Fresh", "Put back"])
     return None if r is None else ["--cfg-back"] if r == 1 else []
 
-INSTALL_TEXT = ("\n\nFor our copies only it also writes flip settings (.CFG, some .nvm). Games that can't turn go to Other, sorted by reason.\n\n"
+INSTALL_TEXT = ("\n\nIt also writes flip settings (.CFG, some .nvm) for the TATE copies only. Games that can't turn go to Other, sorted by reason.\n\n"
                 "Never changes:\n- official games and cores\n- ROMs and your saves\n- button maps\n- your MiSTer.ini lines\n\n"
                 "Run it again after update_all to refresh the menus.")
 
-REMOVE_TEXT = ("Deletes:\n- both menu folders\n- our copies and RT- cores\n- .CFG and .nvm files we made\n  (a backup is kept)\n- our MiSTer.ini lines\n"
+REMOVE_TEXT = ("Deletes:\n- both menu folders\n- the TATE copies and RT- cores\n- .CFG and .nvm files Install made\n  (a backup is kept)\n- the script's MiSTer.ini lines\n"
                "Asks before deleting settings and saves that changed since.\n\n"
                "Stays:\n- official games and cores\n- ROMs and your own files\n- your MiSTer.ini lines\n- saved DIPs, button maps\n"
                "- this script, its cores, log and backups\n\nGames an older version hid show again.")
@@ -612,11 +604,9 @@ def more_screen(scr, st, checks, cnt):
           "autoupd": lambda: ("Each time this script starts, checks GitHub (a few seconds at most; offline it just starts) and "
                               "downloads a newer script (it restarts) or newer game data (press Install to apply it). "
                               "Off: only Check for updates does it. Saved at once. " + vline()),
-          "noadult": lambda: ("Leaves out games tagged as adults only (nudity), using the Mature tag of the catver.ini "
-                              "community list (MAME 0.289) and the Arcade Organizer data, the MRAs' own Adult category and our own checks: "
-                              f"{adult['cw']['adult']} CW / {adult['ccw']['adult']} CCW menu games (and their Other-folder sets). They stay on the SD card; only "
-                              "the menus and Organized folders leave them out. The list comes with the game data, so updates "
-                              "refresh it. Install applies it."),
+          "noadult": lambda: (f"Leaves out adults-only games (nudity): {adult['cw']['adult']} CW / {adult['ccw']['adult']} CCW menu games and their "
+                              "Other-folder sets, from catver.ini's Mature tag (MAME 0.289), the Arcade Organizer data, the MRAs' Adult category "
+                              "and manual checks. They stay on the SD card. The list updates with the game data. Install applies it."),
           "names_reset": f"Puts the folder names back to {V.DIRS['cw']} and {V.DIRS['ccw']}. Install renames installed folders.",
           "apply": lambda: "Runs Install with all the current settings (it shows the changes and asks first)"
                            + (", so the installed folders get their new names." if rename_pending(st, checks) else "."),
@@ -745,7 +735,7 @@ def main():
         if note: ask(scr, "Game data", note, ["OK"])
         o = st["state"].get("other_tool")
         if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
-            ask(scr, "Warning", V.OTHER_WARN + (f"\n\n{o['games']} of our games share its settings files." if o["games"] else ""), ["OK"])
+            ask(scr, "Warning", V.OTHER_WARN + (f"\n\n{o['games']} TATE games share its settings files." if o["games"] else ""), ["OK"])
         while True:
             if isinstance(scr, Plain):
                 print("\n" + status_line(st, checks))

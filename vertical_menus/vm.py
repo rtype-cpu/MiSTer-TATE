@@ -885,7 +885,7 @@ def remove_cores(m, keep=()):
             if not DRY: os.remove(p)
             n += 1
         del m["rbfs"][p]
-    if n: say(f"_Arcade/cores: {'remove' if DRY else 'removed'} {n} modified cores we added")
+    if n: say(f"_Arcade/cores: {'remove' if DRY else 'removed'} {n} modified cores Install added")
 
 # ---------------------------------------------------------------- saved settings of the original game
 # An as-is entry is a link: it shares the original MRA's config/dips/<MRA name>.dip and config/nvram/<MRA name>.nvm, and the
@@ -1180,7 +1180,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if noroms: open(lst, "w", encoding="utf-8").write("\n".join(noroms) + "\n")
         elif os.path.exists(lst): os.remove(lst)
     m["modused"][menu] = sorted(used)
-    if restored: say(f"  restored {len(restored)} of our settings/save files that were deleted"); ulog(*[f"restored {p}" for p in restored])
+    if restored: say(f"  restored {len(restored)} deleted flip settings/save files"); ulog(*[f"restored {p}" for p in restored])
     if nvback: say(f"  {len(nvback)} save files put back from the backup taken at Remove"); ulog(*[f"save put back from backup: {p}" for p in nvback])
     if nvkept: ulog(*[f"save file already there, not ours, left as it is: {p}" for p in nvkept])
     if glog: ulog(*[f"{menu}: {x}" for x in glog])
@@ -1189,7 +1189,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if not DRY: open(os.path.join(HERE, f"own_copies_{menu}.txt"), "w", encoding="utf-8").write("\n".join(isolated) + "\n")
     elif not DRY and os.path.exists(os.path.join(HERE, f"own_copies_{menu}.txt")): os.remove(os.path.join(HERE, f"own_copies_{menu}.txt"))
     unk = [k for k, v in gstate.items() if v == "unknown"]
-    if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: our copy kept (see update.log)")
+    if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: the fixed copy kept (see update.log)")
     unv = [g["mra"] for g in rows(mod, mras=mras) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
     if used: copy_cores(m, used)
@@ -1213,7 +1213,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if nocore: say(f"  {len(nocore)} games with no core on this MiSTer ({', '.join(sorted({x[1] for x in nocore}))}; they come back when Install finds one)")
     if org: say(f"  Organized folders: {len(org)} groups")
     if cnt["missing"]: say(f"  not on this MiSTer: {cnt['missing']}")
-    if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (our earlier copy was the wrong region)")
+    if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (the earlier copy was the wrong region)")
     if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
@@ -1392,8 +1392,8 @@ def risk_warn(menu):
     for s in bad:
         n = " / ".join(sorted(by.get(s.lower(), ()))) or "not one of our games"
         say(f"  WARNING: your MiSTer.ini has its own [{s}] section ({n}) that turns the scaler on with no 15 kHz mode.")
-        say(f"    Don't load the official file of that game on a 15 kHz CRT, in _Arcade or in our Other folder. Our entries in the list are safe.")
-        say(f"    To fix it, add this line under [{s}]: {mode}  (we leave your sections as they are)")
+        say(f"    Don't load the official file of that game on a 15 kHz CRT, in _Arcade or in the Other folder. The entries in the list are safe.")
+        say(f"    To fix it, add this line under [{s}]: {mode}  (your own sections are left as they are)")
 
 # horizontal games shown upright through the scaler: 4:3 lying down across the tube. Their .CFG picks [ARC1], this is its ratio
 AR_LYING = ("atetrisa", "atetrisb")
@@ -1412,7 +1412,7 @@ def ini_sections(m, menu, setnames):
     say(f"  MiSTer.ini: {len(setnames)} [setname] sections with vga_scaler=1 (between the vertical_menus markers)")
     mode, k = scaler_mode(ini_read())
     if mode:
-        say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so our scaler sections use {mode[0]}")
+        say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so the scaler sections use {mode[0]}")
 
 def ini_update(m):
     """one marked block at the end of MiSTer.ini with both menus' sections; none when there are none.
@@ -1544,7 +1544,7 @@ def revert():
         if not DRY:
             for b in bks: os.remove(b)
         m["ini_backups"] = []; save_manifest(m)
-        say("MiSTer.ini is back to exactly how it was; our backups of it were removed")
+        say("MiSTer.ini is back to exactly how it was; the script's backups of it were removed")
     elif bks: say("MiSTer.ini differs from before (edited since?); backups kept: " + ", ".join(bks))
     if not DRY:
         s = settings(); s["ticks"] = {}; save_settings(s)
@@ -1565,8 +1565,8 @@ def installed(m, menu):
 OTHER_SCRIPTS = ("tate_flip_cw.sh", "tate_flip_ccw.sh", "tate_flip_restore.sh")
 OTHER_BACKUPS = os.path.join(CFG, "tate-flip-backups")
 OTHER_DIRS = ("_TATE CW", "_TATE CCW")
-OTHER_WARN = ("Another TATE tool (mister-tate-tools) was found. It sets flips on the original games, which can turn our "
-              "'as-is' games upside down. Run its restore script first, or check the games listed in the log.")
+OTHER_WARN = ("Another TATE tool (mister-tate-tools) was found. It sets flips on the original games, which can turn the TATE "
+              "menus' 'as-is' games upside down. Run its restore script first, or check the games listed in the log.")
 OTHER_LIST = os.path.join(HERE, "other_tool_games.txt")
 
 def other_tool(t=None):
@@ -1612,7 +1612,7 @@ def other_tool_report(t=None):
         return
     n = len(o["games"])
     say("WARNING: " + OTHER_WARN)
-    say(f"  {n} of our games share {'its changed' if o['exact'] else 'possibly its'} settings files"
+    say(f"  {n} TATE games share {'its changed' if o['exact'] else 'possibly its'} settings files"
         + (f" (list: Scripts/vertical_menus/{os.path.basename(OTHER_LIST)})" if n else "") + ". Its files are not changed.")
     if not DRY:
         open(OTHER_LIST, "w", encoding="utf-8").write(LF.join(["mister-tate-tools found: " + ", ".join(o["found"])]
@@ -1639,8 +1639,8 @@ def core_clashes(t=None):
 def core_clash_report(t=None):
     """warning lines for Install; nothing is deleted or renamed"""
     for f, our, loads in core_clashes(t):
-        s = f"_Arcade/cores/{f}: " + (f"the MiSTer will load it instead of our {our}. Remove or rename it to use ours" if loads
-                                      else f"its name starts like our {our} (a test copy?). Our menus don't use it; nothing to do unless you want it gone")
+        s = f"_Arcade/cores/{f}: " + (f"the MiSTer will load it instead of {our}. Remove or rename it to use {our}" if loads
+                                      else f"its name starts like {our} (a test copy?). The TATE menus don't use it; nothing to do unless you want it gone")
         say(("WARNING: " if loads else "Note: ") + s)
         if not DRY: ulog(s)
 

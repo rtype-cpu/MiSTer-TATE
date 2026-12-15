@@ -476,7 +476,45 @@ class Plain:   # no framebuffer (or VM_PLAIN=1): the same choices as numbered te
     cols, rows = 60, 24
     def close(self, goodbye=None): pass
 
-BYE = "Press any button to go back to the MiSTer menu"      # left on the screen at Exit (the MiSTer's own prompt is sideways)
+BYE = "Back to the Scripts menu..."      # left on the screen at Exit, while back_to_menu() presses the key the MiSTer waits for
+
+def launcher():
+    """the pid of the MiSTer's script wrapper (/tmp/script, run by agetty on tty2), when the Scripts menu started us, else None"""
+    try:
+        sh = int(open(f"/proc/{os.getppid()}/stat").read().rsplit(")", 1)[1].split()[1])      # vertical_menus.sh's parent
+        return sh if b"/tmp/script" in open(f"/proc/{sh}/cmdline", "rb").read() else None
+    except (OSError, ValueError, IndexError):
+        return None
+
+def back_to_menu(wrapper):
+    """After a script ends, the MiSTer's wrapper prints "Press any key to continue" on the Linux console, which can't turn,
+    and the main program waits for a key before it shows the Scripts menu again (Main_MiSTer menu.cpp, MENU_SCRIPTS_FB2).
+    A detached helper presses that key: it makes a uinput keyboard (the main program opens new input devices by itself),
+    waits for the wrapper to end and for the main program to see that, then sends F13 down/up (an upstroke of any key
+    ends the wait; F13 means nothing in the menus) and removes the keyboard."""
+    try:
+        if os.fork(): return        # the menu goes on to exit at once
+    except OSError:
+        return
+    try:
+        os.setsid(); import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        if os.fork(): os._exit(0)
+        import fcntl, struct
+        fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        fcntl.ioctl(fd, 0x40045564, 1)                       # UI_SET_EVBIT EV_KEY
+        for k in range(1, 256): fcntl.ioctl(fd, 0x40045565, k)     # UI_SET_KEYBIT: a full keyboard, so it is taken as one
+        os.write(fd, struct.pack("80s4HI256i", b"vertical_menus exit", 3, 0x1d6b, 0x0104, 1, 0, *([0] * 256)))
+        fcntl.ioctl(fd, 0x5501)                              # UI_DEV_CREATE
+        for _ in range(300):                                 # the wrapper ends right after us (30 s at most)
+            if not os.path.exists(f"/proc/{wrapper}"): break
+            time.sleep(0.1)
+        time.sleep(1.5)                                      # the main program picks up the keyboard and sees the wrapper gone
+        def ev(t, c, v):
+            n = time.time(); os.write(fd, struct.pack("llHHi", int(n), int(n % 1 * 1e6), t, c, v))
+        for v in (1, 0): ev(1, 183, v); ev(0, 0, 0); time.sleep(0.1)        # KEY_F13
+        time.sleep(0.5); fcntl.ioctl(fd, 0x5502); os.close(fd)               # UI_DEV_DESTROY
+    finally:
+        os._exit(0)
 
 def ask(scr, title, body, buttons):
     if isinstance(scr, Plain):
@@ -886,7 +924,9 @@ def main():
                     load_state(st); checks.clear(); checks.update(init_checks(st))
                     ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
     finally:
-        scr.close(BYE)
+        w = None if isinstance(scr, Plain) else launcher()
+        scr.close(BYE if w else None)
+        if w: back_to_menu(w)
 
 if __name__ == "__main__":
     main()

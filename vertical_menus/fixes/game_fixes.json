@@ -906,8 +906,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: 0 black of 20 loads, stock core 3 black of 19. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-12: 0 black of 20 loads, stock core 3 black of 19. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-14: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "kchampvs_nmifix",
@@ -931,8 +931,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-14",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-14: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "kchamptec_nmifix",
@@ -956,8 +956,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "kchamp2p_nmifix",
@@ -981,8 +981,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "karateda_nmifix",
@@ -1006,8 +1006,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "karatedo_nmifix",
@@ -1031,8 +1031,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "kchampvs2_nmifix",
@@ -1056,8 +1056,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "kchampvs3_nmifix",
@@ -1081,8 +1081,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "kchampvs4_nmifix",
@@ -1106,8 +1106,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "karatevs_nmifix",
@@ -1131,8 +1131,8 @@
       "fixed_test": "rbf!=jtkchamp",
       "upstream_ref": "",
       "second_mister_verified": "",
-      "crt_verified": "",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry"
+      "crt_verified": "2026-12-15",
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv (round 88), not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout (tests/fullpass/fix_checks.csv). The menus apply it through games.csv (round 88)."
     },
     {
       "id": "roadfu_set2prog",

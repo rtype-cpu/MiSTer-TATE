@@ -180,6 +180,8 @@ Game notes
   Flip DIP breaks the picture. Use the [MD] versions in CW. CCW is fine.
   Mega Force: the official MRAs have the pad buttons in the wrong order, so Coin and Start don't
   work from a pad. Our CCW copies have the right order.
+  Karate Champ (all 10 versions): the official core starts with a black screen on about 1 load in 7. With
+  Modified core files on, our RT-jtkchamp-NmiFix core keeps the NMI off at reset, as the board does. Not a flip.
   Tokio / Scramble Formation (not the bootleg): freezes a few seconds into the demo with the jtbubl
   core releases from 25 October 2026 on. It's a fault in the core, not the flip. Both menus use our
   RT-jtbubl-McuFix core, which doesn't freeze, so it needs Modified core files. Without it, the 12

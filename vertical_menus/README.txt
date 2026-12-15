@@ -94,9 +94,10 @@ Game notes
   Scaler games, CW: the picture is upright but squashed to about half the height of the tube (Toobin';
   Tetris to about a third). Tempest is fine. With Modified core files off, more games use the scaler
   (Desert Breaker and others) and are probably squashed too.
-  Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core): no CW flip, the ground
-  layer is far off with the Flip Screen DIP on. The other version of each game flips correctly and
-  is the main entry; these are under Alternatives in CCW.
+  Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core), CW: the Flip Screen DIP
+  puts the ground layer far off on this core, so these copies use the core's own Rotation 180 setting
+  instead. They are under Alternatives in both menus; the main CW entry is the other version, which
+  turns with the board's own Flip Screen DIP.
   HeliFire: no CW flip. The core's own flip turns the game but not the sky and sea colours. CCW is fine.
   FixEight: needs Modified core files in both menus. Our RT-FixEight core keeps the game's own REVERSE
   SCREEN setting and puts the text in the right place when it is on (CW). On our cabinet the bottom
@@ -188,10 +189,11 @@ Game notes
   October release (jtbubl_20261012.rbf) runs.
   Polaris, CW: needs Modified core files. The official core's flip swaps the colours of the sky and the
   sea; our RT-SpaceInvaders-PolarisBg core turns them with the picture. CCW uses the official core.
-  Time Pilot, Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (versions L and H), CCW: our [CCW]
-  copies keep the board's own cocktail flip on, on the official cores. Mega Zone's copies skip the
-  game's ROM test at power-on. Time Pilot (Atari), Time Pilot (Centuri) and the other Mega Zone versions
-  have no CCW flip yet: their copies still have to be checked on a CRT.
+  Time Pilot (3 versions), Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (6 versions), CCW: our
+  [CCW] copies keep the board's own cocktail flip on, on the official cores. Mega Zone's copies skip
+  the game's ROM test at power-on.
+  Reaktor, CCW: our [added flip] copy sets the board's flip latch, which the game never does, and turns
+  the scroll and sprites to match. Additional functionality over the original hardware.
   Super Basketball (4 versions), CCW: needs Modified core files. Our RT-jtsbaskt core turns the picture
   with the board's own flip, the players too.
   Space Pilot, Time Pilot (Atari) and Time Pilot (Centuri), CW: these need Game fixes. The
@@ -204,8 +206,9 @@ Game notes
   Phelios (FF): the official MRA stops at a setup screen (EXIT = 1P START) on every load. With Game
   fixes it goes straight to the game; without, press P1 Start. The CCW entry of the other Phelios
   starts by itself.
-  Assault, Cosmo Gang the Video, Dragon Saber and Phelios (Namco System 2, all versions) in CW: they
-  stop at a TIP or WARNING screen on a first start: press P1 Start.
+  Assault, Cosmo Gang the Video, Dragon Saber and Phelios (Namco System 2, all versions) in CW: our
+  [CW] copies come with a start-up save (flip off), so they start by themselves instead of stopping at
+  a TIP or WARNING screen. A save you already have is never replaced.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal
   measures 15.63 kHz / 50 Hz: a 60 Hz-only (NTSC) arcade monitor such as the Egret II doesn't hold
   it, and the core and the games have no 60 Hz setting. A monitor that takes 50 Hz should show them.

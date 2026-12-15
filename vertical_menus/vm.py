@@ -685,16 +685,22 @@ def sam_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("sam", False))
 
+HACK = re.compile(r"HBMame|\bhack\b|High Scores|Free Play|Trainer|\[Unlocked\]|homebrew", re.I)     # hacks and homebrew: only in the alternates
+def is_hack(mra): return bool(HACK.search(os.path.basename(mra)))
+
 def alt_keep(sets):
     """Hide alternate versions, of [(setname, mra, kind)] in a menu's main list: (the mras it keeps, how many games keep an alternative).
     A game's versions are the sets with the same MAME parent (groups.json). Its main versions (kind isn't "alternative") stay; a game with
-    no main version there keeps one alternative: the parent set, else the first by MRA name. ui.tally and install use the same rule"""
+    no main version there keeps one alternative: the parent set, else the first by MRA name; hacks and homebrew never (is_hack).
+    ui.tally and install use the same rule"""
     groups = {}
     for s_, mra, kind in sets: groups.setdefault(PARENT.get(s_, s_), []).append((s_, mra, kind))
     keep, fallback = set(), 0
     for par, rs in groups.items():
         main = [x for _, x, k in rs if k != "alternative"]
         if main: keep.update(main); continue
+        rs = [r for r in rs if not is_hack(r[1])]
+        if not rs: continue
         fallback += 1; keep.add(min(rs, key=lambda r: (r[0] != par, r[1]))[1])
     return keep, fallback
 
@@ -1161,7 +1167,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if noalt is None: noalt = noalt_on()
     if newdir is None: newdir = newdir_on()
     store = os.path.join(d, ALT_STORE); seen_now = set()
-    _defer.clear(); _defer_root[0] = store if noalt else None
+    astore = store if noalt else os.path.join(d, "_Alternatives")      # where the alternates go: hidden (Hide alternate versions) or the folder
+    _defer.clear(); _defer_root[0] = astore
     gfx = game_fixes(); gstate = m.setdefault("gamefixes", {}); glog = []
     def put_save(g, dst, tmpl):
         """config/nvram/<our copy>.nvm from our template tmpl; a save that is there, or was backed up, is kept"""
@@ -1332,7 +1339,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link" if g.get("posonly") else fix] += 1
         entries.append((dst, g, "as-is" if g.get("posonly") else {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix]))
     PROG.total += len(todo) + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
-    if noalt: PROG.step(f"{M}: placing alternate versions"); entries, cnt["althid"], cnt["altfall"] = keep_fallbacks(m, d, store, entries)
+    PROG.step(f"{M}: placing alternate versions"); entries, hid, fall = keep_fallbacks(m, d, astore, entries)     # games with no main version: one copy in the list
+    if noalt: cnt["althid"], cnt["altfall"] = hid, fall
     flush_deferred()
     PROG.step(f"{M}: copying saves")
     shared = set()

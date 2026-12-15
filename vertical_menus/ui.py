@@ -130,13 +130,14 @@ NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler
 ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist")
 OPENS = ("mods", "roms", "updates", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
 HEADS = {"cw": "MENUS", "mods": "GAMES", "updates": "SETTINGS", "name_cw": "FOLDER NAMES", "noadult": "OPTIONS", "apply": "APPLY"}     # a section starts at this line
-SHORT = {"rotate": "Turns this menu's picture", "cw": "Folder for a CW monitor", "ccw": "Folder for a CCW monitor", "organize": "By A-Z, year, maker and more",
-         "mods": "Cores, MRAs and game fixes", "romcheck": "Missing ROMs go to Other", "roms": "Missing ROMs go to Other", "romscan": "Checks every game's ROMs", "romlist": "The games the scan found", "scaler": "For games that can't flip", "updates": "Jobs after update_all",
-         "more": "Names, adult games, updates", "checkupd": "Get a newer script or data", "modcores": "Cores changed to add a flip", "fbflips": "Flips made in a frame buffer",
-         "mras": "MRA copies on official cores", "gamefixes": "Games that don't run right", "u_new": "Puts new games in the menus", "u_clean": "Removed or renamed games",
-         "u_retire": "When they gain the flip", "u_restore": "Flips and MiSTer.ini lines", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
-         "names_reset": "Back to the default names", "noadult": "Leaves adults only games out", "autoupd": "Asks GitHub at each start", "apply": "Install with these settings",
-         "Install": "Builds the menus, asks first", "Remove": "Undoes it all, asks first", "Exit": "Back to the MiSTer menu", "Back": "Back, keeps these ticks", "Log": "What the update jobs did"}
+SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", "ccw": "Add a CCW monitor folder", "organize": "Add A-Z, year, maker folders",
+         "mods": "Add cores, MRAs, game fixes", "romcheck": "Send missing ROMs to Other", "roms": "Send missing ROMs to Other", "romscan": "Check every game's ROMs",
+         "romlist": "List the games found", "scaler": "Scale games that can't flip", "updates": "Pick jobs after update_all",
+         "more": "Set names, adult, updates", "checkupd": "Get a newer script or data", "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer",
+         "mras": "Turn games with MRA copies", "gamefixes": "Fix games that run wrong", "u_new": "Put new games in the menus", "u_clean": "Rebuild removed/renamed games",
+         "u_retire": "Switch to cores with the flip", "u_restore": "Put back flips, MiSTer.ini", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
+         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "autoupd": "Ask GitHub at each start", "apply": "Install with these settings",
+         "Install": "Build the menus", "Remove": "Undo it all", "Exit": "Go back to the MiSTer menu", "Back": "Go back, keep these ticks", "Log": "See what the update jobs did"}
 HIDE_WARN = ""      # "Hide other games" is gone (older installs: Install shows the hidden games again)
 
 PRESETS = {"cw": ["_[ TATE CW ]", "_TATE CW", "_Vertical CW", "_Arcade TATE CW"],
@@ -227,7 +228,7 @@ def mra_help():
             e[1] |= (g.get("flip_impl") or "").startswith("rom-patch")
     lines = [f"{n[:28]}{'*' if v[1] else ''} {'/'.join(sorted(v[0], reverse=True))}" for n, v in sorted(games.items(), key=lambda kv: kv[0].lower())]
     pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(lines[i:i + 9]) for i in range(0, len(lines), 9))
-    _cache["mra"] = (f"MRA copies that turn games on official cores\n- CW {tot['cw']} / CCW {tot['ccw']} games\n"
+    _cache["mra"] = (f"- on official cores\n- CW {tot['cw']} / CCW {tot['ccw']} games\n"
         "- * patches the program as it loads\n- no ROM data included" + pages)
     return _cache["mra"]
 
@@ -259,7 +260,7 @@ def gamefix_help(on):
         if r["type"] == "nvram": return "a ready-made save (English, factory settings), put in only when the game has no save yet; your own saves are never changed"
         if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
         src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
-    out = (f"Fixed copies for games that don't load or run right\n- {len(groups)} fixes, {len(ship)} games, checked on a CRT\n"
+    out = (f"- {len(groups)} fixes, {len(ship)} games, checked on a CRT\n"
            "- the official MRA stays as it is")
     for gname in groups:
         rs = [r for r in ship if r.get("group", r["id"]) == gname]
@@ -311,28 +312,28 @@ def describe(key, st, checks, cnt):
         "rotate": f"Current TATE mode: {ROT_LONG[st['rot']]}",
         "cw": f"Add a {name('cw')} folder to the menu\n- {games('cw')} games",
         "ccw": f"Add a {name('ccw')} folder to the menu\n- {games('ccw')} games",
-        "scaler": (f"Use the scaler for games that can't flip\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
+        "scaler": (f"- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- 15 kHz video_mode added if needed\f" + scaler_list(checks)),
-        "romcheck": "Leave out games with missing ROMs\n- they go to Other / Missing ROMs\n- about 20 s to check the first time",
-        "roms": "Leave out games with missing ROMs\n" + (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
-        "romscan": "Check every game's ROM zips now\n- reads only, changes nothing\n- about 20 s the first time"
+        "romcheck": "- about 20 s to check the first time",
+        "roms": (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
+        "romscan": "- reads only, changes nothing\n- about 20 s the first time"
                    + (f"\n- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
         "romlist": missing_list(checks),
-        "organize": "Add folders by A-Z, year, maker, genre, core, players and fix",
-        "updates": "Jobs Install runs after update_all\n- nothing runs at boot",
-        "more": "Folder names, adult games and auto-update",
-        "checkupd": "Check GitHub for a newer script or game data\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
-        "u_new": "Put new vertical games in the menus\n- untested ones go to Other",
-        "u_clean": "Rebuild games update_all removed, renamed or replaced",
-        "u_retire": "Use an official core once it gains the flip\n- the modified one is removed",
+        "organize": "- also genre, core, players and fix",
+        "updates": "- run by Install\n- nothing runs at boot",
+        "more": "- folder names\n- adult games\n- auto-update",
+        "checkupd": "- from GitHub\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
+        "u_new": "- untested ones go to Other",
+        "u_clean": "- after update_all\n- also replaced ones",
+        "u_retire": "- an official one, once it gains the flip\n- the modified one is removed",
         "u_restore": "Put back deleted flip settings, saves and MiSTer.ini lines\n- never ones you changed",
-        "Back": "Back to the main menu\n- Install there saves these ticks",
-        "Log": "Show what the update jobs did at the last Install",
+        "Back": "- Install there saves these ticks",
+        "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"Refresh the menus: update_all changed {ch} games" if ch else "Build the ticked menus, remove unticked ones")
                    + "\n- lists every change and asks first",
         "Remove": "Take out both menus and everything Install added\n- your own files stay\n- asks first",
-        "Exit": "Leave\n- asks first if ticks or names changed",
+        "Exit": "- asks first if ticks or names changed",
     }[key]
 
 def scan_games(checks):
@@ -341,8 +342,8 @@ def scan_games(checks):
 
 def missing_list(checks):
     m = scanned(checks)
-    if m is None: return "List the games with missing ROMs\n- press Scan now first"
-    out = f"List the games with missing ROMs\n- CW {len(m['cw'])} / CCW {len(m['ccw'])} games"
+    if m is None: return "- press Scan now first"
+    out = f"- CW {len(m['cw'])} / CCW {len(m['ccw'])} games"
     for menu in ("cw", "ccw"):
         for k in range(0, len(m[menu]), 9):
             out += f"\f{menu.upper()}" + (" (cont.)" if k else "") + ":\n" + "\n".join(n[:28] for n in m[menu][k:k + 9])
@@ -631,7 +632,7 @@ def mods_screen(scr, st, checks, cnt):
     def act(it, b):
         if b: return True
         if it != "fbflips" or checks["modcores"]: checks[it] = not checks[it]      # greyed out while Modified core files is off
-    list_screen(scr, st, checks, cnt, MODS, ["Back"], "Install modified cores", act, xd={"Back": "Back to the main menu\n- Install there applies these ticks"})
+    list_screen(scr, st, checks, cnt, MODS, ["Back"], "Install modified cores", act, xd={"Back": "- Install there applies these ticks"})
 
 def roms_screen(scr, st, checks, cnt):
     """the Only games with ROMs screen: the tick, Scan now (the count shows above the buttons), the list"""
@@ -644,7 +645,7 @@ def roms_screen(scr, st, checks, cnt):
         elif it == "romlist":
             if scanned(checks) is None: scan_roms(scr, checks)
     list_screen(scr, st, checks, cnt, ROMS, ["Back"], "Only games with ROMs", act, warn=lambda: scan_line(checks),
-                xd={"Back": "Back to the main menu\n- Install there applies the tick"})
+                xd={"Back": "- Install there applies the tick"})
 
 def update_screen(scr, st, checks, cnt):
     """the Update handling screen: its own ticks, Back returns (Install on the main menu saves them)"""
@@ -656,7 +657,7 @@ def update_screen(scr, st, checks, cnt):
 
 def name_help(st, menu):
     inst = st["state"]["menus"][menu]["installed"]
-    return (f"The {menu.upper()} folder's name in the main menu\n- default {V.DIRS[menu]}"
+    return (f"- default {V.DIRS[menu]}"
             + (f"\n- Install renames {st['state']['names'][menu]}" if inst else ""))
 
 def set_name(scr, checks, menu, raw):
@@ -677,12 +678,12 @@ def more_screen(scr, st, checks, cnt):
           "noadult": lambda: ("[X] " if checks["noadult"] else "[ ] ") + "Hide adult games",
           "autoupd": lambda: ("[X] " if V.settings().get("auto_update", True) else "[ ] ") + "Auto-update at start"}
     xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
-          "autoupd": lambda: "Check GitHub each time the script starts\n- off: only Check for updates\n- saved at once\f" + vline().replace(" / ", "\n"),
-          "noadult": lambda: (f"Leave out adults-only games\n- {adult['cw']['adult']} CW / {adult['ccw']['adult']} CCW games\n"
+          "autoupd": lambda: "- off: only Check for updates\n- saved at once\f" + vline().replace(" / ", "\n"),
+          "noadult": lambda: (f"- {adult['cw']['adult']} CW / {adult['ccw']['adult']} CCW games\n"
                               "- from catver.ini, Arcade Organizer data and the MRAs"),
-          "names_reset": f"Folder names back to {V.DIRS['cw']} and {V.DIRS['ccw']}",
-          "apply": lambda: "Run Install with these settings\n- asks first" + ("\n- renames the installed folders" if rename_pending(st, checks) else ""),
-          "Back": "Back to the main menu\n- Install there saves these settings"}
+          "names_reset": f"- CW {V.DIRS['cw']}\n- CCW {V.DIRS['ccw']}",
+          "apply": lambda: "- asks first" + ("\n- renames the installed folders" if rename_pending(st, checks) else ""),
+          "Back": "- Install there saves these settings"}
     warn = lambda: ("Run Install to rename folders" if rename_pending(st, checks) else
                     "Run Install to apply Hide adult games" if checks["noadult"] != st["state"].get("noadult", False)
                     else "")
@@ -702,7 +703,7 @@ def name_screen(scr, st, checks, cnt, menu):
     ps = PRESETS[menu]; items = [f"p{i}" for i in range(len(ps))] + ["custom"]
     xl = {"custom": lambda: "( ) Custom" if checks["names"][menu] in ps else f"(*) {checks['names'][menu]}"}
     xd = {"custom": f"Type your own name\n- arrows pick a letter, A adds it\n- starts with _, up to {V.NAME_MAX} characters",
-          "Back": "Back without changing the name"}
+          "Back": "- the name stays as it is"}
     for i, p in enumerate(ps):
         xl[f"p{i}"] = (lambda p=p: ("(*) " if checks["names"][menu] == p else "( ) ") + p)
         xd[f"p{i}"] = f"Name the {menu.upper()} folder {p}" + (" (default)" if not i else "")

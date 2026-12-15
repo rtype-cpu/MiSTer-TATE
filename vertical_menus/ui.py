@@ -454,7 +454,7 @@ def sam_help(st, n):
     v = sam_ver()
     if v == "none": return "- plays only TATE games\n\x02- SAM not found\n- install SAM with update_all"
     d = sam_date()
-    if v == "old": return f"- plays only TATE games\n\x02- SAM {d or 'found'}: too old\n- update it in SAM's menu"
+    if v == "old": return f"- plays only TATE games\n\x02- needs a newer SAM\n- update it in SAM's menu"
     found = f"\x01- SAM build {d}" if d else "\x01- SAM found"
     m = sam_menu(st)
     if not m: return f"- set Rotate to CW or CCW\n{found}"
@@ -520,7 +520,7 @@ def status_line(st, checks):
     g = give(st, checks); sc = sum(v[1] for v in g.values() if v)
     return f"CW {g['cw'][0] if g['cw'] else 'off'}  CCW {g['ccw'][0] if g['ccw'] else 'off'}  Scaler {sc or 'off'}"
 
-SAMCOL = {"new": 0x55FF55, "old": 0xFFFF55, "none": 0xFF5555}     # the SAM line's word: OK green / old yellow / missing red
+SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
 HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55}     # a help line starting with \x01 is green, \x02 yellow
 
 def line_value(it, st, checks, g):
@@ -528,7 +528,7 @@ def line_value(it, st, checks, g):
     if it == "rotate": return ROT_NAME[st["rot"]]
     if it in ("cw", "ccw"): return str(g[it][0]) if g[it] else ""
     if it == "scaler" and checks["scaler"]: return str(sum(v[1] for v in g.values() if v) or "")
-    if it == "sam": return {"new": "OK", "old": "old"}.get(sam_ver(), "missing")      # SAM: reads a game list / too old / not found
+    if it == "sam": return "Missing" if sam_ver() == "none" else "Found"      # SAM: green when it reads a game list, red when too old
     return ""
 
 # ---------------------------------------------------------------- drawing
@@ -757,7 +757,7 @@ def status_rows(st, checks):
     rows.append(("#", "OTHER", None))
     rows.append(("Rotate", {"cw": "CW", "ccw": "CCW"}.get(st["rot"], "Normal"), None))
     sv = sam_ver()
-    rows.append(("Super Attract Mode", {"new": "OK", "old": "old"}.get(sv, "missing"), {"new": OKC, "old": WARNC}.get(sv, BADC)))
+    rows.append(("Super Attract Mode", "Missing" if sv == "none" else "Found", OKC if sv == "new" else WARNC if sv == "none" else BADC))
     if sv != "none": rows.append(("SAM build", sam_date() or "?", None))
     ms = scanned(checks)
     rows.append(("Missing ROMs", " / ".join(str(len(ms[x])) for x in inst) if ms is not None else "not scanned",

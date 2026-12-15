@@ -4,7 +4,7 @@ Install / Remove / Exit buttons and a line of key hints (the "Night" style of sc
 Drawn on the framebuffer, rotated as chosen with "Rotate this menu" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1).
 Layout and wording were tried out first in script/prototype (ui_changes.csv, wording_changes.csv)."""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -46,7 +46,7 @@ def tally(checks):
     mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = bool(checks["scaler"]), bool(checks["noadult"])
     roms = bool(checks.get("romcheck")); key = ("tally", mod, mras, gfix, sc, noadult, roms)
     if key in _cache: return _cache[key]
-    ship, waiting = fix_entries(); out = {}; rs = _cache.get(("rows", mod, mras))
+    ship, waiting = fix_entries(); out = {}; rs = _cache.get(("rows", mod, mras)); miss = {"cw": [], "ccw": []}
     if rs is None: rs = _cache[("rows", mod, mras)] = V.rows(mod, mras=mras, pack=True)
     for menu in ("cw", "ccw"):
         c = {"main": 0, "scaler": 0, "adult": 0, "other": 0, "modcores": 0, "fbflips": 0, "mras": 0, "gamefixes": 0, "rt": 0, "gfile": 0}
@@ -67,7 +67,8 @@ def tally(checks):
             if p in ("parked", "horizontal", "one-way"): continue
             rbf = g.get("rbf") or g["core"]
             if p in OK and (g.get("need_zip") or (not g.get("modcore") and (rbf.startswith("RT-") or rbf == "jtslap"))): p = "other"    # no such official core
-            if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None): p = "other"    # Only games with ROMs: Other / Missing ROMs, as Install
+            if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None):      # Only games with ROMs: Other / Missing ROMs, as Install
+                p = "other"; miss[menu].append(os.path.basename(g["mra"])[:-4])
             if p in OK:
                 c["main"] += 1; c["scaler"] += p == "scaler"; c["adult"] += bool(g.get("adult"))
                 own = g["mra"].startswith("@own/")      # what brought it (the Install modified cores help): as modcore_table, fb_table, mra_help
@@ -80,8 +81,26 @@ def tally(checks):
                 c["other"] += 1; c["scaler"] += p == "scaler-off"
         out[menu] = c
     _cache[key] = out
-    if roms: V.save_romcache()
+    if roms: _cache[("missing",) + key[1:-1]] = miss; V.save_romcache()
     return out
+
+def scanned(checks):
+    """Only games with ROMs: the games with missing ROMs that the ticks would put in the menus ({menu: [names]}), or None before a scan"""
+    k = tally_key(checks)
+    return _cache.get(("missing",) + k[:-1]) if ("tally",) + k[:-1] + (True,) in _cache else None
+
+def scan_roms(scr, checks, fresh=False):
+    """check every game's ROM zips now (read-only: the MRAs and the zips they name); fresh = Scan now: look again"""
+    if fresh:
+        for k in [k for k in _cache if k[0] == "tally" and k[-1]]: del _cache[k]
+    if scanned(checks) is None: busy(scr, "Scanning ROMs...")
+    tally(dict(checks, romcheck=True)); _cache["scan_at"] = time.strftime("%H:%M")
+    return scanned(checks)
+
+def scan_line(checks):
+    m = scanned(checks)
+    if m is None: return "Not scanned yet"
+    return f"Missing ROMs: CW {len(m['cw'])} / CCW {len(m['ccw'])}"      # fits the 29-character line of the turned screen
 
 def derive_zip(f):
     """a derive_patch fix's ROM zip is on this MiSTer (vm.derive_patch makes the game from it)"""
@@ -95,7 +114,8 @@ def rom_missing(g, fix=None):
     src = src or V.src_path(g["mra"])
     return bool(src and os.path.isfile(src) and V.rom_problem(src))
 
-ITEMS = ["rotate", "cw", "ccw", "organize", "mods", "romcheck", "scaler", "updates", "more", "checkupd"]
+ITEMS = ["rotate", "cw", "ccw", "organize", "mods", "roms", "scaler", "updates", "more", "checkupd"]
+ROMS = ["romcheck", "romscan", "romlist"]      # the Only games with ROMs screen
 MODS = ["modcores", "fbflips", "mras", "gamefixes"]          # the Install modified cores screen
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
@@ -104,14 +124,14 @@ BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
 NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler ini (optional)", "mods": "Install modified cores",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes",
-         "romcheck": "Only games with ROMs", "organize": "Organized folders", "updates": "Update handling",
+         "romcheck": "Only games with ROMs", "roms": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "organize": "Organized folders", "updates": "Update handling",
          "more": "More settings", "checkupd": "Check for updates",
          "u_new": "Add new vertical games", "u_clean": "Clean up changes", "u_retire": "Use official cores", "u_restore": "Restore flip settings"}
-ACTIONS = ("rotate", "updates", "more", "checkupd")
-OPENS = ("mods", "updates", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
+ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist")
+OPENS = ("mods", "roms", "updates", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
 HEADS = {"cw": "MENUS", "mods": "GAMES", "updates": "SETTINGS", "name_cw": "FOLDER NAMES", "noadult": "OPTIONS", "apply": "APPLY"}     # a section starts at this line
 SHORT = {"rotate": "Turns this menu's picture", "cw": "Folder for a CW monitor", "ccw": "Folder for a CCW monitor", "organize": "By A-Z, year, maker and more",
-         "mods": "Cores, MRAs and game fixes", "romcheck": "Missing ROMs go to Other", "scaler": "For games that can't flip", "updates": "Jobs after update_all",
+         "mods": "Cores, MRAs and game fixes", "romcheck": "Missing ROMs go to Other", "roms": "Missing ROMs go to Other", "romscan": "Checks every game's ROMs", "romlist": "The games the scan found", "scaler": "For games that can't flip", "updates": "Jobs after update_all",
          "more": "Names, adult games, updates", "checkupd": "Get a newer script or data", "modcores": "Cores changed to add a flip", "fbflips": "Flips made in a frame buffer",
          "mras": "MRA copies on official cores", "gamefixes": "Games that don't run right", "u_new": "Puts new games in the menus", "u_clean": "Removed or renamed games",
          "u_retire": "When they gain the flip", "u_restore": "Flips and MiSTer.ini lines", "name_cw": "Rename this menu's folder", "name_ccw": "Rename this menu's folder",
@@ -222,6 +242,7 @@ def mods_state(checks):
 def label(item, checks, st):
     if item == "rotate": return f"Rotate this menu ({ROT_NAME[st['rot']]})"
     if item == "mods": return f"[{mods_state(checks)}] {NAMES[item]}"
+    if item == "roms": return ("[X] " if checks["romcheck"] else "[ ] ") + NAMES[item]
     if item in ACTIONS: return NAMES[item]
     return ("[X] " if checks[item] else "[ ] ") + NAMES[item]
 
@@ -293,6 +314,10 @@ def describe(key, st, checks, cnt):
         "scaler": (f"Use the scaler for games that can't flip\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- 15 kHz video_mode added if needed\f" + scaler_list(checks)),
         "romcheck": "Leave out games with missing ROMs\n- they go to Other / Missing ROMs\n- about 20 s to check the first time",
+        "roms": "Leave out games with missing ROMs\n" + (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
+        "romscan": "Check every game's ROM zips now\n- reads only, changes nothing\n- about 20 s the first time"
+                   + (f"\n- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
+        "romlist": missing_list(checks),
         "organize": "Add folders by A-Z, year, maker, genre, core, players and fix",
         "updates": "Jobs Install runs after update_all\n- nothing runs at boot",
         "more": "Folder names, adult games and auto-update",
@@ -309,6 +334,19 @@ def describe(key, st, checks, cnt):
         "Remove": "Take out both menus and everything Install added\n- your own files stay\n- asks first",
         "Exit": "Leave\n- asks first if ticks or names changed",
     }[key]
+
+def scan_games(checks):
+    m = scanned(checks)
+    return f"- missing ROMs:\n  CW {len(m['cw'])} / CCW {len(m['ccw'])} games"
+
+def missing_list(checks):
+    m = scanned(checks)
+    if m is None: return "List the games with missing ROMs\n- press Scan now first"
+    out = f"List the games with missing ROMs\n- CW {len(m['cw'])} / CCW {len(m['ccw'])} games"
+    for menu in ("cw", "ccw"):
+        for k in range(0, len(m[menu]), 9):
+            out += f"\f{menu.upper()}" + (" (cont.)" if k else "") + ":\n" + "\n".join(n[:28] for n in m[menu][k:k + 9])
+    return out
 
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
@@ -595,6 +633,19 @@ def mods_screen(scr, st, checks, cnt):
         if it != "fbflips" or checks["modcores"]: checks[it] = not checks[it]      # greyed out while Modified core files is off
     list_screen(scr, st, checks, cnt, MODS, ["Back"], "Install modified cores", act, xd={"Back": "Back to the main menu\n- Install there applies these ticks"})
 
+def roms_screen(scr, st, checks, cnt):
+    """the Only games with ROMs screen: the tick, Scan now (the count shows above the buttons), the list"""
+    def act(it, b):
+        if b: return True
+        if it == "romcheck":
+            checks[it] = not checks[it]
+            if checks[it] and scanned(checks) is None: scan_roms(scr, checks)
+        elif it == "romscan": scan_roms(scr, checks, fresh=True)
+        elif it == "romlist":
+            if scanned(checks) is None: scan_roms(scr, checks)
+    list_screen(scr, st, checks, cnt, ROMS, ["Back"], "Only games with ROMs", act, warn=lambda: scan_line(checks),
+                xd={"Back": "Back to the main menu\n- Install there applies the tick"})
+
 def update_screen(scr, st, checks, cnt):
     """the Update handling screen: its own ticks, Back returns (Install on the main menu saves them)"""
     def act(it, b):
@@ -790,6 +841,17 @@ def main():
                         if k.isdigit() and int(k) < len(MODS): checks[MODS[int(k)]] = not checks[MODS[int(k)]]
                         elif k in ("b", "x", ""): break
                 else: mods_screen(scr, st, checks, cnt())
+            elif it == "roms":
+                if isinstance(scr, Plain):
+                    while True:
+                        print(scan_line(checks))
+                        k = plain_list("Only games with ROMs", ["romcheck"], checks, st, " s  Scan now   l  List   b  Back")
+                        if k == "0": checks["romcheck"] = not checks["romcheck"]
+                        elif k in ("s", "l"):
+                            scan_roms(scr, checks, fresh=k == "s")
+                            if k == "l": print(missing_list(checks).replace("\f", "\n"))
+                        elif k in ("b", "x", ""): break
+                else: roms_screen(scr, st, checks, cnt())
             elif it == "updates":
                 if isinstance(scr, Plain):
                     while True:
@@ -805,7 +867,6 @@ def main():
                 if check_updates(scr): restart(scr)
             elif it:
                 checks[it] = not checks[it]
-                if it == "romcheck" and checks[it] and ("tally",) + tuple(tally_key(checks)) not in _cache: busy(scr, "Checking ROMs...")
             elif BUTTONS[btn] == "Exit":
                 if confirm_exit(scr, st, checks): break
                 load_state(st)

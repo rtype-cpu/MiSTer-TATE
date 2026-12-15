@@ -175,7 +175,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
          "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
          "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Ask GitHub at each start", "apply": "Install with these settings",
-         "Install": "Build the ticked menus", "Remove": "Undo everything Install did", "Exit": "Go back to the MiSTer menu", "Back": "Back to the main menu",
+         "Install": "Install selected options", "Remove": "Undo everything Install did", "Exit": "Go back to the MiSTer menu", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type your own name"}
 XS = {}         # one screen's own short lines, over SHORT (the folder-name screen's Back)
@@ -391,7 +391,7 @@ def describe(key, st, checks, cnt):
         "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
-                   + "- removes unticked ones\n- also tidies after update_all\n- lists every change first\n- asks before it starts",
+                   + "- removes unticked ones\n- tidies after update_all\n- lists every change first\n- asks before it starts",
         "Remove": "- both menus go\n- your own files stay\n- asks first",
         "Exit": "- asks to save changes",
     }[key]
@@ -721,7 +721,7 @@ def ask_back(scr, menus):
             "\n\nFresh: start with the normal settings.\n\nPut back: use your changed settings again.", ["Fresh", "Put back"])
     return None if r is None else ["--cfg-back"] if r == 1 else []
 
-INSTALL_TEXT = ("\n\nIt also writes flip settings (.CFG, some .nvm) for the TATE copies only. Games that can't flip go to Other, sorted by reason.\n\n"
+INSTALL_TEXT = ("\n\nIt writes flip settings (.CFG, some .nvm) for the TATE copies only. Games that can't flip go to Other, sorted by reason.\n\n"
                 "Never changes:\n- official games and cores\n- ROMs and your saves\n- button maps\n- your MiSTer.ini lines\n\n"
                 "Run it again after update_all to refresh the menus.")
 

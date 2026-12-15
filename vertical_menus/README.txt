@@ -166,6 +166,8 @@ Game notes
   Gundhara (2 versions), CW: the core's CRT adjust option moves the picture up so the CREDIT line shows.
   Gundhara, CCW, and Block Carnival, Thunder & Lightning (2 versions) and Zing Zing Zip, CW: the same
   option, and for the last three a smaller picture too, so the top and bottom lines both show.
+  Bomb Jack (4 versions), CCW: the core's own *Flip fix option is on as well, so the sprites line up with
+  the background when the picture is flipped.
   Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on
   a CRT. On HDMI it may wrap around; set CRT Adjust to Off there.
   F-1 Grand Prix Part II, CCW: needs Modified core files. The official core puts the text in the wrong

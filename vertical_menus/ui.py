@@ -49,7 +49,7 @@ def tally(checks):
     ship, waiting = fix_entries(); out = {}; rs = _cache.get(("rows", mod, mras))
     if rs is None: rs = _cache[("rows", mod, mras)] = V.rows(mod, mras=mras, pack=True)
     for menu in ("cw", "ccw"):
-        c = {"main": 0, "scaler": 0, "adult": 0, "other": 0}
+        c = {"main": 0, "scaler": 0, "adult": 0, "other": 0, "modcores": 0, "fbflips": 0, "mras": 0, "gamefixes": 0, "rt": 0, "gfile": 0}
         for g in rs:
             g = V.menu_row(g, menu); p = V.place(g, menu, sc); f = ship.get(g["mra"])
             here = f and menu in (f.get("menus") or [menu])
@@ -70,6 +70,12 @@ def tally(checks):
             if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None): p = "other"    # Only games with ROMs: Other / Missing ROMs, as Install
             if p in OK:
                 c["main"] += 1; c["scaler"] += p == "scaler"; c["adult"] += bool(g.get("adult"))
+                own = g["mra"].startswith("@own/")      # what brought it (the Install modified cores help): as modcore_table, fb_table, mra_help
+                mc = on_modcore(g, p)
+                fx = bool(f and gfix and (mod or not (f.get("to_rbf") or "").startswith("RT-")))     # a fix on our core needs it
+                c["modcores"] += mc; c["fbflips"] += mc and V.is_fb(g); c["mras"] += own and not g.get("modcore"); c["gamefixes"] += fx
+                c["rt"] += mc or (fx and (f.get("to_rbf") or "").startswith("RT-"))     # on one of our cores (the tests count these)
+                c["gfile"] += fx and f["type"] != "nvram"       # a fixed MRA (not a start-up save)
             else:
                 c["other"] += 1; c["scaler"] += p == "scaler-off"
         out[menu] = c
@@ -120,6 +126,18 @@ NAME_RULES = f'Starts with _ like every main menu folder (added for you), up to 
 
 # ---------------------------------------------------------------- help texts
 _cache = {}
+def on_modcore(g, p):
+    """the menu entry starts one of our modified cores (as vm.install): a flipped copy names it; a plain link keeps the MRA's own
+    <rbf> (our own MRA can name our core: as-is in one menu, flipped in the other), except a core that fixes the game itself"""
+    if not g.get("modcore") or p not in ("link", "dip", "osd", "nvram"): return False
+    if p != "link" or V.loadfix(g): return True
+    if not g["mra"].startswith("@own/"): return False
+    k = ("ownrbf", g["mra"])
+    if k not in _cache:
+        src = V.src_path(g["mra"])
+        _cache[k] = V.mra_tag(open(src, encoding="utf-8", errors="replace").read(), "rbf") if src else ""
+    return _cache[k].startswith("RT-")
+
 def modcore_table():
     """games in each menu's main list that run on one of our modified cores, per core (rbf name before the date)"""
     if "mc" in _cache: return _cache["mc"]
@@ -127,7 +145,7 @@ def modcore_table():
     for menu in ("cw", "ccw"):
         for g in V.rows(True, pack=True):
             p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
-            if g.get("modcore") and p in ("link", "dip", "osd", "nvram") and (g["mra"].startswith("@own/") or p != "link"):
+            if on_modcore(g, p):
                 k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
     short = lambda k: (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "").replace("DataEast", "")[:18]   # RT-<core>: all ours; * = added flip
     lines = [f"{'Core (RT-)':<19}{'CW':>3}{'CCW':>5}"]
@@ -144,7 +162,7 @@ def fb_table():
     for menu in ("cw", "ccw"):
         for g in V.rows(True, pack=True):
             p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
-            if g.get("modcore") and V.is_fb(g) and p in ("link", "dip", "osd", "nvram") and (g["mra"].startswith("@own/") or p != "link"):
+            if V.is_fb(g) and on_modcore(g, p):
                 k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
                 n = re.sub(r"\s*\[[^]]*\]", "", g.get("name") or os.path.basename(g["mra"])[:-4])
                 games.setdefault((n, menu.upper()), 0); games[(n, menu.upper())] += 1
@@ -242,10 +260,12 @@ def describe(key, st, checks, cnt):
         g = give(st, checks).get(m) if "menus" in st["state"] else None
         return g[0] if g else cnt[m]["main"]
     if key == "mods":
-        on = lambda b: "on" if b else "off"
-        return ("Let more games turn or run right\n- [-]: only some are on\n"
-                f"Modified core files: {on(checks['modcores'])}\nFrame-buffer flip cores: {on(checks['modcores'] and checks['fbflips'])}\n"
-                f"Modified MRAs: {on(checks['mras'])}\nGame fixes: {on(checks['gamefixes'])}")
+        ms = [m for m in ("cw", "ccw") if checks[m]] or ["cw", "ccw"]     # the menus that are ticked (both when neither is)
+        on = [k for k in MODS if checks[k] and (k != "fbflips" or checks["modcores"])]
+        if not on: return "Installed: none"
+        short = {"fbflips": "Frame-buffer flips"}      # one line each: a help line on the turned screen is 29 characters
+        return (f"Installed ({'/'.join(m.upper() for m in ms)} games):\n"
+                + "\n".join(f"- {short.get(k, NAMES[k])} " + "/".join(str(cnt[m][k]) for m in ms) for k in on))
     if key == "mras": return mra_help()
     if key == "gamefixes": return gamefix_help(bool(checks["gamefixes"]))
     if key == "fbflips":

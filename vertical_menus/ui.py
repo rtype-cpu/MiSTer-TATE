@@ -61,7 +61,8 @@ def tally(checks):
                 if stock_dead(f, g, p): p = "broken"
                 f = None
             if noadult and g.get("adult"): continue
-            if f and f["type"] == "derive_patch" and not gfix: continue      # made by the fix: no file without it
+            if f and not gfix and (f["type"] == "derive_patch" or f["type"] == "replace_file" and g["mra"].startswith("@own/")): continue     # the fix is the only file
+            if f and f["type"] == "derive_patch" and not derive_zip(f): continue     # made from the user's own ROM: not without it, as Install
             if f and f["type"] != "nvram" and not (gfix and (mod or not (f.get("to_rbf") or "").startswith("RT-"))) and stock_dead(f, g, p): p = "broken"
             if p in ("parked", "horizontal", "one-way"): continue
             rbf = g.get("rbf") or g["core"]
@@ -75,6 +76,11 @@ def tally(checks):
     _cache[key] = out
     if roms: V.save_romcache()
     return out
+
+def derive_zip(f):
+    """a derive_patch fix's ROM zip is on this MiSTer (vm.derive_patch makes the game from it)"""
+    z = (f.get("derive") or {}).get("zip") or ""
+    return bool(z) and any(os.path.isfile(os.path.join(V.ROOT, r, z)) for r in V.GFIX_ROMDIRS)
 
 def rom_missing(g, fix=None):
     """Only games with ROMs: the game's MRA (a corrected copy's, for a replace_file game fix) loads something that isn't on this

@@ -240,7 +240,8 @@ def describe(key, st, checks, cnt):
                 + ("" if checks["modcores"] else "\nOnly applies when Modified core files is ticked.") + "\f" + table)
     if key == "modcores":
         tot, table = modcore_table()
-        return (f"Cores we changed so more games can turn: CW {tot['cw']} / CCW {tot['ccw']} games. They are added next to the official cores as RT-...\n"
+        return (f"Games: CW {tot['cw']} / CCW {tot['ccw']} use a modified core.\n"
+                "This script has the ability to install cores that have been modified to allow screen rotation where they previously did not support it.\n"
                 "Off: these games use the official core, or go to Other if it can't turn them."
                 "\fMethods used, in order:\n"
                 "1. Implement or fix the original DIP settings.\n"
@@ -248,8 +249,10 @@ def describe(key, st, checks, cnt):
                 "3. Use the game's own test-menu flip, but the core is modified so the setting is saved.\n"
                 "4. Fix core bugs that stopped a game running on a CRT.\n"
                 "5. Last resort: add a flip the board never had (marked * below). Atomiswave reads the system's own frame buffer in reverse, Leland football and Asylum the official core's own frame store: no extra buffer or lag."
-                "\fNo official core is replaced. Each change is sent to the core's developer. When an official core gains the flip, "
-                "the script switches back to it and removes ours.\f" + table)
+                "\fOur cores are added under their own names next to the official ones. No official core or MRA is replaced, "
+                "and Remove deletes only our copies.\n"
+                "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
+                "the script switches back to it and removes our copy.\f" + table)
     return {
         "rotate": f"Current TATE mode: {ROT_LONG[st['rot']]}",
         "cw": f"Adds a {name('cw')} folder to the main menu: about {cnt['cw']['main']} games that show upright on a monitor "

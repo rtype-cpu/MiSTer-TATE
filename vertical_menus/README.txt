@@ -207,7 +207,9 @@ Game notes
   Assault, Cosmo Gang the Video, Dragon Saber and Phelios (Namco System 2, all versions) in CW: they
   stop at a TIP or WARNING screen on a first start: press P1 Start.
   Altair, Altair II, Draco, Destroyer (FF, Cidelsa): left out of both menus. Their signal
-  measures 15.63 kHz / 50 Hz, but the CRT doesn't hold it. The originals stay in _Arcade.
+  measures 15.63 kHz / 50 Hz: a 60 Hz-only (NTSC) arcade monitor such as the Egret II doesn't hold
+  it, and the core and the games have no 60 Hz setting. A monitor that takes 50 Hz should show them.
+  The originals stay in _Arcade.
 
 Saved settings of the original games
   An as-is entry is a link to the original MRA, so it would share the original's saved DIPs

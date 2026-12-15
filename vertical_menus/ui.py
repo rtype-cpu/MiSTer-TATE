@@ -175,7 +175,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
          "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
          "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Ask GitHub at each start", "apply": "Install with these settings",
-         "Install": "Install selected options", "Remove": "Undo everything Install did", "Exit": "Go back to the MiSTer menu", "Back": "Back to the main menu",
+         "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Return to the Scripts menu", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type your own name"}
 XS = {}         # one screen's own short lines, over SHORT (the folder-name screen's Back)
@@ -391,9 +391,9 @@ def describe(key, st, checks, cnt):
         "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
-                   + "- removes unticked ones\n- tidies after update_all\n- lists every change first\n- asks before it starts",
-        "Remove": "- both menus go\n- your own files stay\n- asks first",
-        "Exit": "- asks to save changes",
+                   + "- remove unselected options\n- tidy up after update_all\n- list every change first\n- confirm before starting",
+        "Remove": "- remove both menus\n- keep your own files\n- confirm before removing",
+        "Exit": "- ask to install changes",
     }[key]
 
 # ---------------------------------------------------------------- MiSTer SAM (Super Attract Mode)
@@ -687,11 +687,11 @@ def do_install(scr, checks, st):
     """True once installed (False: nothing to do, or cancelled)"""
     sm = st["state"]["menus"]
     if not (checks["cw"] or checks["ccw"] or sm["cw"]["installed"] or sm["ccw"]["installed"]):
-        ask(scr, "Install", "Tick the Vertical CW or CCW menu first.", ["OK"]); return False
+        ask(scr, "Install", "Select the CW or CCW menu first.", ["OK"]); return False
     t = ticks_of(checks)
-    busy(scr, "Working out the changes...")
+    busy(scr, "Checking for changes...")
     preview = vm("apply", "--dry-run", ticks=t).replace("[dry run] ", "")
-    if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + INSTALL_TEXT + "\n\nGo ahead?", ["Install", "Cancel"]) != 0: return False
+    if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + INSTALL_TEXT + "\n\nInstall these changes?", ["Install", "Cancel"]) != 0: return False
     gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
     opts = []
     for q, menus in ((ask_settings, gone), (ask_back, new)):
@@ -1068,7 +1068,7 @@ def name_editor(scr, checks, menu):
 def confirm_exit(scr, st, checks):
     """Exit with changes not installed: "Save changes?" Yes = Install, No = leave, Back = stay. True = leave"""
     if not pending(st, checks): return True
-    r = ask(scr, "Exit", "Save changes?\n\nYes: install them (shows the changes and asks first).\nNo: leave without changing anything.", ["Yes", "No"])
+    r = ask(scr, "Exit", "Install selected options?\n\nYes: install them (shows the changes and asks first).\nNo: exit without changes.", ["Yes", "No"])
     if r == 0: return do_install(scr, checks, st)
     return r == 1
 

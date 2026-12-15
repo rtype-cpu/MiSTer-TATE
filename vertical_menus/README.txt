@@ -91,9 +91,12 @@ Game notes
   Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
   If your own MiSTer.ini has a game's section that turns the scaler on with no 15 kHz video_mode,
   Install names it and the line to add. Our entries don't use that section; the official file does.
-  Scaler games, CW: the picture is upright but squashed to about half the height of the tube (Toobin';
-  Tetris to about a third). Tempest is fine. With Modified core files off, more games use the scaler
-  (Desert Breaker and others) and are probably squashed too.
+  Scaler games, CW: their copies set the core's Aspect ratio so the picture fills the tube: Toobin',
+  and with Modified core files off Gunbird 2, Change Air Blade, Desert War, Lady Bug, Sky Smasher,
+  Asylum and the others on those cores. Tetris (set 2, bootleg set 1) is a horizontal game: it shows
+  lying on its side at its own 4:3 shape (about 3:2 on the tube), letterboxed. Tempest is fine.
+  Still squashed to about half the height: Air Gallet and the other Cave/Banpresto games, and Action
+  Fighter / Desert Breaker (System 16/18) with Modified core files off; not checked on a CRT yet.
   Arbalester and Meta Fox, the meatcores versions (Arcade-Arbalester core), CW: the Flip Screen DIP
   puts the ground layer far off on this core, so these copies use the core's own Rotation 180 setting
   instead. They are under Alternatives in both menus; the main CW entry is the other version, which

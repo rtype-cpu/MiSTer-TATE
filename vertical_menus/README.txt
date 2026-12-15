@@ -92,7 +92,7 @@ Game notes
   If your own MiSTer.ini has a game's section that turns the scaler on with no 15 kHz video_mode,
   Install names it and the line to add. Our entries don't use that section; the official file does.
   Scaler games, CW: their copies set the core's Aspect ratio so the picture fills the tube: Toobin',
-  and with Modified core files off Gunbird 2, Change Air Blade, Desert War, Lady Bug, Sky Smasher,
+  and with Modified core files off Gunbird 2, Change Air Blade, Desert War, Sky Smasher,
   Asylum and the others on those cores. Tetris (set 2, bootleg set 1) is a horizontal game: it shows
   lying on its side at its own 4:3 shape (about 3:2 on the tube), letterboxed. Tempest is fine.
   Still squashed to about half the height: Air Gallet and the other Cave/Banpresto games, and Action
@@ -164,6 +164,8 @@ Game notes
   board's schematics, and it holds still. On Traverse USA and MotoTour the end of HI-SCORE and the map
   labels are still off the edge of the screen.
   Gundhara (2 versions), CW: the core's CRT adjust option moves the picture up so the CREDIT line shows.
+  Gundhara, CCW, and Block Carnival, Thunder & Lightning (2 versions) and Zing Zing Zip, CW: the same
+  option, and for the last three a smaller picture too, so the top and bottom lines both show.
   Tank Cocktail in CCW: the picture is moved with the core's CRT Adjust / V-Shift so both walls show on
   a CRT. On HDMI it may wrap around; set CRT Adjust to Off there.
   F-1 Grand Prix Part II, CCW: needs Modified core files. The official core puts the text in the wrong
@@ -198,6 +200,13 @@ Game notes
   Ganbare! Gonta!! 2 (Japan), CCW: needs Modified core files. The game's own test-menu setting SCREEN MODE:
   REVERSE turns the board's picture; our RT-Deco156Simple core does what the board does with it, and our [CCW]
   copy starts with that setting. The World version (Party Time) has no such flip.
+  Kyros, Kyros no Yakata and Super Stingray (CCW), Lady Bug (3 versions) and Dorodon (2 versions) (CW),
+  Exerion (Taito) (CCW): our [added flip] copies keep the board's own cocktail flip on, on the official
+  cores. On the original it only turns the picture for player 2: additional functionality over the
+  original hardware. Three Lady Bug / Dorodon versions use our [fixed] copy in CCW, because their official
+  game files lack the colour PROMs.
+  19XX (High Scores) and Dimahoo / Great Mahou Daisakusen (4 versions), CCW: our [CCW flip] copies start
+  with the game's own test-menu flip setting in their save. A save you already have is never replaced.
   Reaktor, CCW: our [added flip] copy sets the board's flip latch, which the game never does, and turns
   the scroll and sprites to match. Additional functionality over the original hardware.
   Super Basketball (4 versions), CCW: needs Modified core files. Our RT-jtsbaskt core turns the picture

@@ -10,6 +10,7 @@ RT-AtomiswaveDV1-AddFlip    Atomiswave (Animal Basket x2, Block Pong-Pong, WaiWa
 RT-AtariTetris-AddFlip   Atari Tetris cocktail sets: OSD Flip 180 (added), status bit 21, mirrored playfield fetch counters
 RT-Leland-AddFlip   Asylum (meathax Leland): OSD Flip 180 (added), status bit 25 [added flip (reads the official core's own frame store in reverse, no extra buffer or lag)]
 Wiz, Speed Ball x3 [added flip] MRAs (round 35): ROM patch keeps the board's own cocktail flip on; stock cores
+Kyros x3 (CCW), Lady Bug x3 + Dorodon x2 (CW), Exerion (Taito) (CCW) [added flip] MRAs (round 181): ROM patch keeps the board's own cocktail flip on; stock cores
 Shienryu [CW flip] MRA (round 36): 18 ROM patches, the game draws the picture turned 180; stock ST-V core
 RT-MCR3Scroll-AddFlip Spy Hunter x2, Turbo Tag (CCW): OSD Flip 180 (added), status bit 6
 RT-NextSpaceMD-AddFlip Paddle Mania [MD] (CCW): OSD Flip 180 (added), status bit 7

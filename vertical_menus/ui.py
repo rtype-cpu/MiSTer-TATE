@@ -199,6 +199,7 @@ def outcome(what, report):
             blocks.append(f"{n} installed\n{up:,} already {M} upright\n\x01+{bs:,} now {M} by settings\n\x01+{cu:,} via modified cores\n{up + bs + cu:,} {M} games in total")
         m = re.match(r"(_.+): removed \d+ files$", l)
         if m: blocks.append(f"\x03{m.group(1)} removed")
+        if re.match(r"Game data updated to ", l): blocks.append(l + "\n(needed for the newer\nmodified cores)")
         m = re.match(r"(\d+) settings and save files changed since Install: deleted", l)
         if m: blocks.append(f"Removed {m.group(1)} per-game settings\n(a backup is kept)")
     menus = "".join("\n\n" + b for b in blocks)

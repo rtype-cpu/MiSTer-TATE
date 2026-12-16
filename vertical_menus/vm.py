@@ -2580,7 +2580,7 @@ def install_checks(t):
 def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
     t = settings()["ticks"]
-    if not DRY: install_checks(t)
+    if not DRY: install_checks(t); data_first(t)
     other_tool_report(t); core_clash_report(t)
     ng = len(org_groups())
     for menu in DIRS:
@@ -3002,6 +3002,28 @@ def cores_needed(t):
                     and gfix_core(game_fixes()[g["mra"]], g) and gfix_check(game_fixes()[g["mra"]], g["modcore"])[0] in ("NEEDED", "CHANGED"):
                 need.add(g["modcore"])      # an as-is entry whose game fix loads our core
     return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
+
+def data_first(t):
+    """the cores pack lacks cores this game data names, and newer game data is out (made for the newer pack): download that
+    game data first (as Check for updates does: sha256 checked, old files backed up, put back on an error), then start
+    Install again in a fresh process, so every list comes from the new data. Not possible: get_cores says what to do"""
+    if os.environ.get("VM_DATA_FIRST"): return          # this is that fresh process: once only
+    need = cores_needed(t)
+    if not need: return
+    try: up = latest()
+    except Exception: return                            # offline: get_cores says so
+    files = (up.get("cores") or {}).get("files") or []; d = up.get("data") or {}; v = versions()
+    if not files or not set(need) - set(files) or vkey(d.get("version")) <= vkey(v.get("data")): return
+    if vkey(d.get("min_script")) > vkey(v.get("script")): return     # needs a newer script first: Check for updates
+    say(f"Game data {d['version']} is needed for the newer modified cores: downloading it first...")
+    try: u = update_part("data", up)
+    except Exception as e:
+        raise SystemExit(f"Downloading the newer game data failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
+    n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
+    say(f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else ""))
+    sys.stdout.flush(); sys.stderr.flush()
+    os.environ["VM_DATA_FIRST"] = "1"
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
 
 def get_cores(need):
     """download the cores pack, check its sha256, unpack only the .rbf files into vertical_menus/cores"""

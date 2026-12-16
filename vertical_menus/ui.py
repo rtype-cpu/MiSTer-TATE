@@ -1164,13 +1164,12 @@ def plain_more(scr, st, checks):
 # ---------------------------------------------------------------- main
 def main():
     s = V.settings(); scr = open_screen(s["menu_rot"])
-    busy(scr, "Starting...", 0, 3, step="Reading what is installed")       # something on screen at once (it was black for seconds)
+    busy(scr, "Starting...", 0, 2, step="Reading what is installed")       # something on screen at once (it was black for seconds)
     note = auto_update(scr)
     if note == "restart": restart(scr)
     st = {"rot": s["menu_rot"]}; load_state(st, start=True)
     checks = init_checks(st); st["checks"] = checks
-    busy(scr, "Starting...", 1, 3, step="Counting the games"); tally(checks)
-    busy(scr, "Starting...", 2, 3, step="Drawing the menu")
+    busy(scr, "Starting...", 1, 2, step="Counting games"); tally(checks)
     cnt = lambda: tally(checks); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
     vm("started")       # the menu came up: a script update needs no rollback
     warm = [not isinstance(scr, Plain)]

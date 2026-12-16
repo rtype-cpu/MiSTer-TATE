@@ -1404,6 +1404,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     PROG.total += len(todo) + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
     PROG.step(f"{M}: placing alternate versions"); entries, hid, fall = keep_fallbacks(m, d, astore, entries)     # games with no main version: one copy in the list
     if noalt: cnt["althid"], cnt["altfall"] = hid, fall
+    cnt["flipped"] = sum(1 for dst, _, how in entries if how != "as-is" and not (noalt and dst.startswith(astore + os.sep)))     # changed from the board's own orientation (the Done window shows it)
     flush_deferred()
     PROG.step(f"{M}: copying saves")
     shared = set()
@@ -1470,6 +1471,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     say(f"{name}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
         + (f", {cnt['nvram']} test menu flip" if cnt["nvram"] else "")
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
+    say(f"  {cnt['flipped']} games flipped to {M} (the rest run as they are)")
     say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
     if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")

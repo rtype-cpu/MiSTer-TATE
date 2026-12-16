@@ -46,13 +46,12 @@ def outcome(what, report):
     took = next((l for l in lines if re.match(r"(Install|Remove) took ", l)), "")
     errs = [l for l in lines if l and ERR.search(l)]
     if _last_rc[0] and not errs: errs = [l for l in lines if l][-3:] or [f"{what} stopped (exit code {_last_rc[0]})"]
-    warns = list(dict.fromkeys(l[9:] for l in lines if l.startswith("WARNING: ")))      # once each (both menus repeat them)
     past = {"Install": "Installed", "Remove": "Removed"}[what]
-    if not errs: text = f"{past} with no errors." + (f"\n{took}." if took else "")
+    flips = [f"Flipped to {m.group(2)}: {int(m.group(1)):,}" for m in (re.match(r"(\d+) games flipped to (CW|CCW)\b", l) for l in lines) if m]
+    if not errs: text = f"\x01{past} with no errors." + (f"\n{took}." if took else "") + "".join("\n" + f for f in flips)
     else:
         head = f"{what} stopped with an error:" if _last_rc[0] else f"{past} with {len(errs)} error{'s' * (len(errs) > 1)}:"
         text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report:\nScripts/vertical_menus/\nlast_{what.lower()}.txt\n\nReport it at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues\n(attach the report)"
-    if warns: text += "\n\nCheck:\n" + "\n".join("- " + w for w in warns)
     return text
 
 # Rotate this menu: CW -> CCW -> normal -> CW (CW and CCW are 180 apart, so a flipped screen is one press away)

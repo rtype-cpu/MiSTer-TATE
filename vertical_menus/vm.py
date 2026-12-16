@@ -807,6 +807,8 @@ def gfix_core(f, g):
     r = f.get("to_rbf") or ""; c = g.get("modcore") or ""      # rows() empties modcore when the modified cores are off
     return c if r and c.lower().startswith((r.lower() + "_", r.lower() + ".")) else ""
 
+YIELD = None      # ui.py's start-up thread sets this: called once per item in long loops, it waits while keys come
+
 _NAMES = {}
 def _names_in(d):
     """a folder's file names, listed again only when the folder changes (its mtime): gfix_check globbed _Arcade/cores (hundreds of
@@ -980,6 +982,7 @@ def gfix_report(on=None):
     on = gamefixes_on() if on is None else on
     out = []
     for f in game_fixes(True):
+        if YIELD: YIELD()
         if not f.get("crt_verified") and f.get("type") not in GFIX_DROP: out.append(dict(f, state="not shipped", why="not checked on a CRT yet")); continue
         st, why, _ = gfix_state(f, on); out.append(dict(f, state=st, why=why))
     return out

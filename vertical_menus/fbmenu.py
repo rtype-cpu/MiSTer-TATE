@@ -169,6 +169,7 @@ class FBScreen:
         pad = bytes(self.stride - self.w * 4)
         data = b"".join(r.tobytes() + pad for r in rows)
         os.lseek(self.fd, 0, 0); os.write(self.fd, data)
+        if KEYLOG: _klog("f")
 
 _RUNS, _SEGS, _GLYPH, _LINE = {}, {}, {}, {}
 def _runs(i):
@@ -217,6 +218,9 @@ def _key():
     return None                                                                    # sequence not complete yet
 
 last_key = [0.0]       # when the last key came (ui.warm_up waits while keys are coming)
+KEYLOG = os.environ.get("VM_KEYLOG")       # a file: "k <time>" per key read, "f <time>" per screen written (lag tests, tools/test_lag.py)
+def _klog(tag):
+    with open(KEYLOG, "a") as f: f.write(f"{tag} {time.time():.4f}\n")
 def read_key():
     fd = sys.stdin.fileno(); own = _raw is None
     if own: old = termios.tcgetattr(fd); tty.setraw(fd)
@@ -233,6 +237,7 @@ def read_key():
             _buf.extend(os.read(fd, 64))
     finally:
         last_key[0] = time.time()
+        if KEYLOG: _klog("k")
         if own: termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 def wrap(text, width):

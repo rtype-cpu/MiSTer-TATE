@@ -4,6 +4,7 @@ Install / Remove / Exit buttons and a line of key hints (the "Night" style).
 Drawn on the framebuffer, rotated as chosen with "Rotate this menu" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1).
 Layout and wording were tried out first in a browser prototype of this menu."""
+import threading
 import json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -162,6 +163,7 @@ def tally(checks):
         c = {"main": 0, "scaler": 0, "adult": 0, "other": 0, "modcores": 0, "fbflips": 0, "mras": 0, "gamefixes": 0, "rt": 0, "gfile": 0,
              "hz50": 0, "hz50names": [], "sets": [], "altfall": keep[menu][1] if keep else 0, "althid": 0}
         for g in rs:
+            ui_yield()
             if prog and n % step == 0: prog(n // 2, len(rs))      # both menus: games checked (the second pass reads the cache)
             n += 1
             g = V.menu_row(g, menu); p = V.place(g, menu, sc); f = ship.get(g["mra"])
@@ -315,10 +317,20 @@ def memo(key, fn):
     if key not in _cache: _cache[key] = fn()
     return _cache[key]
 
+_WARM = [None]        # the start-up thread's id: its long loops stop while keys come (ui_yield)
+def ui_yield():
+    """called inside long loops: in the start-up thread, wait while a key is waiting or one came in the last 0.5 s,
+    so a job already under way never holds up the menu (2026-12-16). Elsewhere it does nothing"""
+    if _WARM[0] != threading.get_ident(): return
+    import fbmenu as F
+    for _ in range(1200):
+        if not (F.pending() or time.time() - F.last_key[0] < 0.5): return
+        time.sleep(0.05)
+
 def warm_up(checks):
     """after the menu is up: work out the slow help pages and the counts More settings shows, so the first visit doesn't stall.
     A background thread; anything it hasn't finished is simply worked out when asked (same result, nothing shared is changed half-way)"""
-    import threading
+    if os.environ.get("VM_NOWARM"): return       # lag tests: compare with no start-up work
     c = dict(checks)
     jobs = [lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
             lambda: memo(("help", "modcore"), modcore_table), lambda: memo(("help", "fb"), fb_table),
@@ -326,6 +338,7 @@ def warm_up(checks):
             lambda: memo(("help", "mras"), mra_help)]
     def run():
         import fbmenu as F
+        _WARM[0] = threading.get_ident(); V.YIELD = ui_yield
         for j in jobs:
             for _ in range(600):         # a key waiting or just pressed: the menu first (lag fix 2026-12-16)
                 if not (F.pending() or time.time() - F.last_key[0] < 1.5): break
@@ -343,6 +356,7 @@ def modcore_table():
     ex = V.extra_cores(); per = {}
     for menu in ("cw", "ccw"):
         for g in V.rows(True, pack=True):
+            ui_yield()
             p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
             if on_modcore(g, p):
                 k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
@@ -360,6 +374,7 @@ def fb_table():
     per, games = {}, {}
     for menu in ("cw", "ccw"):
         for g in V.rows(True, pack=True):
+            ui_yield()
             p = V.place(g, menu, False)        # an as-is official MRA keeps its stock core (as vm.install)
             if V.is_fb(g) and on_modcore(g, p):
                 k = g["modcore"].split("_")[0]; per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
@@ -399,6 +414,7 @@ def mra_help():
     games = {}; tot = {"cw": 0, "ccw": 0}
     for menu in ("cw", "ccw"):
         for g in V.rows(True, pack=True):
+            ui_yield()
             if not g["mra"].startswith("@own/") or g.get("modcore") or V.place(g, menu, False) not in OK: continue
             n = re.sub(r"\s*\[[^]]*\]", "", g.get("name") or os.path.basename(g["mra"])[:-4])
             n = re.sub(r"\s*\((?!Program|Twin|Less|Explicit)[^)]*\)", "", n)        # short: the sets of one game on one line
@@ -804,7 +820,10 @@ def ask(scr, title, body, buttons):
 def open_screen(rot):
     if os.environ.get("VM_PLAIN") or not os.path.exists("/dev/fb0"): return Plain()
     try:
-        import fbmenu; return fbmenu.FBScreen(rot)
+        import fbmenu
+        fs = os.environ.get("VM_FBSIZE")         # lag tests: draw into a file this size (e.g. 640x240, the 15 kHz page) instead of /dev/fb0
+        if fs: return fbmenu.FBScreen(rot, fbpath="/tmp/vm_fbtest.raw", size=tuple(int(x) for x in fs.split("x")))
+        return fbmenu.FBScreen(rot)
     except Exception: return Plain()
 
 # ---------------------------------------------------------------- actions

@@ -21,9 +21,11 @@ updates, scripts = sys.argv[1], sys.argv[2]
 ca = ["--cacert", "/etc/ssl/certs/cacert.pem"] if os.path.isfile("/etc/ssl/certs/cacert.pem") else []
 tmp = os.path.join(scripts, ".mister-tate.tmp")
 def get(url, dst):
-    r = subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--max-time", "300"] + ca + ["-o", dst, url],
-                       stderr=subprocess.PIPE)
-    if r.returncode == 22: sys.exit("MiSTer-TATE is not published yet.")
+    try: r = subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--max-time", "300"] + ca + ["-o", dst, url],
+                            stderr=subprocess.PIPE)
+    except OSError: sys.exit("curl is missing on this MiSTer.")
+    if r.returncode == 22 and b" 404" in r.stderr: sys.exit("MiSTer-TATE is not published yet.")
+    if r.returncode == 22: sys.exit("The download server answered with an error. Try again later.")
     if r.returncode: sys.exit("Could not download (offline?). Check the network.")
 shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
 try:
@@ -42,17 +44,20 @@ try:
     new = os.path.join(stage, "vertical_menus")
     if not os.path.isfile(os.path.join(new, "ui.py")): sys.exit("The download is incomplete.")
     os.makedirs(os.path.join(new, "cores"), exist_ok=True)
-    open(os.path.join(new, "cores", "cores.txt"), "w").write("".join(f + "\n" for f in up["cores"].get("files", [])))
-    json.dump({"script": up["script"]["version"], "data": up["data"]["version"], "cores": ""}, open(os.path.join(new, "versions.json"), "w"))
+    with open(os.path.join(new, "cores", "cores.txt"), "w") as f: f.write("".join(c + "\n" for c in up["cores"].get("files", [])))
+    with open(os.path.join(new, "versions.json"), "w") as f:
+        json.dump({"script": up["script"]["version"], "data": up["data"]["version"], "cores": "", "data_rows": up["data"].get("rows", 0)}, f)
     dst = os.path.join(scripts, "vertical_menus")
     if not os.path.isdir(dst): os.rename(new, dst)
-    else:                                   # a folder from before (cores, settings): add what's missing, keep the rest
+    else:                                   # a folder from before (cores, settings): the downloaded files replace theirs, the rest stays
         for root, _, files in os.walk(new):
             for f in files:
                 s = os.path.join(root, f); d = os.path.join(dst, os.path.relpath(s, new))
-                if not os.path.exists(d) or f.endswith(".py") or f in ("versions.json", "cores.txt"):
-                    os.makedirs(os.path.dirname(d), exist_ok=True); os.replace(s, d)
+                os.makedirs(os.path.dirname(d), exist_ok=True); os.replace(s, d)
     print("Done: Scripts/vertical_menus")
+except OSError as e: sys.exit(f"Could not write the files (is the storage full?): {e}")
+except (ValueError, KeyError, TypeError, zipfile.BadZipFile) as e:     # a Wi-Fi login page, a cut or damaged file
+    sys.exit(f"The download is damaged or incomplete ({type(e).__name__}).")
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 PY
@@ -65,12 +70,44 @@ PY
     fi
 fi
 
-python3 "$DIR/ui.py" "$@"; rc=$?
-# a script update that fails to start: put the previous script back and start that
-if [ $rc -ne 0 ] && [ -f "$DIR/.updated" ]; then
-    echo "The updated script failed to start."
+# a script update that didn't finish or doesn't start: put the previous script back. Done here, not by vm.py,
+# because the vm.py that failed can't be trusted to undo itself
+rollback() {
+    if [ "$1" = cut ]; then echo "The last script update was cut off."; else echo "The updated script failed to start."; fi
     echo "Going back to the previous version..."
-    python3 "$DIR/vm.py" rollback || { echo "Rollback failed: see Scripts/vertical_menus/backup"; exit 1; }
+    python3 - "$DIR" "$1" <<'PY'
+import json, os, shutil, sys, time
+here, cut = sys.argv[1], sys.argv[2:] == ["cut"]; scripts = os.path.dirname(here); m = os.path.join(here, ".updated")
+try: u = json.load(open(m))
+except Exception: u = {}
+bk = u.get("backup") or ""
+if not os.path.isdir(bk): bk = os.path.join(here, "backup", os.path.basename(bk))
+if not u or not os.path.basename(bk) or not os.path.isdir(bk): sys.exit(1)
+for root, _, files in os.walk(bk):
+    for f in files:
+        s = os.path.join(root, f); d = os.path.join(scripts, os.path.relpath(s, bk))
+        os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy2(s, d + ".tmp"); os.replace(d + ".tmp", d)
+for n in u.get("added", []):            # files the update added (no earlier copy)
+    try: os.remove(os.path.join(scripts, *n.split("/")))
+    except OSError: pass
+vp = os.path.join(here, "versions.json")
+try: v = json.load(open(vp))
+except Exception: v = {}
+v["script"] = u.get("from") or v.get("script", "")
+if not cut: v["skip_script"] = u.get("to", "")     # failed to start: not offered again (a cut-off one is tried again)
+with open(vp + ".tmp", "w") as f: f.write(json.dumps(v)); f.flush(); os.fsync(f.fileno())
+os.replace(vp + ".tmp", vp); os.remove(m)
+with open(os.path.join(here, "update.log"), "a") as f:
+    f.write(time.strftime("%Y-%m-%d %H:%M:%S") + f" script {u.get('to')} " + ("update cut off" if cut else "failed to start") + f": back to {u.get('from')}\n")
+PY
+}
+updating() { [ -f "$DIR/.updated" ] && grep -q '"state": "swapping"' "$DIR/.updated"; }
+
+if updating; then rollback cut || { echo "Rollback failed: see Scripts/vertical_menus/backup"; exit 1; }; fi
+python3 "$DIR/ui.py" "$@"; rc=$?
+# the menu clears .updated as soon as it is on screen: still there = the new script never came up (also with exit code 0)
+if [ -f "$DIR/.updated" ]; then
+    rollback || { echo "Rollback failed: see Scripts/vertical_menus/backup"; exit 1; }
     exec python3 "$DIR/ui.py" "$@"
 fi
 exit $rc

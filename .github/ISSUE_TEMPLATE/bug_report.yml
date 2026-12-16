@@ -1,0 +1,54 @@
+name: Report a problem
+description: Something in the TATE menus or the setup script doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Game or menu
+      description: The game (as named in the menu), or the screen of the script (Install, Remove, Show status...).
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Screen
+      options:
+        - CRT (15 kHz)
+        - HDMI
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: menu
+    attributes:
+      label: Menu
+      options:
+        - CW
+        - CCW
+        - Both
+        - Not menu related
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Script version
+      description: Shown by Check for updates in the script.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report file
+      description: |
+        In the script: More settings > Show status > Save report. It writes Scripts/vertical_menus/report_<date>.txt.
+        After an Install or Remove with errors, Scripts/vertical_menus/last_install.txt (or last_remove.txt) has the whole log.
+        Drag the file into this box. The report holds file paths on the MiSTer, settings, game counts and the log, nothing personal.
+    validations:
+      required: false

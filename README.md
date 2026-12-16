@@ -62,6 +62,19 @@ If [mister-tate-tools](https://github.com/RowanUnderwood/mister-tate-tools) is f
 script warns: that tool flips the original games, which our as-is entries share. It never changes that
 tool's files.
 
+## Report a problem
+
+Open an issue at [github.com/rtype-cpu/MiSTer-TATE/issues](https://github.com/rtype-cpu/MiSTer-TATE/issues):
+
+1. In the script, open More settings > Show status and press A (Save report). It writes
+   `Scripts/vertical_menus/report_<date>.txt`. After an Install or Remove with errors, the whole log is
+   also in `Scripts/vertical_menus/last_install.txt` (or `last_remove.txt`).
+2. Copy the file to a PC: over the network (SMB/FTP/SCP) or from the MiSTer's SD card or USB drive.
+3. Open a new issue, fill in the form and attach the file.
+
+The report holds the status page (game counts per menu, modified cores, scaler mode), the script's
+settings and the last Install log: file paths on the MiSTer, nothing personal.
+
 ## Files
 
 | Path | What |

@@ -38,7 +38,7 @@ _last_rc = [0]
 ERR = re.compile(r"Traceback|\bError\b|\berror:|failed|Could not|can't apply|SystemExit", re.I)
 def outcome(what, report):
     """the Done window: "Installed with no errors." and the time, or the errors (one per line) and where the whole report is,
-    so a user can send it to us. The whole report goes to last_<what>.txt next to the script"""
+    so a user can attach it to a bug report. The whole report goes to last_<what>.txt next to the script"""
     path = os.path.join(HERE, f"last_{what.lower()}.txt")
     try: open(path, "w").write(report + "\n")
     except OSError: pass
@@ -51,7 +51,7 @@ def outcome(what, report):
     if not errs: text = f"{past} with no errors." + (f"\n{took}." if took else "")
     else:
         head = f"{what} stopped with an error:" if _last_rc[0] else f"{past} with {len(errs)} error{'s' * (len(errs) > 1)}:"
-        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report: Scripts/vertical_menus/last_{what.lower()}.txt (attach it to a bug report)"
+        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report:\nScripts/vertical_menus/\nlast_{what.lower()}.txt\n\nReport it at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues\n(attach the report)"
     if warns: text += "\n\nCheck:\n" + "\n".join("- " + w for w in warns)
     return text
 
@@ -842,7 +842,7 @@ def show_status(scr, st, checks):
         try:
             busy(scr, "Saving the report...")
             p = save_report(st, checks, rows)
-            ask(scr, "Report saved", f"Saved in Scripts/\nvertical_menus/ as\n{os.path.basename(p)}\n\nThis page, the settings\nand the last Install log.", ["OK"])
+            ask(scr, "Report saved", f"Saved as\nScripts/vertical_menus/\n{os.path.basename(p)}\n\nThis page, the settings\nand the last Install log.\n\nReport a problem at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues", ["OK"])
         except OSError as e: ask(scr, "Report", f"Could not write the report: {e}", ["OK"])
 
 def show_log(scr):

@@ -3021,6 +3021,7 @@ def data_first(t):
         raise SystemExit(f"Downloading the newer game data failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
     say(f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else ""))
+    PROG.log("ok", f"Game data {u['version']} installed")
     sys.stdout.flush(); sys.stderr.flush()
     os.environ["VM_DATA_FIRST"] = "1"
     os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])

@@ -45,7 +45,7 @@ def vm_live(scr, title, *a, ticks=None):
             st["step"] = f[3]
             if f[3] == "Done" and st["items"]: st["cur"] = len(st["items"]); st["done"] = True      # every line ticked off before the Done window
         elif line.startswith("\x01L "):
-            try: st["items"] = json.loads(line[3:]) or None; st["cur"] = -1
+            try: st["items"] = json.loads(line[3:]) or None; st["cur"] = -1; st["f"] = 0.0     # a new checklist (Install after a game data download): its own bar
             except ValueError: pass
         elif line.startswith("\x01I "):
             keys = [k for k, _ in st["items"] or []]; k = line[3:].strip()

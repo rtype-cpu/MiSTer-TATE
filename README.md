@@ -59,13 +59,17 @@ official cores that gained a flip and puts back deleted flip settings. Nothing r
 
 ## The menu
 
-- **Setup** (main menu): *Installed* (green) or *Not installed* at the top right. Rotate this menu,
+- **The look**: ANSI-art style: a half-block TATE logo on the turned main menu, shaded blue title
+  strips and section strips, a shaded left edge.
+- **Setup** (main menu): *Installed* (green) or *Not installed* under the logo. Rotate this menu,
   Vertical CW / CCW menu, Modified cores and fixes, Only games with ROMs, Super Attract Mode,
   Advanced options, Check for updates. Changes wait for **Install**; **Exit** leaves without installing.
-- **Install** shows a checklist that ticks off as it goes (check cores, build each menu, per-game
-  settings, modified cores, MiSTer.ini lines, Organized folders, SAM list, core author .inis, save the
-  game list), with the elapsed time. The window after it shows per menu: games already upright, games
-  now upright by settings, games via modified cores, and the total.
+- **Install** shows a meter per job (CORES, CW, CCW, CFG, MODS, INI, ORG, CLEAN, SAM, AUTH, LIST;
+  a menu being taken out in red, e.g. -CCW), what it is doing now, a TOTAL meter, the elapsed time and
+  a live log of the games and links as they go. **Remove** and the **Check for updates** download use
+  the same screen. Settings and saves of a menu that is unselected go with it (a backup is kept, and the
+  next Install can put them back); the window after Install says how many. It also shows per menu: games
+  already upright, games now upright by settings, games via modified cores, and the total.
 - **Remove** asks what to take out: the TATE menus, changed settings and saves, the core author .inis
   the script added, or the script itself (everything).
 - **Advanced options**: folder names, Hide alternate versions, Hide organized folders, Hide adult games,

@@ -241,6 +241,13 @@ class Progress:
         if self.on: print("\x01L " + json.dumps(items), flush=True)
     def item(self, key):
         if self.on: print(f"\x01I {key}", flush=True)
+    def log(self, kind, text):
+        """a line for the Install screen's live log ("\x01G kind text": add, old, del, org, core, ok), at most ~8 a second (a sample
+        of a long list), so it never slows the work"""
+        if not self.on: return
+        now = time.time()
+        if now - getattr(self, "tl", 0.0) < 0.12 and kind != "ok": return
+        self.tl = now; print(f"\x01G {kind} {text}", flush=True)
     def step(self, text, n=None, count=None):
         """count: this step does that many units, shown as "done / count" after the text"""
         if n is not None: self.add(n)
@@ -353,13 +360,15 @@ def finish_pending(m, menu=None):
     r = PROG.clean.pop(menu, None)
     if r is None: PROG.add(len(left))
     else: PROG.add(max(0, len(left) - r)); PROG.tick(max(0, r - len(left)))
-    if left: PROG.step("Cleaning up old entries", count=len(left))
+    if left:
+        if menu: PROG.item(f"clean:{menu}")
+        PROG.step("Cleaning up old entries", count=len(left))
     for p in left:
         if not DRY:
             try:
                 if os.path.islink(p) or os.path.isfile(p): os.remove(p)
             except OSError: pass
-        PROG.tick()
+        PROG.tick(); PROG.log("old", os.path.splitext(os.path.basename(p))[0])
     _pending.clear(); _names.clear(); _made.clear()
     return len(left)
 
@@ -1150,6 +1159,7 @@ def copy_cores(m, used):
         if dst in m["rbfs"] or os.path.exists(dst): continue
         if not DRY: shutil.copyfile(src, dst + ".tmp"); os.replace(dst + ".tmp", dst)
         m["rbfs"][dst] = md5(src) if os.path.isfile(src) else ""; n += 1     # dry run: not downloaded yet
+        PROG.log("core", f.split("_")[0])
     ex = extra_cores()       # tag the ones that add a flip the original board never had
     m["rbfs_extra"] = sorted(d for d in m["rbfs"] if os.path.basename(d).split("_")[0] in ex)
     if n: say(f"_Arcade/cores: {'add' if DRY else 'added'} {n} modified cores")
@@ -1303,7 +1313,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if est is None: est = len(todo) * (1 + ng); PROG.add(est)     # apply() plans both menus at the start, so the bar doesn't jump back
     PROG.step(f"{M}: installing MRAs", count=len(todo))
     for g in todo:
-        PROG.tick()
+        PROG.tick(); PROG.log("add", os.path.basename(g["mra"])[:-4])
         g = menu_row(g, menu)
         src = src_path(g["mra"]); fixed = False; fcore = ""
         if src and not g["mra"].startswith("@own/"): seen_now.add(g["mra"])      # an official MRA on this MiSTer (New games folder)
@@ -1630,7 +1640,7 @@ def organize(m, menu, d, entries):
         for dst, g, fix in entries:
             PROG.tick()
             for sub in dict.fromkeys(GROUPS[k](g, fix)):
-                f = os.path.join(top, "_" + clean(sub)); seen.add(f)
+                f = os.path.join(top, "_" + clean(sub)); seen.add(f); PROG.log("org", clean(sub) + "/" + os.path.basename(dst)[:-4])
                 link(m, menu, dst, os.path.join(f, os.path.basename(dst)))
         out["By " + k] = len(seen)
     return out
@@ -1877,7 +1887,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
             if not DRY:
                 try: os.remove(p)
                 except FileNotFoundError: pass
-            PROG.tick()
+            PROG.tick(); PROG.log("del", os.path.splitext(os.path.basename(p))[0] + "  " + menu.upper())
         del m[key][p]; m["src"].pop(p, None); n += 1
     for p, mm in list(m.get("corelinks", {}).items()):
         if mm != menu: continue
@@ -2240,6 +2250,7 @@ def apply(jobs=True):
             if modcores_on(t): items.append((f"cores:{menu}", "Copy modified cores"))
             if t.get("scaler"): items.append((f"ini:{menu}", "MiSTer.ini lines"))
             if ng: items.append((f"org:{menu}", "Organized folders"))
+            if PROG.clean.get(menu): items.append((f"clean:{menu}", "Clean up old entries"))
         elif installed(m0, menu): items.append((f"rm:{menu}", "Remove " + (m0.get("dirs", {}).get(menu) or DIRS[menu])))
     if t.get("sam"): items.append(("sam", "SAM game list"))
     if auth: items.append(("auth", "Core author .inis"))
@@ -2474,14 +2485,17 @@ def download(part, dst, what=None):
             PROG.done = min(got, size); PROG.text = f"{got / 1048576:.1f} of {size / 1048576:.1f} MB"; PROG.emit()
     bar = PROG.on and size and what      # only on its own (Check for updates); inside Install the bar counts games
     if bar:
+        PROG.item("dl"); PROG.log("add", f"{os.path.basename(part['url'])} ({size / 1048576:.1f} MB)")
         PROG.add(size); PROG.step(f"0 of {size / 1048576:.1f} MB")
         threading.Thread(target=watch, daemon=True).start()
     try: fetch(part["url"], dst=dst, timeout=900)
     finally:
         stop.set()
         if bar: PROG.done = max(PROG.done, size); PROG.text = f"{size / 1048576:.1f} of {size / 1048576:.1f} MB"; PROG.emit(True)
+    if bar: PROG.item("sha"); PROG.step("Checking the download")
     if hashlib.sha256(open(dst, "rb").read()).hexdigest() != part["sha256"].lower():
         os.remove(dst); raise ValueError("the download is damaged (checksum differs); nothing was changed")
+    if bar: PROG.log("ok", "sha256 OK")
 
 def unpack(zp, only=None):
     """unpack a part over Scripts/ through a staging folder: every file is checked and written aside first, then each
@@ -2504,7 +2518,7 @@ def unpack(zp, only=None):
         if os.path.exists(dst):
             b = os.path.join(bk, *i.filename.split("/")); os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copy2(dst, b)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        os.replace(os.path.join(stage, *i.filename.split("/")), dst); moved.append(i.filename)
+        os.replace(os.path.join(stage, *i.filename.split("/")), dst); moved.append(i.filename); PROG.log("add", i.filename)
         if dst.endswith(".sh"): os.chmod(dst, 0o755)
     shutil.rmtree(stage, ignore_errors=True)
     return moved, bk
@@ -2512,8 +2526,10 @@ def unpack(zp, only=None):
 def update_part(name, up=None):
     """download and install the script or the game data; returns what the menu shows"""
     up = up or latest(); part = up[name]; tmp = os.path.join(HERE, f".{name}.zip"); v = versions()
+    PROG.plan([("dl", "Download"), ("sha", "Check sha256"), ("unpack", "Unpack")])      # the Updating screen's meters
     try:
         download(part, tmp, "Downloading the " + ("script" if name == "script" else "game data"))
+        PROG.item("unpack"); PROG.step("Unpacking")
         if name == "script":
             files, bk = unpack(tmp, only=lambda f: f in SCRIPT_FILES)
             open(UPDATED, "w").write(json.dumps({"from": v["script"], "to": part["version"], "backup": bk}))

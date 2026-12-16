@@ -14,6 +14,8 @@ from array import array
 try: import termios, tty
 except ImportError: termios = tty = None   # not on Windows (offline tests only)
 from fbfont import W as GW, H as GH, GLYPHS
+try: from fbfont import EXTRA
+except ImportError: EXTRA = {}
 
 FB = "/dev/fb0"
 SYS = "/sys/class/graphics/fb0"
@@ -110,9 +112,27 @@ class FBScreen:
     def fill(self, x0, y0, x1, y1, colour):
         x0, x1 = max(0, x0), min(self.lw, x1)
         if x1 <= x0: return
-        row = array("I", [colour]) * (x1 - x0)
+        row = array("I", [colour]) * (x1 - x0); rec = getattr(self, "_frec", None)
         for y in range(max(0, y0), min(self.lh, y1)):
             o = y * self.lw; self.px[o + x0:o + x1] = row
+            if rec is not None: rec.append((o + x0, row))
+
+    def deco(self, key, draw):
+        """a decoration made of many fills (strips, the shaded edge, the logo): drawn once, then put back as a few long pixel runs
+        (one per pixel row where the fills touch), so the ACiD look costs a redraw almost nothing"""
+        k = (key, self.lw, self.lh, self.cw, self.ch, self.ox, self.oy)
+        runs = _DECO.get(k)
+        if runs is None:
+            self._frec = rec = []; draw(); self._frec = None
+            spans = []          # the pixels the fills covered, joined where they touch or overlap; their final colours read back
+            for a, b in sorted((off, off + len(seg)) for off, seg in rec):
+                if spans and a <= spans[-1][1]: spans[-1][1] = max(spans[-1][1], b)
+                else: spans.append([a, b])
+            runs = [(a, self.px[a:b]) for a, b in spans]
+            if len(_DECO) > 200: _DECO.clear()
+            _DECO[k] = runs
+        px = self.px
+        for off, seg in runs: px[off:off + len(seg)] = seg
 
     # ---- drawing in character cells ----
     def cell(self, c, r):
@@ -150,7 +170,7 @@ class FBScreen:
             g = _GLYPH.get(k)
             if g is None:        # (offset from the cell's top left pixel, run of fg pixels) for each lit run on each pixel row
                 g = _GLYPH[k] = [((gy * sy + top + dy) * lw + sx + gx * sx, _seg(fg, n * sx))
-                                 for gy, gx, n in _runs(o - 32 if 32 <= o < 127 else 0) for dy in range(sy)]
+                                 for gy, gx, n in _runs(o) for dy in range(sy)]
             base = y0 * lw + x0
             for off, seg in g: px[base + off:base + off + len(seg)] = seg; rec.append((base + off, seg))
 
@@ -171,12 +191,13 @@ class FBScreen:
         os.lseek(self.fd, 0, 0); os.write(self.fd, data)
         if KEYLOG: _klog("f")
 
-_RUNS, _SEGS, _GLYPH, _LINE = {}, {}, {}, {}
+_RUNS, _SEGS, _GLYPH, _LINE, _DECO = {}, {}, {}, {}, {}
 def _runs(i):
-    """glyph i as (row, first column, length) runs of lit pixels"""
+    """the glyph of code point i as (row, first column, length) runs of lit pixels: ASCII, the box and block glyphs in
+    fbfont.EXTRA (meters, the Install screen), else a blank"""
     if i not in _RUNS:
         out = []
-        for gy, bits in enumerate(GLYPHS[i]):
+        for gy, bits in enumerate(GLYPHS[i - 32] if 32 <= i < 127 else EXTRA.get(i, GLYPHS[0])):
             gx = 0
             while gx < GW:
                 if bits >> (GW - 1 - gx) & 1:
@@ -256,10 +277,64 @@ KEY_LEFT, KEY_RIGHT = (b"\x1b[D", b"h", b"a"), (b"\x1b[C", b"l", b"d")
 KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08", b"q")
 KEY_PGUP, KEY_PGDN = (b"\x1b[5~",), (b"\x1b[6~",)
 
+# the ACiD-style look (2026-12-16; tried out in script/prototype): shaded blue strips, a shaded left edge, a half-block logo
+STRIP = (0x000040, 0x000080, 0x0000A8, 0x0000C0, 0x1030E0, 0x2050FF, 0x2050FF, 0x1030E0)    # half of a strip, dark end to the middle
+RIM, METER = 0x40A0FF, 0x40A0FF
+HEADRAMP = (0x0000A8, 0x0000C0, 0x2050FF, 0x0000C0, 0x000080, 0x000040)
+BLUES = (0xFFFFFF, 0x55FFFF, 0x40A0FF, 0x2050FF, 0x0000C0, 0x000080)                     # the logo, light at the top
+LOGO = {"T": ("#####", "#####", "..#..", "..#..", "..#..", "..#.."), "A": (".###.", "##.##", "##.##", "#####", "##.##", "##.##"),
+        "E": ("#####", "##...", "####.", "##...", "##...", "#####")}
+
+def _ramp(cols, f): return cols[min(len(cols) - 1, int(f * len(cols)))]
+
+def strip(scr, r0, r1, edge=True):
+    """a shaded strip across the page over rows r0..r1: dark blue at both ends, bright in the middle, a light rim below"""
+    scr.deco(("strip", r0, r1, edge), lambda: _strip(scr, r0, r1, edge))
+
+def _strip(scr, r0, r1, edge):
+    x0, y0 = scr.cell(0, r0); x1, y1 = scr.cell(scr.cols, r1); n = 16
+    for k in range(n): scr.fill(x0 + (x1 - x0) * k // n, y0, x0 + (x1 - x0) * (k + 1) // n, y1, STRIP[k if k < n // 2 else n - 1 - k])
+    if edge: scr.fill(x0, y1 - scr.sy, x1, y1, RIM)
+
+def border(scr, r0):
+    """three shades of blue down the left edge from row r0, inside the first column (a right one would cover the counts)"""
+    scr.deco(("border", r0), lambda: _border(scr, r0))
+
+def _border(scr, r0):
+    R = scr.rows; w = max(1, scr.cw // 3)
+    for r in range(int(r0), R - 1):
+        x, y = scr.cell(0, r); f = (r - r0) / max(1, R - 1 - r0)
+        for k, c in enumerate((0x40A0FF, 0x0000C0, 0x000060) if f < .5 else (0x2050FF, 0x000090, 0x000040)):
+            scr.fill(x + k * w, y, x + (k + 1) * w, y + scr.ch, c)
+
+def head(scr, y, text):
+    """a section title on a shaded strip"""
+    scr.deco(("head", y), lambda: _head(scr, y)); scr.text(1, y, " " + text, WHITE)
+
+def _head(scr, y):
+    x0, y0 = scr.cell(1, y); x1, _ = scr.cell(scr.cols - 1, y); n = 12
+    for k in range(n): scr.fill(x0 + (x1 - x0) * k // n, y0 + scr.sy, x0 + (x1 - x0) * (k + 1) // n, y0 + scr.ch - scr.sy, _ramp(HEADRAMP, k / n))
+
+def logo(scr, c0, r0, word="TATE"):
+    """big letters, each "#" one cell wide and half a line tall, filled (no gaps), with a dark drop shadow"""
+    scr.deco(("logo", c0, r0, word), lambda: _logo(scr, c0, r0, word))
+
+def _logo(scr, c0, r0, word):
+    hw, hh = scr.cw, scr.ch // 2; X, Y = scr.cell(c0, r0)
+    for sh in (1, 0):
+        cx = 0
+        for ch in word:
+            for ry, row in enumerate(LOGO[ch]):
+                for rx, b in enumerate(row):
+                    if b == "#":
+                        dx, dy = cx + rx + sh, ry + sh
+                        scr.fill(X + dx * hw, Y + dy * hh, X + (dx + 1) * hw, Y + (dy + 1) * hh, 0x303030 if sh else _ramp(BLUES, ry / 6))
+            cx += 6
+
 def panel(scr, title, right="", colour=None):
-    """a fresh page: title bar on top, right: a short notice at its right end (yellow, or this colour)"""
+    """a fresh page: the title on a shaded strip, the shaded left edge; right: a short notice at its right end (yellow, or this colour)"""
     W = scr.cols
-    scr.clear(BG); scr.box(0, 0, W, 1, BAR); scr.text(1, 0, title.strip(), WHITE)
+    scr.clear(BG); strip(scr, 0, 1); border(scr, 1); scr.text(1, 0, title.strip(), WHITE)
     if right: scr.text(W - 1 - len(right), 0, right, YEL if colour is None else colour)
 
 BUTTON = {"Install": 0x006800, "Yes": 0x006800, "OK": 0x006800, "Remove": 0x900000}      # the others dark grey
@@ -300,7 +375,7 @@ def rule(scr, r, c0=1):
     """a thin line at row r (may be a fraction) from column c0 to the right edge"""
     x0, y0 = scr.cell(c0, r); x1, _ = scr.cell(scr.cols - 1, r); scr.fill(x0, y0, x1, y0 + scr.sy, RULE)
 
-TEXTCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55}
+TEXTCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}
 
 def dialog(scr, title, body, buttons=("OK",), sel=0, key=None):
     """message box: wrapped text and a button row. Returns the button index, or None.
@@ -310,7 +385,7 @@ def dialog(scr, title, body, buttons=("OK",), sel=0, key=None):
         W = scr.cols; lines = wrap(body, W - 4); page = max(1, scr.rows - 5)
         panel(scr, title)
         for i, l in enumerate(lines[top:top + page]):
-            if l[:1] in TEXTCOL: scr.text(2, 1 + i, l[1:], TEXTCOL[l[0]])     # a coloured line (\x01 green, \x02 yellow)
+            if l[:1] in TEXTCOL: scr.text(2, 1 + i, l[1:], TEXTCOL[l[0]])     # a coloured line (\x01 green, \x02 yellow, \x03 red)
             else: scr.text(2, 1 + i, l, FG)
         if top + page < len(lines): scr.text(W - 8, 1 + page, "more v", YEL)
         draw_buttons(scr, scr.rows - 2, buttons, sel)

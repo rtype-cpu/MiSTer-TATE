@@ -32,7 +32,8 @@ def vm_live(scr, title, *a, ticks=None):
         for line in p.stdout: q.put(line)
         q.put(None)
     threading.Thread(target=reader, daemon=True).start()
-    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.time()}
+    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.time(), "log": [], "spin": 0, "done": False}
+    drawn = 0.0
     while True:
         try: line = q.get(timeout=1)
         except queue.Empty: line = ""
@@ -42,19 +43,27 @@ def vm_live(scr, title, *a, ticks=None):
             try: st["f"] = max(st["f"], min(1.0, int(f[1]) / max(1, int(f[2]))))
             except ValueError: continue
             st["step"] = f[3]
-            if f[3] == "Done" and st["items"]: st["cur"] = len(st["items"])      # every line ticked off before the Done window
+            if f[3] == "Done" and st["items"]: st["cur"] = len(st["items"]); st["done"] = True      # every line ticked off before the Done window
         elif line.startswith("\x01L "):
             try: st["items"] = json.loads(line[3:]) or None; st["cur"] = -1
             except ValueError: pass
         elif line.startswith("\x01I "):
             keys = [k for k, _ in st["items"] or []]; k = line[3:].strip()
-            if k in keys: st["cur"] = max(st["cur"], keys.index(k))
+            if k in keys:
+                i = keys.index(k)
+                for j in range(max(0, st["cur"]), i): st["log"].append(("ok", st["items"][j][1]))       # the lines it finished
+                st["cur"] = max(st["cur"], i)
+        elif line.startswith("\x01G "):
+            g = line[3:].rstrip("\n").split(" ", 1) + [""]; st["log"] = (st["log"] + [(g[0], g[1])])[-40:]
         elif line:
             out.append(line)
             if ERR.search(line): st["probs"] += 1
-        if st["items"]: checklist(scr, title, st)
+        if not q.empty() and time.time() - drawn < 0.2: continue      # lines waiting: draw at most 5 times a second
+        drawn = time.time(); st["spin"] += 1
+        if st["items"]: meters(scr, title, st)
         else: busy(scr, title, st["f"], 1, step=st["step"])
     p.wait(); _last_rc[0] = p.returncode
+    if st["items"] and p.returncode == 0 and not isinstance(scr, Plain): st["cur"] = len(st["items"]); st["done"] = True; st["f"] = 1.0; meters(scr, title, st)
     return "".join(out).strip()
 
 _plain_item = [None]
@@ -90,6 +99,61 @@ def checklist(scr, title, st):
     scr.text(1, R - 1, "Don't turn off the MiSTer"[:W - 2], F.DIM)
     scr.flush()
 
+METER = {"cores": "CORES", "other": "CHECK", "build": "", "cfg": "CFG", "clean": "CLEAN", "ini": "INI", "org": "ORG", "rm": "-",
+         "sam": "SAM", "auth": "AUTH", "seen": "LIST", "script": "SCRIPT", "dl": "GET", "sha": "CHECK", "unpack": "UNPACK"}
+LOGCOL = {"add": (0x55FF55, "+ "), "old": (0xA8A8A8, "- "), "del": (0xFF5555, "- "), "org": (0x00A800, "+ "), "core": (0x55FF55, "\u221a "),
+          "ok": (0x55FF55, "\u221a ")}
+def meter_of(key):
+    """the meter a checklist line counts on: build:cw -> CW, rm:ccw -> -CCW, cores:cw (modified cores) -> MODS, cfg:cw -> CFG"""
+    k, _, menu = key.partition(":")
+    if k == "cores" and menu: return "MODS"
+    if k == "build": return menu.upper()
+    return METER.get(k, k.upper()[:6]) + (menu.upper() if k == "rm" else "")
+
+def meters(scr, title, st):
+    """the Install / Remove / Updating screen (2026-12-16; prototype mock D + C): a meter per job (green with a tick when done,
+    red for a menu being removed, the current one light blue with a spinner), what it is doing now, TOTAL, a rule, then a live
+    log of the games and files as they go; a yellow problem count; "Don't turn off the MiSTer" """
+    import fbmenu as F
+    items, cur = st["items"], st["cur"]
+    if isinstance(scr, Plain): return checklist(scr, title, st)
+    W, R = scr.cols, scr.rows; GREEN, GREY, RED = 0x55FF55, 0x606060, 0xFF5555
+    F.panel(scr, "\u2550 " + title.upper() + " \u2550", V.mmss(time.time() - st["t0"]), F.WHITE)
+    names = list(dict.fromkeys(meter_of(k) for k, _ in items))
+    cnt = re.search(r"([\d,.]+) (?:/|of) ([\d,.]+)( MB)?$", st["step"] or "")
+    try: part = min(1.0, float(cnt.group(1).replace(",", "")) / max(1e-9, float(cnt.group(2).replace(",", "")))) if cnt else None
+    except ValueError: part = None
+    bw = W - 13; r = 2
+    def meter(r, name, fr, active, fin):
+        if active: scr.text(0, r, "|/-\\"[st["spin"] % 4], F.HEAD)
+        rm = name.startswith("-")
+        scr.text(1, r, name[:5], GREEN if fin else RED if rm else F.WHITE if active or name == "TOTAL" else GREY)
+        scr.box(7, r + .2, 7 + bw, r + .8, 0x303030)
+        if fr is not None and fr > 0: scr.box(7, r + .2, 7 + int(bw * min(1, fr) + .5), r + .8, 0x00A800 if fin else RED if rm else F.METER if active else F.WHITE)
+        elif fr is None and active:            # no count for this job: a block that moves along the meter
+            p = st["spin"] % max(1, bw - 2); scr.box(7 + p, r + .2, 7 + p + 3, r + .8, F.METER)
+        scr.text(W - 5, r, "   \u221a" if fin else f"{int(100 * fr):>3}%" if fr is not None else "", GREEN if fin else F.WHITE if active else GREY)
+    for nm in names:
+        idx = [i for i, (k, _) in enumerate(items) if meter_of(k) == nm]
+        fin = st["done"] or all(i < cur for i in idx); act = not fin and cur in idx
+        if fin: fr = 1.0
+        elif act: fr = (sum(1 for i in idx if i < cur) + (part if part is not None else 0)) / len(idx) if part is not None else None
+        else: fr = sum(1 for i in idx if i < cur) / len(idx)     # a meter shared by both menus: half full after the first
+        if r < R - 6: meter(r, nm, fr, act, fin); r += 1
+    now = items[cur][1] if 0 <= cur < len(items) else ""
+    step = re.sub(r"^(CW|CCW): ", "", st["step"] or ""); step = re.sub(r"\s+[\d,.]+ (/|of) [\d,.]+( MB)?$", "", step).replace("linking files, ", "Organized: ")
+    say = (step[:1].upper() + step[1:]) if step and step not in ("Done", "Starting") else now
+    scr.text(1, r, ("\u25ba " + say)[:W - 2] if say and not st["done"] else "", F.HEAD); r += 1
+    f = st["f"] if st["done"] else min(st["f"], 0.99)
+    meter(r, "TOTAL", f, False, st["done"]); r += 1
+    F.rule(scr, r + 0.4); r += 1
+    bottom = R - 2 - (1 if st["probs"] else 0)
+    for j, (kind, txt) in enumerate(st["log"][-max(0, bottom - r + 1):] if bottom >= r else []):
+        col, mark = LOGCOL.get(kind, (F.HELP, "  ")); scr.text(1, r + j, (mark + txt)[:W - 2], col)
+    if st["probs"]: scr.text(1, R - 2, f"{st['probs']} problem{'s' if st['probs'] > 1 else ''} so far"[:W - 2], F.YEL)
+    scr.text(1, R - 1, "Don't turn off the MiSTer"[:W - 2], F.DIM)
+    scr.flush()
+
 _last_rc = [0]
 ERR = re.compile(r"Traceback|\bError\b|\berror:|failed|Could not|can't apply|SystemExit", re.I)
 def outcome(what, report):
@@ -110,7 +174,9 @@ def outcome(what, report):
             n, up, M, bs, cu = m.group(1), int(m.group(2)), m.group(3), int(m.group(4)), int(m.group(5))
             blocks.append(f"{n} installed\n{up:,} already {M} upright\n\x01+{bs:,} now {M} by settings\n\x01+{cu:,} via modified cores\n{up + bs + cu:,} {M} games in total")
         m = re.match(r"(_.+): removed \d+ files$", l)
-        if m: blocks.append(f"{m.group(1)} removed")
+        if m: blocks.append(f"\x03{m.group(1)} removed")
+        m = re.match(r"(\d+) settings and save files changed since Install: deleted", l)
+        if m: blocks.append(f"Removed {m.group(1)} per-game settings\n(a backup is kept)")
     menus = "".join("\n\n" + b for b in blocks)
     if not errs:
         text = f"\x01{past} with no errors." + menus + (f"\n\n{took}." if took else "")
@@ -661,7 +727,7 @@ def status_line(st, checks):
     return f"CW {g['cw'][0] if g['cw'] else 'off'}  CCW {g['ccw'][0] if g['ccw'] else 'off'}  Scaler {sc or 'off'}"
 
 SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
-HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55}     # a help line starting with \x01 is green, \x02 yellow
+HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}     # a help line starting with \x01 is green, \x02 yellow
 
 def line_value(it, st, checks, g):
     """the number (or word) at the right end of a main menu line"""
@@ -687,11 +753,15 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     inst = any(st["state"]["menus"][m]["installed"] for m in ("cw", "ccw"))     # the main menu's title bar: installed or not, at the right
     F.panel(scr, title, ("Installed" if inst else "Not installed") if main else "", 0x55FF55 if inst else F.WHITE)
     y = 1.5 if tall else 1.25
+    if main and tall:       # the turned screen: the TATE logo with its shadow in place of the title strip, Installed under it
+        scr.box(0, 0, W, 4, F.BG); F.logo(scr, max(1, (W - 23) // 2 - 1), 0.25)
+        scr.text(1, 3, "Installed" if inst else "Not installed", 0x55FF55 if inst else F.WHITE); scr.text(W - 6, 3, "setup", F.HEAD)
+        F.border(scr, 4); y = 4.25
     if not main: scr.text(1, y, xl["_stat"]() if "_stat" in xl else status_line(st, checks), F.DIM); y += 1.5 if tall else 1.25
     def text_of(it): return xl[it]() if callable(xl.get(it)) else xl.get(it) or label(it, checks, st)
     for i, it in enumerate(items):
         if it in HEADS:
-            if tall: scr.text(1, y, HEADS[it], F.HEAD); F.rule(scr, y + 0.5, len(HEADS[it]) + 2); y += 1
+            if tall: F.head(scr, y, HEADS[it]); y += 1
             elif i: F.rule(scr, y)
         on = focus == i; full = text_of(it); box = re.match(r"([\[(])(.)[\])] (.*)$", full)
         fg = F.SELFG if on else F.GREYED if (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) or (box and box.group(2) == "#") else F.FG       # greyed: only counts with Modified core files
@@ -754,7 +824,7 @@ def busy(scr, text, n=None, total=None, step=None):
         elif step != _plain_step[0]: _plain_step[0] = step; print(f"  [{pct:>4}] {step}", flush=True)
         return
     W, R = scr.cols, scr.rows; r0 = R // 2 - 3; h = (9 if step is not None else 6) if total else 4
-    scr.clear(F.BG); scr.box(0, r0, W, r0 + h, F.BAR)
+    scr.clear(F.BG); F.strip(scr, r0, r0 + h)
     scr.text(2, r0 + 1.5, text[:W - 4], F.WHITE)
     if total:
         scr.box(2, r0 + 3, W - 2, r0 + 4, F.BG)                           # the bar's track
@@ -845,15 +915,10 @@ def do_install(scr, checks, st):
     return True
 
 def ask_settings(scr, menus):
-    """our .CFG and .nvm files that changed since Install, when these menus go: [] = keep them, ["--delete-cfg"] = delete them too,
-    None = back. The unchanged ones hold only our flip and go without a question"""
+    """our .CFG and .nvm files that changed since Install, when these menus go: always deleted too, with a backup the next Install
+    can put back (no question any more since 2026-12-16; the Done window says how many). The unchanged ones hold only our flip"""
     c = json.loads(vm("cfgcheck")); n = sum(c[m]["changed"] for m in menus)
-    if not n: return []
-    r = ask(scr, "Changed settings", (f"{n} settings and save files of the TATE games changed since Install" if n > 1 else "1 settings or save file of the TATE games changed since Install")
-            + " (options you set, or saves from playing)."
-            + "\n\nKeep: they stay on this MiSTer and are used again if you reinstall.\n\nDelete: they go too. A backup is kept, and the next Install "
-              "can put them back.", ["Keep", "Delete"])
-    return None if r is None else ["--delete-cfg"] if r == 1 else []
+    return ["--delete-cfg"] if n else []
 
 def ask_back(scr, menus):
     """changed settings deleted by an earlier Remove: ["--cfg-back"] = put them back, [] = start fresh, None = back"""
@@ -990,7 +1055,7 @@ def check_updates(scr):
     done = []
     for part in ("script", "data") if r["script"] else ("data",):
         if part == "data" and not r["data"]: continue
-        out = vm_live(scr, "Downloading " + ("the script..." if part == "script" else "game data..."), "update", part)
+        out = vm_live(scr, "Updating " + ("script" if part == "script" else "games"), "update", part)
         try: u = json.loads(next(l for l in out.splitlines() if l.startswith("\x02R"))[2:])
         except (StopIteration, ValueError): u = {"ok": False, "error": out[-300:]}
         if not u.get("ok"):

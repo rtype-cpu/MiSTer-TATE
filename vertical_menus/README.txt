@@ -17,7 +17,7 @@ Menu
                           global video_mode is 15 kHz, each entry gets a 15 kHz one ([Menu]'s if that
                           is 15 kHz), so the CRT never gets the HDMI mode
   Update handling         what Install does after update_all (below)
-  More settings           the CW / CCW folder names, Hide adult games, auto-update
+  Advanced options        the CW / CCW folder names, Hide adult games, auto-update
   Check for updates       asks GitHub for a newer script and game data; asks before downloading
   Install                 shows the changes, asks, then applies the ticks (they are saved only here)
   Exit                    with changes not installed: Yes = Install, No = leave unchanged
@@ -271,11 +271,11 @@ Update handling (no boot check: the jobs run when you press Install)
   Everything is logged in vertical_menus/update.log (Log button). Older versions added a line to
   linux/user-startup.sh; Install takes it out.
 
-Folder names (More settings)
+Folder names (Advanced options)
   Start with _, up to 24 characters, none of / \ : * ? " < > |, not a MiSTer folder name.
   Install renames an installed folder; the name is recorded, so Remove still finds it.
 
-Hide adult games (More settings, off unless ticked)
+Hide adult games (Advanced options, off unless ticked)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder
   skip them; the MRAs stay on the SD card. The tags are the games.csv column adult, from the
   "* Mature *" tag of catver.ini (MAME 0.289, by setname or parent set), the Mature category of

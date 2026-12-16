@@ -47,7 +47,7 @@ body:
     attributes:
       label: Report file
       description: |
-        In the script: More settings > Show status > Save report. It writes Scripts/vertical_menus/report_<date>.txt.
+        In the script: Advanced options > Show status > Save report. It writes Scripts/vertical_menus/report_<date>.txt.
         After an Install or Remove with errors, Scripts/vertical_menus/last_install.txt (or last_remove.txt) has the whole log.
         Drag the file into this box. The report holds file paths on the MiSTer, settings, game counts and the log, nothing personal.
     validations:

@@ -184,7 +184,7 @@ NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes",
          "romcheck": "Only games with ROMs", "roms": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "organize": "Organized folders", "updates": "Update handling", "sam": "Super Attract Mode", "log": "Show the last Install log", "status": "Show status",
          "noalt": "Hide alternate versions", "noadult": "Hide adult games", "no50": "Hide 50 Hz games", "newdir": "New games folder",
-         "more": "More settings", "checkupd": "Check for updates",
+         "more": "Advanced options", "checkupd": "Check for updates",
          "u_new": "Add new vertical games", "u_clean": "Clean up after updates", "u_retire": "Use official cores", "u_restore": "Restore flip settings"}
 ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist", "status", "log")
 OPENS = ("mods", "roms", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
@@ -427,7 +427,7 @@ def describe(key, st, checks, cnt):
         "sam": sam_help(st, games),
         "log": "- new games, cores, restores\n- written at each Install",
         "status": "- versions, menus, counts\n- reads only\n- A saves it to a file",
-        "more": "- folder names\n- Hide adult games\n- Auto-update at start",
+        "more": "- folder names, options\n- auto-update at start\n- status, save a report",
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "u_new": "- untested ones go to Other\n- off: Install skips this",
         "u_clean": "- also replaced ones\n- off: Install skips this",
@@ -1073,7 +1073,7 @@ def more_screen(scr, st, checks, cnt):
         if it == "autoupd":
             s = V.settings(); s["auto_update"] = not s.get("auto_update", True); V.save_settings(s); return None
         name_screen(scr, st, checks, cnt, "cw" if it == "name_cw" else "ccw")
-    list_screen(scr, st, checks, cnt, MITEMS, ["Back"], "More settings", act, xl, xd, warn)
+    list_screen(scr, st, checks, cnt, MITEMS, ["Back"], "Advanced options", act, xl, xd, warn)
 
 def name_screen(scr, st, checks, cnt, menu):
     ps = PRESETS[menu]; items = [f"p{i}" for i in range(len(ps))] + ["custom"]
@@ -1159,7 +1159,7 @@ def plain_more(scr, st, checks):
     onoff = lambda k: "on" if checks[k] else "off"
     while True:
         au = "on" if V.settings().get("auto_update", True) else "off"
-        print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n"
+        print(f"\n== Advanced options ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n"
               f" 4  {NAMES['noalt']}: {onoff('noalt')}\n 5  {NAMES['noadult']}: {onoff('noadult')}\n 6  {NAMES['no50']}: {onoff('no50')}\n"
               f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n"
               f" (Install applies the changes)\n b  Back\n{vline()}")

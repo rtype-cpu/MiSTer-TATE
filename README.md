@@ -26,7 +26,7 @@ fails, nothing is changed. Press **Install**: it shows what it will change and a
 The modified cores (~78 MB) are downloaded at Install, only when *Modified core files* (in *Install modified cores*) is ticked.
 **Remove** takes out everything it added; it never replaces an official core or MRA.
 
-Each start checks for a newer script or game data (a few seconds at most; *More settings* turns it off).
+Each start checks for a newer script or game data (a few seconds at most; *Advanced options* turns it off).
 The script, the game data and the cores have their own versions; see [RELEASE.md](RELEASE.md).
 
 After update_all, run it again and press Install: the ticked *Update handling* jobs (new games,
@@ -66,7 +66,7 @@ tool's files.
 
 Open an issue at [github.com/rtype-cpu/MiSTer-TATE/issues](https://github.com/rtype-cpu/MiSTer-TATE/issues):
 
-1. In the script, open More settings > Show status and press A (Save report). It writes
+1. In the script, open Advanced options > Show status and press A (Save report). It writes
    `Scripts/vertical_menus/report_<date>.txt`. After an Install or Remove with errors, the whole log is
    also in `Scripts/vertical_menus/last_install.txt` (or `last_remove.txt`).
 2. Copy the file to a PC: over the network (SMB/FTP/SCP) or from the MiSTer's SD card or USB drive.

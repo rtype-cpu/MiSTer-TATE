@@ -314,11 +314,12 @@ def make_link(to, dst):
     if DRY: return
     if _defer_root[0] and dst.startswith(_defer_root[0] + os.sep): _defer[dst] = ("links", to); return
     if _pending.get(dst) == "links":
+        if _LINKTO.get(dst) == to and there(dst): _pending.pop(dst); return     # the manifest says it points there: no readlink
         try:
-            if os.readlink(dst) == to: _pending.pop(dst); return
+            if os.readlink(dst) == to: _pending.pop(dst); _LINKTO[dst] = to; return
         except OSError: pass
     if dst in _pending: _drop(dst)
-    mkdirs(os.path.dirname(dst)); os.symlink(to, dst); _added(dst)
+    mkdirs(os.path.dirname(dst)); os.symlink(to, dst); _added(dst); _LINKTO[dst] = to
 
 def flush_deferred():
     """the hidden folder's entries keep_fallbacks left there: written now"""
@@ -345,11 +346,18 @@ def load_manifest():
     try: m = json.load(open(MAN))
     except Exception: m = {}
     for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata"): m.setdefault(k, {})
+    if not _LINKTO_READ[0]: _LINKTO_READ[0] = True; _LINKTO.update(m.get("linkto") or {})
     return m
+
+_LINKTO = {}            # our link -> where it points, as made (kept in the manifest: Install compares with it instead of reading each link)
+_LINKTO_READ = [False]
 
 def save_manifest(m):
     if DRY: return
-    tmp = MAN + ".tmp"; json.dump(m, open(tmp, "w"), indent=1); os.replace(tmp, MAN)
+    m["linkto"] = {k: _LINKTO[k] for k in m["links"] if k in _LINKTO}
+    tmp = MAN + ".tmp"
+    with open(tmp, "w") as f: f.write(json.dumps(m, separators=(",", ":")))       # compact, one write: saved several times per Install
+    os.replace(tmp, MAN)
 
 def settings():
     try: s = json.load(open(SET))
@@ -363,6 +371,23 @@ def save_settings(s):
     tmp = SET + ".tmp"; json.dump(s, open(tmp, "w")); os.replace(tmp, SET)
 
 def md5(p): return hashlib.md5(open(p, "rb").read()).hexdigest()
+
+def relpath(target, start):
+    """os.path.relpath for two absolute, normalised paths (the links Install makes), without its abspath work"""
+    if not (target.startswith(os.sep) and start.startswith(os.sep)) or "/." in target + start or "//" in target + start:
+        return os.path.relpath(target, start)
+    t, s = target.split(os.sep)[1:], start.split(os.sep)[1:]
+    if s == [""]: s = []
+    i = 0
+    while i < len(t) and i < len(s) and t[i] == s[i]: i += 1
+    return os.sep.join([".."] * (len(s) - i) + t[i:]) or "."
+
+_TEXT = {}
+def read_text(p):
+    """an MRA's text, read once per run (Install reads the same official MRA for several steps and both menus)"""
+    t = _TEXT.get(p)
+    if t is None: t = _TEXT[p] = open(p, encoding="utf-8", errors="replace").read()
+    return t
 def md5_bytes(b): return hashlib.md5(b).hexdigest()
 
 _games = None
@@ -392,10 +417,16 @@ def ulog(*lines):
 # ---------------------------------------------------------------- update handling: new games, official cores
 ROT = re.compile(r"<rotation>\s*vertical", re.I)
 _XC = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+_NOCOM = {}
 def nocom(text):
     """the MRA text with every XML comment blanked out, same length: a match in it has the same position in the real text. Some official
     MRAs quote an old <switches default=...> line in a comment before the real one (Thunder Dragon 2 [MD])"""
-    return _XC.sub(lambda m: re.sub(r"[^\r\n]", " ", m.group()), text)
+    if "<!--" not in text: return text
+    r = _NOCOM.get(text)
+    if r is None:
+        if len(_NOCOM) > 256: _NOCOM.clear()
+        r = _NOCOM[text] = _XC.sub(lambda m: re.sub(r"[^\r\n]", " ", m.group()), text)
+    return r
 
 def sub1(rx, new, text, flags=0):
     """re.subn(count=1) that never matches inside an XML comment. new: plain text, or a function of the match (whose groups have comments blanked)"""
@@ -442,7 +473,7 @@ def save_seen(files):
 def learn_row(rel):
     """a games.csv row for a new vertical MRA: the fix of the same set name, else of its core when every known game
     on that core behaves the same, else 'not tested yet'"""
-    p = src_path(rel); text = open(p, encoding="utf-8", errors="replace").read()
+    p = src_path(rel); text = read_text(p)
     setname, core, name = mra_tag(text, "setname"), mra_tag(text, "rbf"), mra_tag(text, "name") or os.path.basename(rel)[:-4]
     base = [g for g in games() if g["setname"] == setname and setname and not g["mra"].startswith("@own/") and not g.get("modcore")]
     row = {k: "" for k in games()[0]}
@@ -594,14 +625,45 @@ def core_files(ours=()):
 def have_core(rbf, files):
     """would the MiSTer find a core for this <rbf>? Its own rule: <rbf> or Arcade-<rbf>, then . or _, case ignored"""
     if not rbf or files is None: return True
-    r = rbf.lower(); heads = (r + ".", r + "_", "arcade-" + r + ".", "arcade-" + r + "_")
-    return any(f.startswith(heads) for f in files)
+    return rbf.lower() in _core_heads(files)
+
+_HEADS = [None, None]
+def _core_heads(files):
+    """every <rbf> a core file answers to: its name up to each . or _, with and without Arcade- (built once per list)"""
+    if _HEADS[0] is not files:
+        h = set()
+        for f in files:
+            for g in ((f, f[7:]) if f.startswith("arcade-") else (f,)):
+                h.update(g[:i] for i, c in enumerate(g) if c in "._")
+        _HEADS[0], _HEADS[1] = files, h
+    return _HEADS[1]
 
 def entry_rbf(g, src, fix):
     """the <rbf> the menu entry will name: ours when the entry is a copy that sets it, else the MRA's"""
     if g.get("rbf") and (fix in ("osd", "dip", "nvram", "scaler") or g["rbf"] == g["core"] or loadfix(g)): return g["rbf"]
-    try: return mra_tag(open(src, encoding="utf-8", errors="replace").read(), "rbf")
+    try:
+        st = os.stat(src); key = [st.st_size, int(st.st_mtime)]
+        c = _mra_cache().get(src)
+        if c and c[:2] == key: return c[2]        # this MRA unchanged since a run read it: a stat, not a read
+        r = mra_tag(read_text(src), "rbf"); _MRAC[1][src] = key + [r]; _MRAC[2] = True
+        return r
     except OSError: return ""
+
+MRACACHE = os.path.join(HERE, "mra_cache.json")
+_MRAC = [False, {}, False]      # loaded, {path: [size, mtime, rbf]}, changed
+def _mra_cache():
+    if not _MRAC[0]:
+        _MRAC[0] = True
+        try: _MRAC[1] = json.load(open(MRACACHE))
+        except Exception: _MRAC[1] = {}
+    return _MRAC[1]
+
+def save_mra_cache():
+    if DRY or not _MRAC[2]: return
+    try:
+        with open(MRACACHE + ".tmp", "w") as f: f.write(json.dumps(_MRAC[1], separators=(",", ":")))
+        os.replace(MRACACHE + ".tmp", MRACACHE); _MRAC[2] = False
+    except OSError: pass
 
 def modcores_on(t=None):
     """the "Modified core files" tick (an install from before the option had them: on)"""
@@ -843,7 +905,7 @@ def gfix_state(f, on=True, core="", ours=()):
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         if chk == "MISSING": return "blocked", "the official MRA is not on this MiSTer", None
         if chk != "NEEDED":
-            if gfix_test(f.get("fixed_test"), open(off, encoding="utf-8", errors="replace").read(), md5(off)):
+            if gfix_test(f.get("fixed_test"), read_text(off), md5(off)):
                 return "upstream", "fixed upstream (" + f["fixed_test"] + ")", None
             return "blocked", "the official MRA changed: not made until it is tested again", None
         ours, why = derive_patch(f, official)
@@ -860,7 +922,7 @@ def gfix_state(f, on=True, core="", ours=()):
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         tmpl = os.path.join(GFIX, f["fix_file"])
         if not os.path.isfile(tmpl) or md5(tmpl) != f.get("nvram_md5"): return "blocked", "our save file is missing or damaged", None
-        sz = re.search(r'<nvram\b[^>]*\bsize="(\d+)"', open(off, encoding="utf-8", errors="replace").read())
+        sz = re.search(r'<nvram\b[^>]*\bsize="(\d+)"', read_text(off))
         if not sz or int(sz.group(1)) != os.path.getsize(tmpl): return "blocked", "the official MRA's save size changed", None
         return "needed", "a start-up save, put in only when the game has none", tmpl
     if not on: return "off", "Game fixes is turned off", official
@@ -869,7 +931,7 @@ def gfix_state(f, on=True, core="", ours=()):
     if chk == "MISSING":
         if gfix_entry(f).startswith("@own/"): return "needed", "the official file is not on this MiSTer", None
         return "blocked", "the official file is not on this MiSTer", None
-    text = open(off, encoding="utf-8", errors="replace").read()
+    text = read_text(off)
     if chk == "CHANGED" and gfix_test(f.get("fixed_test"), text, md5(off)):
         return "upstream", "fixed upstream (" + f["fixed_test"] + ")", official
     ours = gfix_file(f, official)
@@ -1026,7 +1088,7 @@ def uniq(m, dst):
     return dst
 
 def link(m, menu, target, dst):
-    to = os.path.relpath(target, os.path.dirname(dst))
+    to = relpath(target, os.path.dirname(dst))
     if not DRY and dst not in m["links"] and dst not in _pending and there(dst) and os.path.islink(dst) and os.readlink(dst) == to: return     # the same link, there before us: it stays, and Remove leaves it
     dst = uniq(m, dst)
     make_link(to, dst)
@@ -1247,7 +1309,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if fix in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15"):        # shows upside down: Other folder, not the list
             cnt[fix] = cnt.get(fix, 0) + 1; cat = "not15" if g.get("ccw") == "not15" else "scaler" if fix == "scaler-off" else fix
             if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
-                new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), rbf=g["rbf"])
+                new = edit_mra(read_text(src), rbf=g["rbf"])
                 if new is not None:
                     od = os.path.join(d, OTHER, CAT[cat]); dst = uniq(m, os.path.join(od, base_name))
                     write_text(dst, new)
@@ -1257,13 +1319,13 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         st = start_save(g, menu) if fix == "link" and not fixed else None
         if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
-            new = edit_mra(open(src, encoding="utf-8", errors="replace").read(), setname=gen_setname(g, menu))
+            new = edit_mra(read_text(src), setname=gen_setname(g, menu))
             put_save(g, dst, st)
             write_text(dst, new)
             m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1; cnt["startsave"] = cnt.get("startsave", 0) + 1
             entries.append((dst, g, "as-is")); continue
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
-            text = open(src, encoding="utf-8", errors="replace").read()
+            text = read_text(src)
             why = saved_setting(g, text, base_name)        # the same saves as the original (same name / setname)?
             new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
             if new is not None and "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
@@ -1274,7 +1336,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
             entries.append((dst, g, "as-is")); continue
         if fix == "link" and g.get("rbf") and g["rbf"] == g["core"]:   # the MRA names the wrong core (meathax's
-            text = open(src, encoding="utf-8", errors="replace").read()   # _Meatcores Arbalester / Meta Fox say jtarblst,
+            text = read_text(src)   # _Meatcores Arbalester / Meta Fox say jtarblst,
             new = edit_mra(text, rbf=g["rbf"])                             # which hangs on Jotego's core): a copy, not a link
             if new is not None:
                 dst = uniq(m, os.path.join(home, base_name))
@@ -1282,7 +1344,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
                 entries.append((dst, g, "as-is")); continue
         if fix == "link":
-            text = open(src, encoding="utf-8", errors="replace").read()
+            text = read_text(src)
             why = saved_setting(g, text, base_name)
             lf = loadfix(g)         # a core that fixes the game itself: a copy that names it
             if why or lf:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
@@ -1296,7 +1358,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                     entries.append((dst, g, "as-is")); continue
             dst = os.path.join(home, base_name)
             link(m, menu, src, dst); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
-        text = fix_buttons(open(src, encoding="utf-8", errors="replace").read(), g)
+        text = fix_buttons(read_text(src), g)
         dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if g.get("posonly") else copy_name(os.path.basename(g["mra"]), menu)))
         bits = ""
         if fix == "nvram":     # a plain copy: the core names the game's EEPROM file after the MRA file,
@@ -1972,7 +2034,7 @@ def update_jobs(t):
     since the last Install; learns new games and official-core changes before the menus are rebuilt"""
     u = uticks(t); m = load_manifest()
     if not any(u.values()) or not (installed(m, "cw") or installed(m, "ccw")): return
-    try: c = check()
+    try: c = check(links=False)
     except TimeoutError:
         say(f"Update jobs: the check took over {SCAN_LIMIT} s, skipped"); ulog(f"update check gave up after {SCAN_LIMIT} s"); return
     if not c["todo"]: say("Update jobs: nothing changed by update_all"); return
@@ -2017,6 +2079,7 @@ def apply(jobs=True):
     m = load_manifest(); sam_apply(m, t)
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
+    save_mra_cache()
     PROG.step("Noting the games found, for the update check")
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT, every=True))
     except TimeoutError: pass
@@ -2025,10 +2088,11 @@ def apply(jobs=True):
     if not DRY: say(PROG.report("Install"))
     if r: say("linux/user-startup.sh: our old boot-check line taken out")
 
-def check():
-    """games update_all changed since the last apply (all zero = nothing to do)"""
+def check(links=True):
+    """games update_all changed since the last apply (all zero = nothing to do). links=False (Install: it makes every link again)
+    skips looking for dead links, a stat of each of thousands of links on the card"""
     m = load_manifest(); t = settings()["ticks"]; names = set(); out = {}
-    broken = [p for p, mm in m["links"].items() if not os.path.exists(p) and not re.search(r"[\/]_\d+ By ", p)]
+    broken = [p for p, mm in m["links"].items() if not os.path.exists(p) and not re.search(r"[\/]_\d+ By ", p)] if links else []
     out["broken"] = len(broken); names.update(os.path.basename(p) for p in broken)
     changed = 0
     for dst, (rel, size, mt) in m["src"].items():
@@ -2152,7 +2216,7 @@ def state(changes=True):
 REPO = "rtype-cpu/MiSTer-TATE"
 UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
 VERSIONS = os.path.join(HERE, "versions.json")
-KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "last_refresh.txt",
+KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "mra_cache.json", "last_refresh.txt",
         "versions.json", "other_tool_games.txt", "sam_dates.json"}
 SCRIPT_FILES = ("vertical_menus.sh", "vertical_menus/ui.py", "vertical_menus/vm.py", "vertical_menus/fbmenu.py",
                 "vertical_menus/fbfont.py", "vertical_menus/README.txt")
@@ -2212,9 +2276,24 @@ def check_update(timeout=20, connect=10):
             "script": sc, "data": da and not blocked, "data_blocked": blocked,
             "cores": vkey(up["cores"]["version"]) > vkey(have["cores"])}
 
-def download(part, dst):
-    """one part's zip into dst, checked against its sha256 (ValueError: damaged)"""
-    fetch(part["url"], dst=dst, timeout=900)
+def download(part, dst, what=None):
+    """one part's zip into dst, checked against its sha256 (ValueError: damaged). The bar follows the file's size as it
+    grows (the part's size is in updates.json)"""
+    import threading
+    size = int(part.get("size") or 0); stop = threading.Event()
+    def watch():
+        while not stop.wait(0.25):
+            try: got = os.path.getsize(dst)
+            except OSError: got = 0
+            PROG.done = min(got, size); PROG.text = f"{got / 1048576:.1f} of {size / 1048576:.1f} MB"; PROG.emit()
+    bar = PROG.on and size and what      # only on its own (Check for updates); inside Install the bar counts games
+    if bar:
+        PROG.add(size); PROG.step(f"0 of {size / 1048576:.1f} MB")
+        threading.Thread(target=watch, daemon=True).start()
+    try: fetch(part["url"], dst=dst, timeout=900)
+    finally:
+        stop.set()
+        if bar: PROG.done = max(PROG.done, size); PROG.text = f"{size / 1048576:.1f} of {size / 1048576:.1f} MB"; PROG.emit(True)
     if hashlib.sha256(open(dst, "rb").read()).hexdigest() != part["sha256"].lower():
         os.remove(dst); raise ValueError("the download is damaged (checksum differs); nothing was changed")
 
@@ -2248,7 +2327,7 @@ def update_part(name, up=None):
     """download and install the script or the game data; returns what the menu shows"""
     up = up or latest(); part = up[name]; tmp = os.path.join(HERE, f".{name}.zip"); v = versions()
     try:
-        download(part, tmp)
+        download(part, tmp, "Downloading the " + ("script" if name == "script" else "game data"))
         if name == "script":
             files, bk = unpack(tmp, only=lambda f: f in SCRIPT_FILES)
             open(UPDATED, "w").write(json.dumps({"from": v["script"], "to": part["version"], "backup": bk}))
@@ -2359,8 +2438,9 @@ if __name__ == "__main__":
     elif cmd == "state": print(json.dumps(state("--quick" not in sys.argv)))
     elif cmd == "checkupdate": print(json.dumps(check_update()))
     elif cmd == "update":          # update script|data (Check for updates)
-        try: print(json.dumps(dict(update_part(args[1]), ok=True)))
-        except Exception as e: print(json.dumps({"ok": False, "error": str(e)[:300]}))
+        try: r = dict(update_part(args[1]), ok=True)
+        except Exception as e: r = {"ok": False, "error": str(e)[:300]}
+        print("\x02R" + json.dumps(r))      # marked: the menu runs this with the progress bar and picks out this line
     elif cmd == "autoupdate": print(json.dumps(autoupdate()))
     elif cmd == "versions": print(json.dumps(versions()))
     elif cmd == "started": started()

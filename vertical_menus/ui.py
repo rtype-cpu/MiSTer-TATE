@@ -46,7 +46,7 @@ def outcome(what, report):
     took = next((l for l in lines if re.match(r"(Install|Remove) took ", l)), "")
     errs = [l for l in lines if l and ERR.search(l)]
     if _last_rc[0] and not errs: errs = [l for l in lines if l][-3:] or [f"{what} stopped (exit code {_last_rc[0]})"]
-    warns = [l[9:] for l in lines if l.startswith("WARNING: ")]
+    warns = list(dict.fromkeys(l[9:] for l in lines if l.startswith("WARNING: ")))      # once each (both menus repeat them)
     past = {"Install": "Installed", "Remove": "Removed"}[what]
     if not errs: text = f"{past} with no errors." + (f"\n{took}." if took else "")
     else:
@@ -834,11 +834,13 @@ def save_report(st, checks, rows):
     return p
 
 def show_status(scr, st, checks):
+    busy(scr, "Reading the status...")
     rows = status_rows(st, checks)
     while True:
         b = ask(scr, "Status", status_text(rows, scr.cols - 4 if not isinstance(scr, Plain) else 40), ["Back", "Save report"])      # dialog() wraps at cols - 4
         if b != 1: return
         try:
+            busy(scr, "Saving the report...")
             p = save_report(st, checks, rows)
             ask(scr, "Report saved", f"Saved in Scripts/\nvertical_menus/ as\n{os.path.basename(p)}\n\nThis page, your settings\nand the last Install log.", ["OK"])
         except OSError as e: ask(scr, "Report", f"Could not write the report: {e}", ["OK"])
@@ -893,9 +895,9 @@ def check_updates(scr):
     done = []
     for part in ("script", "data") if r["script"] else ("data",):
         if part == "data" and not r["data"]: continue
-        busy(scr, "Downloading the " + ("script..." if part == "script" else "game data..."))
-        try: u = json.loads(vm("update", part))
-        except ValueError as e: u = {"ok": False, "error": str(e)}
+        out = vm_live(scr, "Downloading " + ("the script..." if part == "script" else "game data..."), "update", part)
+        try: u = json.loads(next(l for l in out.splitlines() if l.startswith("\x02R"))[2:])
+        except (StopIteration, ValueError): u = {"ok": False, "error": out[-300:]}
         if not u.get("ok"):
             ask(scr, "Check for updates", f"The {part} update failed; nothing was changed.\n" + str(u.get("error", "")), ["OK"]); break
         done.append(u)

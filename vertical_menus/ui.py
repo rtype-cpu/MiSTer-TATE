@@ -387,9 +387,9 @@ def describe(key, st, checks, cnt):
     if key == "mods":
         ms = [m for m in ("cw", "ccw") if checks[m]] or ["cw", "ccw"]     # the menus that are ticked (both when neither is)
         on = [k for k in MODS if checks[k] and (k != "fbflips" or checks["modcores"])]
-        if not on: return "Ticked: none"
+        if not on: return "Selected: none"
         short = {"fbflips": "Frame-buffer flips"}      # one line each: a help line on the turned screen is 29 characters
-        return (f"Ticked ({'/'.join(m.upper() for m in ms)} games):\n"
+        return (f"Selected ({'/'.join(m.upper() for m in ms)} games):\n"
                 + "\n".join(f"- {short.get(k, NAMES[k])} " + "/".join(str(cnt[m][k]) for m in ms) for k in on))
     if key == "mras": return memo(("help", "mras"), mra_help)
     if key == "gamefixes": on = bool(checks["gamefixes"]); return memo(("help", "gamefixes", on), lambda: gamefix_help(on))
@@ -412,12 +412,12 @@ def describe(key, st, checks, cnt):
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
                 "the script switches back to it and removes the modified one.\f" + table)
     return {
-        "rotate": f"- now: {ROT_LONG[st['rot']].replace(' (C', ', c').replace(' (n', ', n').rstrip(')')}\n- A steps CW, CCW, normal\n- ticks the matching menu",
+        "rotate": f"- now: {ROT_LONG[st['rot']].replace(' (C', ', c').replace(' (n', ', n').rstrip(')')}\n- A steps CW, CCW, normal\n- selects the matching menu",
         "cw": f"- named {name('cw')}\n- {games('cw')} games\n- off: Install removes it",
         "ccw": f"- named {name('ccw')}\n- {games('ccw')} games\n- off: Install removes it",
         "scaler": (f"- for games that can't flip\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- your 15 kHz mode is kept\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
-        "romcheck": "- off: they stay in the list\n- the first tick scans them",
+        "romcheck": "- off: they stay in the list\n- turning it on scans them",
         "roms": (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
         "romscan": "- Read only operation"
                    + (f"\n- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
@@ -439,7 +439,7 @@ def describe(key, st, checks, cnt):
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
                    + "- remove unselected options\n- tidy up after update_all\n- your own saves untouched\n- report at the end",
         "Remove": "- remove both menus\n- keep your own files\n- confirm before removing",
-        "Exit": "- unsaved ticks are lost",
+        "Exit": "- unsaved changes are lost",
     }[key]
 
 # ---------------------------------------------------------------- MiSTer SAM (Super Attract Mode)
@@ -638,7 +638,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     if banner: scr.text(1, by - 1 - (0.1 if tall else 0), banner[:W - 2], F.YEL)
     F.draw_buttons(scr, by, buttons, btn, active=not on_item)
     t = text_of(key) if on_item else ""
-    verb = ("press" if not on_item else "open" if key in OPENS else "tick" if t.startswith("[") else "pick" if t.startswith("(")
+    verb = ("press" if not on_item else "open" if key in OPENS else "select" if t.startswith("[") else "pick" if t.startswith("(")
             else "turn" if key == "rotate" else "run")
     F.hint_bar(scr, [("A", verb), ("B", "exit" if main else "back")]
                + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>", f"help {DESC['pg'] + 1}/{n}")] if on_item and n > 1 else []))
@@ -1148,7 +1148,7 @@ def plain_more(scr, st, checks):
         print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n"
               f" 4  {NAMES['noalt']}: {onoff('noalt')}\n 5  {NAMES['noadult']}: {onoff('noadult')}\n 6  {NAMES['no50']}: {onoff('no50')}\n"
               f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n l  Install log\n"
-              f" (Install applies the ticks)\n b  Back\n{vline()}")
+              f" (Install applies the changes)\n b  Back\n{vline()}")
         if rename_pending(st, checks): print("Run Install to rename folders")
         k = input("Choice: ").strip().lower()
         if k in ("1", "2"):

@@ -839,7 +839,7 @@ def gfix_state(f, on=True, core="", ours=()):
     chk, off = gfix_check(f, core, ours)
     official = off if os.path.isfile(off) else None
     if f.get("type") == "derive_patch":       # never the official file in its place: made from the user's ROM, or left out
-        if not on: return "off", "the Game fixes tick is off", None
+        if not on: return "off", "Game fixes is turned off", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         if chk == "MISSING": return "blocked", "the official MRA is not on this MiSTer", None
         if chk != "NEEDED":
@@ -850,12 +850,12 @@ def gfix_state(f, on=True, core="", ours=()):
         if not ours: return "blocked", why, None
         return "needed", "made from your own " + f["derive"]["zip"], ours
     if f.get("type") in GFIX_DROP:
-        if not on: return "off", "the Game fixes tick is off", official
+        if not on: return "off", "Game fixes is turned off", official
         if not official: return "retired", "the file is gone from this MiSTer", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official     # the entry that takes its place isn't here
         return "dropped", "left out of the menus: " + (f.get("problem") or "a duplicate or withdrawn MRA"), None
     if f.get("type") == "nvram":              # third value: the save to put in, not an MRA
-        if not on: return "off", "the Game fixes tick is off", None
+        if not on: return "off", "Game fixes is turned off", None
         if chk == "MISSING": return "blocked", "the official file is not on this MiSTer", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         tmpl = os.path.join(GFIX, f["fix_file"])
@@ -863,7 +863,7 @@ def gfix_state(f, on=True, core="", ours=()):
         sz = re.search(r'<nvram\b[^>]*\bsize="(\d+)"', open(off, encoding="utf-8", errors="replace").read())
         if not sz or int(sz.group(1)) != os.path.getsize(tmpl): return "blocked", "the official MRA's save size changed", None
         return "needed", "a start-up save, put in only when the game has none", tmpl
-    if not on: return "off", "the Game fixes tick is off", official
+    if not on: return "off", "Game fixes is turned off", official
     if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), official
     if chk == "APPLIED": return "upstream", "the official file is the fixed one", official
     if chk == "MISSING":
@@ -2313,7 +2313,7 @@ def get_cores(need):
     except Exception as e:
         if DRY: say(f"Modified cores: download {len(need)} at Install (can't check for updates now: offline?)"); return
         raise SystemExit(f"Could not download {len(need)} modified cores (offline?) ({str(e)[:120]}). Nothing was changed. "
-                         "Check the network, or untick Modified core files (in Install modified cores).")
+                         "Check the network, or turn off Modified core files (in Install modified cores).")
     part = up["cores"]; mb = f" ({part['size'] / 1048576:.0f} MB)" if part.get("size") else ""
     if DRY: say(f"Modified cores: download {len(need)}{mb}"); return
     say(f"Modified cores: downloading {len(need)}{mb}...")
@@ -2332,7 +2332,7 @@ def get_cores(need):
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     left = {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
-    if left: raise SystemExit(f"The cores pack has no {', '.join(sorted(left))}. Nothing was changed. Untick Modified core files (in Install modified cores).")
+    if left: raise SystemExit(f"The cores pack has no {', '.join(sorted(left))}. Nothing was changed. Turn off Modified core files (in Install modified cores).")
     v = versions(); v["cores"] = part["version"]; save_versions(v)
     ulog(f"downloaded {n} modified cores (pack {part['version']})"); say(f"  {n} cores in Scripts/vertical_menus/cores")
 

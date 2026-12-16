@@ -15,7 +15,7 @@ it): the MiSTer looks for an MRA's core in <first _folder>/cores, as for Arcade 
   vm.py status                       what is installed
 
 Each menu has the games that show upright (as they are, or turned by the game's DIP switch or
-the core's flip, or the game's own test-menu flip saved in its EEPROM), and an "_9 Other vertical games" folder with the ones that would show upside
+the core's flip, or the game's own test-menu flip saved in its EEPROM), and an "_Organized/_9 Other vertical games" folder with the ones that would show upside
 down (no flip, needs the scaler option, or not tested yet).
 
 "Hide other games" moves everything in _Arcade but its cores (other games, _alternatives, _Organized, ...)
@@ -210,6 +210,10 @@ TAG = {"cw": "vcw", "ccw": "vccw"}
 MARK_A, MARK_B = "; >>> vertical_menus (added by Scripts/vertical_menus.sh)", "; <<< vertical_menus"
 BOOT_TAG = "# vertical_menus: refresh the vertical menus after update_all"
 OTHER = "_9 Other vertical games"
+
+def other_dir(d):
+    """a menu's Other folder: last in its _Organized folder; at the menu's top level when Hide organized folders is selected (no _Organized)"""
+    return os.path.join(d, ORG_DIR, OTHER) if org_groups() else os.path.join(d, OTHER)
 CAT = {"nofix": "_Upside down - no flip", "scaler": "_Needs the scaler option", "untested": "_Not tested yet",
        "hangs": "_Freezes the MiSTer", "broken": "_Doesn't start", "nocore": "_Doesn't start", "noroms": "_Missing ROMs",
        "not15": "_Not 15 kHz"}
@@ -1097,7 +1101,7 @@ def link(m, menu, target, dst):
     m["links"][dst] = menu
 
 def other_link(m, menu, d, cat, src, base_name):
-    link(m, menu, src, os.path.join(d, OTHER, CAT[cat], base_name))
+    link(m, menu, src, os.path.join(other_dir(d), CAT[cat], base_name))
 
 def copy_cores(m, used):
     """put the modified cores the menus use into _Arcade/cores; never overwrites (a file already there stays the user's)"""
@@ -1314,7 +1318,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
                 new = edit_mra(read_text(src), rbf=g["rbf"])
                 if new is not None:
-                    od = os.path.join(d, OTHER, CAT[cat]); dst = uniq(m, os.path.join(od, base_name))
+                    od = os.path.join(other_dir(d), CAT[cat]); dst = uniq(m, os.path.join(od, base_name))
                     write_text(dst, new)
                     m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); continue
             other_link(m, menu, d, cat, src, base_name); continue
@@ -2293,7 +2297,7 @@ def state(changes=True):
     for menu in DIRS:
         # games in the menu's main list (not the organized folders or the Other folder)
         n = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and not sub.search(p))
-        oth = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu), OTHER) + os.sep        # the Other folder's games (Show status)
+        oth = other_dir(os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu))) + os.sep        # the Other folder's games (Show status)
         o = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and p.startswith(oth) and p.endswith(".mra"))
         out["menus"][menu] = {"installed": installed(m, menu), "games": n, "scaler": len(m["ini"].get(menu, [])), "other": o}
     out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on(); out["fbflips"] = fbflips_on()

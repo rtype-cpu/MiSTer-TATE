@@ -1042,7 +1042,7 @@ def newdir_help(new):
 def noorg_help(checks):
     """Hide organized folders (2026-12-16; was the main menu's Organized folders line): unselected builds each menu's _Organized folder"""
     pages = organize_help(checks).split("\f")
-    out = "- no _Organized folder\n- by year, maker, system...\n- no games are removed"
+    out = "- no _Organized folder\n- by year, maker, system...\n- no games are removed\n- Other: at the top level"
     return out + "".join("\f" + p for p in pages[1:])
 
 def noalt_help(c, checks):

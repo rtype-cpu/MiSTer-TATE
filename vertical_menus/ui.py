@@ -177,7 +177,7 @@ ROMS = ["romcheck", "romscan", "romlist"]      # the Only games with ROMs screen
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the Modified cores and fixes screen (Scaler games moved here 2026-12-15)
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
-MITEMS = ["name_cw", "name_ccw", "names_reset", "noalt", "noadult", "no50", "newdir", "autoupd", "status", "log", "apply"]     # the More settings screen
+MITEMS = ["name_cw", "name_ccw", "names_reset", "noalt", "noadult", "no50", "newdir", "autoupd", "status"]     # the More settings screen (Install is on the main menu; the log stays in Scripts/vertical_menus/update.log)
 BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
 NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler games", "mods": "Modified cores and fixes",
@@ -188,7 +188,7 @@ NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler
          "u_new": "Add new vertical games", "u_clean": "Clean up after updates", "u_retire": "Use official cores", "u_restore": "Restore flip settings"}
 ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist", "status", "log")
 OPENS = ("mods", "roms", "more", "name_cw", "name_ccw", "custom")       # lines that open a screen: a ">" at the right
-HEADS = {"cw": "MENUS", "mods": "GAMES", "sam": "SETTINGS", "name_cw": "FOLDER NAMES", "noalt": "OPTIONS", "apply": "APPLY"}     # a section starts at this line
+HEADS = {"cw": "MENUS", "mods": "GAMES", "sam": "SETTINGS", "name_cw": "FOLDER NAMES", "noalt": "OPTIONS"}     # a section starts at this line
 SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", "ccw": "Add a CCW monitor folder", "organize": "Sort games into folders",
          "mods": "Add cores, MRAs, game fixes", "romcheck": "Move ROM-less games to Other", "roms": "Move ROM-less games to Other", "romscan": "Check every game's ROMs",
          "romlist": "List games missing ROMs", "scaler": "Add MiSTer.ini scaler lines", "updates": "Pick jobs after update_all", "sam": "Play only TATE games in SAM", "log": "See what Install changed", "status": "See versions and counts",
@@ -1161,7 +1161,7 @@ def plain_more(scr, st, checks):
         au = "on" if V.settings().get("auto_update", True) else "off"
         print(f"\n== More settings ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n"
               f" 4  {NAMES['noalt']}: {onoff('noalt')}\n 5  {NAMES['noadult']}: {onoff('noadult')}\n 6  {NAMES['no50']}: {onoff('no50')}\n"
-              f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n l  Install log\n"
+              f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n"
               f" (Install applies the changes)\n b  Back\n{vline()}")
         if rename_pending(st, checks): print("Run Install to rename folders")
         k = input("Choice: ").strip().lower()
@@ -1172,7 +1172,6 @@ def plain_more(scr, st, checks):
         elif k in ("4", "5", "6", "7"): x = ("noalt", "noadult", "no50", "newdir")[int(k) - 4]; checks[x] = not checks[x]
         elif k == "8": s = V.settings(); s["auto_update"] = au == "off"; V.save_settings(s)
         elif k == "9": show_status(scr, st, checks)
-        elif k == "l": show_log(scr)
         elif k in ("b", "x", ""): return
 
 # ---------------------------------------------------------------- main

@@ -17,10 +17,32 @@ Games it can't turn go to an **Other** folder. An optional MiSTer.ini scaler blo
 
 The menu itself can be drawn CW, CCW or normal, so it reads right on a rotated screen.
 
+## Why this exists
+
+Vertical games on MiSTer are usually sorted with MAME's rotation data (ROT90 / ROT270) or the CW and
+CCW folders made from it. That data describes the original boards as MAME emulates them, not what each
+MiSTer core puts out. On a real rotated CRT many games came up upside down or sat in the wrong list:
+some cores already turn the picture, some boards flip differently from MAME's tag, and MiSTer's own
+screen rotation needs the HDMI scaler, so it does nothing on an analogue CRT.
+
+So the games were checked on a real cabinet: a MiSTer driving a CRT turned clockwise, with a webcam
+photographing the screen. Every entry of both menus was loaded and photographed, CW and CCW:
+3,732 loads (1,860 CW, 1,872 CCW) covering 1,732 different games on 307 cores. The list
+(`vertical_menus/games.csv`) holds 1,959 vertical MRAs.
+
+The script doesn't only build a list from those results. It sets every game in the menu up to start
+the right way up for the orientation selected, with no OSD changes needed: the game's own Flip Screen
+DIP switch (664 of the 1,959 MRAs), the core's flip option (975), the game's test-menu screen setting
+kept in a start-up save (126), modified cores where the board can flip but the stock core doesn't offer it, and
+MiSTer.ini scaler lines as a last resort. Games that still can't be shown upright go to an
+*Other vertical games* folder, sorted by reason, instead of showing upside down. Official MRAs and
+cores are never changed: the menus use their own links and copies, and **Remove** takes it all out.
+After update_all, Install again picks up new games and cores.
+
 ## Install
 
 Copy the one file [`rt-tate-setup.sh`](https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE/main/rt-tate-setup.sh)
-to `/media/fat/Scripts/` and run **vertical_menus** from the Scripts menu. The first run downloads the
+to `/media/fat/Scripts/` and run **rt-tate-setup** from the Scripts menu. The first run downloads the
 script (~40 KB) and the game data (~900 KB), checks their sha256 and opens the menu; if the download
 fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
 The modified cores (~78 MB) are downloaded at Install, only when *Modified core files* (in *Install modified cores*) is ticked.

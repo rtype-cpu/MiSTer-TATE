@@ -1,6 +1,6 @@
 Vertical menus for a rotated arcade CRT (MiSTer)
 ================================================
-Run Scripts/vertical_menus.sh from the MiSTer Scripts menu. It builds a CW and/or CCW folder
+Run Scripts/mister-tate.sh from the MiSTer Scripts menu. It builds a CW and/or CCW folder
 in the main menu (default names _[ TATE CW ] and _[ TATE CCW ]) with every vertical game known
 to show the right way up on that cabinet. "Remove" takes out everything it added.
 Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.

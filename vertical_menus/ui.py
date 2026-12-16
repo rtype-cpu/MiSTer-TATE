@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Menu for vertical_menus.sh: a list of tick boxes in sections, what the highlighted line does under it,
+"""Menu for mister-tate.sh: a list of tick boxes in sections, what the highlighted line does under it,
 Install / Remove / Exit buttons and a line of key hints (the "Night" style).
 Drawn on the framebuffer, rotated as chosen with "Rotate this menu" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1).
@@ -682,7 +682,7 @@ BYE = "Back to the Scripts menu..."      # left on the screen at Exit, while bac
 def launcher():
     """the pid of the MiSTer's script wrapper (/tmp/script, run by agetty on tty2), when the Scripts menu started us, else None"""
     try:
-        sh = int(open(f"/proc/{os.getppid()}/stat").read().rsplit(")", 1)[1].split()[1])      # vertical_menus.sh's parent
+        sh = int(open(f"/proc/{os.getppid()}/stat").read().rsplit(")", 1)[1].split()[1])      # mister-tate.sh's parent
         return sh if b"/tmp/script" in open(f"/proc/{sh}/cmdline", "rb").read() else None
     except (OSError, ValueError, IndexError):
         return None

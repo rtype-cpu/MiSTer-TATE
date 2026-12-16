@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Worker for vertical_menus.sh: builds the "_[ TATE CW ]" / "_[ TATE CCW ]" arcade menus, top-level folders
+"""Worker for mister-tate.sh: builds the "_[ TATE CW ]" / "_[ TATE CCW ]" arcade menus, top-level folders
 in the MiSTer main menu next to _Arcade. Each has a "cores" link to _Arcade/cores (the menu doesn't show
 it): the MiSTer looks for an MRA's core in <first _folder>/cores, as for Arcade Organizer's folders.
 
@@ -2218,7 +2218,8 @@ UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.co
 VERSIONS = os.path.join(HERE, "versions.json")
 KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "mra_cache.json", "last_refresh.txt",
         "versions.json", "other_tool_games.txt", "sam_dates.json"}
-SCRIPT_FILES = ("vertical_menus.sh", "vertical_menus/ui.py", "vertical_menus/vm.py", "vertical_menus/fbmenu.py",
+LAUNCHER, OLD_LAUNCHER = "mister-tate.sh", "vertical_menus.sh"      # the Scripts-menu file (named vertical_menus.sh before 2026-12-16)
+SCRIPT_FILES = (LAUNCHER, "vertical_menus/ui.py", "vertical_menus/vm.py", "vertical_menus/fbmenu.py",
                 "vertical_menus/fbfont.py", "vertical_menus/README.txt")
 UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)
 CACERT = "/etc/ssl/certs/cacert.pem"
@@ -2307,7 +2308,7 @@ def unpack(zp, only=None):
         names = [i for i in z.infolist() if not i.is_dir()]
         for i in names:
             if i.filename.startswith("/") or ".." in i.filename.split("/") or not (
-                    i.filename == "vertical_menus.sh" or i.filename.startswith("vertical_menus/")):
+                    i.filename in (LAUNCHER, OLD_LAUNCHER) or i.filename.startswith("vertical_menus/")):
                 raise ValueError("bad path in the download: " + i.filename)
         names = [i for i in names if os.path.basename(i.filename) not in KEEP and (only is None or only(i.filename))]
         for i in names:
@@ -2355,11 +2356,15 @@ def autoupdate(only_check=False, timeout=5, connect=3):
     return {"ok": True, "part": None, "data_blocked": r["data_blocked"]}
 
 def started():
-    """the menu came up after a script update: the rollback marker goes"""
+    """the menu came up: after a script update the rollback marker goes; the launcher's old name goes once the new one is there"""
     if os.path.exists(UPDATED): os.remove(UPDATED)
+    scripts = os.path.dirname(HERE)
+    if os.path.isfile(os.path.join(scripts, LAUNCHER)) and os.path.isfile(os.path.join(scripts, OLD_LAUNCHER)):
+        try: os.remove(os.path.join(scripts, OLD_LAUNCHER)); ulog(f"Scripts/{OLD_LAUNCHER} removed: the script is Scripts/{LAUNCHER} now")
+        except OSError: pass
 
 def rollback():
-    """the updated script failed to start: put the files of its backup back (called by vertical_menus.sh)"""
+    """the updated script failed to start: put the files of its backup back (called by mister-tate.sh)"""
     try: u = json.load(open(UPDATED))
     except Exception: return False
     scripts = os.path.dirname(HERE)

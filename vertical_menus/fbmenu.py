@@ -230,6 +230,19 @@ def pending():
     """True when a key is already waiting: draw only when none is, so a held or quickly pressed key never lags behind the picture"""
     return bool(_buf) or bool(select.select([sys.stdin.fileno()], [], [], 0)[0])
 
+def flush_keys():
+    """drop every key pressed so far: after Install, Remove or an update, keys pressed while it ran must not act on the next screen
+    (6 extra A presses ran 3 more Installs, 2026-12-16)"""
+    del _buf[:]
+    try:
+        fd = sys.stdin.fileno()
+        if termios is not None:
+            try: termios.tcflush(fd, termios.TCIFLUSH)
+            except Exception: pass
+        while select.select([fd], [], [], 0)[0]:
+            if not os.read(fd, 4096): break
+    except (OSError, ValueError): pass
+
 def _key():
     """one key from _buf: a byte, or a whole ESC [ ... sequence (arrows, PgUp/PgDn); a lone ESC is Esc"""
     if _buf[0] != 0x1b or len(_buf) == 1: k = bytes(_buf[:1]); del _buf[:1]; return k

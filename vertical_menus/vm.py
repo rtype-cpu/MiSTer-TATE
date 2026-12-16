@@ -92,14 +92,24 @@ def nv_backup(paths, why):
     while os.path.exists(bk): i += 1; bk = os.path.join(NVBK, f"nvram-{t}-{i}.tgz")
     with tarfile.open(bk, "w:gz") as tf:
         for x in paths: tf.add(x, arcname=os.path.relpath(x, ROOT))
-    for old in nv_backups()[NVBK_KEEP:]: os.remove(old)
+    try: open(NVBK_ORDER, "a").write(os.path.basename(bk) + "\n")       # the order they were made in (the clock can be wrong)
+    except OSError: pass
+    for old in nv_backups()[NVBK_KEEP:]:
+        if old != bk: os.remove(old)         # never the one just made
     global _nvsaved; _nvsaved = None
     ulog(f"{why}: {len(paths)} save and settings files backed up to {os.path.relpath(bk, ROOT)}")
     return bk
+NVBK_ORDER = os.path.join(NVBK, "order.txt")
 def nv_backups():
-    """our save backups, newest first"""
-    return sorted((os.path.join(NVBK, f) for f in os.listdir(NVBK) if f.startswith("nvram-") and f.endswith(".tgz")),
-                  key=os.path.getmtime, reverse=True) if os.path.isdir(NVBK) else []
+    """our save backups, newest first: by the order they were made (order.txt), not by date (a MiSTer without network time
+    can start in an earlier year, 2026-12-16); older ones not in order.txt after those, by date"""
+    if not os.path.isdir(NVBK): return []
+    have = {f for f in os.listdir(NVBK) if f.startswith("nvram-") and f.endswith(".tgz")}
+    try: order = [l.strip() for l in open(NVBK_ORDER) if l.strip()]
+    except OSError: order = []
+    known = list(dict.fromkeys(f for f in reversed(order) if f in have))
+    rest = sorted(have - set(known), key=lambda f: os.path.getmtime(os.path.join(NVBK, f)), reverse=True)
+    return [os.path.join(NVBK, f) for f in known + rest]
 def nv_saved(p):
     """the newest backed-up copy of this save or settings file (bytes), or None"""
     import tarfile
@@ -278,6 +288,7 @@ PROG = Progress()
 # build wants again is kept when it is the same (a link to the same file, a copy with the same bytes), and what is still
 # pending at the end is deleted. Remove still deletes exactly what the manifest lists.
 _pending = {}       # path -> "links" | "files" | "corelinks": ours from the last Install, not wanted again (yet)
+_pmenu = {}         # pending path -> its menu (a manifest saved part way still lists them, so Remove can take them out)
 _names = {}         # folder -> lower-case names in it (the card's FAT ignores case), read once per folder
 _made = set()       # folders known to be there
 
@@ -320,6 +331,24 @@ def _drop(p):
 _defer = {}         # Hide alternate versions: entries meant for the hidden folder, written once keep_fallbacks has picked
 _defer_root = [None]    # the ones that go back into the menu (so those aren't written twice)
 
+# An Install stopped part way (power off, a crash, killed) must not leave files Remove doesn't know: every link and copy is written to
+# a journal just before it is made (one line each, straight to the system, so a killed process loses none); load_manifest takes the
+# journal's entries in, so Remove deletes them and the next Install keeps or replaces them (no "(2)" copies next to them).
+# save_manifest empties it.
+JOURNAL = os.path.join(HERE, "manifest.journal")
+_jmenu = [None]; _jf = [None]
+def journal(kind, path):
+    if DRY or not _jmenu[0]: return
+    try:
+        if _jf[0] is None: _jf[0] = open(JOURNAL, "a", encoding="utf-8")
+        _jf[0].write(f"{kind}\t{_jmenu[0]}\t{path}\n"); _jf[0].flush()
+    except OSError: pass
+def journal_close():
+    if _jf[0]:
+        try: _jf[0].close()
+        except OSError: pass
+        _jf[0] = None
+
 def write_text(dst, new): write_bytes(dst, new.encode("utf-8"))
 
 def write_bytes(dst, data):
@@ -331,7 +360,7 @@ def write_bytes(dst, data):
             if os.path.getsize(dst) == len(data) and open(dst, "rb").read() == data: _pending.pop(dst); return
         except OSError: pass
     if dst in _pending: _drop(dst)
-    mkdirs(os.path.dirname(dst)); open(dst, "wb").write(data); _added(dst)
+    journal("files", dst); mkdirs(os.path.dirname(dst)); open(dst, "wb").write(data); _added(dst)
 
 def make_link(to, dst):
     """a relative link: left alone when the last Install's link there already points the same way"""
@@ -343,7 +372,7 @@ def make_link(to, dst):
             if os.readlink(dst) == to: _pending.pop(dst); _LINKTO[dst] = to; return
         except OSError: pass
     if dst in _pending: _drop(dst)
-    mkdirs(os.path.dirname(dst)); os.symlink(to, dst); _added(dst); _LINKTO[dst] = to
+    journal("links", dst); mkdirs(os.path.dirname(dst)); os.symlink(to, dst); _added(dst); _LINKTO[dst] = to
 
 def flush_deferred():
     """the hidden folder's entries keep_fallbacks left there: written now"""
@@ -369,15 +398,52 @@ def finish_pending(m, menu=None):
                 if os.path.islink(p) or os.path.isfile(p): os.remove(p)
             except OSError: pass
         PROG.tick(); PROG.log("old", os.path.splitext(os.path.basename(p))[0])
-    _pending.clear(); _names.clear(); _made.clear()
+    _pending.clear(); _pmenu.clear(); _names.clear(); _made.clear()
     return len(left)
 
 def load_manifest():
-    try: m = json.load(open(MAN))
-    except Exception: m = {}
+    m = None
+    for f in (MAN, MAN + ".bak"):        # damaged or missing (a write cut off): the copy from the save before
+        try: m = json.load(open(f)); break
+        except Exception: continue
+    lost = m is None and os.path.exists(MAN)      # there, but damaged (never on a card that had no Install)
+    if m is None:
+        m = {}
+        if lost: ulog("manifest.json can't be read and there is no good manifest.json.bak: looking in the menu folders")
     for k in ("files", "links", "corelinks", "cfgs", "ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata"): m.setdefault(k, {})
     if not _LINKTO_READ[0]: _LINKTO_READ[0] = True; _LINKTO.update(m.get("linkto") or {})
+    if os.path.exists(JOURNAL): journal_merge(m)
+    if lost: recover(m)
     return m
+
+def journal_merge(m):
+    """the entries an Install stopped part way made after its last save: ours, so into the record (those still on the card)"""
+    n = 0
+    try: lines = open(JOURNAL, encoding="utf-8").read().splitlines()
+    except OSError: return
+    for l in lines:
+        x = l.split("\t", 2)
+        if len(x) == 3 and x[0] in ("links", "files", "corelinks") and x[1] in DIRS and x[2] not in m.setdefault(x[0], {}) and os.path.lexists(x[2]):
+            m[x[0]][x[2]] = x[1]; n += 1
+    if n: ulog(f"an Install stopped part way: {n} of its files taken into the record (Remove or the next Install takes care of them)")
+
+def recover(m):
+    """no record at all (manifest.json lost) but menu folders on the card: everything in them is the script's (the folders are its own),
+    so they go into the record and Remove can delete them. Only the menus' own folders, never anything outside them"""
+    n = 0
+    for menu, name in [(mm, x) for mm in DIRS for x in dict.fromkeys((dir_name(mm), DIRS[mm]))]:
+        d = os.path.join(ROOT, name)
+        if not name.startswith("_") or not os.path.isdir(d) or os.path.islink(d): continue
+        for root, dirs, files in os.walk(d):
+            for f in files + [x for x in dirs if os.path.islink(os.path.join(root, x))]:
+                p = os.path.join(root, f)
+                if os.path.islink(p): m["links"][p] = menu
+                elif f.lower().endswith(".mra"): m["files"][p] = menu
+                else: continue
+                n += 1
+            dirs[:] = [x for x in dirs if not os.path.islink(os.path.join(root, x))]
+        if any(v == menu for v in m["links"].values()): m.setdefault("dirs", {})[menu] = name
+    if n: m["recovered"] = True; ulog(f"manifest.json was missing or damaged: {n} entries found in the menu folders taken into the record")
 
 _LINKTO = {}            # our link -> where it points, as made (kept in the manifest: Install compares with it instead of reading each link)
 _LINKTO_READ = [False]
@@ -385,9 +451,18 @@ _LINKTO_READ = [False]
 def save_manifest(m):
     if DRY: return
     m["linkto"] = {k: _LINKTO[k] for k in m["links"] if k in _LINKTO}
+    out = m
+    if _pending:        # part way through a rebuild: the old entries not written again yet are still on the card, still listed
+        out = dict(m); out.update({k: dict(m.get(k, {})) for k in ("links", "files", "corelinks")})
+        for p, k in _pending.items():
+            if p not in out[k] and _pmenu.get(p): out[k][p] = _pmenu[p]
     tmp = MAN + ".tmp"
-    with open(tmp, "w") as f: f.write(json.dumps(m, separators=(",", ":")))       # compact, one write: saved several times per Install
+    with open(tmp, "w") as f: f.write(json.dumps(out, separators=(",", ":")))       # compact, one write: saved several times per Install
+    if os.path.exists(MAN): os.replace(MAN, MAN + ".bak")       # the save before, in case this one is cut off or damaged
     os.replace(tmp, MAN)
+    journal_close()
+    try: os.remove(JOURNAL)          # everything made so far is in the record now
+    except OSError: pass
 
 def settings():
     try: s = json.load(open(SET))
@@ -1156,7 +1231,7 @@ def copy_cores(m, used):
     dst_dir = os.path.join(ARC, "cores"); n = 0
     for f in sorted(used):
         src, dst = os.path.join(MODC, f), os.path.join(dst_dir, f)
-        if dst in m["rbfs"] or os.path.exists(dst): continue
+        if os.path.exists(dst): continue          # ours from before, or the user's own: stays (a deleted one of ours is copied again)
         if not DRY: shutil.copyfile(src, dst + ".tmp"); os.replace(dst + ".tmp", dst)
         m["rbfs"][dst] = md5(src) if os.path.isfile(src) else ""; n += 1     # dry run: not downloaded yet
         PROG.log("core", f.split("_")[0])
@@ -1259,6 +1334,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     old_ini = list(m["ini"].get(menu, []))
     M = menu.upper()
     PROG.item(f"build:{menu}"); PROG.step(f"{M}: reading the game list")
+    _jmenu[0] = menu
     remove_menu(m, menu, quiet=True, keep_cfg=True, keep_cores=True, rebuild=True)
     m.setdefault("dirs", {})[menu] = name
     cfg_files("", fresh=True)
@@ -1267,7 +1343,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if not DRY:
         mkdirs(d)
         if _pending.get(cores) == "corelinks": _pending.pop(cores); m.setdefault("corelinks", {})[cores] = menu    # ours from the last Install: kept
-        elif not os.path.lexists(cores): os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores); _added(cores); m.setdefault("corelinks", {})[cores] = menu
+        elif not os.path.lexists(cores): journal("corelinks", cores); os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores); _added(cores); m.setdefault("corelinks", {})[cores] = menu
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
@@ -1810,6 +1886,7 @@ def ini_update(m):
         i = text.rindex(added); text = text[:i] + tail + text[i + len(added):]
     else:   # edited since (or an older version's blocks): take out anything between our markers
         text = re.sub(r"(\r?\n)*" + re.escape(MARK_A) + r".*?" + re.escape(MARK_B) + r"[^\r\n]*", "", text, flags=re.S)
+    own = text          # the user's file without our block: what Remove gives back, so what the backup holds
     names = m["ini"].get("cw", []) + m["ini"].get("ccw", [])
     m["ini_added"] = ["", ""]
     if names:
@@ -1823,9 +1900,12 @@ def ini_update(m):
         added = eol + eol + block + (tail if tail else eol)
         text = body + added; m["ini_added"] = [added, tail]
     if not DRY:
-        if not [b for b in m.get("ini_backups", []) if os.path.exists(b)]:      # one copy of the user's own file
-            bk = INI + ".vertical_menus." + time.strftime("%Y%m%d-%H%M%S") + ".bak"
-            shutil.copy2(INI, bk); m["ini_backups"] = [bk]
+        bks = [b for b in m.get("ini_backups", []) if os.path.exists(b)]      # one copy of the user's own file, kept up to date:
+        bk = bks[0] if bks else INI + ".vertical_menus." + time.strftime("%Y%m%d-%H%M%S") + ".bak"     # edited since the last Install: the edits too
+        try: same = open(bk, "rb").read() == own.encode("latin-1")
+        except OSError: same = False
+        if not same: open(bk, "wb").write(own.encode("latin-1"))
+        m["ini_backups"] = [bk] + [b for b in bks if b != bk]
         if text != ini_read(): ini_write(text)
 
 # ---------------------------------------------------------------- boot refresh (user-startup.sh)
@@ -1882,7 +1962,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     if not rebuild: PROG.item(f"rm:{menu}")
     if not rebuild and mine: PROG.step(f"Removing {DIRS_SHORT.get(menu, menu)}", None if planned else len(mine))
     for key, p in mine:
-        if rebuild: _pending[p] = key
+        if rebuild: _pending[p] = key; _pmenu[p] = menu
         else:
             if not DRY:
                 try: os.remove(p)
@@ -1891,7 +1971,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
         del m[key][p]; m["src"].pop(p, None); n += 1
     for p, mm in list(m.get("corelinks", {}).items()):
         if mm != menu: continue
-        if rebuild: _pending[p] = "corelinks"
+        if rebuild: _pending[p] = "corelinks"; _pmenu[p] = menu
         elif os.path.islink(p) and not DRY: os.remove(p)
         del m["corelinks"][p]
     changed = [] if keep_cfg else cfg_changed(m, menu); kept = [] if DEL_CFG else changed; unsure = []
@@ -2037,7 +2117,8 @@ def uninstall(parts):
     """the Remove window: any of menus, authors, script (--delete-cfg: the changed settings and saves go with the menus)"""
     if "script" in parts: parts = set(parts) | {"menus", "authors"}      # no script left to remove them later
     m = load_manifest()
-    items = [(f"rm:{menu}", "Remove " + (m.get("dirs", {}).get(menu) or DIRS[menu])) for menu in DIRS if "menus" in parts and installed(m, menu)]
+    items = [(f"rm:{menu}", "Remove " + (m.get("dirs", {}).get(menu) or DIRS[menu]) if installed(m, menu) else f"Remove kept {menu.upper()} settings")
+             for menu in DIRS if "menus" in parts and (installed(m, menu) or DEL_CFG and menu in m["cfgs"].values())]
     if "authors" in parts and any(v == "ours" for v in authors_state().values()): items.append(("auth", "Remove core author .inis"))
     if "script" in parts: items.append(("script", "Remove the script"))
     PROG.plan(items)

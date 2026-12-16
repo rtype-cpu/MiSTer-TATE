@@ -64,6 +64,7 @@ def vm_live(scr, title, *a, ticks=None):
         else: busy(scr, title, st["f"], 1, step=st["step"])
     p.wait(); _last_rc[0] = p.returncode
     if st["items"] and p.returncode == 0 and not isinstance(scr, Plain): st["cur"] = len(st["items"]); st["done"] = True; st["f"] = 1.0; meters(scr, title, st)
+    flush_keys()        # keys pressed while it ran: dropped, not acted on in the next window
     return "".join(out).strip()
 
 _plain_item = [None]
@@ -281,12 +282,12 @@ def scanned(checks):
 def scan_roms(scr, checks, fresh=False):
     """check every game's ROM zips now (read-only: the MRAs and the zips they name); fresh = Scan now: look again"""
     if fresh:
-        for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-1]]: del _cache[k]
+        for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-3]]: del _cache[k]     # k[-3]: the romcheck flag (k[-1] is noalt)
     global _progress
     if scanned(checks) is None:
         _progress = lambda n, total: busy(scr, "Scanning ROMs...", n, total)
         try: tally(dict(checks, romcheck=True))
-        finally: _progress = None
+        finally: _progress = None; flush_keys()
     _cache["scan_at"] = time.strftime("%H:%M")
     return scanned(checks)
 
@@ -912,9 +913,20 @@ def do_install(scr, checks, st):
         if o is None: return False
         opts += o
     report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
-    if "Install took" in report: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
-    ask(scr, "Done", outcome("Install", report), ["OK"])
-    return True
+    ok = install_ok(report)
+    if ok: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
+    ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
+    if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
+    return ok      # a failed Install isn't done: "Changes not installed yet" stays
+
+def install_ok(report):
+    """the Install ran to its end: its "Install took" line and no Python error after it"""
+    return _last_rc[0] == 0 and "Install took" in report and "Traceback (most recent call last)" not in report
+
+def flush_keys():
+    try:
+        import fbmenu as F; F.flush_keys()
+    except Exception: pass
 
 def ask_settings(scr, menus):
     """our .CFG and .nvm files that changed since Install, when these menus go: always deleted too, with a backup the next Install
@@ -1371,9 +1383,9 @@ def name_editor(scr, checks, menu):
 # saves go only with the menus (they are the menus' copies); the script itself goes last and takes everything with it.
 def remove_screen(scr, st, checks):
     s = st["state"]; sm = s["menus"]; inst = [m for m in ("cw", "ccw") if sm[m]["installed"]]
-    c = json.loads(vm("cfgcheck")) if inst else {}; ncfg = sum(c[m]["changed"] for m in inst)
+    c = json.loads(vm("cfgcheck")); ncfg = sum(c[m]["changed"] for m in c)      # also those an earlier Remove kept: removable later
     nauth = sum(1 for v in V.authors_state().values() if v == "ours")
-    parts = [k for k, on in (("rm_menus", inst), ("rm_cfg", inst and ncfg), ("rm_auth", nauth), ("rm_script", True)) if on]
+    parts = [k for k, on in (("rm_menus", inst), ("rm_cfg", ncfg), ("rm_auth", nauth), ("rm_script", True)) if on]
     sel = {"rm_menus": bool(inst), "rm_cfg": False, "rm_auth": False, "rm_script": False}
     def fix(k):        # keep the choices consistent
         if k == "rm_script" and sel["rm_script"]:
@@ -1398,7 +1410,8 @@ def remove_screen(scr, st, checks):
               "_stat": lambda: "Select what to remove"}
         xd = {"rm_all": "- a complete uninstall",
               "rm_menus": "- " + "\n- ".join(f"{s['names'][m]} {sm[m]['games']}" for m in inst) + " games\n- with their scaler lines,\n  modified cores, SAM list",
-              "rm_cfg": f"- {ncfg} changed since Install\n- not selected: they stay\n  for a reinstall\n- selected: deleted, with\n  a backup",
+              "rm_cfg": (f"- {ncfg} changed since Install\n- not selected: they stay\n  for a reinstall\n- selected: deleted, with\n  a backup" if inst else
+                         f"- {ncfg} kept by a Remove\n- selected: deleted, with\n  a backup"),
               "rm_auth": f"- {nauth} rt-tate_*.ini files\n  in the downloader folder\n- their cores stay until\n  update_all cleans them\n- other .ini files stay",
               "rm_script": "\x02- remove rt-tate-setup\n\x02- and its folder",
               "Remove": "- remove what is selected", "Cancel": "- close, remove nothing"}
@@ -1417,7 +1430,7 @@ def remove_screen(scr, st, checks):
         if r != "Remove": return None
     if not any(sel[p] for p in parts): ask(scr, "Remove", "Select something to remove first.", ["OK"]); return None
     if sel["rm_script"] and ask(scr, "Remove everything", "This removes the menus and the script itself.\n\nRemove everything?", ["Yes", "No"]) != 0: return None
-    args = (["menus"] if sel["rm_menus"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
+    args = (["menus"] if sel["rm_menus"] or sel["rm_cfg"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
     out = vm_live(scr, "Removing", "uninstall", *args)
     if not sel["rm_script"]: load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
     ask(scr, "Removed", outcome("Remove", out) if out else "Nothing was installed.", ["OK"])

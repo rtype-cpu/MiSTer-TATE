@@ -597,7 +597,8 @@ def describe(key, st, checks, cnt):
                    + "- remove unselected options\n- tidy up after update_all\n- existing saves untouched",
         "Remove": "- remove both menus\n- other files stay",
         "Exit": "- unsaved changes are lost",
-    }[key]
+        "Cancel": "- close, remove nothing",
+    }.get(key, "")      # a line or button with no help here: none (a missing one crashed the Remove window, 2026-12-16)
 
 # ---------------------------------------------------------------- MiSTer SAM (Super Attract Mode)
 # "TATE games in SAM": Install writes SAM's arcade game list,
@@ -1399,7 +1400,8 @@ def remove_screen(scr, st, checks):
               "rm_menus": "- " + "\n- ".join(f"{s['names'][m]} {sm[m]['games']}" for m in inst) + " games\n- with their scaler lines,\n  modified cores, SAM list",
               "rm_cfg": f"- {ncfg} changed since Install\n- not selected: they stay\n  for a reinstall\n- selected: deleted, with\n  a backup",
               "rm_auth": f"- {nauth} rt-tate_*.ini files\n  in the downloader folder\n- their cores stay until\n  update_all cleans them\n- other .ini files stay",
-              "rm_script": "\x02- remove rt-tate-setup\n\x02- and its folder"}
+              "rm_script": "\x02- remove rt-tate-setup\n\x02- and its folder",
+              "Remove": "- remove what is selected", "Cancel": "- close, remove nothing"}
         XS.update(rm_all="", rm_menus="Folders, links, copies", rm_cfg="Options and high scores", rm_auth="Only rt-tate_*.ini files", rm_script="")
         def act(it, b):
             if b: return b

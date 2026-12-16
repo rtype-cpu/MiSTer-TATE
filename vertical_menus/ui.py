@@ -78,13 +78,13 @@ def stock_dead(f, g, p):
     return f.get("without") == "broken" or bool(f.get("without") and not (g.get("modcore") and p in ("osd", "dip", "nvram")))
 
 def tally_key(checks):
-    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), bool(checks["scaler"]), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), bool(checks.get("noalt")))
+    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), bool(checks["scaler"]), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), bool(checks.get("noalt")) and bool(checks.get("organize", True)))
 
 def tally(checks):
     """what Install would give with these ticks on a MiSTer with every official file, per menu: games in the main list (the scaler's are in
     it when ticked), games the scaler is for, adult games in the list, Other folder. Counts as vm.install does, without looking at the card"""
     mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = bool(checks["scaler"]), bool(checks["noadult"])
-    roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = bool(checks.get("noalt"))
+    roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = bool(checks.get("noalt")) and bool(checks.get("organize", True))      # as vm.apply: Organized hidden too keeps them in _Alternatives
     key = ("tally", mod, mras, gfix, sc, noadult, roms, no50, noalt)
     if key in _cache: return _cache[key]
     keep = {m: alt_keep(tally(dict(checks, noalt=False, no50=False))[m]["sets"]) for m in ("cw", "ccw")} if noalt else None
@@ -1022,13 +1022,12 @@ def noorg_help(checks):
     """Hide organized folders (2026-12-16; was the main menu's Organized folders line): unselected builds each menu's _Organized folder"""
     pages = organize_help(checks).split("\f")
     out = "- no _Organized folder\n- by year, maker, system...\n- no games are removed"
-    if checks["noalt"]: out += "\n\x02- alternates: in no folder"
     return out + "".join("\f" + p for p in pages[1:])
 
 def noalt_help(c, checks):
     """Hide alternate versions: what the main lists keep; the alternates stay in the organized folders (a warning when those are off)"""
     out = "- hide _Alternatives\n- no games are removed\n- find them in _Organized"
-    if not checks["organize"]: out += "\n\x02- Hide organized is on:\n\x02  no folder shows them"
+    if not checks["organize"]: out += "\n\x02- needs _Organized shown"
     return out
 
 def hz50_help(c):

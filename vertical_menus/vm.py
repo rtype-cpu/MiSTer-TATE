@@ -2074,7 +2074,7 @@ def apply(jobs=True):
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
-                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t), newdir=newdir_on(t))
+                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t))      # Organized hidden too: alternates stay in _Alternatives
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
     PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)

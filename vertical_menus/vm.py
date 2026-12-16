@@ -2192,6 +2192,8 @@ def fetch(url, dst=None, timeout=30, connect=10):
     return data
 
 def latest(timeout=20, connect=10):
+    test = os.path.join(HERE, "updates_test.json")      # testing only: a stand-in for the published updates.json (never shipped)
+    if os.path.exists(test): return json.load(open(test))
     return json.loads(fetch(UPDATES, timeout=timeout, connect=connect))
 
 def check_update(timeout=20, connect=10):

@@ -498,7 +498,7 @@ def sam_why():
 
 def sam_help(st, n):
     v = sam_ver()
-    if v == "none": return "- plays only TATE games\n\x02- SAM not found\n- install SAM with update_all"
+    if v == "none": return "\x02- SAM isn't installed\nInstall SAM with\nupdate_all or SAM's own\ninstaller to use this."
     d = sam_date()
     if v == "old": return f"- plays only TATE games\n\x02- needs a newer SAM\n- update it in SAM's menu"
     found = f"\x01- SAM build {d}" if d else "\x01- SAM found"
@@ -852,10 +852,10 @@ def vline(v=None):
     v = v or V.versions()
     return f"Script {v.get('script') or '?'} / Games {v.get('data') or '?'} / Cores {v.get('cores') or 'none yet'}"
 
-def ver_table(have, lt):
+def ver_table(have, lt, unknown="?"):
     """each part the updates know: what this MiSTer has and the latest published (proof it is the latest). Fits the turned screen"""
     rows = [("Script", "script"), ("Game data (game list,\nMRAs, fixes, saves)", "data"), ("Modified cores", "cores")]
-    return "\n\n".join(f"{name}:\ninstalled {have.get(k) or ('not yet' if k == 'cores' else '?')}\nlatest {(lt.get(k) or {}).get('version') or '?'}"
+    return "\n\n".join(f"{name}:\ninstalled {have.get(k) or ('not yet' if k == 'cores' else '?')}\nlatest {(lt.get(k) or {}).get('version') or unknown}"
                        for name, k in rows)
 
 def data_note(u):
@@ -868,8 +868,10 @@ def check_updates(scr):
     try: r = json.loads(vm("checkupdate"))
     except ValueError: r = {"ok": False, "why": "offline"}
     if not r.get("ok"):
-        msg = {"norelease": "No update is published yet. Try again later."}.get(
-            r.get("why"), "Can't check for updates (offline?). Check the MiSTer's network connection and try again.")
+        nr = r.get("why") == "norelease"
+        msg = ("No update is published yet. Try again later." if nr else
+               "Can't check for updates (offline?). Check the MiSTer's network connection and try again.")
+        msg += "\n\n" + ver_table(r.get("have") or V.versions(), {}, "none published" if nr else "can't check")
         ask(scr, "Check for updates", msg, ["OK"]); return False
     have, lt = r["have"], r["latest"]
     if not (r["script"] or r["data"]):

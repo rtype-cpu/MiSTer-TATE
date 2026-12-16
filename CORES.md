@@ -1,26 +1,28 @@
 # Modified cores
 
-Some games only turn with a modified core. These are named `RT-<official core>[-AddFlip]_<date>.rbf`,
+Some games can only be shown the right way up with a modified core. These are named `RT-<official core>[-AddFlip]_<date>.rbf`,
 installed next to the official cores (which are never changed) only when *Modified core files* is
 selected, and used only by the TATE menu entries. The core files are in the release zips, not in git.
 
 ## Priorities, in order
 
-1. **Match the original board.** Use the flip the real board had (Flip Screen DIP switch, cocktail
-   latch, flip register, test-menu setting) and wire it the way the board does. Most modified cores
+1. **Match the original board.** Use the flip the real board had (the Flip Screen DIP switch;
+   cocktail mode, the table-cabinet flip that turns the picture for the second player; a flip setting
+   the game writes to the hardware; a test-menu setting) and wire it the way the board does. Most modified cores
    only make an existing board flip work: implemented where the core left it out, or repaired where
    it gave a black or broken picture.
 2. **Drive the board's flip from the OSD** where the board has the flip circuit but the game only uses
    it in cocktail mode.
-3. **Added flip, no delay**, only when the board has no flip at all: the core reads its picture store or
-   video counters in reverse. Marked *additional functionality over the original hardware*.
+3. **Added flip, no delay**, only when the board has no flip at all: the core reads its picture memory
+   or its line and pixel counters in reverse. These are marked *additional functionality over the
+   original hardware*.
 4. **Frame-buffer flip** as the last resort: the picture is sent out reversed, one frame (1/60 s) late.
-   Marked as added.
+   These are marked as added functionality too.
 
-Only changes checked on the cabinet's CRT ship. When an official core gains the flip, this script
+Only changes tested on a real CRT are released. When an official core gains the flip, this script
 switches back to it and removes its copy.
 
-## Where it ended up
+## Current status (December 2026)
 
 - 68 modified cores, used by 270 games (MRAs).
 - 218 of those games use the board's own flip (priorities 1 and 2), 38 an added flip with no delay,
@@ -37,10 +39,10 @@ and sent out reversed, one frame (1/60 s) late. These are APB (9 sets), Turbo, D
 (2 sets) in CCW, and Tank Cocktail (one field late). They are marked in `vertical_menus/cores/EXTRA.txt`
 and in `games.csv` (column `flip_impl`: `framebuffer`).
 
-Three other cores add a flip by reading a picture store that is already there in reverse, with no extra
+Three other cores add a flip by reading picture memory that is already there (a frame store) in reverse, with no extra
 buffer or lag: Atomiswave (4 games, the system's own frame buffer), Leland football (8 sets) and Asylum
-(the official core's own frame store). The flip is still additional functionality; these systems have
-none.
+(the official core's own frame store). These systems never had a flip, so it is marked as added
+functionality.
 
 ## Options
 

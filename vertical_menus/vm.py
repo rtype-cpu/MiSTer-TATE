@@ -1425,7 +1425,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
     PROG.item(f"cfg:{menu}")
     flush_deferred()
-    PROG.step(f"{M}: copying saves")
+    PROG.step(f"{M}: writing flip settings")
     shared = set()
     for dst, g, _ in entries:
         tmpl = nvstart.get(g["mra"])

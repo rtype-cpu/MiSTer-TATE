@@ -419,14 +419,13 @@ def describe(key, st, checks, cnt):
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
         "romcheck": "- off: they stay in the list\n- scan them when turned on",
         "roms": (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
-        "romscan": "- Read only operation"
-                   + (f"\n- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
+        "romscan": (f"- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
         "romlist": missing_list(checks),
         "organize": organize_help(checks),
         "updates": "- run by Install\n- nothing runs at boot",
         "sam": sam_help(st, games),
         "log": "- new games, cores, restores\n- written at each Install",
-        "status": "- versions, menus, counts\n- reads only\n- A saves it to a file",
+        "status": "- versions, menus, counts",
         "more": "- folder names, options\n- auto-update at start\n- status, save a report",
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "u_new": "- untested ones go to Other\n- off: Install skips this",
@@ -437,8 +436,8 @@ def describe(key, st, checks, cnt):
         "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
-                   + "- remove unselected options\n- tidy up after update_all\n- existing saves untouched\n- report at the end",
-        "Remove": "- remove both menus\n- other files stay\n- confirm before removing",
+                   + "- remove unselected options\n- tidy up after update_all\n- existing saves untouched",
+        "Remove": "- remove both menus\n- other files stay",
         "Exit": "- unsaved changes are lost",
     }[key]
 
@@ -1078,7 +1077,7 @@ def more_screen(scr, st, checks, cnt):
 def name_screen(scr, st, checks, cnt, menu):
     ps = PRESETS[menu]; items = [f"p{i}" for i in range(len(ps))] + ["custom"]
     xl = {"custom": lambda: "( ) Custom" if checks["names"][menu] in ps else f"(*) {checks['names'][menu]}"}
-    xd = {"custom": f"- arrows pick, A adds\n- _ first, {V.NAME_MAX} chars at most", "Back": lambda: ""}
+    xd = {"custom": f"- _ first, {V.NAME_MAX} chars at most", "Back": lambda: ""}
     for i, p in enumerate(ps):
         xl[f"p{i}"] = (lambda p=p: ("(*) " if checks["names"][menu] == p else "( ) ") + p)
         xd[f"p{i}"] = "- the default" if not i else (lambda: "")

@@ -231,6 +231,8 @@ class Progress:
     def __init__(self):
         self.on = bool(os.environ.get("VM_PROGRESS")); self.done = 0; self.total = 0; self.text = ""; self.t = 0.0
         self.est = {}       # menu -> the units apply() counted in for its Install
+        self.clean = {}     # menu -> the last Install's entries of that menu, counted in up front: each is kept, replaced or cleaned up (one unit)
+        self.tail = 0       # units for the steps after the menus (SAM list, author .inis, saving the game list), so the bar ends at the end
         self.t0 = self.tp = time.time(); self.times = {}      # step -> seconds (update.log)
     def add(self, n): self.total += max(0, int(n))
     def plan(self, items):
@@ -344,10 +346,14 @@ def flush_deferred():
         else: make_link(v, p)
     _defer.clear()
 
-def finish_pending(m):
-    """end of a rebuild: what the last Install made and this one doesn't want goes (never a path the manifest lists now)"""
+def finish_pending(m, menu=None):
+    """end of a rebuild: what the last Install made and this one doesn't want goes (never a path the manifest lists now).
+    apply() counted the menu's old entries in (PROG.clean): the kept ones count as done now, the rest one by one, shown as a count"""
     left = [p for p in _pending if p not in m["links"] and p not in m["files"] and p not in m.get("corelinks", {})]
-    if left: PROG.step("Cleaning up old entries", len(left))
+    r = PROG.clean.pop(menu, None)
+    if r is None: PROG.add(len(left))
+    else: PROG.add(max(0, len(left) - r)); PROG.tick(max(0, r - len(left)))
+    if left: PROG.step("Cleaning up old entries", count=len(left))
     for p in left:
         if not DRY:
             try:
@@ -1506,7 +1512,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     PROG.item(f"org:{menu}"); org = organize(m, menu, d, entries)
     PROG.step(f"{M}: New games folder")
     new = new_folder(m, menu, d, store, entries, seen_now, newdir)
-    finish_pending(m)
+    finish_pending(m, menu)
     prune_dirs(d)
     if old and old != name: prune_dirs(os.path.join(ROOT, old))
     PROG.step(f"{M}: saving the list of what Install made")
@@ -2220,6 +2226,11 @@ def apply(jobs=True):
         if t.get(menu):
             n = len(list(rows(modsel(t), mras=mras_on(t)))) * (1 + ng); PROG.est[menu] = n; PROG.add(n)
     need = cores_needed(t); m0 = load_manifest()
+    for menu in DIRS:
+        if t.get(menu):     # the old entries: kept, replaced or cleaned up, one unit each (the clean-up came after the bar's end: 2026-12-16)
+            r = sum(1 for k in ("links", "files", "corelinks") for mm in m0.get(k, {}).values() if mm == menu); PROG.clean[menu] = r; PROG.add(r)
+        elif installed(m0, menu): PROG.add(sum(1 for k in ("links", "files") for mm in m0.get(k, {}).values() if mm == menu))     # Remove <menu>
+    PROG.tail = max(20, PROG.total // 25); PROG.add(PROG.tail)      # ~4 % for the steps after the menus
     auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
     auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
     items = [("cores", "Download modified cores" if need else "Check cores"), ("other", "Check other games")]
@@ -2246,7 +2257,7 @@ def apply(jobs=True):
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t))      # Organized hidden too: alternates stay in _Alternatives
-        elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
+        elif installed(m, menu): m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
     if auth: PROG.item("auth")
@@ -2254,7 +2265,7 @@ def apply(jobs=True):
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
     save_mra_cache()
-    PROG.item("seen"); PROG.step("Saving the game list")
+    PROG.tick(PROG.tail // 3); PROG.item("seen"); PROG.step("Saving the game list")
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT, every=True))
     except TimeoutError: pass
     m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes

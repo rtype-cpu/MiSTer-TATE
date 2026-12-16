@@ -242,11 +242,12 @@ def stock_dead(f, g, p):
     """the official file doesn't work without this fix (as vm.gfix_dead / gfix_waiting, going by the catalogue)"""
     return f.get("without") == "broken" or bool(f.get("without") and not (g.get("modcore") and p in ("osd", "dip", "nvram")))
 
+COUNT_VER = "2:"      # how tally counts (2: games whose MRA isn't on this MiSTer left out); in the record of the last Install's count
 def tally_key(checks):
     return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), bool(checks["scaler"]), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), bool(checks.get("noalt")) and bool(checks.get("organize", True)))
 
 def tally(checks):
-    """what Install would give with these ticks on a MiSTer with every official file, per menu: games in the main list (the scaler's are in
+    """what Install would give with these ticks on this MiSTer (games whose MRA isn't here left out, as Install), per menu: games in the main list (the scaler's are in
     it when ticked), games the scaler is for, adult games in the list, Other folder. Counts as vm.install does, without looking at the card"""
     mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = bool(checks["scaler"]), bool(checks["noadult"])
     roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = bool(checks.get("noalt")) and bool(checks.get("organize", True))      # as vm.apply: Organized hidden too keeps them in _Alternatives
@@ -273,6 +274,7 @@ def tally(checks):
                 if stock_dead(f, g, p): p = "broken"
                 f = None
             if noadult and g.get("adult"): continue
+            if not on_card(g["mra"]) and not (f and gfix and f["type"] in ("replace_file", "derive_patch")): continue     # the MRA isn't on this MiSTer: not in the menu, as Install
             if f and not gfix and (f["type"] == "derive_patch" or f["type"] == "replace_file" and g["mra"].startswith("@own/")): continue     # the fix is the only file
             if f and f["type"] == "derive_patch" and not derive_zip(f): continue     # made from the user's own ROM: not without it, as Install
             if f and f["type"] != "nvram" and not (gfix and (mod or not (f.get("to_rbf") or "").startswith("RT-"))) and stock_dead(f, g, p): p = "broken"
@@ -301,6 +303,12 @@ def tally(checks):
     _cache[key] = out
     if roms: _cache[("missing",) + key[1:-3]] = miss; V.save_romcache()
     return out
+
+def on_card(mra):
+    """the game's MRA is on this MiSTer (vm.src_path), looked up once"""
+    c = _cache.setdefault("oncard", {})
+    if mra not in c: c[mra] = V.src_path(mra) is not None
+    return c[mra]
 
 _progress = None      # the ROM scan's bar while scan_roms runs (n, total)
 
@@ -448,6 +456,7 @@ def recount():
     """forget every count: the game list changed (new games learned at Install, new game data)"""
     V._games = None; V._flipinfo = None
     for k in [k for k in _cache if k[0] in ("tally", "rows", "missing", "help", "rom")]: del _cache[k]
+    _cache.pop("oncard", None)
 
 def forget_help():
     for k in [k for k in _cache if k[0] in ("help", "rom")]: del _cache[k]
@@ -757,11 +766,11 @@ def rename_pending(st, checks):
 
 def give(st, checks):
     """{menu: (games, scaler games) or None (off)} that Install would give with the current ticks: the installed numbers, changed by what
-    the touched ticks add or take away; a menu that isn't installed: the numbers for a MiSTer with every official file"""
+    the touched ticks add or take away; a menu that isn't installed: the numbers Install would give on this MiSTer"""
     sm = st["state"]["menus"]; now = tally(checks); was = tally(dict(checks, **st["base"])); out = {}
     rec = _cache.get("at_install")
     if rec is None: rec = _cache["at_install"] = V.settings().get("tally_at_install") or {}       # what tally gave at the last Install: a newer script may count another way
-    if rec.get("key") != repr(tally_key(dict(checks, **st["base"]))): rec = {}
+    if rec.get("key") != COUNT_VER + repr(tally_key(dict(checks, **st["base"]))): rec = {}     # counted another way (an older script): not used
     for m in ("cw", "ccw"):
         sc = now[m]["scaler"] if checks["scaler"] else 0
         if not checks[m]: out[m] = None
@@ -962,7 +971,7 @@ def do_install(scr, checks, st):
     report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
     ok = install_ok(report)
     recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
-    if ok: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
+    if ok: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
     ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
     if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
     return ok      # a failed Install isn't done: "Changes not installed yet" stays
@@ -1343,7 +1352,7 @@ def authors_screen(scr, st, checks, cnt):
     def file(a): return os.path.basename(V.auth_file(a[0]))
     xl = {"_stat": lambda: f"Added  CW +{added(3)}  CCW +{added(4)}",
           "auth_all": lambda: ("[#] " if not free else "[X] " if all(a[0] in on for a in free) else "[-] " if any(a[0] in on for a in free) else "[ ] ") + "All authors"}
-    xd = {"auth_all": (f"- {len(A)} authors: CW +{sum(a[3] for a in A)}, CCW +{sum(a[4] for a in A)}\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
+    xd = {"auth_all": (f"- {len(A)} authors\n- CW +{sum(a[3] for a in A)}, CCW +{sum(a[4] for a in A)} games\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
                        "Install writes one .ini\nfile per selected author\ninto the downloader folder\n(made if it isn't there).\nThen run update_all, and\nInstall again.\f"
                        "Authors already set up\n(in downloader.ini or any\nother downloader .ini) are\nleft as they are.")}
     for i, a in enumerate(A):

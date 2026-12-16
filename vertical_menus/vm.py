@@ -2840,7 +2840,7 @@ def download(part, dst, what=None):
     bar = PROG.on and size and what      # only on its own (Check for updates); inside Install the bar counts games
     if bar:
         PROG.item("dl"); PROG.log("add", f"{os.path.basename(part['url'])} ({size / 1048576:.1f} MB)")
-        PROG.add(size); PROG.step(f"0 of {size / 1048576:.1f} MB")
+        PROG.rest = size // 4; PROG.add(size + PROG.rest); PROG.step(f"0 of {size / 1048576:.1f} MB")      # a quarter kept for unpacking
         threading.Thread(target=watch, daemon=True).start()
     try: fetch(part["url"], dst=dst, timeout=180 if "--start" in sys.argv else 900)      # at start: never minutes before the menu
     finally:
@@ -2889,7 +2889,12 @@ def unpack(zp, only=None, marker=None):
                         i.filename in (LAUNCHER,) + OLD_LAUNCHERS or i.filename.startswith("vertical_menus/")):
                     raise ValueError("bad path in the download: " + i.filename)
             names = [i.filename for i in names if os.path.basename(i.filename) not in KEEP and (only is None or only(i.filename))]
+            per = getattr(PROG, "rest", 0) / (3 * max(1, len(names))); PROG.rest = 0; acc = [0.0]     # the bar's unpacking quarter: 3 steps per file
+            def tick():
+                acc[0] += per; n = int(acc[0])
+                if n: acc[0] -= n; PROG.tick(n)
             for n in names:
+                tick()
                 p = os.path.join(stage, *n.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True)
                 with z.open(n) as src, open(p, "wb") as out: shutil.copyfileobj(src, out)
         added = []
@@ -2898,13 +2903,14 @@ def unpack(zp, only=None, marker=None):
             if os.path.exists(dst):
                 b = os.path.join(bk, *n.split("/")); os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copy2(dst, b)
             else: added.append(n)
+            tick()
         if marker:                          # 2. the rollback marker, before the first file changes
             write_now(marker + ".tmp", json.dumps(dict(marker_data(), backup=bk, added=added, state="swapping")).encode())
             os.replace(marker + ".tmp", marker)
         try:                                # 3. the swap
             for n in names:
                 dst = os.path.join(scripts, *n.split("/")); os.makedirs(os.path.dirname(dst), exist_ok=True)
-                os.replace(os.path.join(stage, *n.split("/")), dst); moved.append(n); PROG.log("add", n)
+                os.replace(os.path.join(stage, *n.split("/")), dst); moved.append(n); PROG.log("add", n); tick()
                 if dst.endswith(".sh"): os.chmod(dst, 0o755)
         except BaseException:
             try:
@@ -2950,6 +2956,7 @@ def update_part(name, up=None):
             open(cl, "w").write(LF.join(up["cores"].get("files", [])) + LF)
     finally:
         if os.path.exists(tmp): os.remove(tmp)
+    PROG.done = max(PROG.done, PROG.total); PROG.emit(True)      # unpacked: the bar's end
     v[name] = part["version"]
     if name == "data": v["data_rows"] = part.get("rows") or 0
     save_versions(v)

@@ -290,6 +290,13 @@ def read_key(wake=False):
         if own: termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 COLOURS = "\x01\x02\x03"
+def _cut(word, room):
+    """how much of a long word goes on a line with room characters: up to the last / _ - . : that fits, else room"""
+    if len(word) <= room: return len(word)
+    ks = [i + 1 for i, c in enumerate(word[:room]) if c in "/_-.:" and i + 1 >= room // 3]
+    good = [k for k in ks if len(word) - k >= 5]        # no short tail on the next line (".rbf")
+    return (good or ks or [room])[-1]
+
 def wrap(text, width):
     """lines of at most width characters; a coloured paragraph (\x01-\x03 first) keeps its colour on every line, and a word
     longer than a line is split over lines, never cut"""
@@ -299,9 +306,14 @@ def wrap(text, width):
         if col: para = para[1:]
         lines, line = [], ""
         for word in para.split(" "):
-            while len(word) > width:            # a long name or path: split over lines
-                if line: lines.append(line); line = ""
-                lines.append(word[:width]); word = word[width:]
+            if len(word) > width:               # a long name or path: goes on after what the line has, split after / _ - . :
+                while word:
+                    room = width - (len(line) + 1 if line else 0)
+                    if room < 4: lines.append(line); line = ""; continue
+                    n = _cut(word, room); piece, word = word[:n], word[n:]
+                    line = (line + " " + piece) if line else piece
+                    if word: lines.append(line); line = ""
+                continue
             if len(line) + len(word) + (1 if line else 0) > width:
                 lines.append(line); line = word
             else: line = (line + " " + word) if line else word

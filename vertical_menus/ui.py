@@ -772,7 +772,7 @@ INSTALL_TEXT = ("\n\nIt writes flip settings (.CFG, some .nvm) for the TATE copi
                 "Never changes:\n- official games and cores\n- ROMs and your saves\n- button maps\n- your MiSTer.ini lines\n\n"
                 "Run it again after update_all to refresh the menus.")
 
-REMOVE_TEXT = ("Deletes:\n- both menu folders\n- TATE copies, RT- cores\n- .CFG/.nvm Install made\n  (a backup is kept)\n- its MiSTer.ini lines\n- its SAM game list\n  (yours comes back)\n"
+REMOVE_TEXT = ("Deletes:\n- both menu folders\n- TATE copies, RT- cores\n- .CFG/.nvm Install made\n  (a backup is kept)\n- its MiSTer.ini lines\n- its SAM game list\n  (the earlier one back)\n"
                "Asks before deleting settings and saves that changed since.\n\n"
                "Stays:\n- official games and cores\n- ROMs and your own files\n- your MiSTer.ini lines\n- saved DIPs, button maps\n"
                "- the script, cores, backups\n\nGames an older version hid show again.")

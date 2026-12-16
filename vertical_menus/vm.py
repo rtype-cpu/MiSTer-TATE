@@ -1436,7 +1436,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     m["modused"][menu] = sorted(used)
     if restored: say(f"  restored {len(restored)} deleted flip settings/save files"); ulog(*[f"restored {p}" for p in restored])
     if nvback: say(f"  {len(nvback)} save files put back from the backup taken at Remove"); ulog(*[f"save put back from backup: {p}" for p in nvback])
-    if nvkept: ulog(*[f"save file already there, not ours, left as it is: {p}" for p in nvkept])
+    if nvkept: ulog(*[f"save file already there, not made by Install, left as it is: {p}" for p in nvkept])
     if glog: ulog(*[f"{menu}: {x}" for x in glog])
     if isolated:
         ulog(*[f"{menu}: own copy, the original's saved settings would turn it: {x}" for x in isolated])

@@ -410,9 +410,9 @@ def watched_dirs():
     return sorted({os.path.dirname(g["mra"]) for g in csv.DictReader(open(os.path.join(HERE, "games.csv"), encoding="utf-8"))
                    if not g["mra"].startswith("@own/")})
 
-def vertical_now(deadline=None):
+def vertical_now(deadline=None, every=False):
     """rel path -> stamp of every vertical MRA in the watched folders (in _Arcade or hidden); reads only files it
-    hasn't seen with that stamp"""
+    hasn't seen with that stamp. every: the landscape ones too (for SEEN: otherwise each start read those ~900 MRAs again)"""
     try: seen = json.load(open(SEEN))
     except Exception: seen = {}
     old = seen.get("files", {}); out = {}
@@ -433,7 +433,7 @@ def vertical_now(deadline=None):
                 try: vert = bool(ROT.search(nocom(open(e.path, encoding="utf-8", errors="replace").read(4096))))
                 except OSError: vert = False
                 out[rel] = st + [vert]
-    return {k: v for k, v in out.items() if v[2]}
+    return out if every else {k: v for k, v in out.items() if v[2]}
 
 def save_seen(files):
     if DRY: return
@@ -2018,7 +2018,7 @@ def apply(jobs=True):
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
     PROG.step("Noting the games found, for the update check")
-    try: save_seen(vertical_now(time.time() + SCAN_LIMIT))
+    try: save_seen(vertical_now(time.time() + SCAN_LIMIT, every=True))
     except TimeoutError: pass
     m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes
     PROG.done = PROG.total; PROG.step("Done")
@@ -2052,7 +2052,7 @@ def check():
     if u["u_new"] and os.path.exists(SEEN):
         known = {g["mra"] for g in games()}
         old = json.load(open(SEEN)).get("files", {})
-        out["new"] = sorted(r for r in vertical_now(deadline) if r not in old and r not in known)
+        out["new"] = sorted(r for r in vertical_now(deadline) if not (old.get(r) or [0, 0, False])[2] and r not in known)
     # official cores that now flip a game we run on a modified core
     out["retire"] = 0
     if u["u_retire"]:
@@ -2113,13 +2113,14 @@ def status():
     tested = sum(1 for x in g if x["cw_source"] == "tested")
     say(f"data: {len(g)} vertical MRAs, {tested} photo-tested, {sum(1 for x in g if x['cw'] == 'unknown')} unknown")
 
-def state():
-    """what is installed now, for the menu's status block and checkboxes"""
+def state(changes=True):
+    """what is installed now, for the menu's status block and checkboxes. changes=False: without what update_all changed
+    (check(): seconds on a big card; the menu asks for it apart, after it is on screen)"""
     m = load_manifest(); g = games(); out = {"menus": {}}
+    sub = re.compile(r"[\/](_\d+ (By |Other )|" + re.escape(ALT_STORE) + "|" + re.escape(NEW_DIR) + ")")
     for menu in DIRS:
         # games in the menu's main list (not the organized folders or the Other folder)
-        n = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items())
-                if v == menu and not re.search(r"[\/](_\d+ (By |Other )|" + re.escape(ALT_STORE) + "|" + re.escape(NEW_DIR) + ")", p))
+        n = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and not sub.search(p))
         oth = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu), OTHER) + os.sep        # the Other folder's games (Show status)
         o = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and p.startswith(oth) and p.endswith(".mra"))
         out["menus"][menu] = {"installed": installed(m, menu), "games": n, "scaler": len(m["ini"].get(menu, [])), "other": o}
@@ -2135,7 +2136,7 @@ def state():
     out["names"] = {k: (m.get("dirs", {}).get(k) or DIRS[k]) if installed(m, k) else dir_name(k) for k in DIRS}
     out["first_run"] = not settings().get("ticks") and not any(out["menus"][k]["installed"] for k in DIRS)
     out["update"] = uticks()
-    out["changes"] = check() if (out["menus"]["cw"]["installed"] or out["menus"]["ccw"]["installed"]) else {"games": 0}
+    out["changes"] = (check() if changes else {"games": 0, "later": True}) if (out["menus"]["cw"]["installed"] or out["menus"]["ccw"]["installed"]) else {"games": 0}
     try: out["last_refresh"] = open(LAST).readline().strip()
     except Exception: out["last_refresh"] = ""
     out["data"] = {"vertical": len(g), "tested": sum(1 for x in g if x["cw_source"] == "tested"),
@@ -2353,7 +2354,7 @@ if __name__ == "__main__":
     elif cmd == "refresh": refresh("--if-changed" in sys.argv)
     elif cmd == "check": print(json.dumps(check()))
     elif cmd == "cfgcheck": print(json.dumps(cfg_check()))
-    elif cmd == "state": print(json.dumps(state()))
+    elif cmd == "state": print(json.dumps(state("--quick" not in sys.argv)))
     elif cmd == "checkupdate": print(json.dumps(check_update()))
     elif cmd == "update":          # update script|data (Check for updates)
         try: print(json.dumps(dict(update_part(args[1]), ok=True)))

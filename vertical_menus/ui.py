@@ -906,8 +906,22 @@ def auto_update(scr):
 
 LF_ = chr(10)
 
-def load_state(st):
-    st["state"] = json.loads(vm("state"))
+def load_state(st, start=False):
+    """what is installed (vm.py state). What update_all changed (vm.py check: seconds on a full card, ~20 s cold) comes after,
+    from a second vm.py in the background (check_later), so the menu is on screen at once; until then the menu counts no changes.
+    start: the first time, read in this process (no second Python start: ~1 s on the MiSTer); nothing has changed the card yet"""
+    st["state"] = V.state(False) if start else json.loads(vm("state", "--quick"))
+    if not start: check_later(st)
+
+def check_later(st):
+    s = st["state"]
+    if s.get("changes", {}).get("later"):
+        import threading
+        def run():
+            try: c = json.loads(vm("check"))
+            except ValueError: return
+            if st.get("state") is s: s["changes"] = c
+        threading.Thread(target=run, daemon=True).start()
 
 def installed_now(st, checks):
     """after an Install: the ticks are what is installed"""
@@ -1150,13 +1164,17 @@ def plain_more(scr, st, checks):
 # ---------------------------------------------------------------- main
 def main():
     s = V.settings(); scr = open_screen(s["menu_rot"])
+    busy(scr, "Starting...", 0, 3, step="Reading what is installed")       # something on screen at once (it was black for seconds)
     note = auto_update(scr)
     if note == "restart": restart(scr)
-    st = {"rot": s["menu_rot"]}; load_state(st)
+    st = {"rot": s["menu_rot"]}; load_state(st, start=True)
     checks = init_checks(st); st["checks"] = checks
+    busy(scr, "Starting...", 1, 3, step="Counting the games"); tally(checks)
+    busy(scr, "Starting...", 2, 3, step="Drawing the menu")
     cnt = lambda: tally(checks); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
     vm("started")       # the menu came up: a script update needs no rollback
     warm = [not isinstance(scr, Plain)]
+    if not warm[0]: check_later(st)
     try:
         if note: ask(scr, "Game data", note, ["OK"])
         o = st["state"].get("other_tool")
@@ -1173,7 +1191,7 @@ def main():
             else:
                 import fbmenu as F
                 if not F.pending(): draw_main(scr, st, checks, focus, btn, cnt())
-                if warm[0]: warm[0] = False; warm_up(checks)
+                if warm[0]: warm[0] = False; check_later(st); warm_up(checks)
                 raw = F.read_key()
                 if focus < len(ITEMS) and raw in F.KEY_RIGHT and ITEMS[focus] in OPENS: raw = b"\r"     # Right opens a screen, like A
                 elif page_key(raw, focus < len(ITEMS)): continue

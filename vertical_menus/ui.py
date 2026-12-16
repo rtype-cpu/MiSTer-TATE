@@ -412,12 +412,12 @@ def describe(key, st, checks, cnt):
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
                 "the script switches back to it and removes the modified one.\f" + table)
     return {
-        "rotate": f"- now: {ROT_LONG[st['rot']].replace(' (C', ', c').replace(' (n', ', n').rstrip(')')}\n- A steps CW, CCW, normal\n- selects the matching menu",
+        "rotate": f"- now: {ROT_LONG[st['rot']].replace(' (C', ', c').replace(' (n', ', n').rstrip(')')}\n- A steps CW, CCW, normal\n- select the matching menu",
         "cw": f"- named {name('cw')}\n- {games('cw')} games\n- off: Install removes it",
         "ccw": f"- named {name('ccw')}\n- {games('ccw')} games\n- off: Install removes it",
         "scaler": (f"- for games that can't flip\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- your 15 kHz mode is kept\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
-        "romcheck": "- off: they stay in the list\n- turning it on scans them",
+        "romcheck": "- off: they stay in the list\n- scan them when turned on",
         "roms": (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
         "romscan": "- Read only operation"
                    + (f"\n- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),

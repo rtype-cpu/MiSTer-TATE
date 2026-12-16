@@ -13,7 +13,8 @@ right way up on that cabinet, each one pre-configured for that rotation:
 5. last resort: a flip the board never had (marked as *additional functionality over the original
    hardware*, listed in `vertical_menus/cores/EXTRA.txt`).
 
-Games it can't turn go to an **Other** folder. An optional MiSTer.ini scaler block covers some of those.
+Games it can't turn go to `_Organized/_9 Other vertical games`, sorted by reason. An optional MiSTer.ini
+scaler block covers some of those.
 
 The menu itself can be drawn CW, CCW or normal, so it reads right on a rotated screen.
 
@@ -45,16 +46,37 @@ Copy the one file [`rt-tate-setup.sh`](https://raw.githubusercontent.com/rtype-c
 to `/media/fat/Scripts/` and run **rt-tate-setup** from the Scripts menu. The first run downloads the
 script (~40 KB) and the game data (~900 KB), checks their sha256 and opens the menu; if the download
 fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
-The modified cores (~78 MB) are downloaded at Install, only when *Modified core files* (in *Install modified cores*) is ticked.
-**Remove** takes out everything it added; it never replaces an official core or MRA.
+The modified cores (~78 MB) are downloaded at Install, only when *Modified core files* (in *Modified cores and fixes*) is selected.
+**Remove** takes out what it added; it never replaces an official core or MRA.
 
 Each start checks for a newer script or game data (a few seconds at most; *Advanced options* turns it off).
 The script, the game data and the cores have their own versions; see [RELEASE.md](RELEASE.md).
 
-After update_all, run it again and press Install: the ticked *Update handling* jobs (new games,
-removed games, official cores that gain a flip, restoring our settings) run then. Nothing runs at boot.
+After update_all, run it again and press Install: it adds new games, tidies removed ones, switches to
+official cores that gained a flip and puts back deleted flip settings. Nothing runs at boot.
 
 **Check for updates** in the menu does the same on request and asks first.
+
+## The menu
+
+- **Setup** (main menu): *Installed* (green) or *Not installed* at the top right. Rotate this menu,
+  Vertical CW / CCW menu, Modified cores and fixes, Only games with ROMs, Super Attract Mode,
+  Advanced options, Check for updates. Changes wait for **Install**; **Exit** leaves without installing.
+- **Install** shows a checklist that ticks off as it goes (check cores, build each menu, per-game
+  settings, modified cores, MiSTer.ini lines, Organized folders, SAM list, core author .inis, save the
+  game list), with the elapsed time. The window after it shows per menu: games already upright, games
+  now upright by settings, games via modified cores, and the total.
+- **Remove** asks what to take out: the TATE menus, changed settings and saves, the core author .inis
+  the script added, or the script itself (everything).
+- **Advanced options**: folder names, Hide alternate versions, Hide organized folders, Hide adult games,
+  Hide 50 Hz games, New games folder, Auto-update at start, Show status, and **Extra core authors**.
+- **Extra core authors** adds a downloader .ini per selected author (`downloader/rt-tate_<author>.ini`);
+  run update_all, then Install again for their games. Authors already set up in another downloader .ini
+  show a grey tick (*detected as installed*) and are left alone.
+
+Each menu folder holds the games, `_Alternatives` (other versions of a game) and `_Organized` (By A-Z,
+Year, Decade, Manufacturer, System, Genre, Core, Players, Fix, then `_9 Other vertical games`). With
+*Hide organized folders* there is no `_Organized` and the Other folder sits at the menu's top level.
 
 ## Modified cores
 

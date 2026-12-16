@@ -15,7 +15,7 @@ Menu
                           flip cores, Modified MRAs, Game fixes. Its box on the main menu: selected = all
                           on, orange bar ([-]) = some on, empty = none
   Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
-  Scaler ini (optional)   MiSTer.ini scaler entries for games with no other way to turn. Unless your
+  Scaler ini (optional)   for a 15 kHz CRT: MiSTer.ini scaler entries for games with no other way to turn. Unless your
                           global video_mode is 15 kHz, each entry gets a 15 kHz one ([Menu]'s if that
                           is 15 kHz), so the CRT never gets the HDMI mode
   Update handling         what Install does after update_all (below)
@@ -247,13 +247,14 @@ Remove
   A window of parts to select: TATE menus (selected at the start), Changed settings and saves,
   Core author .inis, The script itself (takes everything else with it), or Remove everything.
   TATE menus: deletes both menu folders with their copies, the RT- cores Install added, the settings files (.CFG) and
-  start-up saves (.nvm), and the script's block in MiSTer.ini. Games an older version had hidden show again.
+  start-up saves (.nvm), and the script's block in MiSTer.ini (with the copy of MiSTer.ini Install kept, once the
+  block is out). Games an older version had hidden show again.
   Only files Install made, and only while they are still what Install wrote. A .CFG or .nvm file that
   was there before Install is never deleted, also when it is identical to the TATE one. Files that changed since
   (core options you saved, saves from playing) stay unless Changed settings and saves is selected; kept
   ones can be removed by a later Remove (the line shows while there are any). Saves put in by a version before 14 December 2026 have no such record and always stay (update.log
   lists them). Unselecting one menu and pressing Install does the same for that menu and deletes its changed files
-  too, without asking (the window after Install says how many). Deleted .CFG and .nvm
+  too, without asking (the window after Install says how many). Deleted changed .CFG and .nvm
   files are backed up to vertical_menus/backups/ (last 5 backups kept). The next Install asks whether to
   put changed settings back; played saves come back by themselves.
   Stays: official games, cores and ROMs, your own files and MiSTer.ini lines, the DIP settings and

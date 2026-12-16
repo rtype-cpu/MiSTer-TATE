@@ -255,8 +255,19 @@ last_key = [0.0]       # when the last key came (ui.warm_up waits while keys are
 KEYLOG = os.environ.get("VM_KEYLOG")       # a file: "k <time>" per key read, "f <time>" per screen written (lag tests, tools/test_lag.py)
 def _klog(tag):
     with open(KEYLOG, "a") as f: f.write(f"{tag} {time.time():.4f}\n")
-def read_key():
+WAKE = b"\x00wake"          # read_key(wake=True) gives this when another thread called wake(): redraw, something changed
+_wake = []
+def wake():
+    if not _wake: return
+    try: os.write(_wake[1], b"x")
+    except OSError: pass
+def _wake_fd():
+    if not _wake: _wake.extend(os.pipe())
+    return _wake[0]
+
+def read_key(wake=False):
     fd = sys.stdin.fileno(); own = _raw is None
+    wfd = _wake_fd() if wake else None
     if own: old = termios.tcgetattr(fd); tty.setraw(fd)
     try:
         while True:
@@ -265,7 +276,11 @@ def read_key():
                 if k is not None and not (k == b"\x1b" and len(_buf) == 0 and select.select([fd], [], [], 0.05)[0]): return k
                 if k == b"\x1b": _buf[:0] = k                                       # more of the sequence came: read it first
                 elif k is not None: return k
-            if not select.select([fd], [], [], 0.05 if _buf else None)[0]:
+            ready = select.select([fd] + ([wfd] if wfd is not None else []), [], [], 0.05 if _buf else None)[0]
+            if wfd is not None and wfd in ready:
+                os.read(wfd, 64)
+                if not _buf and fd not in ready: return WAKE
+            if fd not in ready:
                 if _buf: k = bytes(_buf); _buf.clear(); return k                      # an unfinished sequence: give it as it is
                 continue
             _buf.extend(os.read(fd, 64))
@@ -274,15 +289,24 @@ def read_key():
         if KEYLOG: _klog("k")
         if own: termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
+COLOURS = "\x01\x02\x03"
 def wrap(text, width):
+    """lines of at most width characters; a coloured paragraph (\x01-\x03 first) keeps its colour on every line, and a word
+    longer than a line is split over lines, never cut"""
     out = []
     for para in text.split("\n"):
-        line = ""
+        col = para[0] if para[:1] and para[0] in COLOURS else ""
+        if col: para = para[1:]
+        lines, line = [], ""
         for word in para.split(" "):
+            while len(word) > width:            # a long name or path: split over lines
+                if line: lines.append(line); line = ""
+                lines.append(word[:width]); word = word[width:]
             if len(line) + len(word) + (1 if line else 0) > width:
-                out.append(line); line = word[:width]
+                lines.append(line); line = word
             else: line = (line + " " + word) if line else word
-        out.append(line)
+        lines.append(line)
+        out += [col + l if l else l for l in lines]
     return out
 
 KEY_UP, KEY_DOWN = (b"\x1b[A", b"k", b"w"), (b"\x1b[B", b"j", b"s")

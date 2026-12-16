@@ -2,7 +2,7 @@
 
 TATE (vertical) game menus for MiSTer arcade cabinets with a rotated CRT.
 
-Run `mister-tate.sh` from the MiSTer Scripts menu. It adds a **CW** and/or **CCW** folder to the
+Run `rt-tate-setup.sh` from the MiSTer Scripts menu. It adds a **CW** and/or **CCW** folder to the
 main menu (default `_[ TATE CW ]` / `_[ TATE CCW ]`) holding every vertical game known to show the
 right way up on that cabinet, each one pre-configured for that rotation:
 
@@ -19,7 +19,7 @@ The menu itself can be drawn CW, CCW or normal, so it reads right on a rotated s
 
 ## Install
 
-Copy the one file [`mister-tate.sh`](https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE/main/mister-tate.sh)
+Copy the one file [`rt-tate-setup.sh`](https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE/main/rt-tate-setup.sh)
 to `/media/fat/Scripts/` and run **vertical_menus** from the Scripts menu. The first run downloads the
 script (~40 KB) and the game data (~900 KB), checks their sha256 and opens the menu; if the download
 fails, nothing is changed. Press **Install**: it shows what it will change and asks first.
@@ -66,7 +66,7 @@ tool's files.
 
 | Path | What |
 |---|---|
-| `mister-tate.sh` | the Scripts-menu launcher |
+| `rt-tate-setup.sh` | the Scripts-menu launcher |
 | `vertical_menus/ui.py` | the menu (framebuffer, rotated; `VM_PLAIN=1` for text) |
 | `vertical_menus/vm.py` | the engine; `python3 vm.py help` |
 | `vertical_menus/games.csv` | game data: rotation, fix, DIP / core bits per game |

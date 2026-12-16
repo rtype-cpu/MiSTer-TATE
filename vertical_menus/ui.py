@@ -31,8 +31,29 @@ def vm_live(scr, title, *a, ticks=None):
             except ValueError: continue
             busy(scr, title, best, 1, step=f[3])
         else: out.append(line)
-    p.wait()
+    p.wait(); _last_rc[0] = p.returncode
     return "".join(out).strip()
+
+_last_rc = [0]
+ERR = re.compile(r"Traceback|\bError\b|\berror:|failed|Could not|can't apply|SystemExit", re.I)
+def outcome(what, report):
+    """the Done window: "Installed with no errors." and the time, or the errors (one per line) and where the whole report is,
+    so a user can send it to us. The whole report goes to last_<what>.txt next to the script"""
+    path = os.path.join(HERE, f"last_{what.lower()}.txt")
+    try: open(path, "w").write(report + "\n")
+    except OSError: pass
+    lines = [l.strip() for l in report.splitlines()]
+    took = next((l for l in lines if re.match(r"(Install|Remove) took ", l)), "")
+    errs = [l for l in lines if l and ERR.search(l)]
+    if _last_rc[0] and not errs: errs = [l for l in lines if l][-3:] or [f"{what} stopped (exit code {_last_rc[0]})"]
+    warns = [l[9:] for l in lines if l.startswith("WARNING: ")]
+    past = {"Install": "Installed", "Remove": "Removed"}[what]
+    if not errs: text = f"{past} with no errors." + (f"\n{took}." if took else "")
+    else:
+        head = f"{what} stopped with an error:" if _last_rc[0] else f"{past} with {len(errs)} error{'s' * (len(errs) > 1)}:"
+        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report: Scripts/vertical_menus/last_{what.lower()}.txt (please send it to us)"
+    if warns: text += "\n\nCheck:\n" + "\n".join("- " + w for w in warns)
+    return text
 
 # Rotate this menu: CW -> CCW -> normal -> CW (CW and CCW are 180 apart, so a flipped screen is one press away)
 ROT_NEXT = {"cw": "ccw", "ccw": "0", "0": "cw"}
@@ -725,7 +746,7 @@ def do_install(scr, checks, st):
         opts += o
     report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
     if "Install took" in report: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
-    ask(scr, "Done", report or "Nothing to change.", ["OK"])
+    ask(scr, "Done", outcome("Install", report), ["OK"])
     return True
 
 def ask_settings(scr, menus):
@@ -1217,7 +1238,7 @@ def main():
                 if opts is not None:
                     out = vm_live(scr, "Removing", "revert", *opts)
                     load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
-                    ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
+                    ask(scr, "Removed", outcome("Remove", out) if out else "Nothing was installed.", ["OK"])
     finally:
         w = None if isinstance(scr, Plain) else launcher()
         scr.close(BYE if w else None)

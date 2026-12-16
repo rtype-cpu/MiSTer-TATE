@@ -17,6 +17,24 @@ from fbfont import W as GW, H as GH, GLYPHS
 
 FB = "/dev/fb0"
 SYS = "/sys/class/graphics/fb0"
+FBMODE, CMD = "/sys/module/MiSTer_fb/parameters/mode", "/dev/MiSTer_cmd"
+SMALL = (320, 240)      # the page on a big (HDMI) framebuffer: the MiSTer scales it up, like the 15 kHz screen
+
+def fb_small():
+    """On HDMI the framebuffer is the TV's size (1920x1080 = 8 MB a page: ~0.2-0.5 s a key press in Python). Ask the MiSTer for a
+    320x240 page it scales up: the same layout as the 15 kHz CRT, a quarter of its pixels. Returns the command that puts it back"""
+    try:
+        f = open(FBMODE).read().split()
+        fmt, rb, w, h = f[0], f[1], int(f[2]), int(f[3])
+        if w <= 640 and h <= 480: return None              # a 15 kHz or small mode: leave it
+        open(CMD, "w").write(f"fb_cmd1 {fmt} {rb} {SMALL[0]} {SMALL[1]}\n")
+        import time
+        for _ in range(40):         # the MiSTer applies it in its main loop
+            time.sleep(0.05)
+            if open(SYS + "/virtual_size").read().strip() == f"{SMALL[0]},{SMALL[1]}": return f"fb_cmd1 {fmt} {rb} {w} {h}\n"
+        open(CMD, "w").write(f"fb_cmd1 {fmt} {rb} {w} {h}\n")      # not taken: back as it was
+    except (OSError, ValueError, IndexError): pass
+    return None
 
 # the "Night" colours (tried out in script/prototype): black page, cyan cursor bar and headings
 BG, FG, WHITE, YEL = 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFF55
@@ -27,8 +45,10 @@ TICK, PART = 0x00A800, 0xC87800                            # tick boxes: on, onl
 class FBScreen:
     def __init__(self, rot="cw", scale=None, fbpath=FB, size=None):
         self.rot = rot
+        self.restore = None
         if size: self.w, self.h, self.bpp = size[0], size[1], 4; self.stride = self.w * 4
         else:
+            self.restore = fb_small()
             self.w, self.h = map(int, open(SYS + "/virtual_size").read().split(","))
             self.bpp = int(open(SYS + "/bits_per_pixel").read()) // 8
             self.stride = int(open(SYS + "/stride").read())
@@ -66,6 +86,9 @@ class FBScreen:
             self.flush()
         finally:
             os.close(self.fd); raw_off()
+            if self.restore:
+                try: open(CMD, "w").write(self.restore)
+                except OSError: pass
             sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if goodbye else "\033[2J\033[H")); sys.stdout.flush()
 
     # ---- drawing in logical (upright) pixels ----
@@ -121,6 +144,7 @@ class FBScreen:
 
     # ---- turn the page and write it to the framebuffer ----
     def flush(self):
+        """write the whole page: one write() is faster than many small ones (tried changed-rows-only: slower in Python)"""
         lw, px = self.lw, self.px
         if self.rot == "cw":      # monitor turned clockwise: its left edge is the top as seen
             rows = [px[(lw - 1 - fy)::lw] for fy in range(self.h)]       # fb row fy = logical column lw-1-fy

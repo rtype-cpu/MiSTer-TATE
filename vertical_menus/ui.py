@@ -536,6 +536,7 @@ def gamefix_help(on):
 
 def describe(key, st, checks, cnt):
     """the help text of an item or button: what it does, then a fact or two ("- "); "\\f" starts a new page"""
+    if callable(cnt): cnt = cnt()       # the Remove window passes the count as a function: its buttons' help crashed on it (2026-12-16)
     ch = st["state"].get("changes", {}).get("todo", 0)
     name = lambda m: checks["names"][m][1:]
     def games(m):          # what Install would give with the ticks as they are now (the main line's number)

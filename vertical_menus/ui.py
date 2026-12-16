@@ -17,22 +17,77 @@ def vm(*a, ticks=None):
     return (r.stdout + r.stderr).strip()
 
 def vm_live(scr, title, *a, ticks=None):
-    """vm.py with the progress bar: its "\x01P done total step" lines move the bar (never backwards), the rest is its report"""
+    """vm.py with the progress screen: its "\x01P done total step" lines move the bar (never backwards), "\x01L" (the checklist)
+    and "\x01I key" (the current line) draw the checklist (2026-12-16), the rest is its report. A reader thread, so the
+    elapsed time still moves during a long quiet step"""
+    import threading, queue
     env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
     busy(scr, title, 0, 1, step="Starting")
     p = subprocess.Popen([sys.executable, os.path.join(HERE, "vm.py"), *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, env=env, bufsize=1)
-    out = []; best = 0.0
-    for line in p.stdout:
+    q = queue.Queue()
+    def reader():
+        for line in p.stdout: q.put(line)
+        q.put(None)
+    threading.Thread(target=reader, daemon=True).start()
+    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.time()}
+    while True:
+        try: line = q.get(timeout=1)
+        except queue.Empty: line = ""
+        if line is None: break
         if line.startswith("\x01P "):
             f = line.rstrip("\n").split(" ", 3) + [""]
-            try: best = max(best, min(1.0, int(f[1]) / max(1, int(f[2]))))
+            try: st["f"] = max(st["f"], min(1.0, int(f[1]) / max(1, int(f[2]))))
             except ValueError: continue
-            busy(scr, title, best, 1, step=f[3])
-        else: out.append(line)
+            st["step"] = f[3]
+            if f[3] == "Done" and st["items"]: st["cur"] = len(st["items"])      # every line ticked off before the Done window
+        elif line.startswith("\x01L "):
+            try: st["items"] = json.loads(line[3:]) or None; st["cur"] = -1
+            except ValueError: pass
+        elif line.startswith("\x01I "):
+            keys = [k for k, _ in st["items"] or []]; k = line[3:].strip()
+            if k in keys: st["cur"] = max(st["cur"], keys.index(k))
+        elif line:
+            out.append(line)
+            if ERR.search(line): st["probs"] += 1
+        if st["items"]: checklist(scr, title, st)
+        else: busy(scr, title, st["f"], 1, step=st["step"])
     p.wait(); _last_rc[0] = p.returncode
     return "".join(out).strip()
+
+_plain_item = [None]
+def checklist(scr, title, st):
+    """the Install / Remove screen: title and elapsed time, the bar and percentage, then the steps: [X] done (green),
+    [>] now (white, what it is doing under it), [ ] to come (grey); a yellow problem count; "Don't turn off the MiSTer" """
+    import fbmenu as F
+    items, cur, pct = st["items"], st["cur"], f"{int(100 * st['f'])}%"
+    if isinstance(scr, Plain):
+        if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{pct:>4}] {items[cur][1]}", flush=True)
+        return
+    W, R = scr.cols, scr.rows; GREEN = 0x55FF55
+    F.panel(scr, title, V.mmss(time.time() - st["t0"]), F.WHITE)
+    scr.box(1, 2, W - 6, 3, F.BAR); scr.box(1, 2, 1 + int((W - 7) * st["f"]), 3, F.WHITE)
+    scr.text(W - 5, 2, f"{pct:>4}", F.YEL)
+    sub = re.sub(r"^(CW|CCW): (installing |linking files, )?", "", st["step"] or "")
+    sub = sub[:1].upper() + sub[1:]
+    lines = []
+    for i, (_, label) in enumerate(items):
+        if i < cur: lines.append(("[X] " + label, GREEN))
+        elif i == cur:
+            lines.append(("[>] " + label, F.WHITE))
+            if sub and sub != "Done": lines += [("    " + l, F.HEAD) for l in F.wrap(sub, W - 6)[:2]]
+        else: lines.append(("[ ] " + label, F.GREYED))
+    top, bottom = 4, R - 3          # the problem count and the notice below the list
+    room = bottom - top
+    first = 0
+    if len(lines) > room:           # a short screen: keep the current line (and the one under it) in view
+        at = next((j for j, (t, _) in enumerate(lines) if t.startswith("[>]")), 0)
+        first = max(0, min(at - 1, len(lines) - room))
+    for j, (t, c) in enumerate(lines[first:first + room]): scr.text(1, top + j, t[:W - 2], c)
+    if st["probs"]: scr.text(1, R - 2, f"{st['probs']} problem{'s' if st['probs'] > 1 else ''} so far"[:W - 2], F.YEL)
+    scr.text(1, R - 1, "Don't turn off the MiSTer"[:W - 2], F.DIM)
+    scr.flush()
 
 _last_rc = [0]
 ERR = re.compile(r"Traceback|\bError\b|\berror:|failed|Could not|can't apply|SystemExit", re.I)

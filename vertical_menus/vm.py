@@ -233,8 +233,16 @@ class Progress:
         self.est = {}       # menu -> the units apply() counted in for its Install
         self.t0 = self.tp = time.time(); self.times = {}      # step -> seconds (update.log)
     def add(self, n): self.total += max(0, int(n))
-    def step(self, text, n=None):
+    def plan(self, items):
+        """the checklist ui.py shows (2026-12-16): [(key, line)], each line at most 26 characters; item(key) makes one current
+        (the lines above it count as done, also any skipped)"""
+        if self.on: print("\x01L " + json.dumps(items), flush=True)
+    def item(self, key):
+        if self.on: print(f"\x01I {key}", flush=True)
+    def step(self, text, n=None, count=None):
+        """count: this step does that many units, shown as "done / count" after the text"""
         if n is not None: self.add(n)
+        self.cnt = (self.done, count) if count else None
         now = time.time()
         if self.text: self.times[self.text] = self.times.get(self.text, 0.0) + now - self.tp
         self.tp = now; self.text = text; self.emit(True)
@@ -249,8 +257,9 @@ class Progress:
         if not self.on: return
         now = time.time()
         if not force and now - self.t < 0.25: return
-        self.t = now; tot = max(self.total, self.done, 1)
-        print(f"\x01P {self.done} {tot} {self.text}", flush=True)
+        self.t = now; tot = max(self.total, self.done, 1); c = getattr(self, "cnt", None)
+        txt = self.text + (f"  {min(self.done - c[0], c[1]):,} / {c[1]:,}" if c else "")
+        print(f"\x01P {self.done} {tot} {txt}", flush=True)
 def mmss(sec):
     sec = int(round(sec)); return f"{sec // 60} min {sec % 60:02d} s" if sec >= 60 else f"{sec} s"
 PROG = Progress()
@@ -1209,7 +1218,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
     old_ini = list(m["ini"].get(menu, []))
     M = menu.upper()
-    PROG.step(f"{M}: reading the game list")
+    PROG.item(f"build:{menu}"); PROG.step(f"{M}: reading the game list")
     remove_menu(m, menu, quiet=True, keep_cfg=True, keep_cores=True, rebuild=True)
     m.setdefault("dirs", {})[menu] = name
     cfg_files("", fresh=True)
@@ -1262,7 +1271,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     todo = list(rows(mod, mras=mras)); ng = len(org_groups())
     est = PROG.est.pop(menu, None)
     if est is None: est = len(todo) * (1 + ng); PROG.add(est)     # apply() plans both menus at the start, so the bar doesn't jump back
-    PROG.step(f"{M}: installing MRAs")
+    PROG.step(f"{M}: installing MRAs", count=len(todo))
     for g in todo:
         PROG.tick()
         g = menu_row(g, menu)
@@ -1414,6 +1423,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     vis = [(g, how) for dst, g, how in entries if not (noalt and dst.startswith(astore + os.sep))]      # the hidden alternates don't count
     cnt["upright"] = sum(1 for g, how in vis if how == "as-is" and not own(g)); cnt["custom"] = sum(1 for g, _ in vis if own(g))
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
+    PROG.item(f"cfg:{menu}")
     flush_deferred()
     PROG.step(f"{M}: copying saves")
     shared = set()
@@ -1457,10 +1467,11 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: the fixed copy kept (see update.log)")
     unv = [g["mra"] for g in rows(mod, mras=mras) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
-    if used: PROG.step(f"{M}: copying modified cores"); copy_cores(m, used)
+    if used: PROG.item(f"cores:{menu}"); PROG.step(f"{M}: copying modified cores"); copy_cores(m, used)
     lost = [] if DRY else sorted(f for f in used if not os.path.isfile(os.path.join(ARC, "cores", f)))      # an entry must not name a core that isn't there
     if lost: say(f"  WARNING: {len(lost)} modified cores are not in _Arcade/cores, their games won't start: {', '.join(lost)}. Run Install again."); ulog(f"{menu}: cores missing after Install: {', '.join(lost)}")
     remove_cores(m, keep={f for v in m["modused"].values() for f in v})
+    if scaler: PROG.item(f"ini:{menu}")
     PROG.step(f"{M}: writing MiSTer.ini")
     if ini_add: ini_sections(m, menu, ini_add)
     elif m["ini"].get(menu): del m["ini"][menu]; ini_update(m)      # none needed any more: our sections for this menu go
@@ -1468,7 +1479,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if dropped and old_ini and scaler:
         say(f"  MiSTer.ini: {len(dropped)} scaler sections no longer needed taken out ({', '.join(dropped[:6])}{', ...' if len(dropped) > 6 else ''})")
         ulog(*[f"MiSTer.ini: [{x}] no longer needs the scaler, its section taken out" for x in dropped])
-    org = organize(m, menu, d, entries)
+    PROG.item(f"org:{menu}"); org = organize(m, menu, d, entries)
     PROG.step(f"{M}: New games folder")
     new = new_folder(m, menu, d, store, entries, seen_now, newdir)
     finish_pending(m)
@@ -1828,6 +1839,7 @@ def nvshared_drop(m, menu, keep=()):
 def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=False, planned=False):
     """rebuild (Install): the entries leave the manifest but stay on the card as _pending, for the new build to keep or delete"""
     n = 0; mine = [(key, p) for key in ("links", "files") for p, mm in m[key].items() if mm == menu]
+    if not rebuild: PROG.item(f"rm:{menu}")
     if not rebuild and mine: PROG.step(f"Removing {DIRS_SHORT.get(menu, menu)}", None if planned else len(mine))
     for key, p in mine:
         if rebuild: _pending[p] = key
@@ -1979,9 +1991,14 @@ def uninstall(parts):
     """the Remove window: any of menus, authors, script (--delete-cfg: the changed settings and saves go with the menus)"""
     if "script" in parts: parts = set(parts) | {"menus", "authors"}      # no script left to remove them later
     m = load_manifest()
+    items = [(f"rm:{menu}", "Remove " + (m.get("dirs", {}).get(menu) or DIRS[menu])) for menu in DIRS if "menus" in parts and installed(m, menu)]
+    if "authors" in parts and any(v == "ours" for v in authors_state().values()): items.append(("auth", "Remove core author .inis"))
+    if "script" in parts: items.append(("script", "Remove the script"))
+    PROG.plan(items)
     if "menus" in parts: revert(); m = load_manifest()
-    if "authors" in parts: authors_remove(m); save_manifest(m)
+    if "authors" in parts: PROG.item("auth"); authors_remove(m); save_manifest(m)
     if "script" in parts:
+        PROG.item("script")
         scripts = os.path.dirname(HERE)
         if os.path.basename(HERE) != "vertical_menus" or not os.path.isfile(os.path.join(HERE, "vm.py")): raise SystemExit("Not removing " + HERE)
         if os.path.isdir(NVBK) and _dir(NVBK):        # save backups outlive the script
@@ -2172,12 +2189,26 @@ def apply(jobs=True):
     for menu in DIRS:
         if t.get(menu):
             n = len(list(rows(modsel(t), mras=mras_on(t)))) * (1 + ng); PROG.est[menu] = n; PROG.add(n)
-    PROG.step("Checking cores")
-    get_cores(cores_needed(t))      # before anything changes: a failed download leaves the card as it was
+    need = cores_needed(t); m0 = load_manifest()
+    auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
+    auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
+    items = [("cores", "Download modified cores" if need else "Check cores"), ("other", "Check other games")]
+    for menu in DIRS:
+        if t.get(menu):
+            items.append((f"build:{menu}", "Build " + dir_name(menu))); items.append((f"cfg:{menu}", "Save per-game settings"))
+            if modcores_on(t): items.append((f"cores:{menu}", "Copy modified cores"))
+            if t.get("scaler"): items.append((f"ini:{menu}", "MiSTer.ini lines"))
+            if ng: items.append((f"org:{menu}", "Organized folders"))
+        elif installed(m0, menu): items.append((f"rm:{menu}", "Remove " + (m0.get("dirs", {}).get(menu) or DIRS[menu])))
+    if t.get("sam"): items.append(("sam", "SAM game list"))
+    if auth: items.append(("auth", "Core author .inis"))
+    items.append(("seen", "Save the game list")); PROG.plan(items)
+    PROG.item("cores"); PROG.step("Checking cores")
+    get_cores(need)      # before anything changes: a failed download leaves the card as it was
     if jobs: update_jobs(t)
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
-    PROG.step("Checking the other _Arcade games")
+    PROG.item("other"); PROG.step("Checking the other _Arcade games")
     moved, renewed, back = apply_hidden(m, bool(t.get("hide")))
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: {'hide' if DRY else 'hid'} {moved} other games/folders")
@@ -2186,13 +2217,14 @@ def apply(jobs=True):
         if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t))      # Organized hidden too: alternates stay in _Alternatives
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
-    PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
+    PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
+    if auth: PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
     save_mra_cache()
-    PROG.step("Saving the game list")
+    PROG.item("seen"); PROG.step("Saving the game list")
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT, every=True))
     except TimeoutError: pass
     m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes

@@ -14,7 +14,7 @@ DIR="$SCRIPTS/vertical_menus"
 
 if [ ! -f "$DIR/ui.py" ]; then
     echo "MiSTer-TATE: first run."
-    echo "Downloading from GitHub..."
+    echo "Downloading the script..."
     if ! python3 - "$UPDATES" "$SCRIPTS" <<'PY'
 import hashlib, json, os, shutil, subprocess, sys, zipfile
 updates, scripts = sys.argv[1], sys.argv[2]
@@ -23,8 +23,8 @@ tmp = os.path.join(scripts, ".mister-tate.tmp")
 def get(url, dst):
     r = subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--max-time", "300"] + ca + ["-o", dst, url],
                        stderr=subprocess.PIPE)
-    if r.returncode == 22: sys.exit("MiSTer-TATE is not published on GitHub yet.")
-    if r.returncode: sys.exit("Could not reach GitHub. Check the network.")
+    if r.returncode == 22: sys.exit("MiSTer-TATE is not published yet.")
+    if r.returncode: sys.exit("Could not download (offline?). Check the network.")
 shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
 try:
     get(updates, os.path.join(tmp, "updates.json"))

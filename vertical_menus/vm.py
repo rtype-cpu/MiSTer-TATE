@@ -2310,11 +2310,11 @@ def get_cores(need):
     if not need: return
     try: up = latest()
     except Exception as e:
-        if DRY: say(f"Modified cores: download {len(need)} from GitHub at Install (GitHub not reachable now)"); return
-        raise SystemExit(f"Could not reach GitHub to download {len(need)} modified cores ({str(e)[:120]}). Nothing was changed. "
+        if DRY: say(f"Modified cores: download {len(need)} at Install (can't check for updates now: offline?)"); return
+        raise SystemExit(f"Could not download {len(need)} modified cores (offline?) ({str(e)[:120]}). Nothing was changed. "
                          "Check the network, or untick Modified core files (in Install modified cores).")
     part = up["cores"]; mb = f" ({part['size'] / 1048576:.0f} MB)" if part.get("size") else ""
-    if DRY: say(f"Modified cores: download {len(need)} from GitHub{mb}"); return
+    if DRY: say(f"Modified cores: download {len(need)}{mb}"); return
     say(f"Modified cores: downloading {len(need)}{mb}...")
     tmp = os.path.join(HERE, ".cores.zip")
     try:

@@ -174,7 +174,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "more": "Change names and options", "checkupd": "Check for updates now", "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer",
          "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
          "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
-         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Ask GitHub at each start", "apply": "Install with these settings",
+         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Check updates at start", "apply": "Install with these settings",
          "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Exit script, no changes", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type your own name"}
@@ -837,12 +837,12 @@ def data_note(u):
 
 def check_updates(scr):
     """Check for updates (also what Auto-update at start does, without asking). True = the script changed: restart"""
-    busy(scr, "Checking GitHub...")
+    busy(scr, "Checking for updates...")
     try: r = json.loads(vm("checkupdate"))
     except ValueError: r = {"ok": False, "why": "offline"}
     if not r.get("ok"):
-        msg = {"norelease": "Nothing is published on GitHub yet. Try again later."}.get(
-            r.get("why"), "Could not reach GitHub. Check the MiSTer's network connection and try again.")
+        msg = {"norelease": "No update is published yet. Try again later."}.get(
+            r.get("why"), "Can't check for updates (offline?). Check the MiSTer's network connection and try again.")
         ask(scr, "Check for updates", msg, ["OK"]); return False
     have, lt = r["have"], r["latest"]
     if not (r["script"] or r["data"]):

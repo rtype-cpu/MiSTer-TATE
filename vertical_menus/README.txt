@@ -17,7 +17,7 @@ Menu
                           global video_mode is 15 kHz, each entry gets a 15 kHz one ([Menu]'s if that
                           is 15 kHz), so the CRT never gets the HDMI mode
   Update handling         what Install does after update_all (below)
-  Advanced options        the CW / CCW folder names, Hide adult games, auto-update
+  Advanced options        the CW / CCW folder names, Hide adult games, auto-update, Extra core authors
   Check for updates       asks GitHub for a newer script and game data; asks before downloading
   Install                 shows the changes, asks, then applies the ticks (they are saved only here)
   Exit                    with changes not installed: Yes = Install, No = leave unchanged
@@ -242,7 +242,9 @@ Saved settings of the original games
   Flipped menu copies use the core's default buttons, not maps saved for the original game.
 
 Remove
-  Deletes both menu folders with our copies, the RT- cores we added, our settings files (.CFG) and
+  A window of parts to select: TATE menus (selected at the start), Changed settings and saves,
+  Core author .inis, The script itself (takes everything else with it), or Remove everything.
+  TATE menus: deletes both menu folders with our copies, the RT- cores we added, our settings files (.CFG) and
   start-up saves (.nvm), and our block in MiSTer.ini. Games an older version had hidden show again.
   Only files Install made, and only while they are still what Install wrote. A .CFG or .nvm file that
   was there before Install is never deleted, also when it is identical to ours. Files that changed since
@@ -253,7 +255,15 @@ Remove
   put changed settings back; played saves come back by themselves.
   Stays: official games, cores and ROMs, your own files and MiSTer.ini lines, the DIP settings and
   button maps the MiSTer saved for our copies, and this script with its downloaded cores, log and
-  backups.
+  backups (unless The script itself is selected: its save backups then move to config/vertical_menus-backups).
+
+Extra core authors (Advanced options)
+  Arcade cores outside the official list. Install writes one file per selected author,
+  /media/fat/downloader/rt-tate_<author>.ini (the folder is made if it isn't there); Downloader and
+  update_all read every .ini in that folder. Then run update_all, and Install again for their games.
+  An author already set up in downloader.ini or any other downloader .ini (same db_id or db_url) shows
+  as already set up and is never touched. Remove deletes only the rt-tate_*.ini files, and the folder only
+  if Install made it and it is empty.
 
 Update handling (no boot check: the jobs run when you press Install)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,

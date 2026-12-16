@@ -10,6 +10,7 @@ it): the MiSTer looks for an MRA's core in <first _folder>/cores, as for Arcade 
   vm.py scaler cw|ccw [--dry-run]    the same, with per-game MiSTer.ini scaler entries
   vm.py remove cw|ccw [--dry-run]    remove one menu (and its ini lines)
   vm.py revert [--dry-run]           remove everything this script made, show hidden games again
+  vm.py uninstall PART...            Remove window: menus [--delete-cfg], authors (rt-tate_*.ini), script (this folder too)
   vm.py state                        JSON: what is installed (for the menu)
   vm.py status                       what is installed
 
@@ -1886,6 +1887,105 @@ def revert():
             if os.path.exists(f): os.remove(f)
         PROG.done = PROG.total; PROG.step("Done"); say(PROG.report("Remove"))
 
+# ---------------------------------------------------------------- Extra core authors (Advanced options)
+# Downloader (and update_all) read every *.ini in /media/fat/downloader/ and every /media/fat/downloader_*.ini as drop-in
+# databases besides downloader.ini (Downloader config_reader._discover_fs_drop_in_files). Install writes one file of its own
+# per selected author, downloader/rt-tate_<owner>.ini; a database already set up anywhere else (same db_id or db_url) is
+# never touched and gets no file. Remove deletes only these files, and the folder only if Install made it and it is empty.
+DL_DIR = os.path.join(ROOT, "downloader")
+AUTH_PRE = "rt-tate_"
+AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists, 2026-12-16), cores, db_url
+    ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
+    ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
+    ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
+    ("rmonic79/rmcores", "rmcores", "rmonic79", 16, 36, 9, "https://raw.githubusercontent.com/rmonic79/rmcores/db/db.json.zip"),
+    ("decoryah/MiSTer_decoryah", "decoryah", "decoryah", 23, 28, 41, "https://raw.githubusercontent.com/decoryah/MiSTer_decoryah/db/db.json.zip"),
+    ("TomSVR-Mister/TomSVR-Arcade-Cores", "TomSVR", "TomSVR", 23, 19, 35, "https://raw.githubusercontent.com/TomSVR-Mister/TomSVR-Arcade-Cores/db/db.json.zip"),
+    ("TheJesusFish/Slop-Core", "Slop Cores", "TheJesusFish", 14, 28, 7, "https://raw.githubusercontent.com/TheJesusFish/Slop-Core/db/db.json.zip"),
+    ("kuzearcade/kuzecores", "kuzecores", "kuzearcade", 20, 17, 14, "https://raw.githubusercontent.com/kuzearcade/kuzecores/db/db.json.zip"),
+    ("bazset/MiSTer_BAZSET", "bazset", "bazset", 19, 10, 73, "https://raw.githubusercontent.com/bazset/MiSTer_BAZSET/db/db.json.zip"),
+    ("asturur/Mister-cores", "asturur", "Andrea Bogazzi", 17, 12, 9, "https://raw.githubusercontent.com/asturur/Mister-cores/db/db.json.zip"),
+    ("Gm0rk/Gm0rkCores", "Gm0rkCores", "Gm0rk", 13, 13, 6, "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"),
+    ("jlrh/jlrh-misterfpga-db", "jlrh", "jlrh", 3, 11, 47, "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"),
+    ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip")]
+
+def _dir(d):
+    try: return sorted(os.listdir(d))
+    except OSError: return []
+
+def auth_file(db): return os.path.join(DL_DIR, AUTH_PRE + db.split("/")[0].lower() + ".ini")
+
+def dl_inis():
+    """every .ini Downloader reads: downloader.ini, downloader_*.ini next to it, downloader/*.ini"""
+    out = [os.path.join(ROOT, "downloader.ini")] if os.path.isfile(os.path.join(ROOT, "downloader.ini")) else []
+    out += sorted(os.path.join(ROOT, f) for f in _dir(ROOT) if f.lower().startswith("downloader_") and f.lower().endswith(".ini"))
+    out += sorted(os.path.join(DL_DIR, f) for f in _dir(DL_DIR) if f.lower().endswith(".ini") and not f.startswith("."))
+    return [p for p in out if os.path.isfile(p)]
+
+def authors_state():
+    """{db_id: "ours" (our rt-tate_ file), "theirs" (set up in another downloader .ini, by db_id or db_url) or ""}"""
+    theirs = set()
+    for p in dl_inis():
+        if os.path.basename(p).lower().startswith(AUTH_PRE): continue
+        try: text = open(p, encoding="utf-8", errors="replace").read()
+        except OSError: continue
+        theirs |= {x.strip().lower() for x in re.findall(r"(?m)^\s*\[([^\]]+)\]", text)}
+        theirs |= {x.strip("\"' ").lower() for x in re.findall(r"(?mi)^\s*db_url\s*=\s*(\S+)", text)}
+    return {a[0]: "theirs" if a[0].lower() in theirs or a[6].lower() in theirs else "ours" if os.path.isfile(auth_file(a[0])) else ""
+            for a in AUTHORS}
+
+def authors_apply(m, want):
+    """our downloader .ini files for exactly these authors (those not set up elsewhere)"""
+    st = authors_state(); want = set(want or ()); added, gone = [], []
+    for a in AUTHORS:
+        f = auth_file(a[0]); mine = os.path.isfile(f)
+        if a[0] in want and st[a[0]] == "":
+            if not os.path.isdir(DL_DIR):
+                if not DRY: os.makedirs(DL_DIR)
+                m["dl_dir_made"] = True
+            if not DRY: write_text(f, f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n")
+            added.append(a[1])
+        elif mine and (a[0] not in want or st[a[0]] == "theirs"):      # set up elsewhere since: no second copy
+            if not DRY: os.remove(f)
+            gone.append(a[1])
+    if gone: say(f"downloader: removed {len(gone)} core author .ini ({', '.join(gone)})")
+    if added: say(f"downloader: added {len(added)} core author .ini ({', '.join(added)}); run update_all, then Install again for their games")
+    dl_dir_drop(m)
+
+def dl_dir_drop(m):
+    if m.get("dl_dir_made") and os.path.isdir(DL_DIR) and not _dir(DL_DIR):
+        if not DRY: os.rmdir(DL_DIR)
+        m.pop("dl_dir_made")
+
+def authors_remove(m):
+    n = 0
+    for a in AUTHORS:
+        if os.path.isfile(auth_file(a[0])):
+            if not DRY: os.remove(auth_file(a[0]))
+            n += 1
+    had = os.path.isdir(DL_DIR); dl_dir_drop(m)
+    if not DRY: s = settings(); s["authors"] = []; save_settings(s)
+    if n: say(f"downloader: removed {n} rt-tate_*.ini" + (" and the folder Install made" if had and not os.path.isdir(DL_DIR) else ""))
+
+def uninstall(parts):
+    """the Remove window: any of menus, authors, script (--delete-cfg: the changed settings and saves go with the menus)"""
+    if "script" in parts: parts = set(parts) | {"menus", "authors"}      # no script left to remove them later
+    m = load_manifest()
+    if "menus" in parts: revert(); m = load_manifest()
+    if "authors" in parts: authors_remove(m); save_manifest(m)
+    if "script" in parts:
+        scripts = os.path.dirname(HERE)
+        if os.path.basename(HERE) != "vertical_menus" or not os.path.isfile(os.path.join(HERE, "vm.py")): raise SystemExit("Not removing " + HERE)
+        if os.path.isdir(NVBK) and _dir(NVBK):        # save backups outlive the script
+            keep = os.path.join(CFG, "vertical_menus-backups")
+            if not DRY: os.makedirs(keep, exist_ok=True); [shutil.move(os.path.join(NVBK, f), os.path.join(keep, f)) for f in _dir(NVBK)]
+            say(f"Save backups kept in {os.path.relpath(keep, ROOT)}")
+        if not DRY:
+            for f in ("rt-tate-setup.sh", "mister-tate.sh", "vertical_menus.sh"):
+                if os.path.isfile(os.path.join(scripts, f)): os.remove(os.path.join(scripts, f))
+            shutil.rmtree(HERE, ignore_errors=True)
+        say("Scripts: removed rt-tate-setup.sh and Scripts/vertical_menus")
+
 def remove(menu):
     m = load_manifest(); remove_menu(m, menu)
     if m.get("sam", {}).get("menu") == menu: sam_off(m)
@@ -2080,6 +2180,7 @@ def apply(jobs=True):
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu); save_manifest(m)
     PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
+    if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
     save_mra_cache()
@@ -2435,11 +2536,12 @@ def lock():
 
 if __name__ == "__main__":
     cmd = args[0] if args else "status"
-    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "update", "autoupdate", "rollback") else None
+    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "uninstall", "update", "autoupdate", "rollback") else None
     if cmd == "install": install(args[1])
     elif cmd == "scaler": install(args[1], scaler=True)
     elif cmd == "remove": remove(args[1])
     elif cmd == "revert": revert()
+    elif cmd == "uninstall": uninstall(args[1:])
     elif cmd == "apply": apply()
     elif cmd == "refresh": refresh("--if-changed" in sys.argv)
     elif cmd == "check": print(json.dumps(check()))

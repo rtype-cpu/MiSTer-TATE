@@ -249,11 +249,11 @@ KEY_LEFT, KEY_RIGHT = (b"\x1b[D", b"h", b"a"), (b"\x1b[C", b"l", b"d")
 KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08", b"q")
 KEY_PGUP, KEY_PGDN = (b"\x1b[5~",), (b"\x1b[6~",)
 
-def panel(scr, title, right=""):
-    """a fresh page: title bar on top, right: a short notice at its right end"""
+def panel(scr, title, right="", colour=None):
+    """a fresh page: title bar on top, right: a short notice at its right end (yellow, or this colour)"""
     W = scr.cols
     scr.clear(BG); scr.box(0, 0, W, 1, BAR); scr.text(1, 0, title.strip(), WHITE)
-    if right: scr.text(W - 1 - len(right), 0, right, YEL)
+    if right: scr.text(W - 1 - len(right), 0, right, YEL if colour is None else colour)
 
 BUTTON = {"Install": 0x006800, "Yes": 0x006800, "OK": 0x006800, "Remove": 0x900000}      # the others dark grey
 def draw_buttons(scr, row, buttons, sel, active=True):

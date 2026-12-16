@@ -807,12 +807,33 @@ def gfix_core(f, g):
     r = f.get("to_rbf") or ""; c = g.get("modcore") or ""      # rows() empties modcore when the modified cores are off
     return c if r and c.lower().startswith((r.lower() + "_", r.lower() + ".")) else ""
 
+_NAMES = {}
+def _names_in(d):
+    """a folder's file names, listed again only when the folder changes (its mtime): gfix_check globbed _Arcade/cores (hundreds of
+    files) once per game fix, 2-9 s for the game fixes help page on the MiSTer (2026-12-16)"""
+    try: mt = os.stat(d).st_mtime_ns
+    except OSError: return []
+    hit = _NAMES.get(d)
+    if hit and hit[0] == mt: return hit[1]
+    names = [x for x in os.listdir(d) if not x.startswith(".")]
+    _NAMES[d] = (mt, names); return names
+
+def _match_in(d, pat):
+    """the names in folder d matching a glob pattern (as glob.glob, case-sensitive), kept until the folder changes"""
+    names = _names_in(d); key = (d, pat); hit = _NAMES.get(key)
+    if hit and hit[0] is names: return hit[1]
+    rx = re.compile(__import__("fnmatch").translate(pat)).match
+    out = [x for x in names if rx(x)]; _NAMES[key] = (names, out); return out
+
 def gfix_check(f, core="", ours=()):
     """check_fixes.py's state of the official file: (NEEDED / APPLIED / CHANGED / MISSING / NO-CORE, its path)
     core: a modified core this Install will put in; ours: the ones an earlier Install put in (lower case), which count only as "core\""""
     def have(r):
-        fs = [os.path.basename(p) for p in __import__("glob").glob(os.path.join(ROOT, r))]
-        return any(x.lower() not in ours for x in fs) or bool(core) and __import__("fnmatch").fnmatch(core, os.path.basename(r))
+        import fnmatch
+        d, pat = os.path.split(os.path.join(ROOT, r))
+        fs = _match_in(d, pat) if not any(c in d for c in "*?[") else \
+             [os.path.basename(p) for p in __import__("glob").glob(os.path.join(ROOT, r))]
+        return any(x.lower() not in ours for x in fs) or bool(core) and fnmatch.fnmatch(core, os.path.basename(r))
     p = os.path.join(ROOT, f["file"])
     if not os.path.isfile(p) and f["file"].startswith("_Arcade/"):
         h = os.path.join(HID, f["file"][len("_Arcade/"):]); p = h if os.path.isfile(h) else p

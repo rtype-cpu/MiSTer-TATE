@@ -175,7 +175,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
          "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
          "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Ask GitHub at each start", "apply": "Install with these settings",
-         "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Return to the Scripts menu", "Back": "Back to the main menu",
+         "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Exit script, no changes", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type your own name"}
 XS = {}         # one screen's own short lines, over SHORT (the folder-name screen's Back)
@@ -192,6 +192,8 @@ ORDER = V.ORDER
 
 def organize_help(checks, top=999):
     """the groups, then each menu's System folders by game count"""
+    ck = ("orghelp", tally_key(dict(checks, noalt=False)), top)      # describe() builds every help text on each move: work it out once
+    if ck in _cache: return _cache[ck]
     out = "- by A-Z, year, decade, maker\n- system, genre, core\n- players, fix"
     t = tally(dict(checks, noalt=False))
     for m in ("cw", "ccw"):
@@ -202,7 +204,7 @@ def organize_help(checks, top=999):
         rows = [f"{k[:23]} {v}" for k, v in list(c.items())[:top]]
         more = len(c) - top
         out += f"\f{m.upper()}: {len(c)} System folders\n" + "\n".join(rows) + (f"\n+{more} more" if more > 0 else "")
-    return out
+    _cache[ck] = out; return out
 
 def on_modcore(g, p):
     """the menu entry starts one of our modified cores (as vm.install): a flipped copy names it; a plain link keeps the MRA's own
@@ -215,6 +217,29 @@ def on_modcore(g, p):
         src = V.src_path(g["mra"])
         _cache[k] = V.mra_tag(open(src, encoding="utf-8", errors="replace").read(), "rbf") if src else ""
     return _cache[k].startswith("RT-")
+
+def memo(key, fn):
+    """help pages that read the card's files (game fixes ~1.4 s on the MiSTer): once per visit of the menu; Install and Remove clear them"""
+    if key not in _cache: _cache[key] = fn()
+    return _cache[key]
+
+def warm_up(checks):
+    """after the menu is up: work out the slow help pages and the counts More settings shows, so the first visit doesn't stall.
+    A background thread; anything it hasn't finished is simply worked out when asked (same result, nothing shared is changed half-way)"""
+    import threading
+    c = dict(checks)
+    jobs = [lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
+            lambda: memo(("help", "modcore"), modcore_table), lambda: memo(("help", "fb"), fb_table),
+            lambda: memo(("help", "gamefixes", bool(c["gamefixes"])), lambda: gamefix_help(bool(c["gamefixes"]))),
+            lambda: memo(("help", "mras"), mra_help)]
+    def run():
+        for j in jobs:
+            try: j()
+            except Exception: pass
+    threading.Thread(target=run, daemon=True).start()
+
+def forget_help():
+    for k in [k for k in _cache if k[0] == "help"]: del _cache[k]
 
 def modcore_table():
     """games in each menu's main list that run on one of our modified cores, per core (rbf name before the date)"""
@@ -345,15 +370,15 @@ def describe(key, st, checks, cnt):
         short = {"fbflips": "Frame-buffer flips"}      # one line each: a help line on the turned screen is 29 characters
         return (f"Ticked ({'/'.join(m.upper() for m in ms)} games):\n"
                 + "\n".join(f"- {short.get(k, NAMES[k])} " + "/".join(str(cnt[m][k]) for m in ms) for k in on))
-    if key == "mras": return mra_help()
-    if key == "gamefixes": return gamefix_help(bool(checks["gamefixes"]))
+    if key == "mras": return memo(("help", "mras"), mra_help)
+    if key == "gamefixes": on = bool(checks["gamefixes"]); return memo(("help", "gamefixes", on), lambda: gamefix_help(on))
     if key == "fbflips":
-        tot, ncores, table = fb_table()
+        tot, ncores, table = memo(("help", "fb"), fb_table)
         return ("- for boards with no flip\n- 1 frame (1/60 s) late\n"
                 f"- CW {tot['cw']} / CCW {tot['ccw']} games\n- {ncores} cores"
                 + ("" if checks["modcores"] else "\n- needs Modified core files") + "\f" + table)
     if key == "modcores":
-        tot, table = modcore_table()
+        tot, table = memo(("help", "modcore"), modcore_table)
         return (f"- CW {tot['cw']} / CCW {tot['ccw']} games\n- off: official core or Other"
                 "\fInstall cores modified to allow screen rotation where they previously did not support it\n"
                 "Methods used, in order:\n"
@@ -393,7 +418,7 @@ def describe(key, st, checks, cnt):
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
                    + "- remove unselected options\n- tidy up after update_all\n- your own saves untouched\n- report at the end",
         "Remove": "- remove both menus\n- keep your own files\n- confirm before removing",
-        "Exit": "- ask to install changes",
+        "Exit": "- unsaved ticks are lost",
     }[key]
 
 # ---------------------------------------------------------------- MiSTer SAM (Super Attract Mode)
@@ -507,7 +532,8 @@ def give(st, checks):
     """{menu: (games, scaler games) or None (off)} that Install would give with the current ticks: the installed numbers, changed by what
     the touched ticks add or take away; a menu that isn't installed: the numbers for a MiSTer with every official file"""
     sm = st["state"]["menus"]; now = tally(checks); was = tally(dict(checks, **st["base"])); out = {}
-    rec = V.settings().get("tally_at_install") or {}       # what tally gave at the last Install: a newer script may count another way
+    rec = _cache.get("at_install")
+    if rec is None: rec = _cache["at_install"] = V.settings().get("tally_at_install") or {}       # what tally gave at the last Install: a newer script may count another way
     if rec.get("key") != repr(tally_key(dict(checks, **st["base"]))): rec = {}
     for m in ("cw", "ccw"):
         sc = now[m]["scaler"] if checks["scaler"] else 0
@@ -698,7 +724,7 @@ def do_install(scr, checks, st):
         if o is None: return False
         opts += o
     report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
-    if "Install took" in report: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s)
+    if "Install took" in report: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
     ask(scr, "Done", report or "Nothing to change.", ["OK"])
     return True
 
@@ -864,6 +890,7 @@ def load_state(st):
 
 def installed_now(st, checks):
     """after an Install: the ticks are what is installed"""
+    forget_help()
     load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
 
 # ---------------------------------------------------------------- list screens (framebuffer)
@@ -1066,11 +1093,8 @@ def name_editor(scr, checks, menu):
         elif set_name(scr, checks, menu, name): return True
 
 def confirm_exit(scr, st, checks):
-    """Exit with changes not installed: "Save changes?" Yes = Install, No = leave, Back = stay. True = leave"""
-    if not pending(st, checks): return True
-    r = ask(scr, "Exit", "Install selected options?\n\nYes: install them now.\nNo: exit without changes.", ["Yes", "No"])
-    if r == 0: return do_install(scr, checks, st)
-    return r == 1
+    """Exit and Esc/B leave at once and never install: ticks not installed are dropped (2026-12-16)"""
+    return True
 
 def restart(scr):
     scr.close(); os.execv(sys.executable, [sys.executable, os.path.join(HERE, "ui.py")] + sys.argv[1:])
@@ -1111,6 +1135,7 @@ def main():
     checks = init_checks(st); st["checks"] = checks
     cnt = lambda: tally(checks); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
     vm("started")       # the menu came up: a script update needs no rollback
+    warm = [not isinstance(scr, Plain)]
     try:
         if note: ask(scr, "Game data", note, ["OK"])
         o = st["state"].get("other_tool")
@@ -1127,6 +1152,7 @@ def main():
             else:
                 import fbmenu as F
                 if not F.pending(): draw_main(scr, st, checks, focus, btn, cnt())
+                if warm[0]: warm[0] = False; warm_up(checks)
                 raw = F.read_key()
                 if focus < len(ITEMS) and raw in F.KEY_RIGHT and ITEMS[focus] in OPENS: raw = b"\r"     # Right opens a screen, like A
                 elif page_key(raw, focus < len(ITEMS)): continue
@@ -1190,7 +1216,7 @@ def main():
                 opts = ask_settings(scr, ("cw", "ccw")) if ask(scr, "Remove", REMOVE_TEXT, ["Remove", "Cancel"]) == 0 else None
                 if opts is not None:
                     out = vm_live(scr, "Removing", "revert", *opts)
-                    load_state(st); checks.clear(); checks.update(init_checks(st))
+                    load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
                     ask(scr, "Removed", out or "Nothing was installed.", ["OK"])
     finally:
         w = None if isinstance(scr, Plain) else launcher()

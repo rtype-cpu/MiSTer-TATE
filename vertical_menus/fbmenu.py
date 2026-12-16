@@ -91,18 +91,33 @@ class FBScreen:
     def text(self, c, r, s, fg, bg=None):
         """draw s from cell (c, r). Each glyph is a list of runs of lit pixels (made once), written as array slices: drawing pixel by
         pixel took ~0.2 s a screen on the MiSTer's ARM, so key presses queued up behind the redraws (cabinet CRT 2026-12-15)"""
-        sx, sy, lw, px = self.sx, self.sy, self.lw, self.px; top = sy if self.ch >= (GH + 2) * sy else 0
+        s = s[:max(0, self.cols - c)]
+        if not s: return
+        px = self.px; lk = (c, r, s, fg, bg, self.lw, self.cw, self.ch, self.ox, self.oy)
+        hit = _LINE.get(lk)
+        if hit is not None:       # the same text at the same place as a screen ago (most of a redraw): its pixel slices, made once
+            for off, seg in hit: px[off:off + len(seg)] = seg
+            return
+        mark = []; self._rec = mark; self._text(c, r, s, fg, bg); self._rec = None
+        if len(_LINE) > 4000: _LINE.clear()
+        _LINE[lk] = mark
+
+    def _text(self, c, r, s, fg, bg):
+        sx, sy, lw, px = self.sx, self.sy, self.lw, self.px; top = sy if self.ch >= (GH + 2) * sy else 0; rec = self._rec
         for i, chx in enumerate(s):
             if c + i >= self.cols: break
             x0, y0 = self.cell(c + i, r)
-            if bg is not None: self.fill(x0, y0, x0 + self.cw, y0 + self.ch, bg)
+            if bg is not None:
+                self.fill(x0, y0, x0 + self.cw, y0 + self.ch, bg)
+                row = array("I", [bg]) * self.cw
+                for y in range(max(0, y0), min(self.lh, y0 + self.ch)): rec.append((y * lw + x0, row))
             o = ord(chx); k = (o, fg, sx, sy, top, lw)
             g = _GLYPH.get(k)
             if g is None:        # (offset from the cell's top left pixel, run of fg pixels) for each lit run on each pixel row
                 g = _GLYPH[k] = [((gy * sy + top + dy) * lw + sx + gx * sx, _seg(fg, n * sx))
                                  for gy, gx, n in _runs(o - 32 if 32 <= o < 127 else 0) for dy in range(sy)]
             base = y0 * lw + x0
-            for off, seg in g: px[base + off:base + off + len(seg)] = seg
+            for off, seg in g: px[base + off:base + off + len(seg)] = seg; rec.append((base + off, seg))
 
     # ---- turn the page and write it to the framebuffer ----
     def flush(self):
@@ -119,7 +134,7 @@ class FBScreen:
         data = b"".join(r.tobytes() + pad for r in rows)
         os.lseek(self.fd, 0, 0); os.write(self.fd, data)
 
-_RUNS, _SEGS, _GLYPH = {}, {}, {}
+_RUNS, _SEGS, _GLYPH, _LINE = {}, {}, {}, {}
 def _runs(i):
     """glyph i as (row, first column, length) runs of lit pixels"""
     if i not in _RUNS:

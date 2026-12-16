@@ -719,7 +719,7 @@ def back_to_menu(wrapper):
 
 def ask(scr, title, body, buttons):
     if isinstance(scr, Plain):
-        print(f"\n== {title} ==\n{body}")
+        print(f"\n== {title} ==\n{body.replace(chr(1), '').replace(chr(2), '')}")
         if len(buttons) == 1: input(f"[{buttons[0]}] "); return 0
         a = input(" / ".join(f"{i + 1}={b}" for i, b in enumerate(buttons)) + ": ").strip()
         return int(a) - 1 if a.isdigit() and 0 < int(a) <= len(buttons) else None
@@ -855,8 +855,12 @@ def vline(v=None):
 def ver_table(have, lt, unknown="?"):
     """each part the updates know: what this MiSTer has and the latest published (proof it is the latest). Fits the turned screen"""
     rows = [("Script", "script"), ("Game data (game list,\nMRAs, fixes, saves)", "data"), ("Modified cores", "cores")]
-    return "\n\n".join(f"{name}:\ninstalled {have.get(k) or ('not yet' if k == 'cores' else '?')}\nlatest {(lt.get(k) or {}).get('version') or unknown}"
-                       for name, k in rows)
+    out = []
+    for name, k in rows:       # green when installed is the latest; otherwise the latest line is yellow
+        h, l = have.get(k) or "", (lt.get(k) or {}).get("version") or ""
+        same = bool(h) and h == l; a, b = ("\x01", "\x01") if same else ("", "\x02")      # (Python 3.9: no backslash inside f-string {})
+        out.append(f"{name}:\n{a}installed {h or ('not yet' if k == 'cores' else '?')}\n{b}latest {l or unknown}")
+    return "\n\n".join(out)
 
 def data_note(u):
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]

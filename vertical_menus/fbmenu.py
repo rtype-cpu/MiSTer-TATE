@@ -292,6 +292,8 @@ def rule(scr, r, c0=1):
     """a thin line at row r (may be a fraction) from column c0 to the right edge"""
     x0, y0 = scr.cell(c0, r); x1, _ = scr.cell(scr.cols - 1, r); scr.fill(x0, y0, x1, y0 + scr.sy, RULE)
 
+TEXTCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55}
+
 def dialog(scr, title, body, buttons=("OK",), sel=0, key=None):
     """message box: wrapped text and a button row. Returns the button index, or None.
     key: a function returning the next key (tests); default reads the terminal."""
@@ -299,7 +301,9 @@ def dialog(scr, title, body, buttons=("OK",), sel=0, key=None):
     while True:
         W = scr.cols; lines = wrap(body, W - 4); page = max(1, scr.rows - 5)
         panel(scr, title)
-        for i, l in enumerate(lines[top:top + page]): scr.text(2, 1 + i, l, FG)
+        for i, l in enumerate(lines[top:top + page]):
+            if l[:1] in TEXTCOL: scr.text(2, 1 + i, l[1:], TEXTCOL[l[0]])     # a coloured line (\x01 green, \x02 yellow)
+            else: scr.text(2, 1 + i, l, FG)
         if top + page < len(lines): scr.text(W - 8, 1 + page, "more v", YEL)
         draw_buttons(scr, scr.rows - 2, buttons, sel)
         hint_bar(scr, [("A", "press"), ("B", "back")] + ([("<>", "choose")] if len(buttons) > 1 else []) + ([("^v", "scroll")] if len(lines) > page else []))

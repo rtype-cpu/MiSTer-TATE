@@ -1942,17 +1942,23 @@ def dl_inis():
     out += sorted(os.path.join(DL_DIR, f) for f in _dir(DL_DIR) if f.lower().endswith(".ini") and not f.startswith("."))
     return [p for p in out if os.path.isfile(p)]
 
-def authors_state():
-    """{db_id: "ours" (our rt-tate_ file), "theirs" (set up in another downloader .ini, by db_id or db_url) or ""}"""
-    theirs = set()
+def authors_where():
+    """{db_id: the downloader .ini (name) that sets the author up outside this script}, for those that are"""
+    found = {}
     for p in dl_inis():
         if os.path.basename(p).lower().startswith(AUTH_PRE): continue
         try: text = open(p, encoding="utf-8", errors="replace").read()
         except OSError: continue
-        theirs |= {x.strip().lower() for x in re.findall(r"(?m)^\s*\[([^\]]+)\]", text)}
-        theirs |= {x.strip("\"' ").lower() for x in re.findall(r"(?mi)^\s*db_url\s*=\s*(\S+)", text)}
-    return {a[0]: "theirs" if a[0].lower() in theirs or a[6].lower() in theirs else "ours" if os.path.isfile(auth_file(a[0])) else ""
-            for a in AUTHORS}
+        keys = {x.strip().lower() for x in re.findall(r"(?m)^\s*\[([^\]]+)\]", text)}
+        keys |= {x.strip("\"' ").lower() for x in re.findall(r"(?mi)^\s*db_url\s*=\s*(\S+)", text)}
+        for a in AUTHORS:
+            if a[0] not in found and (a[0].lower() in keys or a[6].lower() in keys): found[a[0]] = os.path.relpath(p, ROOT)
+    return found
+
+def authors_state():
+    """{db_id: "ours" (our rt-tate_ file), "theirs" (set up in another downloader .ini, by db_id or db_url) or ""}"""
+    w = authors_where()
+    return {a[0]: "theirs" if a[0] in w else "ours" if os.path.isfile(auth_file(a[0])) else "" for a in AUTHORS}
 
 def authors_apply(m, want):
     """our downloader .ini files for exactly these authors (those not set up elsewhere)"""

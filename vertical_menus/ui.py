@@ -213,7 +213,7 @@ def scanned(checks):
 def scan_roms(scr, checks, fresh=False):
     """check every game's ROM zips now (read-only: the MRAs and the zips they name); fresh = Scan now: look again"""
     if fresh:
-        for k in [k for k in _cache if k[0] == "tally" and k[-1]]: del _cache[k]
+        for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-1]]: del _cache[k]
     global _progress
     if scanned(checks) is None:
         _progress = lambda n, total: busy(scr, "Scanning ROMs...", n, total)
@@ -234,10 +234,14 @@ def derive_zip(f):
 
 def rom_missing(g, fix=None):
     """Only games with ROMs: the game's MRA (a corrected copy's, for a replace_file game fix) loads something that isn't on this
-    MiSTer (vm.rom_problem, as Install checks it)"""
+    MiSTer (vm.rom_problem, as Install checks it). Kept for the session (lag fix 2026-12-16: each option change recounted and
+    looked up ~28,000 files on the card, 2-11 s); Install, Remove and Scan now forget it"""
+    ck = ("rom", g["mra"], id(fix) if fix and fix["type"] == "replace_file" else 0)
+    if ck in _cache: return _cache[ck]
     src = V.gfix_state(fix, True, V.gfix_core(fix, g))[2] if fix and fix["type"] == "replace_file" else None
     src = src or V.src_path(g["mra"])
-    return bool(src and os.path.isfile(src) and V.rom_problem(src))
+    _cache[ck] = r = bool(src and os.path.isfile(src) and V.rom_problem(src))
+    return r
 
 ITEMS = ["rotate", "cw", "ccw", "mods", "roms", "sam", "more", "checkupd"]     # Update handling gone (2026-12-15): its jobs always run at Install
 ROMS = ["romcheck", "romscan", "romlist"]      # the Only games with ROMs screen
@@ -321,13 +325,17 @@ def warm_up(checks):
             lambda: memo(("help", "gamefixes", bool(c["gamefixes"])), lambda: gamefix_help(bool(c["gamefixes"]))),
             lambda: memo(("help", "mras"), mra_help)]
     def run():
+        import fbmenu as F
         for j in jobs:
+            for _ in range(600):         # a key waiting or just pressed: the menu first (lag fix 2026-12-16)
+                if not (F.pending() or time.time() - F.last_key[0] < 1.5): break
+                time.sleep(0.2)
             try: j()
             except Exception: pass
     threading.Thread(target=run, daemon=True).start()
 
 def forget_help():
-    for k in [k for k in _cache if k[0] == "help"]: del _cache[k]
+    for k in [k for k in _cache if k[0] in ("help", "rom")]: del _cache[k]
 
 def modcore_table():
     """games in each menu's main list that run on a modified (RT-) core, per core (rbf name before the date)"""
@@ -670,7 +678,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
             if tall: scr.text(1, y, HEADS[it], F.HEAD); F.rule(scr, y + 0.5, len(HEADS[it]) + 2); y += 1
             elif i: F.rule(scr, y)
         on = focus == i; full = text_of(it); box = re.match(r"([\[(])(.)[\])] (.*)$", full)
-        fg = F.SELFG if on else F.GREYED if (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) else F.FG       # greyed: only counts with Modified core files
+        fg = F.SELFG if on else F.GREYED if (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) or (box and box.group(2) == "#") else F.FG       # greyed: only counts with Modified core files
         if on: scr.box(0, y, W, y + 1, F.SEL)
         if box: F.tick_box(scr, 1, y, "*" if box.group(1) == "(" and box.group(2) == "*" else box.group(2), on)
         name = "Rotate this menu" if it == "rotate" else box.group(3) if box else full
@@ -1169,31 +1177,35 @@ def authors_pending(checks): return sorted(checks["authors"]) != sorted(k for k,
 def authors_screen(scr, st, checks, cnt):
     """Extra core authors: a downloader .ini per selected author, written at Install (selections wait for it, like every line).
     Authors already set up in another downloader .ini show as (*) and are left alone"""
-    A = V.AUTHORS; state = V.authors_state(); yours = {a[0] for a in A if state[a[0]] == "theirs"}
+    A = V.AUTHORS; where = V.authors_where(); yours = set(where)
     free = [a for a in A if a[0] not in yours]; on = set(checks["authors"]) - yours
     items = ["auth_all"] + [f"auth{i}" for i in range(len(A))]
     def line(nm, n): return f"{nm} {'.' * max(1, 20 - len(nm) - len(n))} {n}"
-    def added(c): return sum(a[c] for a in A if a[0] in on or a[0] in yours)
+    def added(c): return sum(a[c] for a in A if a[0] in on)      # what this script adds (the grey ones are there already)
     def file(a): return os.path.basename(V.auth_file(a[0]))
     xl = {"_stat": lambda: f"Added  CW +{added(3)}  CCW +{added(4)}",
-          "auth_all": lambda: ("[X] " if free and all(a[0] in on for a in free) else "[-] " if any(a[0] in on for a in free) else "[ ] ") + "All authors"}
+          "auth_all": lambda: ("[#] " if not free else "[X] " if all(a[0] in on for a in free) else "[-] " if any(a[0] in on for a in free) else "[ ] ") + "All authors"}
     xd = {"auth_all": (f"- {len(A)} authors: CW +{sum(a[3] for a in A)}, CCW +{sum(a[4] for a in A)}\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
                        "Install writes one .ini\nfile per selected author\ninto the downloader folder\n(made if it isn't there).\nThen run update_all, and\nInstall again.\f"
                        "Authors already set up\n(in downloader.ini or any\nother downloader .ini) are\nleft as they are.")}
     for i, a in enumerate(A):
-        xl[f"auth{i}"] = lambda a=a: ("(*) " if a[0] in yours else "[X] " if a[0] in on else "[ ] ") + line(a[1], f"{a[3]}/{a[4]}")
-        xd[f"auth{i}"] = (("\x01- left as it is\n" if a[0] in yours else "") + f"- CW +{a[3]}, CCW +{a[4]} games\n- {a[5]} cores by {a[2]}\n"
+        xl[f"auth{i}"] = lambda a=a: ("[#] " if a[0] in yours else "[X] " if a[0] in on else "[ ] ") + line(a[1], f"{a[3]}/{a[4]}")
+        xd[f"auth{i}"] = (("\x01- detected as installed\n" if a[0] in yours else "")
+                          + f"- CW +{a[3]}, CCW +{a[4]} games\n- {a[5]} cores by {a[2]}\n"
                           + (f"- db {a[0]}" if a[0] in yours else f"- adds downloader/\n  {file(a)}\f- db {a[0]}"))
-        XS[f"auth{i}"] = "Already set up" if a[0] in yours else f"{a[1]} by {a[2]}"[:26]
-    XS["auth_all"] = ""
+        XS[f"auth{i}"] = "Already installed" if a[0] in yours else f"{a[1]} by {a[2]}"[:26]
+    XS["auth_all"] = "Already installed" if not free else ""
+    if not free: xd["auth_all"] = "\x01- all detected as installed\f" + xd["auth_all"].split("\f", 1)[1]
     def act(it, b):
         if b == "Back": return True
+        if it == "auth_all" and not free:      # every author is in the user's own downloader .inis (the cabinet, 2026-12-16): say so, not a box that doesn't tick
+            ask(scr, "All authors", "Every author was detected\nas already installed.", ["OK"]); return None
         if it == "auth_all":
             full = all(a[0] in on for a in free)
             for a in free: (on.discard if full else on.add)(a[0])
         else:
             a = A[int(it[4:])]
-            if a[0] in yours: ask(scr, a[1], f"{a[1]} is already in the downloader list.\nThis page leaves it alone.", ["OK"]); return None
+            if a[0] in yours: ask(scr, a[1], f"{a[1]} was detected as already installed.", ["OK"]); return None
             (on.discard if a[0] in on else on.add)(a[0])
         checks["authors"] = sorted(on)
         return None

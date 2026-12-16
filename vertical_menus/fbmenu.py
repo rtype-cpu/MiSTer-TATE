@@ -9,7 +9,7 @@ cursor bar, drawn tick boxes, a button row and a line of key hints:
 The page is drawn upright into a buffer in character cells, then turned in one go.
 Keys: Up/Down/Left/Right (the joystick sends arrow keys), Enter/A, Esc/Backspace.
 """
-import os, sys, select
+import os, sys, select, time
 from array import array
 try: import termios, tty
 except ImportError: termios = tty = None   # not on Windows (offline tests only)
@@ -216,6 +216,7 @@ def _key():
         if 0x40 <= _buf[j] <= 0x7e: k = bytes(_buf[:j + 1]); del _buf[:j + 1]; return k
     return None                                                                    # sequence not complete yet
 
+last_key = [0.0]       # when the last key came (ui.warm_up waits while keys are coming)
 def read_key():
     fd = sys.stdin.fileno(); own = _raw is None
     if own: old = termios.tcgetattr(fd); tty.setraw(fd)
@@ -231,6 +232,7 @@ def read_key():
                 continue
             _buf.extend(os.read(fd, 64))
     finally:
+        last_key[0] = time.time()
         if own: termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 def wrap(text, width):
@@ -275,12 +277,13 @@ def hint_bar(scr, hints):
 
 CHECK = ("......##", ".....##.", "#...##..", "##.##...", ".###....", "..#.....")
 def tick_box(scr, c, r, state, on):
-    """a drawn box: X = green with a tick, - = orange with a bar (only some are on), * = green with a dot (one of a list), space = empty"""
+    """a drawn box: X = green with a tick, # = grey with a tick (on, set elsewhere: can't change here), - = orange with a bar
+    (only some are on), * = green with a dot (one of a list), space = empty"""
     x0, y0 = scr.cell(c, r); u, v = scr.sx, scr.sy
     def f(x, y, w, h, colour): scr.fill(x0 + x * u, y0 + y * v, x0 + (x + w) * u, y0 + (y + h) * v, colour)
     f(0, 1, 12, 10, SELFG if on else FG)
     if state == " ": f(1, 2, 10, 8, SEL if on else BG); return
-    f(1, 2, 10, 8, PART if state == "-" else TICK)
+    f(1, 2, 10, 8, PART if state == "-" else GREYED if state == "#" else TICK)
     if state == "-": f(3, 5, 6, 2, WHITE)
     elif state == "*": f(4, 4, 4, 4, WHITE)
     else:

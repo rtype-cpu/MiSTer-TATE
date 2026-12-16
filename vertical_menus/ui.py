@@ -391,7 +391,7 @@ def describe(key, st, checks, cnt):
         "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
-                   + "- remove unselected options\n- tidy up after update_all\n- list every change first\n- confirm before starting",
+                   + "- remove unselected options\n- tidy up after update_all\n- your own saves untouched\n- report at the end",
         "Remove": "- remove both menus\n- keep your own files\n- confirm before removing",
         "Exit": "- ask to install changes",
     }[key]
@@ -507,11 +507,13 @@ def give(st, checks):
     """{menu: (games, scaler games) or None (off)} that Install would give with the current ticks: the installed numbers, changed by what
     the touched ticks add or take away; a menu that isn't installed: the numbers for a MiSTer with every official file"""
     sm = st["state"]["menus"]; now = tally(checks); was = tally(dict(checks, **st["base"])); out = {}
+    rec = V.settings().get("tally_at_install") or {}       # what tally gave at the last Install: a newer script may count another way
+    if rec.get("key") != repr(tally_key(dict(checks, **st["base"]))): rec = {}
     for m in ("cw", "ccw"):
         sc = now[m]["scaler"] if checks["scaler"] else 0
         if not checks[m]: out[m] = None
         elif not sm[m]["installed"]: out[m] = (now[m]["main"], sc)
-        else: out[m] = (max(0, sm[m]["games"] + now[m]["main"] - was[m]["main"]),
+        else: out[m] = (max(0, sm[m]["games"] + now[m]["main"] - rec.get(m, was[m]["main"])),
                         max(0, sm[m]["scaler"] + sc - (was[m]["scaler"] if st["base"]["scaler"] else 0)))
     return out
 
@@ -617,7 +619,7 @@ def busy(scr, text, n=None, total=None, step=None):
     scr.text(2, r0 + 1.5, text[:W - 4], F.WHITE)
     if total:
         scr.box(2, r0 + 3, W - 2, r0 + 4, F.BG)                           # the bar's track
-        scr.box(2, r0 + 3, 2 + (W - 4) * min(n, total) / total, r0 + 4, F.WHITE)
+        scr.box(2, r0 + 3, 2 + int((W - 4) * min(n, total) / total), r0 + 4, F.WHITE)     # whole cells: fill() takes ints
         if step is None: scr.text(2, r0 + 4.5, f"{n} / {total} games"[:W - 4], F.WHITE)
         else:
             scr.text(2, r0 + 4.5, pct, F.YEL)
@@ -689,17 +691,15 @@ def do_install(scr, checks, st):
     if not (checks["cw"] or checks["ccw"] or sm["cw"]["installed"] or sm["ccw"]["installed"]):
         ask(scr, "Install", "Select the CW or CCW menu first.", ["OK"]); return False
     t = ticks_of(checks)
-    busy(scr, "Checking for changes...")
-    preview = vm("apply", "--dry-run", ticks=t).replace("[dry run] ", "")
-    if ask(scr, "Install", "This will:\n" + (preview or "change nothing") + INSTALL_TEXT + "\n\nInstall these changes?", ["Install", "Cancel"]) != 0: return False
     gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
     opts = []
     for q, menus in ((ask_settings, gone), (ask_back, new)):
         o = q(scr, menus) if menus else []
         if o is None: return False
         opts += o
-    s = V.settings(); s.update(t); V.save_settings(s)          # saved only once confirmed
-    ask(scr, "Done", vm_live(scr, "Installing", "apply", *opts) or "Nothing to change.", ["OK"])
+    report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
+    if "Install took" in report: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s)
+    ask(scr, "Done", report or "Nothing to change.", ["OK"])
     return True
 
 def ask_settings(scr, menus):
@@ -1068,7 +1068,7 @@ def name_editor(scr, checks, menu):
 def confirm_exit(scr, st, checks):
     """Exit with changes not installed: "Save changes?" Yes = Install, No = leave, Back = stay. True = leave"""
     if not pending(st, checks): return True
-    r = ask(scr, "Exit", "Install selected options?\n\nYes: install them (shows the changes and asks first).\nNo: exit without changes.", ["Yes", "No"])
+    r = ask(scr, "Exit", "Install selected options?\n\nYes: install them now.\nNo: exit without changes.", ["Yes", "No"])
     if r == 0: return do_install(scr, checks, st)
     return r == 1
 

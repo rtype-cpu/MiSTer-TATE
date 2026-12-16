@@ -1191,7 +1191,8 @@ def main():
                 s = V.settings(); s["menu_rot"] = st["rot"] = ROT_NEXT.get(st["rot"], "cw"); V.save_settings(s)
                 if st["rot"] in ("cw", "ccw") and not st.get("hand_menus"):      # the menu for this turn ticked, the other not, until the user ticks one by hand
                     checks["cw"], checks["ccw"] = st["rot"] == "cw", st["rot"] == "ccw"
-                scr.close(); scr = open_screen(st["rot"])
+                if hasattr(scr, "turn"): scr.turn(st["rot"])       # the same screen turned (HDMI: the page size stays as it is)
+                else: scr.close(); scr = open_screen(st["rot"])
             elif it == "mods":
                 if isinstance(scr, Plain):
                     while True:

@@ -44,7 +44,7 @@ TICK, PART = 0x00A800, 0xC87800                            # tick boxes: on, onl
 
 class FBScreen:
     def __init__(self, rot="cw", scale=None, fbpath=FB, size=None):
-        self.rot = rot
+        self.rot = rot; self.scale = scale
         self.restore = None
         if size: self.w, self.h, self.bpp = size[0], size[1], 4; self.stride = self.w * 4
         else:
@@ -52,12 +52,20 @@ class FBScreen:
             self.w, self.h = map(int, open(SYS + "/virtual_size").read().split(","))
             self.bpp = int(open(SYS + "/bits_per_pixel").read()) // 8
             self.stride = int(open(SYS + "/stride").read())
+        self.fd = os.open(fbpath, os.O_RDWR | (os.O_CREAT if size else 0))
+        if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush(); raw_on()   # hide the console cursor; keys unbuffered, no echo
+        self.turn(rot)
+
+    def turn(self, rot):
+        """lay the page out for this rotation. Rotate this menu turns the same screen: closing and opening it again also switched an
+        HDMI page back to full size and down again, and a page drawn before the MiSTer had applied that came out garbled"""
+        self.rot = rot
         self.lw, self.lh = (self.h, self.w) if rot in ("cw", "ccw") else (self.w, self.h)
         # the tube is 4:3 whatever the mode (640x240 at 15 kHz has pixels twice as wide as tall),
         # so scale x and y apart to keep the letters square as seen on the screen
         vw, vh = (3, 4) if rot in ("cw", "ccw") else (4, 3)
         r = (vw / self.lw) / (vh / self.lh)          # width/height of one pixel as seen
-        if scale: self.sx = self.sy = scale
+        if self.scale: self.sx = self.sy = self.scale
         elif r >= 1.5: self.sx, self.sy = 1, 2
         elif r <= 0.75: self.sx, self.sy = 2, 1
         else: self.sx = self.sy = 2 if self.lw >= 400 else 1
@@ -70,8 +78,6 @@ class FBScreen:
         # a turned tube hides more at the bottom as seen (checked on the cabinet CRT 2026-12-15: the button row sat on the
         # edge and the key hints under it were cut off): leave the last 2 rows empty
         if rot in ("cw", "ccw"): self.rows -= 2
-        self.fd = os.open(fbpath, os.O_RDWR | (os.O_CREAT if size else 0))
-        if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush(); raw_on()   # hide the console cursor; keys unbuffered, no echo
         self.clear(BG)
 
     def close(self, goodbye=None):
@@ -86,8 +92,14 @@ class FBScreen:
             self.flush()
         finally:
             os.close(self.fd); raw_off()
-            if self.restore:
-                try: open(CMD, "w").write(self.restore)
+            if self.restore:      # back to the full-size page, and wait until the MiSTer has applied it
+                try:
+                    open(CMD, "w").write(self.restore)
+                    import time
+                    want = ",".join(self.restore.split()[3:5])
+                    for _ in range(40):
+                        if open(SYS + "/virtual_size").read().strip() == want: break
+                        time.sleep(0.05)
                 except OSError: pass
             sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if goodbye else "\033[2J\033[H")); sys.stdout.flush()
 

@@ -8,7 +8,7 @@ Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.
 Menu
   Rotate this menu        draws this menu CW, CCW or normal (saved at once)
   Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW ticked
-  Organized folders       A-Z, year, decade, maker, genre, core, players and fix folders, in each menu's _Organized folder
+  (Advanced options) Hide organized folders: no _Organized folder (A-Z, year, decade, maker, genre, core, players, fix)
   Install modified cores  opens a screen with four ticks (below): Modified core files, Frame-buffer
                           flip cores, Modified MRAs, Game fixes. Its box on the main menu: tick = all
                           on, orange bar ([-]) = some on, empty = none

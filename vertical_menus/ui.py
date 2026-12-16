@@ -172,18 +172,18 @@ def rom_missing(g, fix=None):
     src = src or V.src_path(g["mra"])
     return bool(src and os.path.isfile(src) and V.rom_problem(src))
 
-ITEMS = ["rotate", "cw", "ccw", "organize", "mods", "roms", "sam", "more", "checkupd"]     # Update handling gone (2026-12-15): its jobs always run at Install
+ITEMS = ["rotate", "cw", "ccw", "mods", "roms", "sam", "more", "checkupd"]     # Update handling gone (2026-12-15): its jobs always run at Install
 ROMS = ["romcheck", "romscan", "romlist"]      # the Only games with ROMs screen
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the Modified cores and fixes screen (Scaler games moved here 2026-12-15)
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
-MITEMS = ["name_cw", "name_ccw", "names_reset", "noalt", "noadult", "no50", "newdir", "autoupd", "status"]     # the More settings screen (Install is on the main menu; the log stays in Scripts/vertical_menus/update.log)
+MITEMS = ["name_cw", "name_ccw", "names_reset", "noalt", "noorg", "noadult", "no50", "newdir", "autoupd", "status"]     # the More settings screen (Install is on the main menu; the log stays in Scripts/vertical_menus/update.log)
 BUTTONS = ["Install", "Remove", "Exit"]
 UBUTTONS = ["Back", "Log"]
 NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler games", "mods": "Modified cores and fixes",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes",
          "romcheck": "Only games with ROMs", "roms": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "organize": "Organized folders", "updates": "Update handling", "sam": "Super Attract Mode", "log": "Show the last Install log", "status": "Show status",
-         "noalt": "Hide alternate versions", "noadult": "Hide adult games", "no50": "Hide 50 Hz games", "newdir": "New games folder",
+         "noalt": "Hide alternate versions", "noorg": "Hide organized folders", "noadult": "Hide adult games", "no50": "Hide 50 Hz games", "newdir": "New games folder",
          "more": "Advanced options", "checkupd": "Check for updates",
          "u_new": "Add new vertical games", "u_clean": "Clean up after updates", "u_retire": "Use official cores", "u_restore": "Restore flip settings"}
 ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist", "status", "log")
@@ -195,7 +195,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "more": "Change names and options", "checkupd": "Check for updates now", "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer",
          "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
          "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
-         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Check updates at start", "apply": "Install with these settings",
+         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "noorg": "No By A-Z, year... folders", "newdir": "List what updates added", "autoupd": "Check updates at start", "apply": "Install with these settings",
          "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Exit script, no changes", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type a name"}
@@ -1018,10 +1018,17 @@ def newdir_help(new):
         if new.get(menu): out += f"\f{menu.upper()} new games:\n" + "\n".join(n[:28] for n in new[menu])
     return out
 
+def noorg_help(checks):
+    """Hide organized folders (2026-12-16; was the main menu's Organized folders line): unselected builds each menu's _Organized folder"""
+    pages = organize_help(checks).split("\f")
+    out = "- no _Organized folder\n- by year, maker, system...\n- no games are removed"
+    if checks["noalt"]: out += "\n\x02- alternates: in no folder"
+    return out + "".join("\f" + p for p in pages[1:])
+
 def noalt_help(c, checks):
     """Hide alternate versions: what the main lists keep; the alternates stay in the organized folders (a warning when those are off)"""
     out = "- hide _Alternatives\n- no games are removed\n- find them in _Organized"
-    if not checks["organize"]: out += "\n\x02- Organized folders is off!"
+    if not checks["organize"]: out += "\n\x02- Hide organized is on:\n\x02  no folder shows them"
     return out
 
 def hz50_help(c):
@@ -1039,6 +1046,7 @@ def more_screen(scr, st, checks, cnt):
           "noadult": lambda: ("[X] " if checks["noadult"] else "[ ] ") + "Hide adult games",
           "no50": lambda: ("[X] " if checks["no50"] else "[ ] ") + "Hide 50 Hz games",
           "noalt": lambda: ("[X] " if checks["noalt"] else "[ ] ") + "Hide alternate versions",
+          "noorg": lambda: ("[ ] " if checks["organize"] else "[X] ") + "Hide organized folders",
           "newdir": lambda: ("[X] " if checks["newdir"] else "[ ] ") + "New games folder",
           "autoupd": lambda: ("[X] " if V.settings().get("auto_update", True) else "[ ] ") + "Auto-update at start"}
     xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
@@ -1047,6 +1055,7 @@ def more_screen(scr, st, checks, cnt):
                               "- from catver.ini, the MRAs\n- and Arcade Organizer data"),
           "no50": lambda: hz50_help(tally(dict(checks, no50=False))),
           "noalt": lambda: noalt_help(tally(dict(checks, noalt=True)), checks),
+          "noorg": lambda: noorg_help(checks),
           "newdir": lambda: newdir_help(new_games()),
           "names_reset": f"- CW {V.DIRS['cw']}\n- CCW {V.DIRS['ccw']}",
           "apply": lambda: "- asks first" + ("\n- renames the installed folders" if rename_pending(st, checks) else ""),
@@ -1054,6 +1063,7 @@ def more_screen(scr, st, checks, cnt):
     warn = lambda: ("Run Install to rename folders" if rename_pending(st, checks) else
                     "Install applies Hide adult" if checks["noadult"] != st["state"].get("noadult", False)
                     else "Install applies Hide 50 Hz" if checks["no50"] != st["state"].get("no50", True)
+                    else "Install applies Hide organized" if bool(checks["organize"]) != bool(st["state"].get("organize"))
                     else "Install applies Hide alternates" if checks["noalt"] != st["state"].get("noalt", True)
                     else "Install applies New folder" if checks["newdir"] != st["state"].get("newdir", True)
                     else "")
@@ -1068,6 +1078,7 @@ def more_screen(scr, st, checks, cnt):
         if it == "noadult": checks["noadult"] = not checks["noadult"]; return None
         if it == "no50": checks["no50"] = not checks["no50"]; return None
         if it == "noalt": checks["noalt"] = not checks["noalt"]; return None
+        if it == "noorg": checks["organize"] = not checks["organize"]; return None
         if it == "newdir": checks["newdir"] = not checks["newdir"]; return None
         if it == "autoupd":
             s = V.settings(); s["auto_update"] = not s.get("auto_update", True); V.save_settings(s); return None
@@ -1159,7 +1170,7 @@ def plain_more(scr, st, checks):
     while True:
         au = "on" if V.settings().get("auto_update", True) else "off"
         print(f"\n== Advanced options ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n"
-              f" 4  {NAMES['noalt']}: {onoff('noalt')}\n 5  {NAMES['noadult']}: {onoff('noadult')}\n 6  {NAMES['no50']}: {onoff('no50')}\n"
+              f" 4  {NAMES['noalt']}: {onoff('noalt')}\n o  {NAMES['noorg']}: {'off' if checks['organize'] else 'on'}\n 5  {NAMES['noadult']}: {onoff('noadult')}\n 6  {NAMES['no50']}: {onoff('no50')}\n"
               f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n"
               f" (Install applies the changes)\n b  Back\n{vline()}")
         if rename_pending(st, checks): print("Run Install to rename folders")
@@ -1168,6 +1179,7 @@ def plain_more(scr, st, checks):
             menu = "cw" if k == "1" else "ccw"
             set_name(scr, checks, menu, input(f"New {menu.upper()} folder name ({NAME_RULES}): "))
         elif k == "3": checks["names"] = dict(V.DIRS)
+        elif k == "o": checks["organize"] = not checks["organize"]
         elif k in ("4", "5", "6", "7"): x = ("noalt", "noadult", "no50", "newdir")[int(k) - 4]; checks[x] = not checks[x]
         elif k == "8": s = V.settings(); s["auto_update"] = au == "off"; V.save_settings(s)
         elif k == "9": show_status(scr, st, checks)

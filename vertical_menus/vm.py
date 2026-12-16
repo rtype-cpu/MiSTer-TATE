@@ -179,6 +179,7 @@ LAST = os.path.join(HERE, "last_refresh.txt")
 ULOG = os.path.join(HERE, "update.log")         # what the update handling did (newest last)
 LEARN = os.path.join(HERE, "learned.csv")       # vertical MRAs update_all added since the install, with the fix we could tell
 GRP = os.path.join(HERE, "groups.json")        # setname -> measured ~50 Hz refresh / MAME parent / system (Install's Hide 50 Hz, Hide alternates, By System)
+ORG_DIR = "_Organized"                         # in each menu: the By ... folders
 NEW_DIR = "_New since last Install"            # in each menu: links to the games that came since the Install before
 ALT_STORE = ".Alternates"                      # Hide alternate versions: the hidden ones live here (a dot folder: the MiSTer menu doesn't show it),
                                                # so the Organized folders can still link to them
@@ -1572,7 +1573,7 @@ def organize(m, menu, d, entries):
     """sub-folders by year, maker, ... that link to the menu's own entries (no extra MRA copies)"""
     want = org_groups(); out = {}
     for k in want:
-        top = os.path.join(d, f"_{ORDER.index(k)} By {k}"); seen = set()     # _0 .. _8: the Other folder is _9
+        top = os.path.join(d, ORG_DIR, f"_{ORDER.index(k)} By {k}"); seen = set()     # _Organized/_0 .. _8, like _Alternatives (2026-12-16)
         PROG.step(f"{menu.upper()}: linking files, By {k}")
         for dst, g, fix in entries:
             PROG.tick()

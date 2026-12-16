@@ -215,7 +215,7 @@ def organize_help(checks, top=999):
     """the groups, then each menu's System folders by game count"""
     ck = ("orghelp", tally_key(dict(checks, noalt=False)), top)      # describe() builds every help text on each move: work it out once
     if ck in _cache: return _cache[ck]
-    out = "- by A-Z, year, decade, maker\n- system, genre, core\n- players, fix"
+    out = "- in the _Organized folder\n- by A-Z, year, decade, maker\n- system, genre, core\n- players, fix"
     t = tally(dict(checks, noalt=False))
     for m in ("cw", "ccw"):
         n = {}
@@ -1020,7 +1020,7 @@ def newdir_help(new):
 
 def noalt_help(c, checks):
     """Hide alternate versions: what the main lists keep; the alternates stay in the organized folders (a warning when those are off)"""
-    out = "- hide _Alternatives\n- no games are removed\n- find them in Organized"
+    out = "- hide _Alternatives\n- no games are removed\n- find them in _Organized"
     if not checks["organize"]: out += "\n\x02- Organized folders is off!"
     return out
 

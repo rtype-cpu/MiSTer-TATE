@@ -852,6 +852,12 @@ def vline(v=None):
     v = v or V.versions()
     return f"Script {v.get('script') or '?'} / Games {v.get('data') or '?'} / Cores {v.get('cores') or 'none yet'}"
 
+def ver_table(have, lt):
+    """each part the updates know: what this MiSTer has and the latest published (proof it is the latest). Fits the turned screen"""
+    rows = [("Script", "script"), ("Game data (game list,\nMRAs, fixes, saves)", "data"), ("Modified cores", "cores")]
+    return "\n\n".join(f"{name}:\ninstalled {have.get(k) or ('not yet' if k == 'cores' else '?')}\nlatest {(lt.get(k) or {}).get('version') or '?'}"
+                       for name, k in rows)
+
 def data_note(u):
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
     return f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else "") + ". Press Install to apply."
@@ -867,7 +873,7 @@ def check_updates(scr):
         ask(scr, "Check for updates", msg, ["OK"]); return False
     have, lt = r["have"], r["latest"]
     if not (r["script"] or r["data"]):
-        msg = "Up to date.\n\n" + vline(have).replace(" / ", "\n")
+        msg = "Everything is up to date.\n\n" + ver_table(have, lt)
         if r.get("data_blocked"): msg += f"\n\nGame data {lt['data']['version']} needs script {lt['data']['min_script']}."
         if r.get("cores"): msg += f"\n\nA newer cores pack ({lt['cores']['version']}) is downloaded at Install when a menu needs it."
         ask(scr, "Check for updates", msg, ["OK"]); return False

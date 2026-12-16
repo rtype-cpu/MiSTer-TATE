@@ -1289,6 +1289,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if use: src = use                       # the fixed copy, or the official file (upstream / off / blocked)
             elif st != "needed": src = None         # an own entry with no official file to fall back on
             fixed = st in ("needed", "unknown") and use is not None
+            if fixed and use != src_path(g["mra"]): g = dict(g, gfixed=True)      # a fixed (patched) copy: counts as the script's own files
             if not fixed and gfix_dead(r, src, g, menu, scaler): g = dict(g, fix="broken")     # no fixed copy, and the official file doesn't work: Other / Doesn't start
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
@@ -1405,7 +1406,10 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     PROG.total += len(todo) + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
     PROG.step(f"{M}: placing alternate versions"); entries, hid, fall = keep_fallbacks(m, d, astore, entries)     # games with no main version: one copy in the list
     if noalt: cnt["althid"], cnt["altfall"] = hid, fall
-    cnt["flipped"] = sum(1 for dst, _, how in entries if how != "as-is" and not (noalt and dst.startswith(astore + os.sep)))     # changed from the board's own orientation (the Done window shows it)
+    def own(g): return bool(g.get("rbf") or g.get("modcore") or g.get("gfixed") or g["mra"].startswith("@own/"))     # needs a modified core or one of our MRAs
+    vis = [(g, how) for dst, g, how in entries if not (noalt and dst.startswith(astore + os.sep))]      # the hidden alternates don't count
+    cnt["upright"] = sum(1 for g, how in vis if how == "as-is" and not own(g)); cnt["custom"] = sum(1 for g, _ in vis if own(g))
+    cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
     flush_deferred()
     PROG.step(f"{M}: copying saves")
     shared = set()
@@ -1472,7 +1476,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     say(f"{name}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
         + (f", {cnt['nvram']} test menu flip" if cnt["nvram"] else "")
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
-    say(f"  {cnt['flipped']} games flipped to {M} (the rest run as they are)")
+    say(f"{name}: {cnt['upright']} already {M}, {cnt['bysettings']} by settings, {cnt['custom']} via modified cores")
     say(f"  Other folder: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
     if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")

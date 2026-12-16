@@ -47,15 +47,24 @@ def outcome(what, report):
     errs = [l for l in lines if l and ERR.search(l)]
     if _last_rc[0] and not errs: errs = [l for l in lines if l][-3:] or [f"{what} stopped (exit code {_last_rc[0]})"]
     past = {"Install": "Installed", "Remove": "Removed"}[what]
-    flips = [f"Flipped to {m.group(2)}: {int(m.group(1)):,}" for m in (re.match(r"(\d+) games flipped to (CW|CCW)\b", l) for l in lines) if m]
-    if not errs: text = f"\x01{past} with no errors." + (f"\n{took}." if took else "") + "".join("\n" + f for f in flips)
-    if not errs and any(re.match(r"downloader: added \d+ core author", l) for l in lines):
-        text += "\n\nNew core authors added:\nrun update_all from the\nScripts menu, then Install\nagain for their games."
-    if not errs and what == "Remove":
-        text += "\n\n" + "\n".join("- " + l for l in lines if l and not re.match(r"(Install|Remove) took ", l))
+    blocks = []        # per menu: what this Install did (Install only; the numbers come from vm.py's per-menu line)
+    for l in lines if what == "Install" else []:
+        m = re.match(r"(.+): (\d+) already (CW|CCW), (\d+) by settings, (\d+) via modified cores$", l)
+        if m:
+            n, up, M, bs, cu = m.group(1), int(m.group(2)), m.group(3), int(m.group(4)), int(m.group(5))
+            blocks.append(f"{n} installed\n{up:,} already {M} upright\n\x01+{bs:,} now {M} by settings\n\x01+{cu:,} via modified cores\n{up + bs + cu:,} {M} games in total")
+        m = re.match(r"(_.+): removed \d+ files$", l)
+        if m: blocks.append(f"{m.group(1)} removed")
+    menus = "".join("\n\n" + b for b in blocks)
+    if not errs:
+        text = f"\x01{past} with no errors." + menus + (f"\n\n{took}." if took else "")
+        if any(re.match(r"downloader: added \d+ core author", l) for l in lines):
+            text += "\n\nNew core authors added:\nrun update_all from the\nScripts menu, then Install\nagain for their games."
+        if what == "Remove":
+            text += "\n\n" + "\n".join("- " + l for l in lines if l and not re.match(r"(Install|Remove) took ", l))
     else:
         head = f"{what} stopped with an error:" if _last_rc[0] else f"{past} with {len(errs)} error{'s' * (len(errs) > 1)}:"
-        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report:\nScripts/vertical_menus/\nlast_{what.lower()}.txt\n\nReport it at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues\n(attach the report)"
+        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report:\nScripts/vertical_menus/\nlast_{what.lower()}.txt\n\nReport it at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues\n(attach the report)" + menus
     return text
 
 # Rotate this menu: CW -> CCW -> normal -> CW (CW and CCW are 180 apart, so a flipped screen is one press away)

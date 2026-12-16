@@ -2192,7 +2192,7 @@ def apply(jobs=True):
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
     save_manifest(m)
     save_mra_cache()
-    PROG.step("Noting the games found, for the update check")
+    PROG.step("Saving the game list")
     try: save_seen(vertical_now(time.time() + SCAN_LIMIT, every=True))
     except TimeoutError: pass
     m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes

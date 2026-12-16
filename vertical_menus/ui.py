@@ -51,7 +51,7 @@ def outcome(what, report):
     if not errs: text = f"{past} with no errors." + (f"\n{took}." if took else "")
     else:
         head = f"{what} stopped with an error:" if _last_rc[0] else f"{past} with {len(errs)} error{'s' * (len(errs) > 1)}:"
-        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report: Scripts/vertical_menus/last_{what.lower()}.txt (please send it to us)"
+        text = head + "\n" + "\n".join("- " + e for e in errs) + f"\n\nWhole report: Scripts/vertical_menus/last_{what.lower()}.txt (attach it to a bug report)"
     if warns: text += "\n\nCheck:\n" + "\n".join("- " + w for w in warns)
     return text
 
@@ -198,7 +198,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "newdir": "List what updates added", "autoupd": "Check updates at start", "apply": "Install with these settings",
          "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Exit script, no changes", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
-         "p3": "Use this folder name", "custom": "Type your own name"}
+         "p3": "Use this folder name", "custom": "Type a name"}
 XS = {}         # one screen's own short lines, over SHORT (the folder-name screen's Back)
 HIDE_WARN = ""      # "Hide other games" is gone (older installs: Install shows the hidden games again)
 
@@ -263,7 +263,7 @@ def forget_help():
     for k in [k for k in _cache if k[0] == "help"]: del _cache[k]
 
 def modcore_table():
-    """games in each menu's main list that run on one of our modified cores, per core (rbf name before the date)"""
+    """games in each menu's main list that run on a modified (RT-) core, per core (rbf name before the date)"""
     if "mc" in _cache: return _cache["mc"]
     ex = V.extra_cores(); per = {}
     for menu in ("cw", "ccw"):
@@ -319,7 +319,7 @@ def scaler_list(checks):
     _cache[("sc", mod, mras)] = "\n".join(lines); return _cache[("sc", mod, mras)]
 
 def mra_help():
-    """Modified MRAs: our MRAs on official cores and which games use one"""
+    """Modified MRAs: modified MRAs on official cores and which games use one"""
     if "mra" in _cache: return _cache["mra"]
     games = {}; tot = {"cw": 0, "ccw": 0}
     for menu in ("cw", "ccw"):
@@ -359,8 +359,8 @@ def gamefix_help(on):
     game = lambda r: r["games"].split(" [")[0]
     def what(r):
         if r["type"] in V.GFIX_DROP: return "left out of the TATE menus while the file is on this MiSTer"
-        if r["type"] == "derive_patch": return "boots: decrypts the program ROM from your own file (made at Install; no ROM data ships with this script)"
-        if r["type"] == "nvram": return "a ready-made save (English, factory settings), put in only when the game has no save yet; your own saves are never changed"
+        if r["type"] == "derive_patch": return "boots: decrypts the program ROM from the ROM file on this MiSTer (made at Install; no ROM data ships with this script)"
+        if r["type"] == "nvram": return "a ready-made save (English, factory settings), put in only when the game has no save yet; existing saves are never changed"
         if r["type"] == "rbf_swap": return f"a copy of the MRA that loads the {r['to_rbf']} core instead of {r['from_rbf']}"
         src = r.get("source", ""); return "a corrected MRA: " + (src.split("Fix: ", 1)[1] if "Fix: " in src else src)
     out = (f"- {len(groups)} fixes for {len(ship)} games\n- MRA, save or core changes\n- each checked on a CRT\n"
@@ -416,7 +416,7 @@ def describe(key, st, checks, cnt):
         "cw": f"- named {name('cw')}\n- {games('cw')} games\n- off: Install removes it",
         "ccw": f"- named {name('ccw')}\n- {games('ccw')} games\n- off: Install removes it",
         "scaler": (f"- for games that can't flip\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
-                   "- your 15 kHz mode is kept\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
+                   "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
         "romcheck": "- off: they stay in the list\n- scan them when turned on",
         "roms": (scan_games(checks) if scanned(checks) is not None else "- open to scan now"),
         "romscan": "- Read only operation"
@@ -437,8 +437,8 @@ def describe(key, st, checks, cnt):
         "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
-                   + "- remove unselected options\n- tidy up after update_all\n- your own saves untouched\n- report at the end",
-        "Remove": "- remove both menus\n- keep your own files\n- confirm before removing",
+                   + "- remove unselected options\n- tidy up after update_all\n- existing saves untouched\n- report at the end",
+        "Remove": "- remove both menus\n- other files stay\n- confirm before removing",
         "Exit": "- unsaved changes are lost",
     }[key]
 
@@ -504,7 +504,7 @@ def sam_help(st, n):
     found = f"\x01- SAM build {d}" if d else "\x01- SAM found"
     m = sam_menu(st)
     if not m: return f"- set Rotate to CW or CCW\n{found}"
-    return f"- writes SAM's arcade list\n- {m.upper()} menu, as Rotate says\n- {n(m)} games, flips included\n- off: your SAM list back\n{found}"
+    return f"- writes SAM's arcade list\n- {m.upper()} menu, as Rotate says\n- {n(m)} games, flips included\n- off: SAM list restored\n{found}"
 
 def scan_games(checks):
     m = scanned(checks)
@@ -754,7 +754,7 @@ def ask_settings(scr, menus):
     None = back. The unchanged ones hold only our flip and go without a question"""
     c = json.loads(vm("cfgcheck")); n = sum(c[m]["changed"] for m in menus)
     if not n: return []
-    r = ask(scr, "Your settings", (f"{n} settings and save files of the TATE games changed since Install" if n > 1 else "1 settings or save file of the TATE games changed since Install")
+    r = ask(scr, "Changed settings", (f"{n} settings and save files of the TATE games changed since Install" if n > 1 else "1 settings or save file of the TATE games changed since Install")
             + " (options you set, or saves from playing)."
             + "\n\nKeep: they stay on this MiSTer and are used again if you reinstall.\n\nDelete: they go too. A backup is kept, and the next Install "
               "can put them back.", ["Keep", "Delete"])
@@ -764,17 +764,17 @@ def ask_back(scr, menus):
     """changed settings deleted by an earlier Remove: ["--cfg-back"] = put them back, [] = start fresh, None = back"""
     c = json.loads(vm("cfgcheck")); n = sum(c[m]["back"] for m in menus)
     if not n: return []
-    r = ask(scr, "Your settings", f"An earlier Remove deleted {n} settings file{'s' if n > 1 else ''} (.CFG) you had changed. The backup is still here."
-            "\n\nFresh: start with the normal settings.\n\nPut back: use your changed settings again.", ["Fresh", "Put back"])
+    r = ask(scr, "Changed settings", f"An earlier Remove deleted {n} settings file{'s' if n > 1 else ''} (.CFG) you had changed. The backup is still here."
+            "\n\nFresh: start with the normal settings.\n\nPut back: use the changed settings again.", ["Fresh", "Put back"])
     return None if r is None else ["--cfg-back"] if r == 1 else []
 
 INSTALL_TEXT = ("\n\nIt writes flip settings (.CFG, some .nvm) for the TATE copies only. Games that can't flip go to Other, sorted by reason.\n\n"
-                "Never changes:\n- official games and cores\n- ROMs and your saves\n- button maps\n- your MiSTer.ini lines\n\n"
+                "Never changes:\n- official games and cores\n- ROMs and saves\n- button maps\n- other MiSTer.ini lines\n\n"
                 "Run it again after update_all to refresh the menus.")
 
 REMOVE_TEXT = ("Deletes:\n- both menu folders\n- TATE copies, RT- cores\n- .CFG/.nvm Install made\n  (a backup is kept)\n- its MiSTer.ini lines\n- its SAM game list\n  (the earlier one back)\n"
                "Asks before deleting settings and saves that changed since.\n\n"
-               "Stays:\n- official games and cores\n- ROMs and your own files\n- your MiSTer.ini lines\n- saved DIPs, button maps\n"
+               "Stays:\n- official games and cores\n- ROMs and other files\n- other MiSTer.ini lines\n- saved DIPs, button maps\n"
                "- the script, cores, backups\n\nGames an older version hid show again.")
 
 # Show status: one read-only page of versions and counts; A saves it, the settings and the Install log to a file
@@ -842,7 +842,7 @@ def show_status(scr, st, checks):
         try:
             busy(scr, "Saving the report...")
             p = save_report(st, checks, rows)
-            ask(scr, "Report saved", f"Saved in Scripts/\nvertical_menus/ as\n{os.path.basename(p)}\n\nThis page, your settings\nand the last Install log.", ["OK"])
+            ask(scr, "Report saved", f"Saved in Scripts/\nvertical_menus/ as\n{os.path.basename(p)}\n\nThis page, the settings\nand the last Install log.", ["OK"])
         except OSError as e: ask(scr, "Report", f"Could not write the report: {e}", ["OK"])
 
 def show_log(scr):

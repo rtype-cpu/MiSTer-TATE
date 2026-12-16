@@ -910,7 +910,7 @@ def gfix_state(f, on=True, core="", ours=()):
             return "blocked", "the official MRA changed: not made until it is tested again", None
         ours, why = derive_patch(f, official)
         if not ours: return "blocked", why, None
-        return "needed", "made from your own " + f["derive"]["zip"], ours
+        return "needed", "made from the ROM file on this MiSTer: " + f["derive"]["zip"], ours
     if f.get("type") in GFIX_DROP:
         if not on: return "off", "Game fixes is turned off", official
         if not official: return "retired", "the file is gone from this MiSTer", None
@@ -921,7 +921,7 @@ def gfix_state(f, on=True, core="", ours=()):
         if chk == "MISSING": return "blocked", "the official file is not on this MiSTer", None
         if chk == "NO-CORE": return "blocked", "needs " + ", ".join(f.get("requires", [])), None
         tmpl = os.path.join(GFIX, f["fix_file"])
-        if not os.path.isfile(tmpl) or md5(tmpl) != f.get("nvram_md5"): return "blocked", "our save file is missing or damaged", None
+        if not os.path.isfile(tmpl) or md5(tmpl) != f.get("nvram_md5"): return "blocked", "the script's save file is missing or damaged", None
         sz = re.search(r'<nvram\b[^>]*\bsize="(\d+)"', read_text(off))
         if not sz or int(sz.group(1)) != os.path.getsize(tmpl): return "blocked", "the official MRA's save size changed", None
         return "needed", "a start-up save, put in only when the game has none", tmpl
@@ -937,7 +937,7 @@ def gfix_state(f, on=True, core="", ours=()):
     ours = gfix_file(f, official)
     if not ours: return "blocked", "the fixed file could not be made", official
     if chk == "NEEDED": return "needed", "the official file is the known-broken one", ours
-    return "unknown", "the official file changed but doesn't look fixed: our copy is kept", ours
+    return "unknown", "the official file changed but doesn't look fixed: the fixed copy is kept", ours
 
 def gfix_report(on=None):
     """every catalogue fix with its state on this MiSTer"""
@@ -1191,7 +1191,7 @@ def saved_setting(g, text, launch_name):
         elif have & ~1: why.append("cfg: saved core settings (the flip option of this core is not known)")
         if any(w.startswith("cfg:") for w in why): break
     if INI_RISK is None: INI_RISK = {s.lower() for s in scaler_risk(ini_read())} if os.path.exists(INI) else set()
-    if sn.lower() in INI_RISK: why.append(f"cfg: your own MiSTer.ini section [{sn}] sends it through the scaler with no 15 kHz mode")
+    if sn.lower() in INI_RISK: why.append(f"cfg: the MiSTer.ini section [{sn}] sends it through the scaler with no 15 kHz mode")
     np_ = os.path.join(NVR, launch_name[:-4] + ".nvm")
     if os.path.isfile(np_) and (g["core"] in nvcores or (g.get("rbf") or "") in nvcores):
         why.append("nvram: a saved EEPROM/NVRAM of a game whose flip is kept there")
@@ -1243,7 +1243,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if os.path.lexists(nvp) and nvp not in m["cfgs"]: nvkept.append(nvp)     # there before us: never touched and never ours, not even when it is identical
         if gone or stale or (nvp not in m["cfgs"] and not os.path.lexists(nvp)):    # never overwrite a saved one
             if not os.path.isdir(NVR): m["made_nvr"] = True     # so revert takes the folder away again
-            if stale: nv_backup([nvp], f"Install: replacing our old save template {os.path.basename(nvp)}")
+            if stale: nv_backup([nvp], f"Install: replacing the old save template {os.path.basename(nvp)}")
             back = None if stale else nv_saved(nvp)     # removed earlier and backed up then: the user's own copy
             if back is not None and md5_bytes(back) != md5(tmpl): nvback.append(nvp)
             if not DRY:
@@ -1417,7 +1417,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         m["nvshared"][nvp] = [menu, md5(tmpl)]
         ulog(f"{menu}: start-up save put in (there was none): {nvp}")
     nvshared_drop(m, menu, keep=shared)
-    if cfgback: say(f"  {len(cfgback)} of your changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
+    if cfgback: say(f"  {len(cfgback)} changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
     for p in [p for p, mm in m["cfguser"].items() if mm == menu]: del m["cfguser"][p]      # asked once, at the first Install after
     m["missing"][menu] = missing
     was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
@@ -1713,10 +1713,10 @@ def risk_warn(menu):
     for g in games(): by.setdefault(g["setname"].lower(), set()).add(re.sub(r" [\[(].*", "", g["name"]))
     mode = scaler_mode(ini_read())[0][0]
     for s in bad:
-        n = " / ".join(sorted(by.get(s.lower(), ()))) or "not one of our games"
-        say(f"  WARNING: your MiSTer.ini has its own [{s}] section ({n}) that turns the scaler on with no 15 kHz mode.")
+        n = " / ".join(sorted(by.get(s.lower(), ()))) or "not a TATE menu game"
+        say(f"  WARNING: MiSTer.ini has a [{s}] section ({n}) that turns the scaler on with no 15 kHz mode.")
         say(f"    Don't load the official file of that game on a 15 kHz CRT, in _Arcade or in the Other folder. The entries in the list are safe.")
-        say(f"    To fix it, add this line under [{s}]: {mode}  (your own sections are left as they are)")
+        say(f"    To fix it, add this line under [{s}]: {mode}  (other sections are left as they are)")
 
 # horizontal games shown upright through the scaler: 4:3 lying down across the tube. Their .CFG picks [ARC1], this is its ratio
 AR_LYING = ("atetrisa", "atetrisb")
@@ -1838,7 +1838,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
         nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg or p in kept: continue       # kept: still listed as ours, so a later Remove asks again
-        if p in unsure: ulog(f"{menu}: left as it is, it may have been there before our Install: {p}")
+        if p in unsure: ulog(f"{menu}: left as it is, it may have been there before Install: {p}")
         elif os.path.isfile(p):
             if not DRY: os.remove(p)
             n += 1
@@ -1868,7 +1868,7 @@ def revert():
     sam_off(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
-    if boot_hook(m, False): say("linux/user-startup.sh: our old boot-check line taken out")
+    if boot_hook(m, False): say("linux/user-startup.sh: the script's old boot-check line taken out")
     save_manifest(m)
     bks = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
     if bks and os.path.exists(INI) and md5(bks[0]) == md5(INI):
@@ -1895,7 +1895,7 @@ def remove(menu):
 SAM_DIR = os.path.join(ROOT, "Scripts", ".MiSTer_SAM")
 SAM_LIST = os.path.join(SAM_DIR, "SAM_Gamelists", "arcade_gamelist_custom.txt")
 SAM_BAK = SAM_LIST + ".vm-backup"
-SAM_HEAD = "# written by vertical_menus Install (Super Attract Mode tick); your own list is kept as " + os.path.basename(SAM_BAK)
+SAM_HEAD = "# written by vertical_menus Install (Super Attract Mode tick); an earlier list is kept as " + os.path.basename(SAM_BAK)
 
 def sam_ver():
     """"new" (samd reads a game list), "old" or "none" (not installed)"""
@@ -1935,9 +1935,9 @@ def sam_off(m):
         if m["sam"].get("made_dir"):
             try: os.rmdir(os.path.dirname(SAM_LIST))
             except OSError: pass
-        ulog("MiSTer SAM: our game list removed" + ("; your own list is back" if os.path.exists(SAM_LIST) else ""))
+        ulog("MiSTer SAM: TATE game list removed" + ("; the earlier list is back" if os.path.exists(SAM_LIST) else ""))
         m.pop("sam")
-    say("MiSTer SAM: your own list " + ("back" if os.path.exists(SAM_BAK) or os.path.exists(SAM_LIST) else "back (none)"))
+    say("MiSTer SAM: the earlier list " + ("back" if os.path.exists(SAM_BAK) or os.path.exists(SAM_LIST) else "back (none)"))
 
 # ---------------------------------------------------------------- apply / check / refresh
 def installed(m, menu):
@@ -2002,7 +2002,7 @@ def other_tool_report(t=None):
     if not DRY:
         open(OTHER_LIST, "w", encoding="utf-8").write(LF.join(["mister-tate-tools found: " + ", ".join(o["found"])]
             + [f"{g}" for g in o["games"]]) + LF)
-        ulog(f"another TATE tool found ({', '.join(o['found'])}): {n} of our games share its settings files",
+        ulog(f"another TATE tool found ({', '.join(o['found'])}): {n} TATE menu games share its settings files",
              *[f"  shares settings with it: {g}" for g in o["games"]])
 
 def core_clashes(t=None):
@@ -2042,15 +2042,15 @@ def update_jobs(t):
     if c["clean"]: why.append(f"{c['broken']} dead links, {c['changed']} changed MRAs, {c['added']} games back, {c['nocore']} cores gone")
     if c["new"]: why.append(f"{len(c['new'])} new vertical MRAs")
     if c["retire"]: why.append("official core flip support changed")
-    if c["restore"]: why.append(f"{c['restore']} of our ini/settings/save files missing")
+    if c["restore"]: why.append(f"{c['restore']} of the script's ini/settings/save files missing")
     say("Update jobs: " + "; ".join(why)); ulog("update_all changed things: " + "; ".join(why))
     for r in learn(c["new"]):
         ulog(f"new game {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
     ia = m.get("ini_added") or ["", ""]
-    if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("our MiSTer.ini scaler block was changed or removed: putting it back")
+    if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("the script's MiSTer.ini scaler block was changed or removed: putting it back")
     if c.get("retired_now") is not None and set(c["retired_now"]) != set(m.get("retired", [])):
-        for x in sorted(set(c["retired_now"]) - set(m.get("retired", []))): ulog(f"official core now flips {x.split('|')[0]}: switched from our {x.split('|')[1]}")
-        for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on our {x.split('|')[1]}")
+        for x in sorted(set(c["retired_now"]) - set(m.get("retired", []))): ulog(f"official core now flips {x.split('|')[0]}: switched from the modified {x.split('|')[1]}")
+        for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
         m["retired"] = c["retired_now"]; save_manifest(m)
 
 def apply(jobs=True):
@@ -2086,7 +2086,7 @@ def apply(jobs=True):
     m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes
     PROG.done = PROG.total; PROG.step("Done")
     if not DRY: say(PROG.report("Install"))
-    if r: say("linux/user-startup.sh: our old boot-check line taken out")
+    if r: say("linux/user-startup.sh: the script's old boot-check line taken out")
 
 def check(links=True):
     """games update_all changed since the last apply (all zero = nothing to do). links=False (Install: it makes every link again)
@@ -2144,16 +2144,16 @@ def refresh(if_changed):
     if c["clean"]: why.append(f"{c['broken']} dead links, {c['changed']} changed MRAs, {c['added']} games back, {c['nocore']} cores gone, {c['unhidden']} unhidden")
     if c["new"]: why.append(f"{len(c['new'])} new vertical MRAs")
     if c["retire"]: why.append("official core flip support changed")
-    if c["restore"]: why.append(f"{c['restore']} of our ini/settings/save files missing")
+    if c["restore"]: why.append(f"{c['restore']} of the script's ini/settings/save files missing")
     ulog("update_all changed things: " + "; ".join(why or ["apply requested"]))
     for r in learn(c["new"]):
         ulog(f"new game {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
     m = load_manifest()
     ia = m.get("ini_added") or ["", ""]
-    if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("our MiSTer.ini scaler block was changed or removed: putting it back")
+    if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("the script's MiSTer.ini scaler block was changed or removed: putting it back")
     if c.get("retired_now") is not None and set(c["retired_now"]) != set(m.get("retired", [])):
-        for x in sorted(set(c["retired_now"]) - set(m.get("retired", []))): ulog(f"official core now flips {x.split('|')[0]}: switched from our {x.split('|')[1]}")
-        for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on our {x.split('|')[1]}")
+        for x in sorted(set(c["retired_now"]) - set(m.get("retired", []))): ulog(f"official core now flips {x.split('|')[0]}: switched from the modified {x.split('|')[1]}")
+        for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
         m["retired"] = c["retired_now"]; save_manifest(m)
     import io, contextlib
     buf = io.StringIO()

@@ -759,7 +759,8 @@ def learn_row(rel):
     p = src_path(rel); text = read_text(p)
     setname, core, name = mra_tag(text, "setname"), mra_tag(text, "rbf"), mra_tag(text, "name") or os.path.basename(rel)[:-4]
     c = (core or "").lower()
-    base = [g for g in games() if g["setname"] == setname and setname and not g["mra"].startswith("@own/") and not g.get("modcore")
+    listed = games()[:_games_base[0]]       # judged by games.csv only (a learned row is a guess, and may be this game's own)
+    base = [g for g in listed if g["setname"] == setname and setname and not g["mra"].startswith("@own/") and not g.get("modcore")
             and c in (g["core"].lower(), (g.get("rbf") or "").lower())]       # the same game: same set on the same core (another core's set may differ)
     row = {k: "" for k in games()[0]}
     row.update(mra=rel, setname=setname, core=core, name=name, kind="alternative" if rel.lower().startswith("_alternatives") else "main")
@@ -769,7 +770,7 @@ def learn_row(rel):
                    cw_source="tested" if b["cw_source"] == "tested" else "update_all: same set as " + os.path.basename(b["mra"]),
                    ccw=b["ccw"] if b["ccw"].startswith(("osd ", "pos ", "cwpos ", "not15")) or b["ccw"] == "nofix" else "")     # also year, maker, genre, adult tag; nofix: no CCW flip, Other
         return row
-    oncore = [g for g in games() if g["core"] == core and core and not g.get("modcore") and not g["mra"].startswith("@own/")]
+    oncore = [g for g in listed if g["core"] == core and core and not g.get("modcore") and not g["mra"].startswith("@own/")]
     bad = {g["fix"] for g in oncore if g["fix"] in ("parked", "hangs", "broken")}
     if bad and len(bad) == 1 and all(g["fix"] in bad for g in oncore):     # a CRT doesn't hold this core's picture, or it hangs:
         row.update(cw=oncore[0]["cw"], fix=bad.pop(), cw_source="update_all: core pattern",    # the new set is kept out the same way
@@ -788,6 +789,40 @@ def learn_row(rel):
             return row
     row.update(cw="unknown", fix="none-known", cw_source="update_all: not tested yet")
     return row
+
+def relearn():
+    """the learned games judged again when the game data changes (it may know the set now, under another file name, or
+    know more games of its core); second copies of listed games are dropped. Once per games.csv"""
+    if not os.path.exists(LEARN): return
+    try: ver = md5(os.path.join(HERE, "games.csv"))      # the game data as it is (its version can stay the same in a test)
+    except OSError: return
+    mark = LEARN[:-4] + "-data.txt"
+    try: done = open(mark, encoding="utf-8").read().strip()
+    except OSError: done = None
+    if done == ver: return
+    try: old = list(csv.DictReader(open(LEARN, encoding="utf-8", errors="replace")))
+    except (OSError, csv.Error): return
+    known = {g["mra"] for g in games()[:_games_base[0]]}; copy_of_known = known_copies(); out = []; changed = []
+    for r in old:
+        rel = r.get("mra") or ""
+        if not rel or rel in known: continue
+        if not src_path(rel): out.append(r); continue          # not on the MiSTer now: kept as it was
+        if copy_of_known(rel): changed.append(f"{rel}: a second copy of a listed game, dropped"); continue
+        try: n = learn_row(rel)
+        except OSError: out.append(r); continue
+        if (n["cw"], n["fix"], n.get("ccw", "")) != (r.get("cw"), r.get("fix"), r.get("ccw", "")):
+            changed.append(f"{rel}: cw {r.get('cw')}, fix {r.get('fix')} -> cw {n['cw']}, fix {n['fix']} ({n['cw_source']})")
+        out.append(n)
+    if DRY: return
+    if changed or len(out) != len(old):
+        keys = list(games()[0])
+        with open(LEARN + ".tmp", "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=keys, lineterminator=LF, extrasaction="ignore"); w.writeheader()
+            w.writerows({k: r.get(k) or "" for k in keys} for r in out)
+        os.replace(LEARN + ".tmp", LEARN)
+        ulog(*[f"learned game judged again: {x}" for x in changed])
+        global _games; _games = None
+    put(mark, (ver + "\n").encode())
 
 def learn(new_rels):
     if not new_rels: return []
@@ -1370,6 +1405,34 @@ def kept_setname(g, sn, menu):
     t = "_a" + hashlib.md5((g.get("rbf") or g["core"] or "").lower().encode()).hexdigest()[:4] + "_" + TAG[menu]
     return sn[:31 - len(t)] + t
 
+UNKNOWN_FLIP = "(the flip option of this core is not known)"
+def ownsn_seed(m, menu):
+    """the record of which copies have a setname of their own (see own_choice), for an Install before that record: read
+    from the entries the last Install made"""
+    rec = m.setdefault("ownsn", {})
+    if any(k.startswith(menu + "\t") for k in rec): return
+    pat = re.compile(r"_a[0-9a-f]{4}_" + TAG[menu] + r"$")
+    for p, mm in list(m["files"].items()):
+        if mm != menu or not m["src"].get(p) or "_Organized" in p: continue
+        try: sn = mra_tag(read_text(p), "setname")
+        except OSError: continue
+        rec[menu + "\t" + m["src"][p][0]] = "own" if sn and pat.search(sn) else "shared"
+    for p, mm in list(m["links"].items()):
+        if mm != menu or "_Organized" in p or not os.path.islink(p): continue
+        t = os.path.realpath(p)
+        if t.startswith(os.path.realpath(ARC) + os.sep): rec.setdefault(menu + "\t" + os.path.relpath(t, os.path.realpath(ARC)).replace(os.sep, "/"), "shared")
+
+def own_choice(m, menu, g, why):
+    """a copy keeps the setname choice of the Install before: options saved in the TATE entry (it has the official
+    setname) aren't taken for the original's at the next Install, and a copy given its own setname keeps it, with the
+    options saved under it. Returns the reasons that apply, or "" """
+    key = menu + "\t" + g["mra"]; rec = m.setdefault("ownsn", {}); prev = rec.get(key)
+    parts = [w for w in why.split("; ") if w]
+    if prev == "shared": parts = [w for w in parts if not w.endswith(UNKNOWN_FLIP)]
+    elif prev == "own" and not any(w.startswith("cfg:") for w in parts): parts.append("cfg: its own setname from an earlier Install")
+    rec[key] = "own" if any(w.startswith("cfg:") for w in parts) else "shared"
+    return "; ".join(parts)
+
 def copy_name(mra, menu):
     return f"{mra[:-4]} [{menu.upper()} flip].mra"
 
@@ -1561,6 +1624,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if old and old != name and old.lower() == name.lower():      # only the capitals change: the card's FAT sees one folder
         case_rename(m, menu, old, name); old = name
     old_ini = list(m["ini"].get(menu, []))
+    ownsn_seed(m, menu)
     M = menu.upper()
     PROG.item(f"build:{menu}"); PROG.step(f"{M}: reading the game list")
     _jmenu[0] = menu
@@ -1698,7 +1762,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             entries.append((dst, g, "as-is")); continue
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
             text = read_text(src)
-            why = saved_setting(g, text, base_name)        # the same saves as the original (same name / setname)?
+            why = own_choice(m, menu, g, saved_setting(g, text, base_name))        # the same saves as the original (same name / setname)?
             new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
             if new is not None and "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
             if new is None: new, why = text, ""
@@ -1710,7 +1774,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if fix == "link" and g.get("rbf") and g["rbf"] == g["core"]:   # the MRA names the wrong core (meathax's
             text = read_text(src)   # _Meatcores Arbalester / Meta Fox say jtarblst,
             new = edit_mra(text, rbf=g["rbf"])                             # which hangs on Jotego's core): a copy, not a link
-            why = saved_setting(g, text, base_name) if new is not None else ""      # the original's saves would reach it too
+            why = own_choice(m, menu, g, saved_setting(g, text, base_name)) if new is not None else ""      # the original's saves would reach it too
             if new is not None and "cfg:" in why:
                 own = edit_mra(new, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu))
                 if own is not None: new = own; drop_cfg(m, mra_tag(new, "setname"))
@@ -1722,7 +1786,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 entries.append((dst, g, "as-is")); continue
         if fix == "link":
             text = read_text(src)
-            why = saved_setting(g, text, base_name)
+            why = own_choice(m, menu, g, saved_setting(g, text, base_name))
             lf = loadfix(g)         # a core that fixes the game itself: a copy that names it
             if why or lf:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
                 new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=g["rbf"] if lf else None)
@@ -1757,7 +1821,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if new is None: other_link(m, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
             bits = g["osd_bits"] if fix == "osd" else g["scaler_bits"]
         if fix in ("nvram", "dip") and not bits:     # the official setname: saved core settings or an ini section of the
-            why = "; ".join(w for w in saved_setting(g, new, base_name).split("; ") if w.startswith("cfg:"))   # original reach it too
+            why = own_choice(m, menu, g, "; ".join(w for w in saved_setting(g, new, base_name).split("; ") if w.startswith("cfg:")))   # original reach it too
             if why:
                 own = edit_mra(new, setname=kept_setname(g, mra_tag(new, "setname") or g["setname"], menu))
                 if own is not None:
@@ -1783,6 +1847,10 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                     wrote[cfgp] = want.hex()
             elif not os.path.lexists(cfgp):      # never overwrite settings the user saved
                 back = nv_saved(cfgp) if CFG_BACK and cfgp in m["cfguser"] else None     # changed by the user, deleted with the menu
+                was = (m.get("cfgwas") or {}).get(cfgp)
+                if back is not None and was and was != want.hex():     # our bits then differ from today's (Modified core files
+                    n = (int.from_bytes(back, "little") & ~(int.from_bytes(bytes.fromhex(was), "little") & ~1)) | int.from_bytes(want, "little")   # switched): replaced, the user's options kept
+                    back = n.to_bytes(max(len(back), len(want), (n.bit_length() + 7) // 8), "little")
                 if back is not None: cfgback.append(cfgp)
                 if not DRY: os.makedirs(CFG, exist_ok=True); journal("cfg", cfgp, want.hex()); put_atomic(cfgp, want if back is None else back)
                 m["cfgs"][cfgp] = menu; wrote[cfgp] = want.hex()
@@ -1813,7 +1881,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         ulog(f"{menu}: start-up save put in (there was none): {nvp}")
     nvshared_drop(m, menu, keep=shared)
     if cfgback: say(f"  {len(cfgback)} changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
-    for p in [p for p, mm in m["cfguser"].items() if mm == menu]: del m["cfguser"][p]      # asked once, at the first Install after
+    for p in [p for p, mm in m["cfguser"].items() if mm == menu]: del m["cfguser"][p]; m.get("cfgwas", {}).pop(p, None)      # asked once, at the first Install after
     m["missing"][menu] = missing
     was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
     m["nocore"][menu] = nocore; m["corewant"][menu] = sorted(corewant)
@@ -2089,56 +2157,73 @@ def scaler_mode(text):
     g = ini_values(text, "mister", "arcade", "arcade_vertical")
     if g.get("direct_video") == "1": return "", None                          # the scaler's mode isn't used then
     k = mode_khz(g.get("video_mode"))
-    if is15(g.get("video_mode")) and all(is15(g[x]) for x in ("video_mode_ntsc", "video_mode_pal") if g.get(x)): return "", k
+    if is15(g.get("video_mode")) and all(is15(g[x]) for x in ("video_mode_ntsc", "video_mode_pal") if g.get(x)):
+        u = strip_blocks(text)          # a user section with a * reaches our sections' names too (MiSTer takes what is before it as a
+        wild = [x for x in re.findall(r"^[ \t]*\[([^\]\r\n]*\*[^\]\r\n]*)\]", u, re.M) if not is15(ini_values(u, x.strip().lower()).get("video_mode") or g["video_mode"])]
+        if not wild: return "", k       # prefix): our sections then name the 15 kHz mode themselves (they come after it)
+        return [f"video_mode={g['video_mode']}"] + [f"{x}={g[x]}" for x in ("video_mode_ntsc", "video_mode_pal") if g.get(x)], k
     own = ini_values(text, "menu").get("video_mode", "")                      # the user's own 15 kHz menu mode, proven on their CRT
     mode = own if is15(own) else NTSC15
     return [f"video_mode={mode}"] + [f"{x}={mode}" for x in ("video_mode_ntsc", "video_mode_pal") if g.get(x)], k
 
+GENERAL_SECTIONS = ("mister", "arcade", "arcade_vertical")      # MiSTer applies these to every arcade game
+VIDEO_KEYS = ("vga_scaler", "video_mode", "direct_video")
+def ini_risky(v):
+    """these settings (as MiSTer ends up with them) send a mode a 15 kHz CRT can't show to the VGA output"""
+    return v.get("vga_scaler") == "1" and v.get("direct_video") != "1" and not is15(v.get("video_mode"))
+
 def scaler_risk(text):
-    """the user's own [sections] with vga_scaler=1 and no 15 kHz video_mode: they send the global mode (or their own) to the VGA
-    output. With a 15 kHz global mode only a section with a video_mode of its own that isn't 15 kHz (pass 5, S5)"""
-    glob15 = not scaler_mode(text)[0]
+    """the user's own sections that end up with vga_scaler=1 and no 15 kHz video_mode, worked out on top of the general
+    sections in file order as MiSTer does: the general ones (when together they are risky) and every other section that
+    sets one of the video lines itself. Our own block left out"""
     text = strip_blocks(text)
     names = dict.fromkeys(x.strip() for x in re.findall(r"^[ \t]*\[([^\]\r\n]+)\]", text, re.M))
-    out = []
+    gen_bad = ini_risky(ini_values(text, *GENERAL_SECTIONS)); out = []
     for s in names:
-        v = ini_values(text, s.lower())
-        if v.get("vga_scaler") == "1" and not is15(v.get("video_mode")) and not (glob15 and not v.get("video_mode")): out.append(s)
+        k = s.lower(); own = ini_values(text, k)
+        if not any(x in own for x in VIDEO_KEYS): continue
+        if k in GENERAL_SECTIONS:
+            if gen_bad and ("vga_scaler" in own or "video_mode" in own): out.append(s)
+        elif ini_risky(ini_values(text, *GENERAL_SECTIONS, k)): out.append(s)
     return out
 
-GENERAL_SECTIONS = ("mister", "arcade", "arcade_vertical")      # MiSTer applies these to every arcade game
 def risk_warn(menu):
     """the user's own risky sections, each with its games by name. A section named after a game: our entries get their own
-    setname (saved_setting), the official files keep it. A general, wildcard or core section reaches our entries too (pass 5, S4)"""
+    setname (saved_setting), the official files keep it. MiSTer also matches a section to the core's own name and takes
+    everything before a * as a prefix: such sections reach our entries too (pass 5 S4, pass 6 T3)"""
     if not os.path.exists(INI): return
     text = ini_read(); bad = scaler_risk(text)
     if not bad: return
-    import fnmatch
     by = {}; cores = {}
     for g in games():
         n = re.sub(r" [\[(].*", "", g["name"]); by.setdefault(g["setname"].lower(), set()).add(n)
         for c in (g.get("core") or "", g.get("rbf") or ""):
             if c: cores.setdefault(c.lower(), set()).add(n)
+    def names(ns): ns = sorted(ns); return " / ".join(ns[:4]) + (" ..." if len(ns) > 4 else "")
     sm = scaler_mode(text)[0]
     gm = ini_values(text, *GENERAL_SECTIONS).get("video_mode", "")
-    mode = sm[0] if sm else f"video_mode={gm}" if gm else f"video_mode={NTSC15}"
-    for s in bad:
+    mode = sm[0] if sm else f"video_mode={gm}" if gm and is15(gm) else f"video_mode={NTSC15}"
+    gen = [s for s in bad if s.lower() in GENERAL_SECTIONS]
+    if gen:
+        say(f"  WARNING: MiSTer.ini's {' and '.join(f'[{s}]' for s in gen)} section{'s turn' if len(gen) > 1 else ' turns'} the scaler on with no 15 kHz mode, for every game.")
+        say(f"    The entries in the list are affected too: don't load games on a 15 kHz CRT until it is changed.")
+        say(f"    To fix it, add this line under [{gen[-1]}]: {mode}  (other sections are left as they are)")
+    for s in [s for s in bad if s not in gen]:
         k = s.lower()
-        if k in GENERAL_SECTIONS:
-            say(f"  WARNING: MiSTer.ini's [{s}] section turns the scaler on with no 15 kHz mode, for every game.")
-            say(f"    The entries in the list are affected too: don't load games on a 15 kHz CRT until it is changed.")
-        elif "*" in k or "?" in k:
-            hit = sorted({n for sn, ns in by.items() if fnmatch.fnmatchcase(sn, k) for n in ns})
-            say(f"  WARNING: MiSTer.ini has a [{s}] section ({' / '.join(hit[:4]) + (' ...' if len(hit) > 4 else '') or 'no TATE menu game'}) that turns the scaler on with no 15 kHz mode.")
-            if hit: say(f"    It matches those games' entries in the list too: don't load them on a 15 kHz CRT.")
-        elif k in cores and k not in by:
-            n = sorted(cores[k])
-            say(f"  WARNING: MiSTer.ini has a [{s}] section (the core of {' / '.join(n[:4]) + (' ...' if len(n) > 4 else '')}) that turns the scaler on with no 15 kHz mode.")
+        if "*" in k:
+            pre = k.split("*")[0]
+            hit = {n for sn, ns in by.items() if sn.startswith(pre) for n in ns} | {n for c, ns in cores.items() if c.startswith(pre) for n in ns}
+            say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(hit) or 'no TATE menu game'}) that turns the scaler on with no 15 kHz mode.")
+            say(f"    MiSTer reads it as every name that starts with \"{pre}\", the entries in the list too: don't load {'them' if hit else 'those games'} on a 15 kHz CRT.")
+        elif k in cores:
+            say(f"  WARNING: MiSTer.ini has a [{s}] section (the core of {names(cores[k] | by.get(k, set()))}) that turns the scaler on with no 15 kHz mode.")
             say(f"    It reaches that core's entries in the list too: don't load them on a 15 kHz CRT.")
-        else:
-            n = " / ".join(sorted(by.get(k, ()))) or "not a TATE menu game"
-            say(f"  WARNING: MiSTer.ini has a [{s}] section ({n}) that turns the scaler on with no 15 kHz mode.")
+        elif k in by:
+            say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(by[k])}) that turns the scaler on with no 15 kHz mode.")
             say(f"    Don't load the official file of that game on a 15 kHz CRT, in _Arcade or in the Other folder. The entries in the list are safe.")
+        else:
+            say(f"  WARNING: MiSTer.ini has a [{s}] section (not a set name in the game list) that turns the scaler on with no 15 kHz mode.")
+            say(f"    If it is a core's own name, it reaches that core's entries in the list too: don't load them on a 15 kHz CRT.")
         say(f"    To fix it, add this line under [{s}]: {mode}  (other sections are left as they are)")
 
 # horizontal games shown upright through the scaler: 4:3 lying down across the tube. Their .CFG picks [ARC1], this is its ratio
@@ -2162,7 +2247,9 @@ def ini_sections(m, menu, setnames):
     m["ini"][menu] = setnames; ini_update(m)
     say(f"  MiSTer.ini: {len(setnames)} [setname] sections with vga_scaler=1 (between the vertical_menus markers)")
     mode, k = scaler_mode(ini_read())
-    if mode:
+    if mode and k and 14.5 <= k <= 16.5:
+        say(f"  MiSTer.ini has a section with a * and its own video_mode: the scaler sections name the 15 kHz mode themselves ({mode[0]})")
+    elif mode:
         say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so the scaler sections use {mode[0]}")
 
 def ini_update(m):
@@ -2309,7 +2396,9 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     if not keep_cfg:
         unsure = [p for p, mm in m["cfgs"].items() if mm == menu and os.path.isfile(p) and not origin_known(m, p)]
         nv_backup([p for p, mm in m["cfgs"].items() if mm == menu and p not in kept and p not in unsure and not as_written(m, p)], f"Remove {menu}")     # one still as written needs no backup (it would come back as a "changed" save)
-        if DEL_CFG: m["cfguser"].update({p: menu for p in changed if p.lower().endswith(".cfg")})
+        if DEL_CFG:
+            m["cfguser"].update({p: menu for p in changed if p.lower().endswith(".cfg")})
+            m.setdefault("cfgwas", {}).update({p: m.get("cfgdata", {}).get(p, "") for p in changed if p.lower().endswith(".cfg")})     # our bits in it (Put back replaces them)
         nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg or p in kept: continue       # kept: still listed as ours, so a later Remove asks again
@@ -2642,7 +2731,7 @@ def core_clash_report(t=None):
 def update_jobs(t):
     """the ticked Update handling jobs, run by Install (there is no boot check any more): what update_all changed
     since the last Install; learns new games and official-core changes before the menus are rebuilt"""
-    u = uticks(t); m = load_manifest()
+    u = uticks(t); m = load_manifest(); relearn()
     if u["u_new"] and (not (installed(m, "cw") or installed(m, "ccw")) or load_seen() is None): first_learn()
     if not any(u.values()) or not (installed(m, "cw") or installed(m, "ccw")): return
     try: c = check(links=False)
@@ -2664,20 +2753,28 @@ def update_jobs(t):
         for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
         m["retired"] = c["retired_now"]; save_manifest(m)
 
+def known_copies():
+    """a test for new vertical MRAs: True for a second copy of a game of the list that is on this MiSTer (same set name and
+    core), and for an original the script replaces with its own version; those aren't new games"""
+    have = {}; own = set()
+    for g in games()[:_games_base[0]]:
+        if g["mra"].startswith("@own/"): own.add(os.path.basename(g["mra"]).lower()); continue
+        if g["setname"] and src_path(g["mra"]): have.setdefault(g["setname"].lower(), set()).update(x.lower() for x in (g["core"], g.get("rbf") or "") if x)
+    def copy_of_known(rel):
+        if os.path.basename(rel).lower() in own: return True
+        p = src_path(rel)
+        try: text = read_text(p) if p else ""
+        except OSError: return False
+        return (mra_tag(text, "rbf") or "").lower() in have.get((mra_tag(text, "setname") or "").lower(), ())
+    return copy_of_known
+
 def first_learn():
     """the first Install (also after Remove, or with seen.json lost): every vertical MRA already in the watched folders
     that games.csv doesn't know is learned now, as update_all's new games are later (otherwise only a game data
     release brought them back)"""
     try: every = vertical_now(time.time() + SCAN_LIMIT, every=True)
     except TimeoutError: ulog(f"first look for unknown vertical games gave up after {SCAN_LIMIT} s"); return
-    known = {g["mra"] for g in games()}; have = {}; own = set()
-    for g in games():         # the games of the list that are on this MiSTer, by set name and core (a second copy of one isn't new)
-        if g["mra"].startswith("@own/"): own.add(os.path.basename(g["mra"]).lower()); continue
-        if g["setname"] and src_path(g["mra"]): have.setdefault(g["setname"].lower(), set()).update(x.lower() for x in (g["core"], g.get("rbf") or "") if x)
-    def copy_of_known(rel):
-        if os.path.basename(rel).lower() in own: return True      # an original the script replaces with its own version
-        p = src_path(rel); text = read_text(p) if p else ""
-        return (mra_tag(text, "rbf") or "").lower() in have.get((mra_tag(text, "setname") or "").lower(), ())
+    known = {g["mra"] for g in games()}; copy_of_known = known_copies()
     for r in learn(sorted(r for r, v in every.items() if v[2] and r not in known and not copy_of_known(r))):
         ulog(f"vertical game not in the game list {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
     save_seen(every)
@@ -2791,8 +2888,8 @@ def check(links=True):
     out["new"] = []
     old = load_seen() if u["u_new"] else None
     if old is not None:
-        known = {g["mra"] for g in games()}
-        out["new"] = sorted(r for r in vertical_now(deadline) if not (old.get(r) or [0, 0, False])[2] and r not in known)
+        known = {g["mra"] for g in games()}; copy_of_known = known_copies()
+        out["new"] = sorted(r for r in vertical_now(deadline) if not (old.get(r) or [0, 0, False])[2] and r not in known and not copy_of_known(r))
     # official cores that now flip a game we run on a modified core
     out["retire"] = 0
     if u["u_retire"]:
@@ -2892,7 +2989,7 @@ def state(changes=True):
 REPO = "rtype-cpu/MiSTer-TATE"
 UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
 VERSIONS = os.path.join(HERE, "versions.json")
-KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "seen.json", "romcheck_cache.json", "mra_cache.json", "last_refresh.txt",
+KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "last_refresh.txt",
         "versions.json", "other_tool_games.txt", "sam_dates.json"}
 LAUNCHER, OLD_LAUNCHERS = "rt-tate-setup.sh", ("vertical_menus.sh", "mister-tate.sh")     # the Scripts-menu file and its earlier names
 SCRIPT_FILES = (LAUNCHER, "vertical_menus/ui.py", "vertical_menus/vm.py", "vertical_menus/fbmenu.py",
@@ -3138,6 +3235,10 @@ def update_part(name, up=None):
             files, bk = unpack(tmp, only=lambda f: not is_script_file(f))
             files += withdraw(had, data_list(), bk)
             cl = os.path.join(MODC, "cores.txt"); os.makedirs(MODC, exist_ok=True)     # the cores this data can use
+            rel = os.path.relpath(cl, os.path.dirname(HERE)).replace(os.sep, "/")       # in the backup too, so a rollback puts it back
+            if os.path.isfile(cl):
+                os.makedirs(os.path.dirname(os.path.join(bk, rel)), exist_ok=True); shutil.copy2(cl, os.path.join(bk, rel))
+            files.append(rel)
             open(cl, "w").write(LF.join(up["cores"].get("files", [])) + LF)
     finally:
         if os.path.exists(tmp): os.remove(tmp)
@@ -3278,8 +3379,10 @@ def drop_old_cores(pack):
     date) are deleted; any other file stays. _Arcade/cores keeps its own copies"""
     if not pack or DRY: return
     fams = {core_family(f) for f in pack}; n = 0
+    named = {x.lower() for g in games() for x in (g.get("modcore") or "", g.get("rbf") or "") if x}     # still named by the game data
     for f in os.listdir(MODC) if os.path.isdir(MODC) else []:
-        if f.lower().endswith(".rbf") and f not in pack and core_family(f) in fams and re.search(r"_\d{8}[a-z]?\.rbf$", f, re.I):
+        if f.lower().endswith(".rbf") and f not in pack and core_family(f) in fams and re.search(r"_\d{8}[a-z]?\.rbf$", f, re.I) \
+                and f.lower() not in named and f[:-4].lower() not in named:
             try: os.remove(os.path.join(MODC, f)); n += 1
             except OSError: pass
     if n: ulog(f"vertical_menus/cores: {n} older modified cores deleted (the new pack has newer ones)")

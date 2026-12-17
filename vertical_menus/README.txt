@@ -72,10 +72,10 @@ Game fixes
   are left out ("not on this MiSTer") and update.log says why.
 
 Scaler games (off unless selected; for a 15 kHz CRT)
-  MiSTer.ini scaler entries for games with no other way to turn. Unless your global video_mode is
-  15 kHz, each entry gets a 15 kHz one ([Menu]'s if that is 15 kHz), so the CRT never gets the
-  HDMI mode. Install warns about your own MiSTer.ini sections that turn the scaler on with no
-  15 kHz mode.
+  MiSTer.ini scaler entries for games with no other way to turn. Each entry names a 15 kHz
+  video_mode (your global one if it is 15 kHz, else [Menu]'s if that is, else NTSC 240p), so the
+  CRT never gets the HDMI mode, whatever other sections set. Install warns about your own
+  MiSTer.ini sections that turn the scaler on with no 15 kHz mode.
 
 Game notes
   Joust 2 (CW): OSD Flip Screen switches the board's own flip circuit, so it isn't an added flip; the
@@ -91,10 +91,10 @@ Game notes
   additional functionality over the original hardware, no frame buffer. Up to 4 lines are cut at one end.
   Without it Desert Breaker uses the scaler (select Scaler games) and Hammer Away has no CCW flip.
   Other / Not 15 kHz: the core doesn't send a 15 kHz picture, so don't load these on a 15 kHz CRT.
-  Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz and are fine, select Scaler games),
+  Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz, select Scaler games),
   Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
-  If your own MiSTer.ini has a game's section that turns the scaler on with no 15 kHz video_mode,
-  Install names it and the line to add. The TATE entries don't use that section; the official file does.
+  If your own MiSTer.ini has a section (a game, a core, or a name with *) that turns the scaler on
+  with no 15 kHz video_mode, Install names it, the games it reaches and the line to add.
   Scaler games, CW: their copies set the core's Aspect ratio so the picture fills the tube: Toobin',
   and with Modified core files off Gunbird 2, Change Air Blade, Desert War, Sky Smasher,
   Asylum and the others on those cores. Tetris (set 2, bootleg set 1) is a horizontal game: it shows

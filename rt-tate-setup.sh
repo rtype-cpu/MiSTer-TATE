@@ -21,7 +21,7 @@ updates, scripts = sys.argv[1], sys.argv[2]
 ca = ["--cacert", "/etc/ssl/certs/cacert.pem"] if os.path.isfile("/etc/ssl/certs/cacert.pem") else []
 tmp = os.path.join(scripts, ".mister-tate.tmp")
 def get(url, dst):
-    try: r = subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--max-time", "300"] + ca + ["-o", dst, url],
+    try: r = subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--speed-limit", "1024", "--speed-time", "60"] + ca + ["-o", dst, url],
                             stderr=subprocess.PIPE)
     except OSError: sys.exit("curl is missing on this MiSTer.")
     if r.returncode == 22 and b" 404" in r.stderr: sys.exit("MiSTer-TATE is not published yet.")

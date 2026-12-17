@@ -24,6 +24,7 @@ def vm_live(scr, title, *a, ticks=None):
     import threading, queue
     env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
+    working(True)       # until the next question: a second copy started meanwhile leaves this one alone (U2)
     busy(scr, title, 0, 1, step="Starting")
     p = subprocess.Popen([sys.executable, os.path.join(HERE, "vm.py"), *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, env=env, bufsize=1)
@@ -942,6 +943,7 @@ def back_to_menu(wrapper):
         os._exit(0)
 
 def ask(scr, title, body, buttons, sel=0):
+    working(False)      # the work before it is saved (the ticks after an Install): a second copy may end this one now
     if isinstance(scr, Plain):
         print(f"\n== {title} ==\n{body.replace(chr(1), '').replace(chr(2), '')}")
         if len(buttons) == 1: input(f"[{buttons[0]}] "); return 0
@@ -980,13 +982,20 @@ def do_install(scr, checks, st):
         s = V.settings(); s.update(t)
         if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
         else: s.pop("tally_at_install", None)
-        V.save_settings(s); _cache.pop("at_install", None)
+        save_settings(scr, s); _cache.pop("at_install", None)
     ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
     if newdata:     # counted again with the new game data, as after Check for updates (pass 3, P12)
         if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps(checks)      # a failed Install: the choices not installed yet stay
         restart(scr)
     if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
     return ok      # a failed Install isn't done: "Changes not installed yet" stays
+
+def save_settings(scr, s):
+    """settings.json written; on full, read-only or failing storage a note instead of a crash (L8). True once saved"""
+    try: V.save_settings(s); return True
+    except OSError as e:
+        ask(scr, "Settings not saved", f"settings.json could not be written ({e.strerror or e}). The storage may be full or read-only.", ["OK"])
+        return False
 
 def install_ok(report):
     """the Install ran to its end: its "Install took" line and no Python error after it"""
@@ -1347,7 +1356,7 @@ def more_screen(scr, st, checks, cnt):
         if it == "noorg": checks["organize"] = not checks["organize"]; return None
         if it == "newdir": checks["newdir"] = not checks["newdir"]; return None
         if it == "autoupd":
-            s = V.settings(); s["auto_update"] = not s.get("auto_update", True); V.save_settings(s); return None
+            s = V.settings(); s["auto_update"] = not s.get("auto_update", True); save_settings(scr, s); return None
         name_screen(scr, st, checks, cnt, "cw" if it == "name_cw" else "ccw")
     list_screen(scr, st, checks, cnt, MITEMS, ["Back"], "Advanced options", act, xl, xd, warn)
 
@@ -1540,7 +1549,7 @@ def plain_more(scr, st, checks):
         au = "on" if V.settings().get("auto_update", True) else "off"
         print(f"\n== Advanced options ==\n 1  CW folder: {checks['names']['cw']}\n 2  CCW folder: {checks['names']['ccw']}\n 3  Reset folder names\n"
               f" 4  {NAMES['noalt']}: {onoff('noalt')}\n o  {NAMES['noorg']}: {'off' if checks['organize'] else 'on'}\n 5  {NAMES['noadult']}: {onoff('noadult')}\n 6  {NAMES['no50']}: {onoff('no50')}\n"
-              f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n"
+              f" 7  {NAMES['newdir']}: {onoff('newdir')}\n 8  Auto-update at start: {au}\n 9  {NAMES['status']}\n a  {NAMES['authors']}\n"
               f" (Install applies the changes)\n b  Back\n{vline()}")
         if rename_pending(st, checks): print("Run Install to rename folders")
         k = input("Choice: ").strip().lower()
@@ -1550,15 +1559,44 @@ def plain_more(scr, st, checks):
         elif k == "3": checks["names"] = dict(V.DIRS)
         elif k == "o": checks["organize"] = not checks["organize"]
         elif k in ("4", "5", "6", "7"): x = ("noalt", "noadult", "no50", "newdir")[int(k) - 4]; checks[x] = not checks[x]
-        elif k == "8": s = V.settings(); s["auto_update"] = au == "off"; V.save_settings(s)
+        elif k == "8": s = V.settings(); s["auto_update"] = au == "off"; save_settings(scr, s)
         elif k == "9": show_status(scr, st, checks)
+        elif k == "a": plain_authors(checks)
+        elif k in ("b", "x", ""): return
+
+def plain_authors(checks):
+    """Extra core authors in the text menu (L16): as authors_screen, by number"""
+    A = V.AUTHORS; yours = set(V.authors_where())
+    while True:
+        on = set(checks["authors"]) - yours
+        print("\n== Extra core authors ==")
+        for i, a in enumerate(A):
+            print(f" {i + 1:2}  {'[#]' if a[0] in yours else '[X]' if a[0] in on else '[ ]'} {a[1]} by {a[2]}: CW +{a[3]}, CCW +{a[4]}")
+        print(" [#] already installed\n (Install applies the authors)\n b  Back")
+        k = input("Choice: ").strip().lower()
+        if k.isdecimal() and 0 < int(k) <= len(A):
+            a = A[int(k) - 1]
+            if a[0] in yours: print(f"{a[1]} was detected as already installed."); continue
+            (on.discard if a[0] in on else on.add)(a[0]); checks["authors"] = sorted(on)
         elif k in ("b", "x", ""): return
 
 # ---------------------------------------------------------------- main
 PIDF = os.path.join(HERE, ".ui.pid")
+_WORK = [None]
+def working(on):
+    """held from the start of an Install, Remove or update until the next question, so its results (the ticks) are saved
+    before a second copy may end this one (seventh pass, U2)"""
+    try:
+        import fcntl
+        if on and not _WORK[0]:
+            f = open(os.path.join(HERE, ".ui.busy"), "a"); fcntl.flock(f, fcntl.LOCK_EX); _WORK[0] = f
+        elif not on and _WORK[0]: _WORK[0].close(); _WORK[0] = None
+    except (ImportError, OSError): pass
+
 def one_copy():
     """an older copy of this menu still running (a core was loaded while it was open, then the Scripts menu started it again):
-    it is ended, so two copies never share the keys and the screen. While it installs or removes, this waits for that first"""
+    it is ended, so two copies never share the keys and the screen. While it installs, removes or updates, this copy
+    leaves at once instead (seventh pass, U2): ending it then would lose what it saves at its end"""
     try: pid = int(open(PIDF).read().split()[0])
     except (OSError, ValueError, IndexError): pid = 0
     def alive(p):
@@ -1567,6 +1605,11 @@ def one_copy():
     if pid and pid != os.getpid() and alive(pid):
         try:
             import fcntl
+            with open(os.path.join(HERE, ".ui.busy"), "a") as bz:
+                try: fcntl.flock(bz, fcntl.LOCK_EX | fcntl.LOCK_NB); fcntl.flock(bz, fcntl.LOCK_UN)
+                except OSError:
+                    print("This script is already running and still installing.\nStart it again once that is done.", flush=True)
+                    time.sleep(5); sys.exit(0)
             with open(os.path.join(HERE, ".lock"), "a") as lk:
                 try: fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except OSError:
@@ -1641,7 +1684,7 @@ def main():
                 if raw not in F.KEY_OK: continue
             it = ITEMS[focus] if focus < len(ITEMS) else None
             if it == "rotate":
-                s = V.settings(); s["menu_rot"] = st["rot"] = ROT_NEXT.get(st["rot"], "cw"); V.save_settings(s)
+                s = V.settings(); s["menu_rot"] = st["rot"] = ROT_NEXT.get(st["rot"], "cw"); save_settings(scr, s)
                 if st["rot"] in ("cw", "ccw") and not st.get("hand_menus"):      # the menu for this turn ticked, the other not, until the user ticks one by hand
                     checks["cw"], checks["ccw"] = st["rot"] == "cw", st["rot"] == "ccw"
                 if hasattr(scr, "turn"): scr.turn(st["rot"])       # the same screen turned (HDMI: the page size stays as it is)
@@ -1650,7 +1693,9 @@ def main():
                 if isinstance(scr, Plain):
                     while True:
                         k = plain_list("Modified cores and fixes", MODS, checks, st, " b  Back")
-                        if k.isdecimal() and int(k) < len(MODS): checks[MODS[int(k)]] = not checks[MODS[int(k)]]
+                        if k.isdecimal() and int(k) < len(MODS):
+                            if MODS[int(k)] == "fbflips" and not checks["modcores"]: print("Needs Modified core files")     # as on the screen (L16)
+                            else: checks[MODS[int(k)]] = not checks[MODS[int(k)]]
                         elif k in ("b", "x", ""): break
                 else: mods_screen(scr, st, checks, cnt())
             elif it == "roms":
@@ -1681,7 +1726,7 @@ def main():
             elif it:
                 if it != "sam" or sam_menu(st): checks[it] = not checks[it]      # greyed out with Rotate on Normal
                 if it in ("cw", "ccw") and not st.get("hand_menus"):      # Rotate leaves the menu ticks alone from now on, also next time
-                    st["hand_menus"] = True; s = V.settings(); s["menus_by_hand"] = True; V.save_settings(s)
+                    st["hand_menus"] = True; s = V.settings(); s["menus_by_hand"] = True; save_settings(scr, s)
             elif BUTTONS[btn] == "Exit":
                 if confirm_exit(scr, st, checks): break
                 load_state(st)

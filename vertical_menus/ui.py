@@ -982,7 +982,9 @@ def do_install(scr, checks, st):
         else: s.pop("tally_at_install", None)
         V.save_settings(s); _cache.pop("at_install", None)
     ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
-    if newdata: restart(scr)        # counted again with the new game data, as after Check for updates (pass 3, P12)
+    if newdata:     # counted again with the new game data, as after Check for updates (pass 3, P12)
+        if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps(checks)      # a failed Install: the choices not installed yet stay
+        restart(scr)
     if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
     return ok      # a failed Install isn't done: "Changes not installed yet" stays
 
@@ -1598,6 +1600,10 @@ def main():
         if note == "\x00shown": note = None        # Check for updates showed it before the restart
         st = {"rot": s["menu_rot"]}; load_state(st, start=True)
         checks = init_checks(st); st["checks"] = checks
+        kept = os.environ.pop("VM_KEEP_CHECKS", None)      # restarted after a failed Install that updated the game data
+        if kept:
+            try: checks.update({k: v for k, v in json.loads(kept).items() if k in checks})
+            except ValueError: pass
         busy(scr, "Starting...", 1, 2, step="Counting games"); tally(checks)
         cnt = lambda: tally(checks); focus, btn = 0, 0     # "Rotate this menu" starts highlighted
         vm("started")       # the menu came up: a script update needs no rollback

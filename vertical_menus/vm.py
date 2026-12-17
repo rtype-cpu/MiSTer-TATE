@@ -484,13 +484,15 @@ def journal_merge(m):
         if len(x) != 4 or x[1] not in DIRS: continue
         kind, menu, extra, p = x
         if kind == "rbf":
-            try: os.remove(p + ".tmp")      # a copy cut off
-            except OSError: pass
+            if LOCKED[0]:
+                try: os.remove(p + ".tmp")      # a copy cut off (only under the lock: a check beside a running Install leaves its files)
+                except OSError: pass
             if os.path.isfile(p) and p not in m["rbfs"]: m["rbfs"][p] = extra; n += 1
             continue
-        try: os.remove(p + ".tmp")          # put_atomic cut off: the file itself was not touched
-        except OSError: pass
-        if kind in ("cfg", "nvm", "nvshared") and p not in m["cfgs"] and p not in m["nvshared"] and os.path.isfile(p) and os.path.getsize(p) == 0:
+        if LOCKED[0]:
+            try: os.remove(p + ".tmp")          # put_atomic cut off: the file itself was not touched
+            except OSError: pass
+        if LOCKED[0] and kind in ("cfg", "nvm", "nvshared") and p not in m["cfgs"] and p not in m["nvshared"] and os.path.isfile(p) and os.path.getsize(p) == 0:
             try: os.remove(p); continue      # opened by an older write and cut off before a byte: nobody's file
             except OSError: pass
         if kind in ("cfg", "nvm") and os.path.isfile(p):
@@ -2501,6 +2503,9 @@ def sam_off(m):
         ulog("MiSTer SAM: TATE game list removed" + ("; the earlier list is back" if os.path.exists(SAM_LIST) else ""))
         m.pop("sam")
     say("MiSTer SAM: " + ("the earlier list is back" if os.path.exists(SAM_BAK) or os.path.exists(SAM_LIST) else "TATE game list removed (there was no earlier list)"))
+    import glob
+    for p in sorted(glob.glob(glob.escape(SAM_BAK) + "-*")):       # older kept lists (two Installs with different lists): left as they are
+        say(f"MiSTer SAM: an older list is still kept as SAM_Gamelists/{os.path.basename(p)}")
 
 # ---------------------------------------------------------------- apply / check / refresh
 def installed(m, menu):
@@ -2674,6 +2679,7 @@ def apply(jobs=True):
     items.append(("seen", "Save the game list")); PROG.plan(items)
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
+    if not modcores_on(t) and not DRY: drop_core_parts()
     if jobs: update_jobs(t)
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
@@ -2866,7 +2872,7 @@ def fetch(url, dst=None, timeout=30, connect=10, resume=False):
         r = subprocess.run(["curl", "-fsSL", "--connect-timeout", str(connect)] + lim + go_on + ca
                            + (["-o", dst] if dst else []) + [url], capture_output=True)
         if r.returncode == 0: return True if dst else r.stdout
-        if r.returncode == 33 and go_on:            # the server can't go on from a range: from the start
+        if r.returncode in (22, 33) and go_on:      # the server can't go on from a range (416: the part was complete): from the start
             os.remove(dst); return fetch(url, dst, timeout, connect)
         if r.returncode == 22: raise FileNotFoundError(url)        # HTTP error (not published yet)
         raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
@@ -3082,6 +3088,13 @@ def update_part(name, up=None):
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     PROG.done = max(PROG.done, PROG.total); PROG.emit(True)      # unpacked: the bar's end
+    if name == "data" and os.path.exists(UPDATED):     # a script update that hasn't started yet: if it fails to start, its
+        try:                                           # rollback takes this game data back too (it may need the newer script)
+            u = json.load(open(UPDATED))
+            u["data"] = {"backup": bk, "from": v.get("data", ""), "rows": v.get("data_rows", 0),
+                         "added": [n for n in files if not os.path.exists(os.path.join(bk, *n.split("/")))]}
+            write_now(UPDATED + ".tmp", json.dumps(u).encode()); os.replace(UPDATED + ".tmp", UPDATED)
+        except (OSError, ValueError): pass
     v[name] = part["version"]
     if name == "data": v["data_rows"] = part.get("rows") or 0
     save_versions(v)
@@ -3116,7 +3129,11 @@ def rollback():
     try: u = json.load(open(UPDATED))
     except Exception: return False
     put_back(u["backup"], u.get("added", []))
-    v = versions(); v["script"] = u["from"]; v["skip_script"] = u["to"]; save_versions(v); os.remove(UPDATED)   # not again
+    v = versions(); v["script"] = u["from"]; v["skip_script"] = u["to"]
+    d = u.get("data")
+    if d and os.path.isdir(d.get("backup", "")):        # game data downloaded with that script: back to the earlier data
+        put_back(d["backup"], d.get("added", [])); v["data"] = d.get("from", ""); v["data_rows"] = d.get("rows", 0)
+    save_versions(v); os.remove(UPDATED)   # not again
     ulog(f"script {u['to']} failed to start: back to {u['from']}")
     return True
 
@@ -3193,16 +3210,41 @@ def get_cores(need):
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     left = {f for f in need if not core_ok(os.path.join(MODC, f))}
+    drop_old_cores(part.get("files") or [])
     v = versions(); v["cores"] = part["version"]; save_versions(v)
     if left: raise SystemExit(lacking(left))
     ulog(f"downloaded {n} modified cores (pack {part['version']})"); say(f"  {n} cores in Scripts/vertical_menus/cores")
+
+def core_family(f):
+    """RT-Argus_20261213b.rbf -> rt-argus (the core, without its date)"""
+    return re.sub(r"_\d{8}[a-z]?\.rbf$", "", f, flags=re.I).lower()
+
+def drop_old_cores(pack):
+    """after a cores download: our cores in vertical_menus/cores that a newer one in the pack replaced (same core, other
+    date) are deleted; any other file stays. _Arcade/cores keeps its own copies"""
+    if not pack or DRY: return
+    fams = {core_family(f) for f in pack}; n = 0
+    for f in os.listdir(MODC) if os.path.isdir(MODC) else []:
+        if f.lower().endswith(".rbf") and f not in pack and core_family(f) in fams and re.search(r"_\d{8}[a-z]?\.rbf$", f, re.I):
+            try: os.remove(os.path.join(MODC, f)); n += 1
+            except OSError: pass
+    if n: ulog(f"vertical_menus/cores: {n} older modified cores deleted (the new pack has newer ones)")
+
+def drop_core_parts():
+    """Modified core files off: an unfinished cores download (up to ~230 MB) is no use any more"""
+    import glob
+    for p in glob.glob(glob.escape(os.path.join(HERE, ".cores.zip")) + ".*.part"):
+        try: os.remove(p)
+        except OSError: pass
+
+LOCKED = [False]        # this process holds the lock (Install, Remove...): only then does it clean up after a cut-off Install
 
 def lock():
     if DRY: return None
     try:
         import fcntl
-        f = open(os.path.join(HERE, ".lock"), "w"); fcntl.flock(f, fcntl.LOCK_EX); return f
-    except ImportError: return None
+        f = open(os.path.join(HERE, ".lock"), "w"); fcntl.flock(f, fcntl.LOCK_EX); LOCKED[0] = True; return f
+    except ImportError: LOCKED[0] = True; return None
 
 if __name__ == "__main__":
     cmd = args[0] if args else "status"

@@ -90,9 +90,20 @@ for root, _, files in os.walk(bk):
 for n in u.get("added", []):            # files the update added (no earlier copy)
     try: os.remove(os.path.join(scripts, *n.split("/")))
     except OSError: pass
+d = u.get("data") or {}; db = d.get("backup") or ""      # game data downloaded with that script: the earlier data back too
+if db and not os.path.isdir(db): db = os.path.join(here, "backup", os.path.basename(db))
+if db and os.path.isdir(db):
+    for root, _, files in os.walk(db):
+        for f in files:
+            s = os.path.join(root, f); t = os.path.join(scripts, os.path.relpath(s, db))
+            os.makedirs(os.path.dirname(t), exist_ok=True); shutil.copy2(s, t + ".tmp"); os.replace(t + ".tmp", t)
+    for n in d.get("added", []):
+        try: os.remove(os.path.join(scripts, *n.split("/")))
+        except OSError: pass
 vp = os.path.join(here, "versions.json")
 try: v = json.load(open(vp))
 except Exception: v = {}
+if db and os.path.isdir(db): v["data"] = d.get("from", ""); v["data_rows"] = d.get("rows", 0)
 v["script"] = u.get("from") or v.get("script", "")
 if not cut: v["skip_script"] = u.get("to", "")     # failed to start: not offered again (a cut-off one is tried again)
 with open(vp + ".tmp", "w") as f: f.write(json.dumps(v)); f.flush(); os.fsync(f.fileno())

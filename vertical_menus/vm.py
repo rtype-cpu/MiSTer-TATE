@@ -295,7 +295,7 @@ class Progress:
         self.est = {}       # menu -> the units apply() counted in for its Install
         self.clean = {}     # menu -> the last Install's entries of that menu, counted in up front: each is kept, replaced or cleaned up (one unit)
         self.tail = 0       # units for the steps after the menus (SAM list, author .inis, saving the game list), so the bar ends at the end
-        self.t0 = self.tp = time.time(); self.times = {}      # step -> seconds (update.log)
+        self.t0 = self.tp = time.monotonic(); self.times = {}      # step -> seconds (update.log)
     def add(self, n): self.total += max(0, int(n))
     def plan(self, items):
         """the checklist ui.py shows (2026-12-16): [(key, line)], each line at most 26 characters; item(key) makes one current
@@ -307,26 +307,26 @@ class Progress:
         """a line for the Install screen's live log ("\x01G kind text": add, old, del, org, core, ok), at most ~8 a second (a sample
         of a long list), so it never slows the work"""
         if not self.on: return
-        now = time.time()
+        now = time.monotonic()
         if now - getattr(self, "tl", 0.0) < 0.12 and kind != "ok": return
         self.tl = now; print(f"\x01G {kind} {text}", flush=True)
     def step(self, text, n=None, count=None):
         """count: this step does that many units, shown as "done / count" after the text"""
         if n is not None: self.add(n)
         self.cnt = (self.done, count) if count else None
-        now = time.time()
+        now = time.monotonic()
         if self.text: self.times[self.text] = self.times.get(self.text, 0.0) + now - self.tp
         self.tp = now; self.text = text; self.emit(True)
     def report(self, what):
         """the time each step took, into update.log; the whole time, for the report"""
-        self.step(""); took = time.time() - self.t0
+        self.step(""); took = time.monotonic() - self.t0
         ulog(f"{what} took {mmss(took)}", *[f"  {mmss(v)}  {k}" for k, v in self.times.items() if v >= 0.5])
         return f"{what} took {mmss(took)}"
     def tick(self, n=1):
         self.done += n; self.emit()
     def emit(self, force=False):
         if not self.on: return
-        now = time.time()
+        now = time.monotonic()
         if not force and now - self.t < 0.25: return
         self.t = now; tot = max(self.total, self.done, 1); c = getattr(self, "cnt", None)
         txt = self.text + (f"  {min(self.done - c[0], c[1]):,} / {c[1]:,}" if c else "") + getattr(self, "extra", "")      # extra: a download's MB inside Install
@@ -1526,8 +1526,9 @@ def remove_cores(m, keep=()):
 # An as-is entry is a link: it shares the original MRA's config/dips/<MRA name>.dip and config/nvram/<MRA name>.nvm, and the
 # <setname>.CFG (or <setname>_v<N>.CFG). A save that turns the picture (Batrider USA's 2023 .dip with Flip on) turns our entry too. Such an entry
 # becomes its own copy, "<name> [CW].mra" (own .dip/.nvm; with a CFG reason also its own setname <set>_vcw), which starts
-# from the MRA's defaults. Checked at every Install: when the save goes or is back to stock, the entry is a link again.
-# The user's saves are never touched.
+# from the MRA's defaults. Checked at every Install; an entry keeps the choice of the Install before (own_choice), so options
+# saved in it stay. Saves stay the user's: Install changes only the flip bits of a .CFG it wrote (newer data, or Modified
+# core files switched), and keeps every other option in it.
 _flipinfo = None
 def flip_info():
     """{core: [osd 'lo-hi=v', ...]} of our core flips, the cores whose flip is a test-menu save, {(setname, core): dip_default}"""
@@ -2220,7 +2221,7 @@ def risk_warn(menu):
             say(f"    It reaches that core's entries in the list too: don't load them on a 15 kHz CRT.")
         elif k in by:
             say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(by[k])}) that turns the scaler on with no 15 kHz mode.")
-            say(f"    Don't load the official file of that game on a 15 kHz CRT, in _Arcade or in the Other folder. The entries in the list are safe.")
+            say(f"    Don't load that game on a 15 kHz CRT until it is changed, from the list or from _Arcade.")
         else:
             say(f"  WARNING: MiSTer.ini has a [{s}] section (not a set name in the game list) that turns the scaler on with no 15 kHz mode.")
             say(f"    If it is a core's own name, it reaches that core's entries in the list too: don't load them on a 15 kHz CRT.")
@@ -2908,7 +2909,7 @@ def check(links=True):
 
 def refresh(if_changed):
     """after update_all (boot hook): nothing at all when nothing changed; else learn new games and apply again"""
-    t0 = time.time()
+    t0 = time.monotonic()
     try: c = check()
     except TimeoutError:
         ulog(f"update check gave up after {SCAN_LIMIT} s, nothing changed"); say("update check took too long, nothing changed"); return
@@ -2932,7 +2933,7 @@ def refresh(if_changed):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf): apply(jobs=False)
     lines = buf.getvalue().strip()
-    ulog(*[("  " + l.strip()) for l in lines.splitlines()], f"done in {time.time() - t0:.0f} s")
+    ulog(*[("  " + l.strip()) for l in lines.splitlines()], f"done in {time.monotonic() - t0:.0f} s")
     if not DRY:
         open(LAST, "w").write(time.strftime("%Y-%m-%d %H:%M") + " refreshed after update_all" + LF + lines + LF)
     say(lines)

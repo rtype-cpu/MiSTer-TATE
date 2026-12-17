@@ -11,18 +11,14 @@ Menu
   Rotate this menu        draws this menu CW, CCW or normal (saved at once)
   Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW selected
   (Advanced options) Hide organized folders: no _Organized folder (A-Z, year, decade, maker, genre, core, players, fix)
-  Modified cores and fixes opens a screen with four options (below): Modified core files, Frame-buffer
-                          flip cores, Modified MRAs, Game fixes. Its box on the main menu: selected = all
-                          on, orange bar ([-]) = some on, empty = none
+  Modified cores and fixes opens a screen with five options (below): Modified core files, Frame-buffer
+                          flip cores, Modified MRAs, Game fixes, Scaler games. Its box on the main menu:
+                          selected = all on, orange bar ([-]) = some on, empty = none
   Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
-  Scaler ini (optional)   for a 15 kHz CRT: MiSTer.ini scaler entries for games with no other way to turn. Unless your
-                          global video_mode is 15 kHz, each entry gets a 15 kHz one ([Menu]'s if that
-                          is 15 kHz), so the CRT never gets the HDMI mode
-  Update handling         what Install does after update_all (below)
   Advanced options        the CW / CCW folder names, Hide adult games, auto-update, Extra core authors
   Check for updates       asks GitHub for a newer script and game data; asks before downloading
   Install                 applies the selections at once (they are saved only here)
-  Exit                    leaves at once; selections not installed are dropped
+  Exit                    leaves at once without installing; changes not installed are dropped
 
 Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
 
@@ -75,6 +71,12 @@ Game fixes
   script. Without the zip (or with another 01.bin, or a changed official MRA) the two entries
   are left out ("not on this MiSTer") and update.log says why.
 
+Scaler games (off unless selected; for a 15 kHz CRT)
+  MiSTer.ini scaler entries for games with no other way to turn. Unless your global video_mode is
+  15 kHz, each entry gets a 15 kHz one ([Menu]'s if that is 15 kHz), so the CRT never gets the
+  HDMI mode. Install warns about your own MiSTer.ini sections that turn the scaler on with no
+  15 kHz mode.
+
 Game notes
   Joust 2 (CW): OSD Flip Screen switches the board's own flip circuit, so it isn't an added flip; the
   core file keeps its older name, RT-Joust2-AddFlip.
@@ -87,9 +89,9 @@ Game notes
   Sega System 18: Desert Breaker (CW) and Hammer Away (CCW) need Modified core files. The RT-jts18 core
   uses the board's own flip and also turns the Mega Drive video layer, which the board couldn't:
   additional functionality over the original hardware, no frame buffer. Up to 4 lines are cut at one end.
-  Without it Desert Breaker uses the scaler (select Scaler ini) and Hammer Away has no CCW flip.
+  Without it Desert Breaker uses the scaler (select Scaler games) and Hammer Away has no CCW flip.
   Other / Not 15 kHz: the core doesn't send a 15 kHz picture, so don't load these on a 15 kHz CRT.
-  Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz and are fine, select Scaler ini),
+  Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz and are fine, select Scaler games),
   Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
   If your own MiSTer.ini has a game's section that turns the scaler on with no 15 kHz video_mode,
   Install names it and the line to add. The TATE entries don't use that section; the official file does.
@@ -238,9 +240,11 @@ Saved settings of the original games
   (config/dips), core settings (<setname>.CFG) and, for games whose flip is a test-menu save,
   its EEPROM (config/nvram). When one of those would turn the picture (a saved Flip DIP, a core
   flip option on), the entry becomes its own copy "<name> [CW].mra" / "[CCW].mra", which starts
-  from the MRA's defaults. Checked at every Install: when the save is gone or back to stock, it
-  is a link again. The list is in own_copies_cw.txt / own_copies_ccw.txt and update.log. Your
-  saves are never touched.
+  from the MRA's defaults. Once an entry has its own copy it keeps it (with the options saved in
+  it), and options saved in a linked entry don't make it a copy later. The list is in
+  own_copies_cw.txt / own_copies_ccw.txt and update.log. Saves stay as they are, with one
+  exception: when the flip a game needs changes (newer game data, or Modified core files
+  switched), Install updates only the flip bits in a .CFG it wrote and keeps every other option.
   Flipped menu copies use the core's default buttons, not maps saved for the original game.
 
 Remove
@@ -269,7 +273,7 @@ Extra core authors (Advanced options)
   as already set up and is never touched. Remove deletes only the rt-tate_*.ini files, and the folder only
   if Install made it and it is empty.
 
-Update handling (no boot check: the jobs run when you press Install)
+After update_all (no boot check and no option: Install does these each time)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,
                           else they go to Other / Not tested yet
   Clean up changes        games update_all removed, renamed or replaced: rebuild their entries
@@ -296,5 +300,5 @@ Hide adult games (Advanced options, off unless selected)
   the Arcade Organizer data, the MRA's own Adult category, Nude/Explicit in the name and this project's own
   list. Install applies the choice.
 
-Files kept across updates: settings.json, manifest.json, update.log, learned.csv, seen.json,
+Files kept across updates: settings.json, manifest.json, update.log, learned.csv, learned-data.txt, seen.json,
 romcheck_cache.json.

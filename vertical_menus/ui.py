@@ -32,7 +32,7 @@ def vm_live(scr, title, *a, ticks=None):
         for line in p.stdout: q.put(line)
         q.put(None)
     threading.Thread(target=reader, daemon=True).start()
-    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.time(), "log": [], "spin": 0, "done": False}
+    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.monotonic(), "log": [], "spin": 0, "done": False}
     drawn = 0.0
     while True:
         try: line = q.get(timeout=1)
@@ -77,7 +77,7 @@ def checklist(scr, title, st):
         if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{pct:>4}] {items[cur][1]}", flush=True)
         return
     W, R = scr.cols, scr.rows; GREEN = 0x55FF55
-    F.panel(scr, title, V.mmss(time.time() - st["t0"]), F.WHITE)
+    F.panel(scr, title, V.mmss(time.monotonic() - st["t0"]), F.WHITE)
     scr.box(1, 2, W - 6, 3, F.BAR); scr.box(1, 2, 1 + int((W - 7) * st["f"]), 3, F.WHITE)
     scr.text(W - 5, 2, f"{pct:>4}", F.YEL)
     sub = re.sub(r"^(CW|CCW): (installing |linking files, )?", "", st["step"] or "")
@@ -119,7 +119,7 @@ def meters(scr, title, st):
     items, cur = st["items"], st["cur"]
     if isinstance(scr, Plain): return checklist(scr, title, st)
     W, R = scr.cols, scr.rows; GREEN, GREY, RED = 0x55FF55, 0x606060, 0xFF5555
-    F.panel(scr, "\u2550 " + title.upper() + " \u2550", V.mmss(time.time() - st["t0"]), F.WHITE)
+    F.panel(scr, "\u2550 " + title.upper() + " \u2550", V.mmss(time.monotonic() - st["t0"]), F.WHITE)
     names = list(dict.fromkeys(meter_of(k) for k, _ in items))
     cnt = re.search(r"([\d,.]+) (?:/|of) ([\d,.]+)( MB)?$", st["step"] or "")
     try: part = min(1.0, float(cnt.group(1).replace(",", "")) / max(1e-9, float(cnt.group(2).replace(",", "")))) if cnt else None
@@ -374,7 +374,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
          "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
          "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "noorg": "No By A-Z, year... folders", "newdir": "List what updates added", "autoupd": "Check updates at start", "apply": "Install with these settings",
-         "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Exit script, no changes", "Back": "Back to the main menu",
+         "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Leave without installing", "Back": "Back to the main menu",
          "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type a name"}
 XS = {}         # one screen's own short lines, over SHORT (the folder-name screen's Back)
@@ -640,9 +640,9 @@ def describe(key, st, checks, cnt):
         "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
-                   + "- remove unselected options\n- tidy up after update_all\n- existing saves untouched",
+                   + "- remove unselected options\n- tidy up after update_all\n- saved options kept",
         "Remove": "- remove both menus\n- other files stay",
-        "Exit": "- unsaved changes are lost",
+        "Exit": "- nothing is installed\n- changes are dropped",
         "Cancel": "- close, remove nothing",
     }.get(key, "")      # a line or button with no help here: none (a missing one crashed the Remove window, 2026-12-16)
 
@@ -1495,7 +1495,7 @@ def remove_screen(scr, st, checks):
               "rm_menus": "- " + "\n- ".join(f"{s['names'][m]} {sm[m]['games']}" for m in inst) + " games\n- with their scaler lines,\n  modified cores, SAM list",
               "rm_cfg": (f"- {ncfg} changed since Install\n- not selected: they stay\n  for a reinstall\n- selected: deleted, with\n  a backup" if inst else
                          f"- {ncfg} kept by a Remove\n- selected: deleted, with\n  a backup"),
-              "rm_auth": f"- {nauth} rt-tate_*.ini files\n  in the downloader folder\n- their cores stay until\n  update_all cleans them\n- other .ini files stay",
+              "rm_auth": f"- {nauth} rt-tate_*.ini files\n  in the downloader folder\n- the cores they brought\n  stay on the MiSTer\n- other .ini files stay",
               "rm_script": "\x02- remove rt-tate-setup\n\x02- and its folder",
               "Remove": "- remove what is selected", "Cancel": "- close, remove nothing"}
         XS.update(rm_all="", rm_menus="Folders, links, copies", rm_cfg="Options and high scores", rm_auth="Only rt-tate_*.ini files", rm_script="")

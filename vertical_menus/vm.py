@@ -555,6 +555,9 @@ def recover_outside(m):
     import glob
     for b in sorted(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak")):      # our MiSTer.ini backup (Remove deletes it once the block is out)
         if b not in m.setdefault("ini_backups", []): m["ini_backups"].append(b); n += 1
+    try:            # our SAM list (its first line): Remove takes it out and puts the user's own list back
+        if not m.get("sam") and open(SAM_LIST, encoding="utf-8", errors="replace").readline().startswith(SAM_HEAD.split(" (")[0]): m["sam"] = {"recovered": True}; n += 1
+    except OSError: pass
     for p, (menu, h) in want.items():
         if p in m["cfgs"] or not os.path.isfile(p): continue
         m["cfgs"][p] = menu; n += 1
@@ -603,6 +606,17 @@ def put(p, data):
     """write a file and close it here, so a full card raises an error (a small write left to the garbage collector fails silently)"""
     if isinstance(data, str): data = data.encode("utf-8")
     with open(p, "wb") as f: f.write(data)
+
+def core_ok(p):
+    """a core file that is there and not empty (a power cut right after writing can leave 0 bytes)"""
+    try: return os.path.isfile(p) and os.path.getsize(p) > 0
+    except OSError: return False
+
+def copy_synced(src, dst):
+    """copy a core through dst.tmp, flushed to the card before it takes dst's place"""
+    with open(src, "rb") as a, open(dst + ".tmp", "wb") as b:
+        shutil.copyfileobj(a, b); b.flush(); os.fsync(b.fileno())
+    os.replace(dst + ".tmp", dst)
 
 def put_atomic(p, data):
     """replace a file only once the new one is fully written and flushed to the card (never a 0-byte file in its place)"""
@@ -1174,7 +1188,7 @@ def derive_patch(f, official):
     import zipfile, zlib
     d = f.get("derive") or {}
     if d.get("algo") not in DERIVE: return None, "unknown derive algorithm"
-    zp = next((os.path.join(ROOT, r, d["zip"]) for r in GFIX_ROMDIRS if os.path.isfile(os.path.join(ROOT, r, d["zip"]))), None)
+    zp = next((os.path.join(r, d["zip"]) for r in romdirs() if os.path.isfile(os.path.join(r, d["zip"]))), None)     # SD, USB or network share
     if not zp: return None, d["zip"] + " is not on this MiSTer"
     try:
         z = zipfile.ZipFile(zp)
@@ -1254,7 +1268,7 @@ _listed = None
 def core_available(f):
     """the core is in vertical_menus/cores, or the release has it (cores/cores.txt: Install downloads it first)"""
     global _listed
-    if os.path.isfile(os.path.join(MODC, f)): return True
+    if core_ok(os.path.join(MODC, f)): return True
     if _listed is None:
         try: _listed = set(open(os.path.join(MODC, "cores.txt"), encoding="utf-8").read().split())
         except OSError: _listed = set()
@@ -1338,6 +1352,13 @@ def new_setname(s, menu):
     t = "_" + TAG[menu]
     return (s[:31 - len(t)] + t) if s else ""
 
+def kept_setname(g, sn, menu):
+    """the setname of a copy that only needs to start from the defaults (an as-is game, or a DIP or test-menu flip, whose
+    original has saved settings or an ini section that would change it): it names the core, because a set on two cores
+    must not share one .CFG with the other core's flipped copy (Ikari Warriors, Alcon / ASO)"""
+    t = "_a" + hashlib.md5((g.get("rbf") or g["core"] or "").lower().encode()).hexdigest()[:4] + "_" + TAG[menu]
+    return sn[:31 - len(t)] + t
+
 def copy_name(mra, menu):
     return f"{mra[:-4]} [{menu.upper()} flip].mra"
 
@@ -1404,9 +1425,12 @@ def copy_cores(m, used):
     dst_dir = os.path.join(ARC, "cores"); n = 0
     for f in sorted(used):
         src, dst = os.path.join(MODC, f), os.path.join(dst_dir, f)
-        if os.path.exists(dst): continue          # ours from before, or the user's own: stays (a deleted one of ours is copied again)
+        if os.path.exists(dst):     # ours from before, or the user's own: stays (a deleted one of ours is copied again), unless
+            try: cut = dst in m["rbfs"] and core_ok(src) and os.path.getsize(dst) != os.path.getsize(src)      # it is ours and cut short
+            except OSError: cut = False
+            if not cut or md5(src) != m["rbfs"][dst]: continue
         h = md5(src) if os.path.isfile(src) else ""      # dry run: not downloaded yet
-        if not DRY: journal("rbf", dst, h); shutil.copyfile(src, dst + ".tmp"); os.replace(dst + ".tmp", dst)
+        if not DRY: journal("rbf", dst, h); copy_synced(src, dst)
         m["rbfs"][dst] = h; n += 1
         PROG.log("core", f.split("_")[0])
     ex = extra_cores()       # tag the ones that add a flip the original board never had
@@ -1418,7 +1442,7 @@ def remove_cores(m, keep=()):
     n = 0
     for p, h in list(m["rbfs"].items()):
         if os.path.basename(p) in keep: continue
-        if os.path.isfile(p) and md5(p) == h:
+        if os.path.isfile(p) and (md5(p) == h or not core_ok(p)):     # unchanged, or left empty by a power cut
             if not DRY: os.remove(p)
             n += 1
         del m["rbfs"][p]
@@ -1562,7 +1586,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     gfx = game_fixes(); gstate = m.setdefault("gamefixes", {}); glog = []
     def put_save(g, dst, tmpl):
         """config/nvram/<our copy>.nvm from our template tmpl; a save that is there, or was backed up, is kept"""
-        nvp = os.path.join(NVR, os.path.basename(dst)[:-4] + ".nvm")
+        nvp = os.path.join(NVR, os.path.basename(dst)[:-4] + ".nvm"); SAVES_USED.add(nvp)
         gone = nvp in m["cfgs"] and not os.path.exists(nvp) and restore    # ours, deleted since: put it back
         if gone: restored.append(nvp)
         stale = (nvp in m["cfgs"] and os.path.isfile(nvp)
@@ -1664,7 +1688,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
             text = read_text(src)
             why = saved_setting(g, text, base_name)        # the same saves as the original (same name / setname)?
-            new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
+            new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
             if new is not None and "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
             if new is None: new, why = text, ""
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
@@ -1685,7 +1709,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             why = saved_setting(g, text, base_name)
             lf = loadfix(g)         # a core that fixes the game itself: a copy that names it
             if why or lf:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
-                new = edit_mra(text, setname=new_setname(mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=g["rbf"] if lf else None)
+                new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=g["rbf"] if lf else None)
                 if new is not None:
                     if "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
                     dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
@@ -1716,8 +1740,15 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             new = edit_mra(text, setname=ns, dip_default=g["dip_default"] if fix == "osd" else None, rbf=g.get("rbf") or None)   # dip_default: a core option kept in the DIPs (Bomb Jack *Flip fix); rbf: a test core that can turn it (Exerion CCW)
             if new is None: other_link(m, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
             bits = g["osd_bits"] if fix == "osd" else g["scaler_bits"]
+        if fix in ("nvram", "dip") and not bits:     # the official setname: saved core settings or an ini section of the
+            why = "; ".join(w for w in saved_setting(g, new, base_name).split("; ") if w.startswith("cfg:"))   # original reach it too
+            if why:
+                own = edit_mra(new, setname=kept_setname(g, mra_tag(new, "setname") or g["setname"], menu))
+                if own is not None:
+                    new = own; drop_cfg(m, mra_tag(new, "setname"))
+                    cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
         if bits:
-            cfgp = os.path.join(CFG, ns + g["cfg_suffix"] + ".CFG")
+            cfgp = os.path.join(CFG, ns + g["cfg_suffix"] + ".CFG"); SAVES_USED.add(cfgp)
             want = cfg_bytes(bits, g.get("rbf") or g["core"]); wrote = m.setdefault("cfgdata", {})
             if cfgp in m["cfgs"]:                # ours from an earlier run: keep what the user changed since,
                 try: cur = open(cfgp, "rb").read()   # but update it when it is still what we wrote (newer data)
@@ -1781,7 +1812,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     if nvkept: ulog(*[f"save file already there, not made by Install, left as it is: {p}" for p in nvkept])
     if glog: ulog(*[f"{menu}: {x}" for x in glog])
     if isolated:
-        ulog(*[f"{menu}: own copy, the original's saved settings would turn it: {x}" for x in isolated])
+        ulog(*[f"{menu}: own setname, the original's saved settings or ini section would change it: {x}" for x in isolated])
         if not DRY: open(os.path.join(HERE, f"own_copies_{menu}.txt"), "w", encoding="utf-8").write("\n".join(isolated) + "\n")
     elif not DRY and os.path.exists(os.path.join(HERE, f"own_copies_{menu}.txt")): os.remove(os.path.join(HERE, f"own_copies_{menu}.txt"))
     unk = [k for k, v in gstate.items() if v == "unknown"]
@@ -1828,7 +1859,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         ulog(*[f"{menu}: MRA can't be read, left out: {x}" for x in unread])
     if cnt.get("nvfix"): say(f"  corrected test-menu saves: {cnt['nvfix']} (the earlier copy was the wrong region)")
     if cnt.get("nvnew"): say(f"  {cnt['nvnew']} test-menu saves updated to the newer game data (never played)")
-    if cnt.get("isolated"): say(f"  {cnt['isolated']} as-is games get their own copy: the original's saved settings would turn them"
+    if cnt.get("isolated"): say(f"  {cnt['isolated']} games start from the defaults: the original's saved settings or ini section would change them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
     if cnt.get("not15"): say(f"  {cnt['not15']} games in Other / {CAT['not15'][1:]}: their core doesn't send a 15 kHz picture, don't load them on a 15 kHz CRT")
@@ -2469,7 +2500,7 @@ def sam_off(m):
             except OSError: pass
         ulog("MiSTer SAM: TATE game list removed" + ("; the earlier list is back" if os.path.exists(SAM_LIST) else ""))
         m.pop("sam")
-    say("MiSTer SAM: the earlier list " + ("back" if os.path.exists(SAM_BAK) or os.path.exists(SAM_LIST) else "back (none)"))
+    say("MiSTer SAM: " + ("the earlier list is back" if os.path.exists(SAM_BAK) or os.path.exists(SAM_LIST) else "TATE game list removed (there was no earlier list)"))
 
 # ---------------------------------------------------------------- apply / check / refresh
 def installed(m, menu):
@@ -2565,6 +2596,7 @@ def update_jobs(t):
     """the ticked Update handling jobs, run by Install (there is no boot check any more): what update_all changed
     since the last Install; learns new games and official-core changes before the menus are rebuilt"""
     u = uticks(t); m = load_manifest()
+    if u["u_new"] and (not (installed(m, "cw") or installed(m, "ccw")) or load_seen() is None): first_learn()
     if not any(u.values()) or not (installed(m, "cw") or installed(m, "ccw")): return
     try: c = check(links=False)
     except TimeoutError:
@@ -2585,6 +2617,17 @@ def update_jobs(t):
         for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
         m["retired"] = c["retired_now"]; save_manifest(m)
 
+def first_learn():
+    """the first Install (also after Remove, or with seen.json lost): every vertical MRA already in the watched folders
+    that games.csv doesn't know is learned now, as update_all's new games are later (otherwise only a game data
+    release brought them back)"""
+    try: every = vertical_now(time.time() + SCAN_LIMIT, every=True)
+    except TimeoutError: ulog(f"first look for unknown vertical games gave up after {SCAN_LIMIT} s"); return
+    known = {g["mra"] for g in games()}
+    for r in learn(sorted(r for r, v in every.items() if v[2] and r not in known)):
+        ulog(f"vertical game not in the game list {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
+    save_seen(every)
+
 def install_checks(t):
     """before Install changes anything: the things it can't work without, each with what to do"""
     if games_damaged():
@@ -2597,6 +2640,8 @@ def install_checks(t):
         try: put(p, b"x"); os.remove(p)
         except OSError as e:
             raise SystemExit(f"The MiSTer's storage can't be written ({e.strerror or e}). Nothing was changed.")
+
+SAVES_USED = set()      # the .CFG and .nvm files this Install's entries use
 
 def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
@@ -2644,6 +2689,8 @@ def apply(jobs=True):
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
+    for p in [p for p, mm in m["cfgs"].items() if t.get(mm) and p not in SAVES_USED and not os.path.lexists(p)]:
+        del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)     # gone, and no entry uses it now: not "missing"
     if auth: PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     if not DRY: m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
@@ -3086,7 +3133,7 @@ def cores_needed(t):
             elif g.get("modcore") and fix == "link" and gamefixes_on(t) and game_fixes().get(g["mra"]) and menu in (game_fixes()[g["mra"]].get("menus") or [menu]) \
                     and gfix_core(game_fixes()[g["mra"]], g) and gfix_check(game_fixes()[g["mra"]], g["modcore"])[0] in ("NEEDED", "CHANGED"):
                 need.add(g["modcore"])      # an as-is entry whose game fix loads our core
-    return {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
+    return {f for f in need if not core_ok(os.path.join(MODC, f))}
 
 def data_first(t):
     """the cores pack lacks cores this game data names, and newer game data is out (made for the newer pack): download that
@@ -3137,15 +3184,15 @@ def get_cores(need):
         with zipfile.ZipFile(tmp) as z:
             for i in z.infolist():
                 f = os.path.basename(i.filename)
-                if i.is_dir() or not f.endswith(".rbf") or os.path.isfile(os.path.join(MODC, f)): continue
-                with z.open(i) as src, open(os.path.join(MODC, f + ".tmp"), "wb") as out: shutil.copyfileobj(src, out)
+                if i.is_dir() or not f.endswith(".rbf") or core_ok(os.path.join(MODC, f)): continue
+                with z.open(i) as src, open(os.path.join(MODC, f + ".tmp"), "wb") as out: shutil.copyfileobj(src, out); out.flush(); os.fsync(out.fileno())
                 os.replace(os.path.join(MODC, f + ".tmp"), os.path.join(MODC, f)); n += 1
     except ValueError: raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
     except Exception as e: raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. "
                                             "Try Install again: it goes on from where this download stopped.")
     finally:
         if os.path.exists(tmp): os.remove(tmp)
-    left = {f for f in need if not os.path.isfile(os.path.join(MODC, f))}
+    left = {f for f in need if not core_ok(os.path.join(MODC, f))}
     v = versions(); v["cores"] = part["version"]; save_versions(v)
     if left: raise SystemExit(lacking(left))
     ulog(f"downloaded {n} modified cores (pack {part['version']})"); say(f"  {n} cores in Scripts/vertical_menus/cores")

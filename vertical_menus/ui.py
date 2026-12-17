@@ -128,7 +128,7 @@ def meters(scr, title, st):
     def meter(r, name, fr, active, fin):
         if active: scr.text(0, r, "|/-\\"[st["spin"] % 4], F.HEAD)
         rm = name.startswith("-")
-        scr.text(1, r, name[:5], GREEN if fin else RED if rm else F.WHITE if active or name == "TOTAL" else GREY)
+        scr.text(1, r, name[:6], GREEN if fin else RED if rm else F.WHITE if active or name == "TOTAL" else GREY)
         scr.box(7, r + .2, 7 + bw, r + .8, 0x303030)
         if fr is not None and fr > 0: scr.box(7, r + .2, 7 + int(bw * min(1, fr) + .5), r + .8, 0x00A800 if fin else RED if rm else F.METER if active else F.WHITE)
         elif fr is None and active:            # no count for this job: a block that moves along the meter
@@ -337,7 +337,7 @@ def scan_line(checks):
 def derive_zip(f):
     """a derive_patch fix's ROM zip is on this MiSTer (vm.derive_patch makes the game from it)"""
     z = (f.get("derive") or {}).get("zip") or ""
-    return bool(z) and any(os.path.isfile(os.path.join(V.ROOT, r, z)) for r in V.GFIX_ROMDIRS)
+    return bool(z) and any(os.path.isfile(os.path.join(r, z)) for r in V.romdirs())      # SD, USB or network share
 
 def rom_missing(g, fix=None):
     """Only games with ROMs: the game's MRA (a corrected copy's, for a replace_file game fix) loads something that isn't on this

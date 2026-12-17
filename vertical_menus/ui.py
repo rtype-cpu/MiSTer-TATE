@@ -244,12 +244,12 @@ def stock_dead(f, g, p):
 
 COUNT_VER = "2:"      # how tally counts (2: games whose MRA isn't on this MiSTer left out); in the record of the last Install's count
 def tally_key(checks):
-    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), bool(checks["scaler"]), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), bool(checks.get("noalt")) and bool(checks.get("organize", True)))
+    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), bool(checks.get("noalt")) and bool(checks.get("organize", True)))
 
 def tally(checks):
     """what Install would give with these ticks on this MiSTer (games whose MRA isn't here left out, as Install), per menu: games in the main list (the scaler's are in
     it when ticked), games the scaler is for, adult games in the list, Other folder. Counts as vm.install does, without looking at the card"""
-    mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = bool(checks["scaler"]), bool(checks["noadult"])
+    mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = V.scaler_on(checks), bool(checks["noadult"])
     roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = bool(checks.get("noalt")) and bool(checks.get("organize", True))      # as vm.apply: Organized hidden too keeps them in _Alternatives
     key = ("tally", mod, mras, gfix, sc, noadult, roms, no50, noalt)
     if key in _cache: return _cache[key]
@@ -437,7 +437,8 @@ def warm_up(checks):
     A background thread; anything it hasn't finished is simply worked out when asked (same result, nothing shared is changed half-way)"""
     if os.environ.get("VM_NOWARM"): return       # lag tests: compare with no start-up work
     c = dict(checks)
-    jobs = [lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
+    jobs = [lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time (pass 3, P10)
+            lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
             lambda: memo(("help", "modcore"), modcore_table), lambda: memo(("help", "fb"), fb_table),
             lambda: memo(("help", "gamefixes", bool(c["gamefixes"])), lambda: gamefix_help(bool(c["gamefixes"]))),
             lambda: memo(("help", "mras"), mra_help)]
@@ -667,6 +668,9 @@ def sam_date():
     """SAM's build date (YYYY-MM-DD): the date of samd's commit (samd version gives main-<commit>; the binary holds no date).
     Asked of GitHub once and kept in sam_dates.json next to this script; offline and not known yet: samd's file date"""
     if "samdate" in _cache: return _cache["samdate"]
+    if _WARM[0] and threading.get_ident() != _WARM[0]:     # the menu: never wait on samd or the network (up to ~7 s offline); warm_up
+        try: return time.strftime("%Y-%m-%d", time.gmtime(os.path.getmtime(os.path.join(SAM_DIR, "samd"))))      # asks, this is shown until then
+        except OSError: return ""
     c, d = sam_version().split("-")[-1], ""
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sam_dates.json")
     try: known = json.load(open(p))
@@ -971,8 +975,14 @@ def do_install(scr, checks, st):
     report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
     ok = install_ok(report)
     recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
-    if ok: s = V.settings(); s.update(t); s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}; V.save_settings(s); _cache.pop("at_install", None)
+    newdata = bool(re.search(r"^Game data updated to ", report, re.M))      # data_first: this menu still holds the old groups and fixes
+    if ok:
+        s = V.settings(); s.update(t)
+        if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
+        else: s.pop("tally_at_install", None)
+        V.save_settings(s); _cache.pop("at_install", None)
     ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
+    if newdata: restart(scr)        # counted again with the new game data, as after Check for updates (pass 3, P12)
     if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
     return ok      # a failed Install isn't done: "Changes not installed yet" stays
 
@@ -1250,8 +1260,8 @@ def set_name(scr, checks, menu, raw):
     if not n.startswith("_"): n = "_" + n
     other = checks["names"]["ccw" if menu == "cw" else "cw"]
     bad = "Type a name first." if len(n) < 2 else V.name_problem(menu, n, other)
-    if not bad and os.path.isdir(os.path.join(V.ROOT, n)) and n not in (V.DIRS[menu], checks["names"][menu]) \
-            and n != V.load_manifest().get("dirs", {}).get(menu):
+    ours = {x.lower() for x in (V.DIRS[menu], checks["names"][menu], V.load_manifest().get("dirs", {}).get(menu)) if x}
+    if not bad and os.path.isdir(os.path.join(V.ROOT, n)) and n.lower() not in ours:     # the card ignores capitals: "_[ Tate CW ]" is this menu's own folder
         bad = f"{n} is already a folder on this MiSTer. Pick another name."
     if bad: ask(scr, "Folder name", bad, ["OK"]); return False
     checks["names"][menu] = n; return True

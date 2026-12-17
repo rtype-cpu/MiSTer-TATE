@@ -329,7 +329,7 @@ class Progress:
         now = time.time()
         if not force and now - self.t < 0.25: return
         self.t = now; tot = max(self.total, self.done, 1); c = getattr(self, "cnt", None)
-        txt = self.text + (f"  {min(self.done - c[0], c[1]):,} / {c[1]:,}" if c else "")
+        txt = self.text + (f"  {min(self.done - c[0], c[1]):,} / {c[1]:,}" if c else "") + getattr(self, "extra", "")      # extra: a download's MB inside Install
         print(f"\x01P {self.done} {tot} {txt}", flush=True)
 def mmss(sec):
     sec = int(round(sec)); return f"{sec // 60} min {sec % 60:02d} s" if sec >= 60 else f"{sec} s"
@@ -771,7 +771,9 @@ def learn(new_rels):
         old = list(csv.DictReader(open(LEARN, encoding="utf-8"))) if os.path.exists(LEARN) else []
         have = {g["mra"] for g in old}; allr = old + [r for r in rows_ if r["mra"] not in have]
         with open(LEARN + ".tmp", "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(games()[0]), lineterminator=LF); w.writeheader(); w.writerows(allr)
+            keys = list(games()[0])         # the current columns: one a newer games.csv dropped is left out, one it added stays empty
+            w = csv.DictWriter(fh, fieldnames=keys, lineterminator=LF, extrasaction="ignore"); w.writeheader()
+            w.writerows({k: r.get(k) or "" for k in keys} for r in allr)
         os.replace(LEARN + ".tmp", LEARN)
     global _games; _games = None
     return rows_
@@ -2075,6 +2077,11 @@ def lying_ar(mode):
     while y: x, y = y, x % y
     return f"{a // x}:{b // x}"
 
+def scaler_on(t):
+    """Scaler games selected and a MiSTer.ini to put their sections in: with no MiSTer.ini they would show upside down, so
+    they go to Other as with the option off (pass 3, P8)"""
+    return bool(t.get("scaler")) and os.path.exists(INI)
+
 def ini_sections(m, menu, setnames):
     if not os.path.exists(INI): say("  no MiSTer.ini found, scaler entries not added"); return
     m["ini"][menu] = setnames; ini_update(m)
@@ -2117,8 +2124,8 @@ def ini_update(m):
             try: old = open(bk, "rb").read()
             except OSError: old = None
             new = own.encode("latin-1")
-            if old is not None and old.strip() and (len(new) < len(old) * 3 // 4 or b"\0" in new):      # MiSTer.ini emptied, cut or zero-filled (power cut, full card): the good copy stays
-                ulog(f"MiSTer.ini is much smaller than its backup ({len(new)} / {len(old)} bytes): the backup kept as it was: {bk}")
+            if old is not None and old.strip() and ini_damaged(new, old):      # MiSTer.ini emptied or zero-filled (power cut, full card): the good copy stays
+                ulog(f"MiSTer.ini looks damaged (empty, zero-filled or no [MiSTer] section, {len(new)} bytes): the backup kept as it was: {bk}")
             elif old != new:
                 m["ini_backups"] = [bk] + [b for b in bks if b != bk]; record_first(m)     # listed before it is made
                 put_atomic(bk, new)
@@ -2128,9 +2135,17 @@ def ini_update(m):
             ini_write(text)
         if not names: drop_ini_backups(m)       # no block left: the file is all the user's own, the backup is out of date from now on
 
+def ini_damaged(cur, old):
+    """MiSTer.ini (bytes) looks damaged next to its backup: empty, zero-filled, its [MiSTer] section gone, or much smaller and
+    cut off mid-line (a power cut). A smaller file that still has it and ends its last line is the user's own edit (comments
+    taken out), not damage (pass 3, P1)"""
+    has = lambda b: re.search(rb"^[ \t]*\[mister\][ \t]*$", b, re.I | re.M) is not None
+    cut = len(cur) < len(old) * 3 // 4 and old.endswith(b"\n") and not cur.endswith(b"\n")
+    return not cur.strip() or b"\0" in cur or (has(old) and not has(cur)) or cut
+
 def drop_ini_backups(m, why=""):
-    """delete our MiSTer.ini backups once MiSTer.ini has no block of ours, unless MiSTer.ini looks damaged (empty or much
-    smaller than the backup: then the backup is the user's good copy and stays). Returns the backups kept"""
+    """delete our MiSTer.ini backups once MiSTer.ini has no block of ours, unless MiSTer.ini looks damaged (ini_damaged: then
+    the backup is the user's good copy and stays). Returns the backups kept"""
     bks = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
     if not bks: m["ini_backups"] = []; return []
     try: cur = ini_read() if os.path.exists(INI) else ""
@@ -2138,8 +2153,10 @@ def drop_ini_backups(m, why=""):
     if MARK_A in cur or MARK_B in cur: return bks
     try: same = open(bks[0], "rb").read() == cur.encode("latin-1")
     except OSError: same = False
-    if not same and (len(cur.encode("latin-1")) < os.path.getsize(bks[0]) * 3 // 4 or not cur.strip() or "\0" in cur):
-        ulog(f"MiSTer.ini is empty or much smaller than the backup made at Install: backups kept: {', '.join(bks)}"); return bks
+    try: old = open(bks[0], "rb").read()
+    except OSError: old = b""
+    if not same and ini_damaged(cur.encode("latin-1"), old):
+        ulog(f"MiSTer.ini is empty, zero-filled or has no [MiSTer] section: backups kept: {', '.join(bks)}"); return bks
     if not DRY:
         for b in bks:
             try: os.remove(b)
@@ -2261,7 +2278,7 @@ def revert():
             except OSError: pass
     save_manifest(m)
     if had and not bks: say("MiSTer.ini: this script's scaler sections taken out, the rest is as it was; its backup was removed")
-    elif bks: say("MiSTer.ini looks damaged (empty or much smaller than before Install): its backup is kept: " + ", ".join(bks))
+    elif bks: say("MiSTer.ini looks damaged (empty, or its [MiSTer] section is gone): its backup is kept: " + ", ".join(bks))
     if not DRY:
         s = settings(); s["ticks"] = {}; save_settings(s)
         for f in (LEARN, SEEN):
@@ -2330,7 +2347,7 @@ def authors_apply(m, want):
             if not os.path.isdir(DL_DIR):
                 m["dl_dir_made"] = True; record_first(m)
                 if not DRY: os.makedirs(DL_DIR)
-            if not DRY: write_text(f, f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n")
+            if not DRY: put_atomic(f, f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n")      # not write_text: that one records an MRA copy of a menu (pass 3, P7)
             added.append(a[1])
         elif mine and (a[0] not in want or st[a[0]] == "theirs"):      # set up elsewhere since: no second copy
             if not DRY: os.remove(f)
@@ -2430,7 +2447,11 @@ def sam_apply(m, t):
     if not DRY:
         made = not os.path.isdir(os.path.dirname(SAM_LIST)); os.makedirs(os.path.dirname(SAM_LIST), exist_ok=True)
         m["sam"] = {"menu": rot, "made_dir": made or bool(m.get("sam", {}).get("made_dir"))}; record_first(m)
-        if cur is not None and not cur.startswith(SAM_HEAD.split(" (")[0]) and not os.path.exists(SAM_BAK): os.replace(SAM_LIST, SAM_BAK)
+        if cur is not None and not cur.startswith(SAM_HEAD.split(" (")[0]):      # the user's own list: kept aside, never written over
+            if os.path.exists(SAM_BAK):     # a list kept from before: it stays too, under its date (the newer one comes back at the end)
+                old = SAM_BAK + "-" + time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(SAM_BAK)))
+                os.replace(SAM_BAK, old); ulog(f"MiSTer SAM: an earlier kept list moved to {old}")
+            os.replace(SAM_LIST, SAM_BAK)
         put_atomic(SAM_LIST, text)
         ulog(f"MiSTer SAM: game list written, {len(paths)} {rot.upper()} games: {SAM_LIST}")
     say(f"MiSTer SAM: {'set' if DRY else 'list set to'} {len(paths)} {rot.upper()} games ({os.path.relpath(SAM_LIST, ROOT)})")
@@ -2484,7 +2505,7 @@ def other_tool(t=None):
                     touched.add(n.lower())
     except Exception: pass
     t = settings()["ticks"] if t is None else t
-    mod, sc = modsel(t), bool(t.get("scaler"))
+    mod, sc = modsel(t), scaler_on(t)
     risk = {}
     for menu in DIRS:
         if not t.get(menu): continue
@@ -2616,8 +2637,9 @@ def apply(jobs=True):
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: {'hide' if DRY else 'hid'} {moved} other games/folders")
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
+    if t.get("scaler") and not scaler_on(t): say("No MiSTer.ini found: the Scaler games stay in Other (they need its scaler sections)")
     for menu in DIRS:
-        if t.get(menu): install(menu, scaler=bool(t.get("scaler")), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
+        if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t))      # Organized hidden too: alternates stay in _Alternatives
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
@@ -2785,23 +2807,39 @@ def save_versions(v):
 
 def vkey(v): return [int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", str(v or "0"))]
 
-def fetch(url, dst=None, timeout=30, connect=10):
-    """bytes of url (or written to dst); curl first (what update_all uses on the MiSTer), else urllib"""
+def fetch(url, dst=None, timeout=30, connect=10, resume=False):
+    """bytes of url (or written to dst); curl first (what update_all uses on the MiSTer), else urllib. timeout None: no
+    limit on the whole time, only on a stall (under 1 KB/s for STALL seconds), for big downloads on slow lines; resume: dst
+    goes on from what an earlier try left (an HTTP range)"""
     import subprocess
     try:
         ca = ["--cacert", CACERT] if os.path.isfile(CACERT) else []      # the MiSTer's CA bundle, as update_all uses
-        r = subprocess.run(["curl", "-fsSL", "--connect-timeout", str(connect), "--max-time", str(timeout)] + ca
+        lim = ["--max-time", str(timeout)] if timeout else ["--speed-limit", "1024", "--speed-time", str(STALL)]
+        go_on = ["-C", "-"] if resume and dst and os.path.isfile(dst) and os.path.getsize(dst) else []
+        r = subprocess.run(["curl", "-fsSL", "--connect-timeout", str(connect)] + lim + go_on + ca
                            + (["-o", dst] if dst else []) + [url], capture_output=True)
         if r.returncode == 0: return True if dst else r.stdout
+        if r.returncode == 33 and go_on:            # the server can't go on from a range: from the start
+            os.remove(dst); return fetch(url, dst, timeout, connect)
         if r.returncode == 22: raise FileNotFoundError(url)        # HTTP error (not published yet)
         raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
     except FileNotFoundError as e:
         if str(e) == url: raise
     import urllib.request, urllib.error
-    try: data = urllib.request.urlopen(url, timeout=timeout).read()
+    if dst and not timeout:         # no curl, a big file: in pieces, on from an earlier try (the timeout is per read: a stall)
+        have = os.path.getsize(dst) if resume and os.path.isfile(dst) else 0
+        req = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
+        try: rs = urllib.request.urlopen(req, timeout=STALL)
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and have: return True      # all of it is there already (the sha256 check tells)
+            raise FileNotFoundError(url) from e
+        with rs, open(dst, "ab" if have and rs.status == 206 else "wb") as out: shutil.copyfileobj(rs, out, 1 << 16)
+        return True
+    try: data = urllib.request.urlopen(url, timeout=timeout or STALL).read()
     except urllib.error.HTTPError as e: raise FileNotFoundError(url) from e
     if dst: put(dst, data); return True
     return data
+STALL = 60      # seconds under 1 KB/s that end a download with no time limit
 
 def latest(timeout=20, connect=10):
     test = os.path.join(HERE, "updates_test.json")      # testing only: a stand-in for the published updates.json (never shipped)
@@ -2827,28 +2865,42 @@ def check_update(timeout=20, connect=10):
             "script": sc, "data": da and not blocked, "data_blocked": blocked,
             "cores": vkey(up["cores"]["version"]) > vkey(have["cores"])}
 
-def download(part, dst, what=None):
+def download(part, dst, what=None, inside=False):
     """one part's zip into dst, checked against its sha256 (ValueError: damaged). The bar follows the file's size as it
-    grows (the part's size is in updates.json)"""
-    import threading
-    size = int(part.get("size") or 0); stop = threading.Event()
+    grows (the part's size is in updates.json); inside (an Install, whose bar counts games): only the MB after the step's
+    text. No limit on the whole time, only on a stall (at start: 3 minutes at most, never minutes before the menu). An
+    unfinished download stays as dst.<sha>.part and the next try goes on from it (pass 3, P4)"""
+    import glob, threading
+    size = int(part.get("size") or 0); stop = threading.Event(); sha = part["sha256"].lower()
+    tmp = f"{dst}.{sha[:12]}.part"
+    for old in glob.glob(glob.escape(dst) + ".*.part"):     # a part of another release: no use
+        if old != tmp:
+            try: os.remove(old)
+            except OSError: pass
+    mb = lambda got: f"{got / 1048576:.1f} of {size / 1048576:.1f} MB"
+    bar = PROG.on and size and what and not inside      # only on its own (Check for updates); inside Install the bar counts games
     def watch():
         while not stop.wait(0.25):
-            try: got = os.path.getsize(dst)
+            try: got = os.path.getsize(tmp)
             except OSError: got = 0
-            PROG.done = min(got, size); PROG.text = f"{got / 1048576:.1f} of {size / 1048576:.1f} MB"; PROG.emit()
-    bar = PROG.on and size and what      # only on its own (Check for updates); inside Install the bar counts games
+            if bar: PROG.done = min(got, size); PROG.text = mb(got)
+            else: PROG.extra = "  " + mb(min(got, size))
+            PROG.emit()
     if bar:
         PROG.item("dl"); PROG.log("add", f"{os.path.basename(part['url'])} ({size / 1048576:.1f} MB)")
-        PROG.rest = size // 4; PROG.add(size + PROG.rest); PROG.step(f"0 of {size / 1048576:.1f} MB")      # a quarter kept for unpacking
-        threading.Thread(target=watch, daemon=True).start()
-    try: fetch(part["url"], dst=dst, timeout=180 if "--start" in sys.argv else 900)      # at start: never minutes before the menu
+        PROG.rest = size // 4; PROG.add(size + PROG.rest); PROG.step(mb(0))      # a quarter kept for unpacking
+    if PROG.on and size and (bar or inside): threading.Thread(target=watch, daemon=True).start()
+    try:
+        if not (size and os.path.isfile(tmp) and os.path.getsize(tmp) >= size):      # all there from an earlier try: the check tells
+            fetch(part["url"], dst=tmp, timeout=180 if "--start" in sys.argv else None, resume=True)
     finally:
-        stop.set()
-        if bar: PROG.done = max(PROG.done, size); PROG.text = f"{size / 1048576:.1f} of {size / 1048576:.1f} MB"; PROG.emit(True)
+        stop.set(); PROG.extra = ""
+        if bar: PROG.done = max(PROG.done, size); PROG.text = mb(size); PROG.emit(True)
+        elif inside: PROG.emit(True)
     if bar: PROG.item("sha"); PROG.step("Checking the download")
-    if hashlib.sha256(open(dst, "rb").read()).hexdigest() != part["sha256"].lower():
-        os.remove(dst); raise ValueError("the download is damaged (checksum differs); nothing was changed")
+    if hashlib.sha256(open(tmp, "rb").read()).hexdigest() != sha:
+        os.remove(tmp); raise ValueError("the download is damaged (checksum differs); nothing was changed")
+    os.replace(tmp, dst)
     if bar: PROG.log("ok", "sha256 OK")
 
 def is_script_file(f):
@@ -2929,6 +2981,30 @@ def unpack(zp, only=None, marker=None):
 _MARKER = {}
 def marker_data(): return dict(_MARKER)
 
+DATA_LIST = os.path.join(HERE, "data_files.txt")      # every file of the installed game data release (zip names); comes with the data
+def data_list():
+    """the files the installed game data release shipped, or None (a release before the list)"""
+    try: return {l.strip() for l in open(DATA_LIST, encoding="utf-8") if l.strip()}
+    except OSError: return None
+
+def withdraw(had, now, bk):
+    """after a game data update: delete the files the earlier release shipped and this one no longer has (a withdrawn
+    start-up save, per-core save, switch block, MRA or fix: they would still be used just because they exist). Only files
+    on the earlier release's list, never a file this script didn't ship; each is copied to the update's backup first.
+    Returns the names deleted (pass 3, P3)"""
+    if not had or not now: return []
+    scripts = os.path.dirname(HERE); out = []
+    for n in sorted(had - now):
+        if not n.startswith("vertical_menus/") or ".." in n.split("/") or is_script_file(n) or os.path.basename(n) in KEEP: continue
+        p = os.path.join(scripts, *n.split("/"))
+        if not os.path.isfile(p) or DRY: continue
+        try:
+            b = os.path.join(bk, *n.split("/")); os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copy2(p, b)
+            os.remove(p); out.append(n); PROG.log("del", n)
+        except OSError as e: ulog(f"game data update: {n} could not be deleted ({e})")
+    if out: ulog(f"game data update: {len(out)} files the new release no longer has deleted (copies in {bk}): {', '.join(out[:20])}")
+    return out
+
 def prune_backups(keep=None, n=2):
     """backup/ keeps the newest n update backups (one is ~7 MB) and never one a rollback marker names"""
     d = os.path.join(HERE, "backup")
@@ -2951,7 +3027,9 @@ def update_part(name, up=None):
             _MARKER.clear(); _MARKER.update({"from": v["script"], "to": part["version"]})
             files, bk = unpack(tmp, only=is_script_file, marker=UPDATED)
         else:
+            had = data_list()
             files, bk = unpack(tmp, only=lambda f: not is_script_file(f))
+            files += withdraw(had, data_list(), bk)
             cl = os.path.join(MODC, "cores.txt"); os.makedirs(MODC, exist_ok=True)     # the cores this data can use
             open(cl, "w").write(LF.join(up["cores"].get("files", [])) + LF)
     finally:
@@ -3002,7 +3080,7 @@ def cores_needed(t):
     for menu in DIRS:
         if not t.get(menu): continue
         for g in rows(modsel(t)):
-            fix = place(g, menu, bool(t.get("scaler")))
+            fix = place(g, menu, scaler_on(t))
             if g.get("modcore") and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15", "parked", "horizontal", "one-way") and (g["mra"].startswith("@own/") or fix != "link" or loadfix(g)):
                 need.add(g["modcore"])
             elif g.get("modcore") and fix == "link" and gamefixes_on(t) and game_fixes().get(g["mra"]) and menu in (game_fixes()[g["mra"]].get("menus") or [menu]) \
@@ -3054,7 +3132,7 @@ def get_cores(need):
     say(f"Modified cores: downloading {len(need)}{mb}...")
     tmp = os.path.join(HERE, ".cores.zip")
     try:
-        download(part, tmp)
+        download(part, tmp, "Downloading modified cores", inside=True)
         os.makedirs(MODC, exist_ok=True); n = 0
         with zipfile.ZipFile(tmp) as z:
             for i in z.infolist():
@@ -3063,7 +3141,8 @@ def get_cores(need):
                 with z.open(i) as src, open(os.path.join(MODC, f + ".tmp"), "wb") as out: shutil.copyfileobj(src, out)
                 os.replace(os.path.join(MODC, f + ".tmp"), os.path.join(MODC, f)); n += 1
     except ValueError: raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
-    except Exception as e: raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
+    except Exception as e: raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. "
+                                            "Try Install again: it goes on from where this download stopped.")
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     left = {f for f in need if not os.path.isfile(os.path.join(MODC, f))}

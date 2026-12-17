@@ -28,12 +28,15 @@ def fb_small():
     try:
         f = open(FBMODE).read().split()
         fmt, rb, w, h = f[0], f[1], int(f[2]), int(f[3])
-        if w <= 640 and h <= 480: return None              # a 15 kHz or small mode: leave it
-        open(CMD, "w").write(f"fb_cmd1 {fmt} {rb} {SMALL[0]} {SMALL[1]}\n")
+        big = not (w <= 640 and h <= 480)                   # a 15 kHz or small mode keeps its size
+        if not big and fmt == "8888": return None
+        nw, nh = SMALL if big else (w, h)                   # 32-bit pixels too: another script may have left 16-bit (rgb16) (pass 3, P9)
+        open(CMD, "w").write(f"fb_cmd1 8888 {rb} {nw} {nh}\n")
         import time
         for _ in range(40):         # the MiSTer applies it in its main loop
             time.sleep(0.05)
-            if open(SYS + "/virtual_size").read().strip() == f"{SMALL[0]},{SMALL[1]}": return f"fb_cmd1 {fmt} {rb} {w} {h}\n"
+            if open(SYS + "/virtual_size").read().strip() == f"{nw},{nh}" and open(SYS + "/bits_per_pixel").read().strip() == "32":
+                return f"fb_cmd1 {fmt} {rb} {w} {h}\n"
         open(CMD, "w").write(f"fb_cmd1 {fmt} {rb} {w} {h}\n")      # not taken: back as it was
     except (OSError, ValueError, IndexError): pass
     return None
@@ -186,10 +189,19 @@ class FBScreen:
                 col = px[fy::lw]; col.reverse(); rows.append(col)
         else:
             rows = [px[y * lw:(y + 1) * lw] for y in range(self.h)]
-        pad = bytes(self.stride - self.w * 4)
-        data = b"".join(r.tobytes() + pad for r in rows)
+        if self.bpp == 2:       # a 16-bit page the MiSTer wouldn't switch (fb_small): RGB565, slower but readable
+            pad = bytes(self.stride - self.w * 2); c = _RGB565
+            data = b"".join(array("H", [c(v) for v in r]).tobytes() + pad for r in rows)
+        else:
+            pad = bytes(self.stride - self.w * 4)
+            data = b"".join(r.tobytes() + pad for r in rows)
         os.lseek(self.fd, 0, 0); os.write(self.fd, data)
         if KEYLOG: _klog("f")
+
+_565 = {}
+def _RGB565(v):
+    if v not in _565: _565[v] = ((v >> 8) & 0xF800) | ((v >> 5) & 0x07E0) | ((v >> 3) & 0x001F)
+    return _565[v]
 
 _RUNS, _SEGS, _GLYPH, _LINE, _DECO = {}, {}, {}, {}, {}
 def _runs(i):
@@ -321,9 +333,10 @@ def wrap(text, width):
         out += [col + l if l else l for l in lines]
     return out
 
-KEY_UP, KEY_DOWN = (b"\x1b[A", b"k", b"w"), (b"\x1b[B", b"j", b"s")
-KEY_LEFT, KEY_RIGHT = (b"\x1b[D", b"h", b"a"), (b"\x1b[C", b"l", b"d")
-KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08", b"q")
+# arrows only: letters do nothing (the letter A went back where a pad's A selects; pass 3, P11)
+KEY_UP, KEY_DOWN = (b"\x1b[A",), (b"\x1b[B",)
+KEY_LEFT, KEY_RIGHT = (b"\x1b[D",), (b"\x1b[C",)
+KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08")
 KEY_PGUP, KEY_PGDN = (b"\x1b[5~",), (b"\x1b[6~",)
 
 # the ACiD-style look (2026-12-16; tried out in script/prototype): shaded blue strips, a shaded left edge, a half-block logo

@@ -56,6 +56,12 @@ Some games only turn the right way with a modified core. These are installed nex
 cores and never replace them, are used only by the TATE menus, and can be turned off under
 *Modified cores and fixes*. Details, credits and source: [CORES.md](CORES.md)
 
+## Licence
+
+This script and its game data: GPL-3.0-or-later, see [LICENSE](LICENSE). Copyright (C) 2026 rtype-cpu.
+The modified cores keep the licence of the core they are built from; their source is listed in
+[CORES.md](CORES.md). ROM files are not included.
+
 ## Known issues
 
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)

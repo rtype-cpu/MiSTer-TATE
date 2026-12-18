@@ -96,10 +96,12 @@ def nv_backup(paths, why):
     os.makedirs(NVBK, exist_ok=True)
     t = time.strftime("%Y%m%d-%H%M%S"); bk = os.path.join(NVBK, f"nvram-{t}.tgz"); i = 1
     while os.path.exists(bk): i += 1; bk = os.path.join(NVBK, f"nvram-{t}-{i}.tgz")
-    with tarfile.open(bk, "w:gz") as tf:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
         for x in paths: tf.add(x, arcname=os.path.relpath(x, ROOT))
         for n, b in carry:
             i_ = tarfile.TarInfo(n); i_.size = len(b); i_.mtime = int(time.time()); tf.addfile(i_, io.BytesIO(b))
+    put_atomic(bk, buf.getvalue())      # whole and on the storage before any of the files is deleted
     try: open(NVBK_ORDER, "a").write(os.path.basename(bk) + "\n")       # the order they were made in (the clock can be wrong)
     except OSError: pass
     for old in _nv_list(NVBK)[NVBK_KEEP:]:
@@ -611,7 +613,8 @@ def recover_outside(m):
 _LINKTO = {}            # our link -> where it points, as made (kept in the manifest: Install compares with it instead of reading each link)
 _LINKTO_READ = [False]
 
-def save_manifest(m):
+def save_manifest(m, sync=False):
+    """sync: on the storage before this returns, for what has to be recorded before files are deleted"""
     if DRY: return
     m["linkto"] = {k: _LINKTO[k] for k in m["links"] if k in _LINKTO}
     out = m
@@ -620,7 +623,9 @@ def save_manifest(m):
         for p, k in _pending.items():
             if p not in out[k] and _pmenu.get(p): out[k][p] = _pmenu[p]
     tmp = MAN + ".tmp"
-    with open(tmp, "w") as f: f.write(json.dumps(out, separators=(",", ":")))       # compact, one write: saved several times per Install
+    with open(tmp, "w") as f:
+        f.write(json.dumps(out, separators=(",", ":")))       # compact, one write: saved several times per Install
+        if sync: f.flush(); os.fsync(f.fileno())
     if os.path.exists(MAN): os.replace(MAN, MAN + ".bak")       # the save before, in case this one is cut off or damaged
     os.replace(tmp, MAN)
     journal_close()
@@ -2069,7 +2074,8 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
         if bits:
             cfgp = os.path.join(CFG, ns + g["cfg_suffix"] + ".CFG"); SAVES_USED.add(cfgp)
             want = cfg_bytes(bits, g.get("rbf") or g["core"]); wrote = m.setdefault("cfgdata", {})
-            if cfgp in m["cfgs"]:                # ours from an earlier run: keep what the user changed since,
+            deleted = cfgp in m["cfguser"] and not os.path.lexists(cfgp)      # by a Remove, also one that was stopped: Put back or Fresh decides
+            if cfgp in m["cfgs"] and not deleted:      # ours from an earlier run: keep what the user changed since,
                 try: cur = open(cfgp, "rb").read()   # but update it when it is still what we wrote (newer data)
                 except OSError: cur = None
                 if (cur is None and restore) or cur == b"":      # ours, deleted since: put it back (0 bytes: a full card cut it)
@@ -2699,6 +2705,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
             m["cfguser"].update({p: menu for p in changed if p.lower().endswith(".cfg")})
             m.setdefault("cfgwas", {}).update({p: m.get("cfgdata", {}).get(p, "") for p in changed if p.lower().endswith(".cfg")})     # our bits in it (Put back replaces them)
             for p in [p for p, mm in m.get("cfgauto", {}).items() if mm == menu]: del m["cfgauto"][p]; m["cfguser"].setdefault(p, menu)      # still waiting from a Put back: part of the next question
+            if changed: save_manifest(m, sync=True)        # Put back can offer them from here on, also when this Remove is stopped
         nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg or p in kept: continue       # kept: still listed as ours, so a later Remove asks again

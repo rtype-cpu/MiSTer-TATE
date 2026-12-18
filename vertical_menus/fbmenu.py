@@ -30,7 +30,7 @@ def fb_small():
         fmt, rb, w, h = f[0], f[1], int(f[2]), int(f[3])
         big = not (w <= 640 and h <= 480)                   # a 15 kHz or small mode keeps its size
         if not big and fmt == "8888": return None
-        nw, nh = SMALL if big else (w, h)                   # 32-bit pixels too: another script may have left 16-bit (rgb16) (pass 3, P9)
+        nw, nh = SMALL if big else (w, h)                   # 32-bit pixels too: another script may have left 16-bit (rgb16)
         open(CMD, "w").write(f"fb_cmd1 8888 {rb} {nw} {nh}\n")
         import time
         for _ in range(40):         # the MiSTer applies it in its main loop
@@ -41,7 +41,7 @@ def fb_small():
     except (OSError, ValueError, IndexError): pass
     return None
 
-# the "Night" colours (tried out in script/prototype): black page, cyan cursor bar and headings
+# the "Night" colours: black page, cyan cursor bar and headings
 BG, FG, WHITE, YEL = 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFF55
 BAR, SEL, SELFG = 0x0000A8, 0x55FFFF, 0x000000             # title bar; the line the cursor is on
 HEAD, RULE, HELP, DIM, DOTS, GREYED = 0x55FFFF, 0x0090A8, 0xC8C8C8, 0xA8A8A8, 0x606060, 0x808080
@@ -80,8 +80,8 @@ class FBScreen:
         self.cols = (self.lw - 2 * self.mx) // self.cw; self.rows = (self.lh - 2 * self.my) // self.ch
         # centre the character grid in the safe area
         self.ox = (self.lw - self.cols * self.cw) // 2; self.oy = (self.lh - self.rows * self.ch) // 2
-        # a turned tube hides more at the bottom as seen (checked on the cabinet CRT 2026-12-15: the button row sat on the
-        # edge and the key hints under it were cut off): leave the last 2 rows empty
+        # a turned tube hides more at the bottom as seen (the button row would sit on the
+        # edge and the key hints under it be cut off): leave the last 2 rows empty
         if rot in ("cw", "ccw"): self.rows -= 2
         self.clear(BG)
 
@@ -148,7 +148,7 @@ class FBScreen:
 
     def text(self, c, r, s, fg, bg=None):
         """draw s from cell (c, r). Each glyph is a list of runs of lit pixels (made once), written as array slices: drawing pixel by
-        pixel took ~0.2 s a screen on the MiSTer's ARM, so key presses queued up behind the redraws (cabinet CRT 2026-12-15)"""
+        pixel took ~0.2 s a screen on the MiSTer's ARM, so key presses would queue up behind the redraws"""
         s = s[:max(0, self.cols - c)]
         if not s: return
         px = self.px; lk = (c, r, s, fg, bg, self.lw, self.cw, self.ch, self.ox, self.oy)
@@ -243,8 +243,7 @@ def pending():
     return bool(_buf) or bool(select.select([sys.stdin.fileno()], [], [], 0)[0])
 
 def flush_keys():
-    """drop every key pressed so far: after Install, Remove or an update, keys pressed while it ran must not act on the next screen
-    (6 extra A presses ran 3 more Installs, 2026-12-16)"""
+    """drop every key pressed so far: after Install, Remove or an update, keys pressed while it ran must not act on the next screen"""
     del _buf[:]
     try:
         fd = sys.stdin.fileno()
@@ -333,13 +332,13 @@ def wrap(text, width):
         out += [col + l if l else l for l in lines]
     return out
 
-# arrows only: letters do nothing (the letter A went back where a pad's A selects; pass 3, P11)
+# arrows only: letters do nothing (a pad's A selects, so the letter A must not go back)
 KEY_UP, KEY_DOWN = (b"\x1b[A",), (b"\x1b[B",)
 KEY_LEFT, KEY_RIGHT = (b"\x1b[D",), (b"\x1b[C",)
 KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08")
 KEY_PGUP, KEY_PGDN = (b"\x1b[5~",), (b"\x1b[6~",)
 
-# the ACiD-style look (2026-12-16; tried out in script/prototype): shaded blue strips, a shaded left edge, a half-block logo
+# the ACiD-style look: shaded blue strips, a shaded left edge, a half-block logo
 STRIP = (0x000040, 0x000080, 0x0000A8, 0x0000C0, 0x1030E0, 0x2050FF, 0x2050FF, 0x1030E0)    # half of a strip, dark end to the middle
 RIM, METER = 0x40A0FF, 0x40A0FF
 HEADRAMP = (0x0000A8, 0x0000C0, 0x2050FF, 0x0000C0, 0x000080, 0x000040)

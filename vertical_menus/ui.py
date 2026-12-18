@@ -2,8 +2,7 @@
 """Menu for rt-tate-setup.sh: a list of tick boxes in sections, what the highlighted line does under it,
 Install / Remove / Exit buttons and a line of key hints (the "Night" style).
 Drawn on the framebuffer, rotated as chosen with "Rotate this menu" (kept in settings.json);
-falls back to plain console text without a framebuffer (or with VM_PLAIN=1).
-Layout and wording were tried out first in a browser prototype of this menu."""
+falls back to plain console text without a framebuffer (or with VM_PLAIN=1)."""
 import threading
 import json, os, re, subprocess, sys, time
 
@@ -19,12 +18,12 @@ def vm(*a, ticks=None):
 
 def vm_live(scr, title, *a, ticks=None):
     """vm.py with the progress screen: its "\x01P done total step" lines move the bar (never backwards), "\x01L" (the checklist)
-    and "\x01I key" (the current line) draw the checklist (2026-12-16), the rest is its report. A reader thread, so the
+    and "\x01I key" (the current line) draw the checklist, the rest is its report. A reader thread, so the
     elapsed time still moves during a long quiet step"""
     import threading, queue
     env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
-    working(True)       # until the next question: a second copy started meanwhile leaves this one alone (U2)
+    working(True)       # until the next question: a second copy started meanwhile leaves this one alone
     busy(scr, title, 0, 1, step="Starting")
     p = subprocess.Popen([sys.executable, os.path.join(HERE, "vm.py"), *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, env=env, bufsize=1)
@@ -113,7 +112,7 @@ def meter_of(key):
     return METER.get(k, k.upper()[:6]) + (menu.upper() if k == "rm" else "")
 
 def meters(scr, title, st):
-    """the Install / Remove / Updating screen (2026-12-16; prototype mock D + C): a meter per job (green with a tick when done,
+    """the Install / Remove / Updating screen: a meter per job (green with a tick when done,
     red for a menu being removed, the current one light blue with a spinner), what it is doing now, TOTAL, a rule, then a live
     log of the games and files as they go; a yellow problem count; "Don't turn off the MiSTer" """
     import fbmenu as F
@@ -342,8 +341,8 @@ def derive_zip(f):
 
 def rom_missing(g, fix=None):
     """Only games with ROMs: the game's MRA (a corrected copy's, for a replace_file game fix) loads something that isn't on this
-    MiSTer (vm.rom_problem, as Install checks it). Kept for the session (lag fix 2026-12-16: each option change recounted and
-    looked up ~28,000 files on the card, 2-11 s); Install, Remove and Scan now forget it"""
+    MiSTer (vm.rom_problem, as Install checks it). Kept for the session (a recount looks up
+    ~28,000 files on the card, 2-11 s); Install, Remove and Scan now forget it"""
     ck = ("rom", g["mra"], id(fix) if fix and fix["type"] == "replace_file" else 0)
     if ck in _cache: return _cache[ck]
     src = V.gfix_state(fix, True, V.gfix_core(fix, g))[2] if fix and fix["type"] == "replace_file" else None
@@ -351,9 +350,9 @@ def rom_missing(g, fix=None):
     _cache[ck] = r = bool(src and os.path.isfile(src) and V.rom_problem(src))
     return r
 
-ITEMS = ["rotate", "cw", "ccw", "mods", "roms", "sam", "more", "checkupd"]     # Update handling gone (2026-12-15): its jobs always run at Install
+ITEMS = ["rotate", "cw", "ccw", "mods", "roms", "sam", "more", "checkupd"]
 ROMS = ["romcheck", "romscan", "romlist"]      # the Only games with ROMs screen
-MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the Modified cores and fixes screen (Scaler games moved here 2026-12-15)
+MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the Modified cores and fixes screen
 UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
 UKEYS = tuple(UITEMS)
 MITEMS = ["name_cw", "name_ccw", "names_reset", "noalt", "noorg", "noadult", "no50", "newdir", "autoupd", "status", "authors"]     # the Advanced options screen (Install is on the main menu; the log stays in Scripts/vertical_menus/update.log)
@@ -426,7 +425,7 @@ def memo(key, fn):
 _WARM = [None]        # the start-up thread's id: its long loops stop while keys come (ui_yield)
 def ui_yield():
     """called inside long loops: in the start-up thread, wait while a key is waiting or one came in the last 0.5 s,
-    so a job already under way never holds up the menu (2026-12-16). Elsewhere it does nothing"""
+    so a job already under way never holds up the menu. Elsewhere it does nothing"""
     if _WARM[0] != threading.get_ident(): return
     import fbmenu as F
     for _ in range(1200):
@@ -438,7 +437,7 @@ def warm_up(checks):
     A background thread; anything it hasn't finished is simply worked out when asked (same result, nothing shared is changed half-way)"""
     if os.environ.get("VM_NOWARM"): return       # lag tests: compare with no start-up work
     c = dict(checks)
-    jobs = [lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time (pass 3, P10)
+    jobs = [lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time
             lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
             lambda: memo(("help", "modcore"), modcore_table), lambda: memo(("help", "fb"), fb_table),
             lambda: memo(("help", "gamefixes", bool(c["gamefixes"])), lambda: gamefix_help(bool(c["gamefixes"]))),
@@ -447,7 +446,7 @@ def warm_up(checks):
         import fbmenu as F
         _WARM[0] = threading.get_ident(); V.YIELD = ui_yield
         for j in jobs:
-            for _ in range(600):         # a key waiting or just pressed: the menu first (lag fix 2026-12-16)
+            for _ in range(600):         # a key waiting or just pressed: the menu first
                 if not (F.pending() or time.time() - F.last_key[0] < 1.5): break
                 time.sleep(0.2)
             try: j()
@@ -583,7 +582,7 @@ def gamefix_help(on):
 
 def describe(key, st, checks, cnt):
     """the help text of an item or button: what it does, then a fact or two ("- "); "\\f" starts a new page"""
-    if callable(cnt): cnt = cnt()       # the Remove window passes the count as a function: its buttons' help crashed on it (2026-12-16)
+    if callable(cnt): cnt = cnt()       # the Remove window passes the count as a function: its buttons' help gets it too
     ch = st["state"].get("changes", {}).get("todo", 0)
     name = lambda m: checks["names"][m][1:]
     def games(m):          # what Install would give with the ticks as they are now (the main line's number)
@@ -645,7 +644,7 @@ def describe(key, st, checks, cnt):
         "Remove": "- remove both menus\n- other files stay",
         "Exit": "- nothing is installed\n- changes are dropped",
         "Cancel": "- close, remove nothing",
-    }.get(key, "")      # a line or button with no help here: none (a missing one crashed the Remove window, 2026-12-16)
+    }.get(key, "")      # a line or button with no help here: none
 
 # ---------------------------------------------------------------- MiSTer SAM (Super Attract Mode)
 # "TATE games in SAM": Install writes SAM's arcade game list,
@@ -841,7 +840,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     # what the line does: one short line, then the help text; longer than its room: pages (Left/Right on an item line, PgUp/PgDn anywhere),
     # "\f" starts a new page
     on_item = focus < len(items); key = items[focus] if on_item else buttons[btn]
-    by = R - 2.25 if tall else R - 2; banner = note or wait       # pending changes: this line (the title bar's notice is gone, 2026-12-16)
+    by = R - 2.25 if tall else R - 2; banner = note or wait       # pending changes: this line
     gap = 0.25 if tall else 0.1; bot = by - (1 if banner else 0) - (0.25 if tall else 0)
     y += gap; F.rule(scr, y); y += gap
     line = ("Needs Modified core files" if key == "fbflips" and not checks["modcores"] else sam_why(st) if key == "sam" and not sam_menu(st)
@@ -984,14 +983,14 @@ def do_install(scr, checks, st):
         else: s.pop("tally_at_install", None)
         save_settings(scr, s); _cache.pop("at_install", None)
     ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
-    if newdata:     # counted again with the new game data, as after Check for updates (pass 3, P12)
+    if newdata:     # counted again with the new game data, as after Check for updates
         if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps(checks)      # a failed Install: the choices not installed yet stay
         restart(scr)
     if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
     return ok      # a failed Install isn't done: "Changes not installed yet" stays
 
 def save_settings(scr, s):
-    """settings.json written; on full, read-only or failing storage a note instead of a crash (L8). True once saved"""
+    """settings.json written; on full, read-only or failing storage a note instead of a crash. True once saved"""
     try: V.save_settings(s); return True
     except OSError as e:
         ask(scr, "Settings not saved", f"settings.json could not be written ({e.strerror or e}). The storage may be full or read-only.", ["OK"])
@@ -1008,7 +1007,7 @@ def flush_keys():
 
 def ask_settings(scr, menus):
     """our .CFG and .nvm files that changed since Install, when these menus go: always deleted too, with a backup the next Install
-    can put back (no question any more since 2026-12-16; the Done window says how many). The unchanged ones hold only our flip"""
+    can put back (the Done window says how many). The unchanged ones hold only our flip"""
     c = json.loads(vm("cfgcheck")); n = sum(c[m]["changed"] for m in menus)
     return ["--delete-cfg"] if n else []
 
@@ -1172,7 +1171,7 @@ def auto_update(scr):
     part = "script" if r.get("script") else "data" if r.get("data") else None
     if not part: return None
     out = vm_live(scr, "Updating script" if part == "script" else "Updating games", "update", part, "--start")
-    working(False)      # nothing is asked when the download fails: without this a second copy was told an Install runs (V3)
+    working(False)      # nothing is asked when the download fails: a second copy must not be told that an Install runs
     try: u = json.loads(next(l for l in out.splitlines() if l.startswith("\x02R"))[2:])
     except (StopIteration, ValueError): u = {"ok": False}
     if not u.get("ok"): return None          # offline or too slow: starts as before (Check for updates tries again)
@@ -1292,7 +1291,7 @@ def newdir_help(new):
     return out
 
 def noorg_help(checks):
-    """Hide organized folders (2026-12-16; was the main menu's Organized folders line): unselected builds each menu's _Organized folder"""
+    """Hide organized folders: unselected builds each menu's _Organized folder"""
     pages = organize_help(checks).split("\f")
     out = "- no _Organized folder\n- by year, maker, system...\n- no games are removed\n- Other: at the top level"
     return out + "".join("\f" + p for p in pages[1:])
@@ -1387,7 +1386,7 @@ def authors_screen(scr, st, checks, cnt):
     if not free: xd["auth_all"] = "\x01- all detected as installed\f" + xd["auth_all"].split("\f", 1)[1]
     def act(it, b):
         if b == "Back": return True
-        if it == "auth_all" and not free:      # every author is in the user's own downloader .inis (the cabinet, 2026-12-16): say so, not a box that doesn't tick
+        if it == "auth_all" and not free:      # every author is in the user's own downloader .inis: say so, not a box that doesn't tick
             ask(scr, "All authors", "Every author was detected\nas already installed.", ["OK"]); return None
         if it == "auth_all":
             full = all(a[0] in on for a in free)
@@ -1469,7 +1468,7 @@ def name_editor(scr, checks, menu):
         elif e["word"] == "Cancel": return False
         elif set_name(scr, checks, menu, name): return True
 
-# Remove (2026-12-16): a window of selectable parts, "Remove everything" on top. The menus take their scaler lines,
+# Remove: a window of selectable parts, "Remove everything" on top. The menus take their scaler lines,
 # modified cores and SAM list with them (a menu without them would show games that don't start); changed settings and
 # saves go only with the menus (they are the menus' copies); the script itself goes last and takes everything with it.
 def remove_screen(scr, st, checks):
@@ -1530,7 +1529,7 @@ def remove_screen(scr, st, checks):
     return "gone" if sel["rm_script"] and _last_rc[0] == 0 else "done"
 
 def confirm_exit(scr, st, checks):
-    """Exit and Esc/B leave at once and never install: ticks not installed are dropped (2026-12-16)"""
+    """Exit and Esc/B leave at once and never install: ticks not installed are dropped"""
     return True
 
 def restart(scr, note=None):
@@ -1566,7 +1565,7 @@ def plain_more(scr, st, checks):
         elif k in ("b", "x", ""): return
 
 def plain_authors(checks):
-    """Extra core authors in the text menu (L16): as authors_screen, by number"""
+    """Extra core authors in the text menu: as authors_screen, by number"""
     A = V.AUTHORS; yours = set(V.authors_where())
     while True:
         on = set(checks["authors"]) - yours
@@ -1586,7 +1585,7 @@ PIDF = os.path.join(HERE, ".ui.pid")
 _WORK = [None]
 def working(on):
     """held from the start of an Install, Remove or update until the next question, so its results (the ticks) are saved
-    before a second copy may end this one (seventh pass, U2)"""
+    before a second copy may end this one"""
     try:
         import fcntl
         if on and not _WORK[0]:
@@ -1597,7 +1596,7 @@ def working(on):
 def one_copy():
     """an older copy of this menu still running (a core was loaded while it was open, then the Scripts menu started it again):
     it is ended, so two copies never share the keys and the screen. While it installs, removes or updates, this copy
-    leaves at once instead (seventh pass, U2): ending it then would lose what it saves at its end"""
+    leaves at once instead: ending it then would lose what it saves at its end"""
     try: pid = int(open(PIDF).read().split()[0])
     except (OSError, ValueError, IndexError): pid = 0
     def alive(p):
@@ -1637,7 +1636,7 @@ def main():
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, stop)
     s = V.settings(); scr = open_screen(s["menu_rot"])
     try:
-        busy(scr, "Starting...", 0, 2, step="Reading what is installed")       # something on screen at once (it was black for seconds)
+        busy(scr, "Starting...", 0, 2, step="Reading what is installed")       # something on screen at once
         note = os.environ.pop("VM_DATA_NOTE", None) or auto_update(scr)
         if note == "restart": restart(scr)
         if note and note.startswith("restart:"): restart(scr, note[len("restart:"):])
@@ -1695,7 +1694,7 @@ def main():
                     while True:
                         k = plain_list("Modified cores and fixes", MODS, checks, st, " b  Back")
                         if k.isdecimal() and int(k) < len(MODS):
-                            if MODS[int(k)] == "fbflips" and not checks["modcores"]: print("Needs Modified core files")     # as on the screen (L16)
+                            if MODS[int(k)] == "fbflips" and not checks["modcores"]: print("Needs Modified core files")     # as on the screen
                             else: checks[MODS[int(k)]] = not checks[MODS[int(k)]]
                         elif k in ("b", "x", ""): break
                 else: mods_screen(scr, st, checks, cnt())

@@ -63,7 +63,7 @@ def nv_src(g):
     p = os.path.join(NVSRC, f"{g['setname']}__{g['core']}.nvm")
     return p if os.path.isfile(p) else os.path.join(NVSRC, g["setname"] + ".nvm")
 # md5s of .nvm templates we shipped by mistake: a copy of ours still byte-identical to one of these is replaced
-# (2026-12-10: the Air Gallet regional sets had got the Europe save)
+# (the Air Gallet regional sets had got the Europe save)
 NV_SUPERSEDED = {"agalleth": {"74ebe797dba33c21"}, "agalletj": {"74ebe797dba33c21"}, "agalletk": {"74ebe797dba33c21"},
                  "agallett": {"74ebe797dba33c21"}, "agalletu": {"74ebe797dba33c21"}}
 NVBK = os.path.join(HERE, "backups")    # nvram-<time>.tgz: save files (config/nvram) before we replace or remove any
@@ -85,7 +85,7 @@ def start_save(g, menu):
 def nv_backup(paths, why):
     """copy these save and settings files (those that exist) into backups/nvram-<time>.tgz, keep the newest NVBK_KEEP; returns the file.
     When an old one is about to go, what only the backups still hold (changed settings waiting for Put back, played saves of a
-    game not in the menu now) is carried over into the new one first (V10)"""
+    game not in the menu now) is carried over into the new one first"""
     import tarfile, io
     paths = [x for x in paths if os.path.isfile(x)]
     if not paths or DRY: return None
@@ -111,7 +111,7 @@ NVBK_ORDER = os.path.join(NVBK, "order.txt")
 NVBK_KEPT = os.path.join(CFG, "vertical_menus-backups")    # Remove everything moves the backups here (they outlive the script)
 def nv_backups():
     """our save backups, newest first: by the order they were made (order.txt), not by date (a MiSTer without network time
-    can start in an earlier year, 2026-12-16); older ones not in order.txt after those, by date. Then the ones Remove
+    can start in an earlier year); older ones not in order.txt after those, by date. Then the ones Remove
     everything kept in config/vertical_menus-backups (older than any in backups/), so a new download finds them too"""
     return _nv_list(NVBK) + _nv_list(NVBK_KEPT)
 def _nv_list(d):
@@ -306,7 +306,7 @@ class Progress:
         self.t0 = self.tp = time.monotonic(); self.times = {}      # step -> seconds (update.log)
     def add(self, n): self.total += max(0, int(n))
     def plan(self, items):
-        """the checklist ui.py shows (2026-12-16): [(key, line)], each line at most 26 characters; item(key) makes one current
+        """the checklist ui.py shows: [(key, line)], each line at most 26 characters; item(key) makes one current
         (the lines above it count as done, also any skipped)"""
         if self.on: print("\x01L " + json.dumps(items), flush=True)
     def item(self, key):
@@ -483,11 +483,11 @@ def load_manifest():
     for f in (MAN, MAN + ".bak"):        # damaged or missing (a write cut off): the copy from the save before
         try: x = json.load(open(f))
         except Exception: continue
-        if not isinstance(x, dict): continue            # a list or a number (saved by hand): as damaged (breakit-19)
+        if not isinstance(x, dict): continue            # a list or a number (saved by hand): as damaged
         bad = man_bad(x)
         if not bad: m = x; break
         if spare is None and not {"links", "files", "cfgs"} & set(bad): spare = {k: v for k, v in x.items() if k not in bad}     # usable without those parts
-    if m is None: m = spare         # wrong types inside: only when the copy before isn't good either (eighth pass, V21)
+    if m is None: m = spare         # wrong types inside: only when the copy before isn't good either
     lost = m is None and (os.path.exists(MAN) or menu_folders_found())     # damaged, or gone while a menu folder of ours is there
     if m is None:
         m = {}
@@ -540,7 +540,7 @@ def menu_folders_found():
     return False
 
 def stale_tmps():
-    """the half-written copies a power cut can leave: of the MiSTer.ini backup and of our downloader .ini files (U17)"""
+    """the half-written copies a power cut can leave: of the MiSTer.ini backup and of our downloader .ini files"""
     import glob
     return tuple(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak.tmp") + glob.glob(os.path.join(glob.escape(os.path.join(ROOT, "downloader")), "rt-tate_*.ini.tmp")))
 
@@ -564,7 +564,7 @@ def recover(m):
                     if f != "cores" and not f.lower().endswith(".mra"): continue        # Install links MRAs and the cores folder only
                     m["links"][p] = menu
                 elif f.lower().endswith(".mra") and ours(f): m["files"][p] = menu
-                else: continue      # a file the user put there (U20): left alone
+                else: continue      # a file the user put there: left alone
                 n += 1
             dirs[:] = [x for x in dirs if not os.path.islink(os.path.join(root, x))]
         if any(v == menu for v in m["links"].values()): m.setdefault("dirs", {})[menu] = name
@@ -635,7 +635,7 @@ def record_first(m):
 def settings():
     try: s = json.load(open(SET))
     except Exception: s = {}
-    if not isinstance(s, dict): s = {}      # saved by hand as a list or a number (breakit-19): the defaults
+    if not isinstance(s, dict): s = {}      # saved by hand as a list or a number: the defaults
     for k, d in (("menu_rot", "cw"), ("organize", []), ("ticks", {}), ("names", {}), ("authors", [])):
         if k in s and not isinstance(s[k], type(d)): del s[k]      # "ticks": null and the like
     if s.get("menu_rot") not in (None, "cw", "ccw", "0"): del s["menu_rot"]
@@ -715,7 +715,7 @@ def games():
             try: lr = [{k: g.get(k) or "" for k in keys} for g in csv.DictReader(open(LEARN, encoding="utf-8", errors="replace")) if g.get("mra")]
             except (OSError, csv.Error): lr = []
             sets = {g["setname"].lower() for g in lr if g["setname"]}; there_ = set(); room = {}
-            for g in _games:        # a learned MRA steps aside while the listed one of its set and core is there (V11)
+            for g in _games:        # a learned MRA steps aside while the listed one of its set and core is there
                 if g["setname"].lower() not in sets or g["mra"].startswith("@own/"): continue
                 for k in game_keys(g): room[k] = room.get(k, 0) + 1
                 if src_path(g["mra"]): there_ |= game_keys(g)
@@ -726,7 +726,7 @@ def games():
                 if k and src_path(g["mra"]):         # and stands in for one listed game, not twice for the same
                     if not room[k]: continue
                     room[k] -= 1
-                known.add(g["mra"]); _games.append(g)           # once, also when a file edited by hand has it twice (V13)
+                known.add(g["mra"]); _games.append(g)           # once, also when a file edited by hand has it twice
     return _games
 
 GAMES_MIN = 1          # an empty file; a cut one is told by the row count the data came with
@@ -795,9 +795,9 @@ def vertical_now(deadline=None, every=False, full=False):
                 if rel in out: continue
                 try: st = [e.stat().st_size, int(e.stat().st_mtime)]
                 except OSError: continue        # deleted while update_all runs, or a broken link
-                o = old.get(rel); late = deadline and time.monotonic() > deadline      # a clock jump can't end it (U15)
-                if o and o[:2] == st and (len(o) >= 5 or not full or late):       # every landscape one stays in SEEN too (they were dropped, read again
-                    out[rel] = o                                                  # at each Install, and a renamed untagged MRA went unnoticed: U4)
+                o = old.get(rel); late = deadline and time.monotonic() > deadline      # a clock jump can't end it
+                if o and o[:2] == st and (len(o) >= 5 or not full or late):       # every landscape one stays in SEEN too, so it isn't read again at each
+                    out[rel] = o                                                  # Install and a renamed untagged MRA is noticed
                     continue
                 if late: raise TimeoutError("scan took too long")
                 try:
@@ -809,7 +809,7 @@ def vertical_now(deadline=None, every=False, full=False):
     return out if every else {k: v for k, v in out.items() if v[2]}
 
 def load_seen():
-    """seen.json's {rel: [size, mtime, vertical, setname, rbf]} (the last two since the eighth pass), or None when it is missing or
+    """seen.json's {rel: [size, mtime, vertical, setname, rbf]} (older files lack the last two), or None when it is missing or
     damaged (cut by a power cut: as if missing)"""
     try:
         f = json.load(open(SEEN)).get("files")
@@ -837,7 +837,7 @@ def learn_row(rel):
         row.update({k: v for k, v in b.items() if k not in ("mra", "name", "kind", "cw_source", "ccw", "fallback", "modcore")},
                    cw_source="tested" if b["cw_source"] == "tested" else "update_all: same set as " + os.path.basename(b["mra"]),
                    ccw=b["ccw"] if b["ccw"].startswith(("osd ", "pos ", "cwpos ", "not15")) or b["ccw"] == "nofix" else "")     # also year, maker, genre, adult tag; nofix: no CCW flip, Other
-        if b.get("modcore"): row.update(modcore=b["modcore"], fallback=b.get("fallback") or "", ccw=b["ccw"])      # the game runs on a modified core: still does (V8)
+        if b.get("modcore"): row.update(modcore=b["modcore"], fallback=b.get("fallback") or "", ccw=b["ccw"])      # the game runs on a modified core: still does
         if os.path.dirname(b["mra"]).lower() == here: row["kind"] = b["kind"]       # renamed in its folder
         return row
     oncore = [g for g in listed if g["core"] == core and core and not g.get("modcore") and not g["mra"].startswith("@own/")]
@@ -863,7 +863,7 @@ def learn_row(rel):
 def relearn():
     """the learned games judged again when the game data changes (it may know the set now, under another file name, or
     know more games of its core); second copies of listed games are dropped. Once per games.csv"""
-    if not learned_ok(): return          # lost or damaged: the first look learns them again (U7), nothing to judge here
+    if not learned_ok(): return          # lost or damaged: the first look learns them again, nothing to judge here
     try: ver = md5(os.path.join(HERE, "games.csv")) + "-2"      # the game data as it is (its version can stay the same in a test)
     except OSError: return
     mark = LEARN[:-4] + "-data.txt"
@@ -893,7 +893,7 @@ def relearn():
 
 def write_learned(rows_):
     """learned.csv in the current columns (one a newer games.csv dropped is left out, one it added stays empty), written
-    in one go and flushed to the card (seventh pass, U7: a power cut right after a learn could leave it cut)"""
+    in one go and flushed to the card"""
     import io
     keys = list(games()[0]); fh = io.StringIO()
     w = csv.DictWriter(fh, fieldnames=keys, lineterminator=LF, extrasaction="ignore"); w.writeheader()
@@ -902,7 +902,7 @@ def write_learned(rows_):
 
 def learned_ok():
     """learned.csv is there and readable: written by every first look (empty when nothing was learned), so a lost or damaged
-    one makes the next Install look again (U7). One cut to fewer rows needs nothing: check() finds its games again"""
+    one makes the next Install look again. One cut to fewer rows needs nothing: check() finds its games again"""
     try:
         with open(LEARN, encoding="utf-8") as f: return "mra" in (csv.DictReader(f).fieldnames or [])
     except (OSError, csv.Error, UnicodeDecodeError, ValueError): return False
@@ -915,7 +915,7 @@ def new_in(now):
     """the MRAs in now (vertical_now, every) the list should have and hasn't: those with a vertical tag of a game it doesn't know, and for
     each listed game whose MRA isn't on this MiSTer (renamed, moved, never there) one other MRA of the same set and core, tag or not.
     A second copy of a listed game that is there isn't new. Judged by what is there, never by what was: a first Install, a later
-    one and the check give the same answer (eighth pass, V1 V6 V7 V12)"""
+    one and the check give the same answer"""
     known = {g["mra"] for g in games()}; have, own = listed_there(); new = []; gone = {}
     def key(r):
         v = now[r]
@@ -1185,7 +1185,7 @@ def _groups():
     try:
         with open(GRP, encoding="utf-8") as f: g = json.load(f)
     except (OSError, ValueError): return {}
-    return {k: v for k, v in g.items() if isinstance(v, dict)} if isinstance(g, dict) else {}       # a list saved by hand: none (breakit-19)
+    return {k: v for k, v in g.items() if isinstance(v, dict)} if isinstance(g, dict) else {}       # a list saved by hand: none
 _G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {})
 
 def no50_on(t=None):
@@ -1257,8 +1257,8 @@ YIELD = None      # ui.py's start-up thread sets this: called once per item in l
 
 _NAMES = {}
 def _names_in(d):
-    """a folder's file names, listed again only when the folder changes (its mtime): gfix_check globbed _Arcade/cores (hundreds of
-    files) once per game fix, 2-9 s for the game fixes help page on the MiSTer (2026-12-16)"""
+    """a folder's file names, listed again only when the folder changes (its mtime): listing _Arcade/cores (hundreds of
+    files) once per game fix takes seconds on the MiSTer"""
     try: mt = os.stat(d).st_mtime_ns
     except OSError: return []
     hit = _NAMES.get(d)
@@ -1534,7 +1534,7 @@ def ownsn_seed(m, menu):
     from the entries the last Install made"""
     rec = m.setdefault("ownsn", {})
     def iscopy(p): return os.path.basename(p).startswith(os.path.basename(m["src"][p][0])[:-4] + f" [{menu.upper()}]")    # not its source's name
-    for p, mm in list(m["files"].items()):      # records from 68064aa had "shared" for these: "copy" (seventh pass, U3)
+    for p, mm in list(m["files"].items()):      # older records have "shared" for these: "copy"
         if mm == menu and m["src"].get(p) and "_Organized" not in p and iscopy(p) and rec.get(menu + "\t" + m["src"][p][0]) == "shared":
             rec[menu + "\t" + m["src"][p][0]] = "copy"
     if any(k.startswith(menu + "\t") for k in rec): return
@@ -1551,7 +1551,7 @@ def ownsn_seed(m, menu):
 
 _renamed = {}       # (set name, core) -> the record key of an entry whose MRA is gone (filled once per Install)
 def renamed_key(m, menu, g):
-    """the record key of the same game under the MRA name it had before update_all renamed it (eighth pass, V14), or None"""
+    """the record key of the same game under the MRA name it had before update_all renamed it, or None"""
     if menu not in _renamed:
         d = _renamed[menu] = {}; by = {x["mra"]: x for x in games()}
         for k in m.get("ownsn", {}):
@@ -1576,7 +1576,7 @@ def shared_stamp(setname, mra):
 
 def ownsn_off(m, menu):
     """a menu goes: the record of its choices stays, with a stamp of each game's shared settings, so the next Install can tell options
-    saved in the entries (they count again) from settings changed in the original game meanwhile (judged again). U8 and V2 in one.
+    saved in the entries (they count again) from settings changed in the original game meanwhile (judged again).
     The other menu's as-is and DIP entries share the .CFG too: what was saved while that one was installed isn't a change"""
     rec = m.get("ownsn", {}); by = {g["mra"]: g["setname"] or g["core"] for g in games()}; cfg_files("", fresh=True); now = {}
     def st(mra):
@@ -1610,9 +1610,9 @@ def own_choice(m, menu, g, why, link=True):
         if o + " there" not in _renamed: _renamed[o + " there"] = o not in m.get("ownsn_off", {}) and installed(m, o)      # once per Install
         if _renamed[o + " there"] and rec.get(o + "\t" + g["mra"]) in ("shared", "copy"): changed.discard("cfg")
     def counts(w): return w.split(":")[0] in changed or w == KNOWN_DIP_FLIP or (w.startswith("cfg:") and not w.endswith(UNKNOWN_FLIP))
-    if prev == "shared": parts = [w for w in parts if counts(w)]       # saves shared with the original, made since: only a known flip setting makes a copy (T1, U3)
+    if prev == "shared": parts = [w for w in parts if counts(w)]       # saves shared with the original, made since: only a known flip setting makes a copy
     elif prev == "copy":
-        parts = [w for w in parts if not w.startswith("cfg:") or counts(w)]     # it shares the .CFG as well (V4)
+        parts = [w for w in parts if not w.startswith("cfg:") or counts(w)]     # it shares the .CFG as well
         if link and not parts: parts.append("copy: its own copy from an earlier Install")
     elif prev == "own" and not any(w.startswith("cfg:") for w in parts): parts.append("cfg: its own setname from an earlier Install")
     rec[key] = "own" if any(w.startswith("cfg:") for w in parts) else "copy" if link and parts else "shared"
@@ -1650,7 +1650,7 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
         if not n: return None
     return text
 
-NO_BIT0 = {"Seta", "RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A", "RT-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear, as CRT-proven: Kyros 80 00, FlipCCW test CFGs (2026-12-10); failed-flips CFGs (round 40, CRT 2026-12-10); Ikari / Victory Road Rotation 180 CFG 06 00 (round 61, CRT 2026-12-12)
+NO_BIT0 = {"Seta", "RT-SMSSysE-GameFlip", "RT-Tank-AddFlip", "Arcade-SNKTripleZ80", "RT-RingKing", "RT-MCR3Scroll-AddFlip", "RT-NextSpaceMD-AddFlip", "RT-CrazyKong", "Arcade-Alpha68kN", "RT-TimePilot", "RT-TimePilot84", "RT-jtmzone", "RT-DataEastLiberation-BW", "PinballAction", "RT-MCR2", "RT-Starforce", "RT-jtsbaskt", "Arcade-PWB351024A", "RT-PWB351024A"}    # CFG with bit 0 (O0,Reset) clear: checked on a CRT
 
 def cfg_bytes(bits, core=""):
     """'lo-hi=v', or several joined with + -> 16-byte status word with only those options set (bit 0 = reset, as Main writes it)"""
@@ -1663,7 +1663,7 @@ def stamp(p):
 
 def same_once(rows_):
     """one row for an MRA that is on the MiSTer twice, byte for byte, in two folders games.csv both lists (_Raiden DX and
-    _RaidenDX: same file name, set name and core): the first one (seventh pass, U11). Others with the same set name differ
+    _RaidenDX: same file name, set name and core): the first one. Others with the same set name differ
     and stay. Only those few files are read"""
     by = {}
     for g in rows_:
@@ -1696,7 +1696,7 @@ def link(m, menu, target, dst):
     dst = uniq(m, dst)
     make_link(to, dst)
     m["links"][dst] = menu
-    return dst          # numbered when the name was taken: the Organized folders link to this one (L9)
+    return dst          # numbered when the name was taken: the Organized folders link to this one
 
 def other_link(m, menu, d, cat, src, base_name):
     link(m, menu, src, os.path.join(other_dir(d), CAT[cat], base_name))
@@ -1827,7 +1827,7 @@ def case_rename(m, menu, old, name):
 
 def moved_menus(m):
     """menu folders renamed, hidden (".[ TATE CW ]"), swapped or moved into another folder by hand: the folder that holds a menu's recorded
-    entries is moved back to its name first, so Install and Remove find it (U19; eighth pass, V5 V22). A folder with less than 80 % of the
+    entries is moved back to its name first, so Install and Remove find it. A folder with less than 80 % of the
     entries isn't taken: it could be the user's own"""
     if DRY: return
     found = {}; homes = {}
@@ -2095,11 +2095,11 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
                 elif cur and wrote.get(cfgp) and wrote[cfgp] != want.hex():    # changed by the user, and our bits are different now (another
                     was = int.from_bytes(bytes.fromhex(wrote[cfgp]), "little") & ~1    # core with Modified core files switched, or newer data):
                     n = (int.from_bytes(cur, "little") & ~was) | int.from_bytes(want, "little")    # ours replaced, the user's options kept
-                    new_b = n.to_bytes(max(len(cur), (n.bit_length() + 7) // 8), "little")      # its length kept when the bits fit (U9)
+                    new_b = n.to_bytes(max(len(cur), (n.bit_length() + 7) // 8), "little")      # its length kept when the bits fit
                     if not DRY and new_b != cur: journal("cfg", cfgp, want.hex()); put_atomic(cfgp, new_b)
                     wrote[cfgp] = want.hex()
             elif not os.path.lexists(cfgp):      # never overwrite settings the user saved
-                auto = (m.get("cfgauto") or {}).get(cfgp) == menu      # Put back chosen at an earlier Install, its game not listed then (U1)
+                auto = (m.get("cfgauto") or {}).get(cfgp) == menu      # Put back chosen at an earlier Install, its game not listed then
                 back = nv_saved(cfgp) if (CFG_BACK and cfgp in m["cfguser"]) or auto else None     # changed by the user, deleted with the menu
                 if auto: del m["cfgauto"][cfgp]; m.get("cfgwas", {}).pop(cfgp, None) if back is None else None
                 was = (m.get("cfgwas") or {}).get(cfgp)
@@ -2137,11 +2137,11 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     nvshared_drop(m, menu, keep=shared)
     if cfgback: say(f"  {len(cfgback)} changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
     asked = [p for p, mm in m["cfguser"].items() if mm == menu]
-    if asked and not CFG_BACK:      # Fresh: also for the files still waiting (V9)
+    if asked and not CFG_BACK:      # Fresh: also for the files still waiting
         for p in [p for p, mm in m.get("cfgauto", {}).items() if mm == menu]: del m["cfgauto"][p]; m.get("cfgwas", {}).pop(p, None)
     for p in asked:      # asked once, at the first Install after
         del m["cfguser"][p]
-        if CFG_BACK and p not in cfgback and not os.path.lexists(p): m.setdefault("cfgauto", {})[p] = menu    # Put back, but its game isn't in the menu now: put back when it returns (U1)
+        if CFG_BACK and p not in cfgback and not os.path.lexists(p): m.setdefault("cfgauto", {})[p] = menu    # Put back, but its game isn't in the menu now: put back when it returns
         else: m.get("cfgwas", {}).pop(p, None)
     for p in cfgback: m.get("cfgwas", {}).pop(p, None)
     m["missing"][menu] = missing
@@ -2304,7 +2304,7 @@ def organize(m, menu, d, entries):
     """sub-folders by year, maker, ... that link to the menu's own entries (no extra MRA copies)"""
     want = org_groups(); out = {}
     for k in want:
-        top = os.path.join(d, ORG_DIR, f"_{ORDER.index(k)} By {k}"); seen = set()     # _Organized/_0 .. _8, like _Alternatives (2026-12-16)
+        top = os.path.join(d, ORG_DIR, f"_{ORDER.index(k)} By {k}"); seen = set()     # _Organized/_0 .. _8, like _Alternatives
         PROG.step(f"{menu.upper()}: linking files, By {k}")
         for dst, g, fix in entries:
             PROG.tick()
@@ -2356,7 +2356,7 @@ def merge(src, dst, src_wins):
 def apply_hidden(m, hide):
     """hide (or show again) everything in arcade_units(); returns (moved now, came back from update_all, shown again)"""
     hid = m["hidden"]; moved = renewed = back = 0
-    try: inhid = set(os.listdir(HID))       # our own folder: what a stopped Install moved before its record was saved (H5)
+    try: inhid = set(os.listdir(HID))       # our own folder: what a stopped Install moved before its record was saved
     except OSError: inhid = set()
     for u in sorted(arcade_units(m) | set(hid) | inhid):
         vis, hp = os.path.join(ARC, u), os.path.join(HID, u)
@@ -2388,7 +2388,7 @@ def ini_write(text):
 
 # Main_MiSTer applies every matching section in file order, so a [setname] section keeps [MiSTer]'s video_mode unless it has
 # its own. With vga_scaler=1 the VGA output carries that mode: a global HDMI mode (640x480 = 31.5 kHz, 1080p = 67 kHz) would
-# go to the CRT. So each of our sections names a 15 kHz video_mode (since the seventh pass also when the global one is 15 kHz:
+# go to the CRT. So each of our sections names a 15 kHz video_mode (also when the global one is 15 kHz:
 # a core's own section or a * section could set another before ours).
 NTSC15 = "640,30,60,70,240,4,4,14,12587"      # 15.73 kHz / 60 Hz: Main's own 15 kHz mode (video.cpp tvmodes), also the usual [Menu] one
 PRESET_KHZ = (45.0, 48.4, 31.5, 31.3, 64.0, 37.9, 31.5, 37.5, 67.5, 56.3, 47.7, 36.7, 88.8, 106.6, 88.8)    # video_mode=0-14
@@ -2404,7 +2404,7 @@ def ini_int(v): return ini_num(v)[0]
 
 def mode_khz(v):
     """line rate (kHz) of a video_mode value as MiSTer reads it (video.cpp parse_custom_video_mode): preset number, w,h,Hz or a
-    modeline; None = not set, or a value MiSTer rejects (it then falls back to its HDMI mode: V17)"""
+    modeline; None = not set, or a value MiSTer rejects (it then falls back to its HDMI mode)"""
     tok = [x for x in (v or "").split(",") if x]; n = []
     for x in tok:
         k, rest = ini_num(x)
@@ -2428,9 +2428,9 @@ def ini_blocks(text):
     """MiSTer.ini's sections as Main_MiSTer reads them (cfg.cpp), our own block left out: [names] in file order, each with its
     (key, value) lines. A [name] line starts one (the ] may be missing, spaces inside the brackets are kept); a "+name" line
     makes the lines after it reach that name too (MiSTer: a + header counts while no section matches); a key ends at = or
-    a space; ; starts a comment (seventh pass, U13/U16)"""
+    a space; ; starts a comment"""
     out = []; cur = None
-    if text.startswith(BOM): text = text[3:]          # MiSTer skips it (V15)
+    if text.startswith(BOM): text = text[3:]          # MiSTer skips it
     for l in strip_blocks(text).splitlines():
         l = l.split(";")[0].strip()
         if not l or l.startswith("#"): continue
@@ -2458,13 +2458,13 @@ def ini_reach(name):
     return None if "*" in pre else (name.lower(), pre.lower())
 
 def scaler_mode(text):
-    """(the video_mode lines our scaler sections get, the global mode's kHz or None). Always written (seventh pass, U6): a
+    """(the video_mode lines our scaler sections get, the global mode's kHz or None). Always written: a
     core's own section, a +name or a * section can set another mode before ours, and ours come last in the file"""
     g = ini_values(text, *GENERAL_SECTIONS)
     k = None if ini_int(g.get("direct_video")) == 1 else mode_khz(g.get("video_mode"))     # direct video: the scaler's mode isn't used
     own = ini_values(text, "menu").get("video_mode", "")                      # the user's own 15 kHz menu mode, proven on their CRT
     mode = g["video_mode"] if is15(g.get("video_mode")) else own if is15(own) else NTSC15
-    # video_mode_ntsc / _pal replace it with vsync_adjust on: named too, so no other section's can reach ours (V16)
+    # video_mode_ntsc / _pal replace it with vsync_adjust on: named too, so no other section's can reach ours
     return [f"video_mode={mode}"] + [f"{x}={g[x] if mode == g.get('video_mode') and is15(g.get(x)) else mode}" for x in MODES_50_60], k
 
 MODES_50_60 = ("video_mode_ntsc", "video_mode_pal")
@@ -2495,7 +2495,7 @@ def scaler_risk(text):
 def risk_warn(menu):
     """the user's own risky sections, each with its games by name. A section named after a game: our entries get their own
     setname (saved_setting), the official files keep it. MiSTer also matches a section to the core's own name and takes
-    everything before the last * as a prefix: such sections reach the as-is entries too (pass 5 S4, pass 6 T3). The scaler
+    everything before the last * as a prefix: such sections reach the as-is entries too. The scaler
     entries name their own mode (scaler_mode)"""
     if not os.path.exists(INI): return
     text = ini_read(); bad = scaler_risk(text)
@@ -2510,7 +2510,7 @@ def risk_warn(menu):
     for b in ini_blocks(text):
         n = b["names"][-1].lower(); count[n] = count.get(n, 0) + 1      # the name this line brought in ([x] or +x)
     sm = scaler_mode(text)[0]
-    def fix(s):         # at the end of the section: MiSTer takes the last line of each kind (V18)
+    def fix(s):         # at the end of the section: MiSTer takes the last line of each kind
         need = ini_bad_modes(ini_values(text, *GENERAL_SECTIONS, s.lower())); ls = [l for l in sm if l.split("=")[0] in need]
         return (f"    To fix it, add {'this line' if len(ls) == 1 else 'these lines'} at the end of "
                 + (f"the last [{s}] (there are {count[s.lower()]})" if count.get(s.lower(), 0) > 1 else f"[{s}]") + f": {'  and  '.join(ls)}  (other sections are left as they are)")
@@ -2553,7 +2553,7 @@ def lying_ar(mode):
 
 def scaler_on(t):
     """Scaler games selected and a MiSTer.ini to put their sections in: with no MiSTer.ini they would show upside down, so
-    they go to Other as with the option off (pass 3, P8)"""
+    they go to Other as with the option off"""
     return bool(t.get("scaler")) and os.path.exists(INI)
 
 def ini_sections(m, menu, setnames):
@@ -2612,8 +2612,8 @@ def ini_update(m):
 def ini_damaged(cur, old):
     """MiSTer.ini (bytes) looks damaged next to its backup: empty, zero-filled, its [MiSTer] section gone, or much smaller and
     cut off mid-line (a power cut). A smaller file that still has it and ends its last line is the user's own edit (comments
-    taken out), not damage (pass 3, P1)"""
-    has = lambda b: re.search(rb"^(?:\xef\xbb\xbf)?[ \t]*\[mister\][ \t]*(;[^\n]*)?\r?$", b, re.I | re.M) is not None     # \r: a CRLF file (U5)
+    taken out), not damage"""
+    has = lambda b: re.search(rb"^(?:\xef\xbb\xbf)?[ \t]*\[mister\][ \t]*(;[^\n]*)?\r?$", b, re.I | re.M) is not None     # \r: a CRLF file
     cut = len(cur) < len(old) * 3 // 4 and old.endswith(b"\n") and not cur.endswith(b"\n")
     return not cur.strip() or b"\0" in cur or (has(old) and not has(cur)) or cut
 
@@ -2712,7 +2712,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
         if DEL_CFG:
             m["cfguser"].update({p: menu for p in changed if p.lower().endswith(".cfg")})
             m.setdefault("cfgwas", {}).update({p: m.get("cfgdata", {}).get(p, "") for p in changed if p.lower().endswith(".cfg")})     # our bits in it (Put back replaces them)
-            for p in [p for p, mm in m.get("cfgauto", {}).items() if mm == menu]: del m["cfgauto"][p]; m["cfguser"].setdefault(p, menu)      # still waiting from a Put back: part of the next question (V9)
+            for p in [p for p, mm in m.get("cfgauto", {}).items() if mm == menu]: del m["cfgauto"][p]; m["cfguser"].setdefault(p, menu)      # still waiting from a Put back: part of the next question
         nvshared_drop(m, menu)
     for p, mm in list(m["cfgs"].items()):
         if mm != menu or keep_cfg or p in kept: continue       # kept: still listed as ours, so a later Remove asks again
@@ -2735,7 +2735,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
     if not rebuild:
         PROG.step("Removing empty folders")
-        for x in dict.fromkeys((d_, dir_name(menu))): prune_dirs(os.path.join(ROOT, x))       # also the new name an Install stopped part way had begun with (V20)
+        for x in dict.fromkeys((d_, dir_name(menu))): prune_dirs(os.path.join(ROOT, x))       # also the new name an Install stopped part way had begun with
     if not quiet and n: say(f"{d_}: {'remove' if DRY else 'removed'} {n} files")
     if changed and not DRY: say(f"  {len(changed)} settings and save files changed since Install: " + ("kept" if kept else "deleted (with a backup)"))
     if unsure and not DRY: say(f"  {len(unsure)} save files left as they are: they may have been there before Install (list: update.log)")
@@ -2772,7 +2772,7 @@ def revert():
 # never touched and gets no file. Remove deletes only these files, and the folder only if Install made it and it is empty.
 DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
-AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists, 2026-12-16), cores, db_url
+AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
     ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
@@ -2827,7 +2827,7 @@ def authors_apply(m, want):
             if not os.path.isdir(DL_DIR):
                 m["dl_dir_made"] = True; record_first(m)
                 if not DRY: os.makedirs(DL_DIR)
-            if not DRY: put_atomic(f, f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n")      # not write_text: that one records an MRA copy of a menu (pass 3, P7)
+            if not DRY: put_atomic(f, f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n")      # not write_text: that one records an MRA copy of a menu
             added.append(a[1])
         elif mine and (a[0] not in want or st[a[0]] == "theirs"):      # set up elsewhere since: no second copy
             if not DRY: os.remove(f)
@@ -3098,7 +3098,7 @@ def first_learn():
     except TimeoutError: ulog(f"first look for unknown vertical games gave up after {SCAN_LIMIT} s"); return
     for r in learn(new_in(every)):
         ulog(f"vertical game not in the game list {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
-    if not DRY and not learned_ok(): write_learned([])      # nothing learned: an empty one, so a lost one shows (U7)
+    if not DRY and not learned_ok(): write_learned([])      # nothing learned: an empty one, so a lost one shows
     save_seen(every)
 
 def install_checks(t):
@@ -3132,7 +3132,7 @@ def apply(jobs=True):
             n = len(list(rows(modsel(t), mras=mras_on(t)))) * (1 + ng); PROG.est[menu] = n; PROG.add(n)
     need = cores_needed(t); m0 = load_manifest()
     for menu in DIRS:
-        if t.get(menu):     # the old entries: kept, replaced or cleaned up, one unit each (the clean-up came after the bar's end: 2026-12-16)
+        if t.get(menu):     # the old entries: kept, replaced or cleaned up, one unit each
             r = sum(1 for k in ("links", "files", "corelinks") for mm in m0.get(k, {}).values() if mm == menu); PROG.clean[menu] = r; PROG.add(r)
         elif installed(m0, menu): PROG.add(sum(1 for k in ("links", "files") for mm in m0.get(k, {}).values() if mm == menu))     # Remove <menu>
     PROG.tail = max(20, PROG.total // 25); PROG.add(PROG.tail)      # ~4 % for the steps after the menus
@@ -3399,7 +3399,7 @@ def download(part, dst, what=None, inside=False):
     """one part's zip into dst, checked against its sha256 (ValueError: damaged). The bar follows the file's size as it
     grows (the part's size is in updates.json); inside (an Install, whose bar counts games): only the MB after the step's
     text. No limit on the whole time, only on a stall (at start: 3 minutes at most, never minutes before the menu). An
-    unfinished download stays as dst.<sha>.part and the next try goes on from it (pass 3, P4)"""
+    unfinished download stays as dst.<sha>.part and the next try goes on from it"""
     import glob, threading
     size = int(part.get("size") or 0); stop = threading.Event(); sha = part["sha256"].lower()
     tmp = f"{dst}.{sha[:12]}.part"
@@ -3521,7 +3521,7 @@ def withdraw(had, now, bk):
     """after a game data update: delete the files the earlier release shipped and this one no longer has (a withdrawn
     start-up save, per-core save, switch block, MRA or fix: they would still be used just because they exist). Only files
     on the earlier release's list, never a file this script didn't ship; each is copied to the update's backup first.
-    Returns the names deleted (pass 3, P3)"""
+    Returns the names deleted"""
     if not had or not now: return []
     scripts = os.path.dirname(HERE); out = []
     for n in sorted(had - now):
@@ -3565,7 +3565,7 @@ def update_part(name, up=None):
             if os.path.isfile(cl):
                 os.makedirs(os.path.dirname(os.path.join(bk, rel)), exist_ok=True); shutil.copy2(cl, os.path.join(bk, rel))
             files.append(rel)
-            put_atomic(cl, LF.join(up["cores"].get("files", [])) + LF)      # whole or not at all: a full card keeps the old list (U18)
+            put_atomic(cl, LF.join(up["cores"].get("files", [])) + LF)      # whole or not at all: a full card keeps the old list
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     PROG.done = max(PROG.done, PROG.total); PROG.emit(True)      # unpacked: the bar's end

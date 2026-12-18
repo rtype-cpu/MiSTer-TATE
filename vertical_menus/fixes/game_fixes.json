@@ -2000,7 +2000,7 @@
     {
       "id": "mrjong_gfx_hadj",
       "group": "mrjong_colours",
-      "games": "Mr. Jong [mrjong] on RT-MrJong-HAdjust (held, not in the menus yet)",
+      "games": "Mr. Jong [mrjong] on RT-MrJong-HAdjust",
       "file": "Scripts/vertical_menus/mra/Mr. Jong [RT-MrJong-HAdjust].mra",
       "entry": "@own/Mr. Jong [RT-MrJong-HAdjust].mra",
       "type": "replace_file",

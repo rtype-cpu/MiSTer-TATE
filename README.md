@@ -18,6 +18,21 @@ reads right on a rotated screen.
 After update_all, run it again and press **Install** to pick up new games.
 **Remove** takes everything out again; official cores and MRAs are never changed.
 
+### Before the first run
+
+- Run update_all first. This script works from the cores and MRAs already on the MiSTer.
+- ROM files are not part of this script. Games without their ROM files are listed, and don't start.
+- The MiSTer needs a network connection for the first run, and for Install when *Modified core files*
+  is selected (about 92 MB, once).
+- The first Install takes a few minutes.
+
+### 15 kHz CRT
+
+- Nothing is sent to the CRT in an HDMI mode. *Scaler games* is off unless selected, and each of its
+  MiSTer.ini entries names a 15 kHz video mode.
+- A few cores don't send a 15 kHz picture. Their games are in *Other vertical games / Not 15 kHz*:
+  don't load these on a 15 kHz CRT.
+
 ## Why this exists
 
 Vertical games on MiSTer are usually sorted with MAME's rotation data (ROT90 / ROT270). That data
@@ -39,7 +54,11 @@ menus use their own links and copies.
 
 Some games only turn the right way with a modified core. These are installed next to the official
 cores and never replace them, are used only by the TATE menus, and can be turned off under
-*Modified cores and fixes*. Details: [CORES.md](CORES.md)
+*Modified cores and fixes*. Details, credits and source: [CORES.md](CORES.md)
+
+## Known issues
+
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md)
 
 ## Report a problem
 

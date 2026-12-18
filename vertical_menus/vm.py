@@ -1667,25 +1667,23 @@ def stamp(p):
     st = os.stat(p); return [st.st_size, int(st.st_mtime)]
 
 def same_once(rows_):
-    """one row for an MRA that is on the MiSTer twice, byte for byte, in two folders games.csv both lists (_Raiden DX and
-    _RaidenDX: same file name, set name and core): the first one. Others with the same set name differ
-    and stay. Only those few files are read"""
-    by = {}
-    for g in rows_:
+    """one row for an MRA listed twice: the same file in two rows (a modified game's official MRA that was also learned), or the same
+    bytes in two folders games.csv both lists (_Raiden DX and _RaidenDX: same file name, set name and core). The first row stays;
+    others with the same set name differ and stay. Only those few files are read"""
+    by = {}; drop = set()
+    for i, g in enumerate(rows_):
         if g["setname"] and not g["mra"].startswith("@own/"):
-            by.setdefault((g["setname"].lower(), g["core"].lower(), os.path.basename(g["mra"]).lower()), []).append(g["mra"])
-    drop = set()
-    for k, ms in by.items():
-        if len(ms) < 2: continue
+            by.setdefault((g["setname"].lower(), g["core"].lower(), os.path.basename(g["mra"]).lower()), []).append(i)
+    for same in by.values():
+        if len(same) < 2: continue
         have = set()
-        for r in ms:
-            p = src_path(r)
-            if not p: continue
-            try: h = md5(p)
-            except OSError: continue
-            if h in have: drop.add(r)
-            else: have.add(h)
-    return [g for g in rows_ if g["mra"] not in drop] if drop else rows_
+        for i in same:
+            p = src_path(rows_[i]["mra"])
+            try: h = md5(p) if p else None
+            except OSError: h = None
+            if h in have: drop.add(i)
+            elif h: have.add(h)
+    return [g for i, g in enumerate(rows_) if i not in drop] if drop else rows_
 
 def uniq(m, dst):
     """two games with the same file name (alternatives of different sets), or a name that is not ours

@@ -10,10 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import vm as V
 
+VM = [sys.executable, "-m", "vm"]      # run in HERE: as a module Python keeps it compiled (as a file it compiles it at every call, ~1 s on the MiSTer)
 def vm(*a, ticks=None):
     env = dict(os.environ)
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
-    r = subprocess.run([sys.executable, os.path.join(HERE, "vm.py"), *a], capture_output=True, text=True, env=env)
+    r = subprocess.run(VM + list(a), cwd=HERE, capture_output=True, text=True, env=env)
     return (r.stdout + r.stderr).strip()
 
 def vm_live(scr, title, *a, ticks=None):
@@ -25,7 +26,7 @@ def vm_live(scr, title, *a, ticks=None):
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
     working(True)       # until the next question: a second copy started meanwhile leaves this one alone
     busy(scr, title, 0, 1, step="Starting")
-    p = subprocess.Popen([sys.executable, os.path.join(HERE, "vm.py"), *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    p = subprocess.Popen(VM + list(a), cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, env=env, bufsize=1)
     q = queue.Queue()
     def reader():

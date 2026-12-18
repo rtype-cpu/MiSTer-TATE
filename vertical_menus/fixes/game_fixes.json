@@ -1956,7 +1956,7 @@
     {
       "id": "mrjong_gfx_rt",
       "group": "mrjong_colours",
-      "games": "Mr. Jong [mrjong] on RT-MrJong",
+      "games": "Mr. Jong [mrjong] on RT-MrJong (not in the menus)",
       "file": "Scripts/vertical_menus/mra/Mr. Jong [MrJongFliptest].mra",
       "entry": "@own/Mr. Jong [MrJongFliptest].mra",
       "type": "replace_file",

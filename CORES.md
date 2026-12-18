@@ -24,7 +24,7 @@ switches back to it and removes its copy.
 
 ## Current status (December 2026)
 
-- 69 modified cores, used by 273 games (MRAs). 61 are in the cores pack; 8 wait for their licence position
+- 68 modified cores, used by 270 games (MRAs). 60 are in the cores pack; 8 wait for their licence position
   (listed at the end), and their 23 games use the stock core or the Other folder until then.
 - 218 of those games use the board's own flip (priorities 1 and 2), 38 an added flip with no delay,
   14 a frame-buffer flip.
@@ -80,7 +80,6 @@ core's own licence. The complete source of each file is in the release, next to 
 | RT-MCR2_20261211 | [MiSTer-devel/Arcade-MCR2_MiSTer](https://github.com/MiSTer-devel/Arcade-MCR2_MiSTer) @ 6a8c78f | see the repository | GPL-2.0-or-later | board cocktail flip latch wired to video, XOR OSD Flip Screen |
 | RT-MCR3Scroll-AddFlip_20261211 | [MiSTer-devel/Arcade-MCR3Scroll_MiSTer](https://github.com/MiSTer-devel/Arcade-MCR3Scroll_MiSTer) @ 7256848 | see the repository | GPL-2.0-or-later | added flip (OSD Flip 180, whole picture turned in the core) |
 | RT-Metro_20261211 | [decoryah/Arcade-Metro_MiSTer](https://github.com/decoryah/Arcade-Metro_MiSTer) @ 59bd175 | decoryah | GPL-3.0 | Varia Metal follows the game's own flip bit (1 line, plus core name) |
-| RT-MrJong_20261209 | [MiSTer-devel/Arcade-MrJong_MiSTer](https://github.com/MiSTer-devel/Arcade-MrJong_MiSTer) @ d99e9c7 | see the repository | GPL-2.0 | added OSD Flip Screen: 180 flip in the video renderer |
 | RT-MrJong-HAdjust_20261209 | [MiSTer-devel/Arcade-MrJong_MiSTer](https://github.com/MiSTer-devel/Arcade-MrJong_MiSTer) @ d99e9c7 | see the repository | GPL-2.0 | added OSD Flip Screen and Flip H Adjust: 180 flip in the video renderer and an offset for the flipped picture |
 | RT-NamcoS2MH_20261211 | [kuzearcade/Arcade-NamcoSystem2_MiSTer](https://github.com/kuzearcade/Arcade-NamcoSystem2_MiSTer) @ 23e0ae7 | kuzearcade | GPL-3.0 | OSD flip black screen fixed (flip buffer moved off the DDR ROM-load address); Metal Hawk bitstream (NamcoS2_MH.qsf) |
 | RT-NamcoS2STD_20261211 | [kuzearcade/Arcade-NamcoSystem2_MiSTer](https://github.com/kuzearcade/Arcade-NamcoSystem2_MiSTer) @ 23e0ae7 | kuzearcade | GPL-3.0 | OSD flip black screen fixed (flip buffer moved off the DDR ROM-load address); standard bitstream, seed 704 |

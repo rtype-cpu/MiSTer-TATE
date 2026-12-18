@@ -562,7 +562,7 @@ def gamefix_help(on):
 def describe(key, st, checks, cnt):
     """the help text of an item or button: what it does, then a fact or two ("- "); "\\f" starts a new page"""
     if callable(cnt): cnt = cnt()       # the Remove window passes the count as a function: its buttons' help gets it too
-    ch = st["state"].get("changes", {}).get("todo", 0)
+    c = st["state"].get("changes", {}); ch = c.get("todo", 0); off = c.get("to_official", 0)
     name = lambda m: checks["names"][m][1:]
     def games(m):          # what Install would give with the ticks as they are now (the main line's number)
         g = give(st, checks).get(m) if "menus" in st["state"] else None
@@ -611,7 +611,7 @@ def describe(key, st, checks, cnt):
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "Back": "- Install there applies them",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
-        "Install": (f"- update_all changed {ch} games\n" if ch else "")
+        "Install": (f"- official core flips {off} games\n" if off else "") + (f"- update_all changed {ch - off} games\n" if ch > off else "")
                    + "- remove unselected options\n- tidy up after update_all\n- saved options kept",
         "Remove": "- remove both menus\n- other files stay",
         "Exit": "- nothing is installed\n- changes are dropped",
@@ -736,6 +736,13 @@ def pending(st, checks):
     sm = st["state"].get("sam_menu")      # SAM on: Rotate picked the other menu since Install (its list is that menu's after Install)
     return bool(checks.get("sam") and sm and sam_menu(st) and sm != sam_menu(st))
 
+def waiting(st, checks):
+    """the reminder to press Install: what update_all or new game data left to do, else ticks that aren't installed yet"""
+    c = st["state"].get("changes", {}); n, off = c.get("todo", 0), c.get("to_official", 0)
+    if n and n == off: return f"Official core flips {n} games"
+    if n: return f"update_all changed {n} games"
+    return "Changes not installed yet" if pending(st, checks) else ""
+
 def rename_pending(st, checks):
     return any(st["state"]["menus"][m]["installed"] and checks["names"][m] != st["state"]["names"][m] for m in ("cw", "ccw"))
 
@@ -778,11 +785,8 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     xl, xd = xl or {}, xd or {}
     W, R = scr.cols, scr.rows; tall = R > 20             # turned screen: section titles; normal (horizontal) screen: fewer rows, a thin line instead
     g = give(st, checks); main = items is ITEMS
-    ch = st["state"].get("changes", {}).get("todo", 0)
     # above the buttons: a screen's own notice, else a reminder to press Install (normal screen: in the title bar)
-    note = warn() if callable(warn) else warn or ""; wait = ""
-    if ch: wait = f"update_all changed {ch} games"
-    elif pending(st, checks): wait = "Changes not installed yet"
+    note = warn() if callable(warn) else warn or ""; wait = waiting(st, checks)
     inst = any(st["state"]["menus"][m]["installed"] for m in ("cw", "ccw"))     # the main menu's title bar: installed or not, at the right
     F.panel(scr, title, ("Installed" if inst else "Not installed") if main else "", 0x55FF55 if inst else F.WHITE)
     y = 1.5 if tall else 1.25
@@ -1072,7 +1076,8 @@ def ver_table(have, lt, unknown="?"):
 
 def data_note(u):
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
-    return f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else "") + ". Press Install to apply."
+    off = f" Official core flips {u['to_official']} games." if u.get("to_official") else ""
+    return f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else "") + "." + off + " Press Install to apply."
 
 def check_updates(scr):
     """Check for updates (also what Auto-update at start does, without asking). True = the script changed: restart"""
@@ -1590,7 +1595,7 @@ def main():
         while True:
             if isinstance(scr, Plain):
                 print("\n" + status_line(st, checks))
-                if pending(st, checks): print("Changes not installed yet")
+                if waiting(st, checks): print(waiting(st, checks))
                 print("Installed" if any(st["state"]["menus"][m]["installed"] for m in ("cw", "ccw")) else "Not installed")
                 k = plain_list("Setup", ITEMS, checks, st, " i  Install   r  Remove   x  Exit")
                 if k.isdecimal() and int(k) < len(ITEMS): focus = int(k)

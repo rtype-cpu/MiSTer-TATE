@@ -964,11 +964,28 @@ def official_flips():
     except OSError: return {}
     out = {}
     for r in csv.DictReader(open(OFFICIAL, encoding="utf-8")):
-        if r.get("tested", "").lower() != "yes": continue
-        rx = re.compile(re.escape(r["official_core"]) + r"_(\d{8})[a-z]?\.rbf$", re.I)
-        if any(m_ and m_.group(1) >= r["min_date"] for m_ in map(rx.match, have)):
-            out[(r["setname"], r["modcore"])] = json.loads(r["fields"])
+        try:
+            if r["tested"].lower() != "yes": continue
+            rx = re.compile(re.escape(r["official_core"]) + r"_(\d{8})[a-z]?\.rbf$", re.I)
+            if any(m_ and m_.group(1) >= r["min_date"] for m_ in map(rx.match, have)):
+                f = json.loads(r["fields"])
+                if isinstance(f, dict): out[(r["setname"], r["modcore"])] = f
+        except (KeyError, TypeError, AttributeError, ValueError): continue      # a row that can't be read switches nothing
     return out
+
+def switches(m):
+    """({"set|modified core"} the official core flips now, the same as of the last Install): they differ = Install has games to move"""
+    off = official_flips()
+    now = {f"{s}|{c}" for (s, c) in off for g in games() if g["setname"] == s and g.get("modcore", "").split("_")[0] == c}
+    return now, set(m.get("retired", []))
+
+def note_switches(m, now):
+    """Install: log the games that change core and record the new state"""
+    was = set(m.get("retired", []))
+    if now == was: return
+    for x in sorted(now - was): ulog(f"official core now flips {x.split('|')[0]}: switched from the modified {x.split('|')[1]}")
+    for x in sorted(was - now): ulog(f"official core no longer used for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
+    m["retired"] = sorted(now); save_manifest(m)
 
 # "Only games with ROMs" (tick romcheck, off unless ticked): a game whose MRA asks for a ROM zip, a ROM inside it (by CRC,
 # else by name) or a CHD/<file> that isn't on this MiSTer goes to Other / Missing ROMs instead of the list.
@@ -1445,19 +1462,21 @@ def rows(mod, mras=True, pack=False):
     it uses the official core once official_flips.csv says that core flips it.
     pack True: count every modified core as there (the menu's numbers before the cores are downloaded).
     mras False ("Modified MRAs" off): our MRAs on official cores are left out (the official MRA has its own row, else it is the fallback)"""
-    out = []; off = official_flips()
+    out = []; off = official_flips(); how = "official core flips it (official_flips.csv)"
     have = {g["mra"] for g in games()}
     patch = {f["mra"]: f for f in off.values() if f.get("mra") in have}      # the official MRA has its own row: fix that one
     for g in games():
         if not mras and g["mra"].startswith("@own/") and not g.get("modcore"):
             if g.get("fallback"): out.append(dict(g, **json.loads(g["fallback"])))
             continue
-        o = off.get((g["setname"], g.get("modcore", "").split("_")[0])) if g.get("modcore") else None
+        core = g.get("modcore", "").split("_")[0]
+        o = off.get((g["setname"], core)) if core else None
         if o is not None:
-            if o.get("mra") in patch: continue            # our MRA steps aside for the official one
-            out.append(dict(g, **o, modcore="", cw_source="official core flips it (official_flips.csv)")); continue
+            if o.get("mra") in patch and o["mra"] != g["mra"]: continue      # our MRA steps aside for the official one
+            if (g.get("rbf") or "").lower() == core.lower(): g = dict(g, rbf="")      # the entry named the modified core: the MRA's own <rbf> again
+            out.append({**g, "flip_impl": "", **o, "modcore": "", "cw_source": how}); continue
         if g["mra"] in patch and not g.get("modcore"):
-            out.append(dict(g, **patch[g["mra"]], cw_source="official core flips it (official_flips.csv)")); continue
+            out.append({**g, **patch[g["mra"]], "cw_source": how}); continue
         if g.get("modcore") and (not (mod and (pack or core_available(g["modcore"]))) or (mod == "nofb" and is_fb(g))):
             fb = g.get("fallback") or "skip"
             if fb == "skip": continue
@@ -3013,10 +3032,7 @@ def update_jobs():
         ulog(f"new game {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
     ia = m.get("ini_added") or ["", ""]
     if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("the script's MiSTer.ini scaler block was changed or removed: putting it back")
-    if c.get("retired_now") is not None and set(c["retired_now"]) != set(m.get("retired", [])):
-        for x in sorted(set(c["retired_now"]) - set(m.get("retired", []))): ulog(f"official core now flips {x.split('|')[0]}: switched from the modified {x.split('|')[1]}")
-        for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
-        m["retired"] = c["retired_now"]; save_manifest(m)
+    note_switches(m, set(c["retired_now"]))
 
 def listed_there():
     """({(set name, core)} of the listed games whose MRA is on this MiSTer, {file names} of the originals the script replaces with its own version)"""
@@ -3164,10 +3180,8 @@ def check(links=True):
     if load_seen() is not None:
         out["new"] = new_in(vertical_now(deadline, every=True, full=not links))
     # official cores that now flip a game we run on a modified core
-    out["retire"] = 0
-    off = official_flips(); cur = set(m.get("retired", []))
-    now = {f"{s}|{c}" for (s, c) in off for g in games() if g["setname"] == s and g.get("modcore", "").startswith(c)}
-    out["retire"] = len(now ^ cur); out["retired_now"] = sorted(now)
+    now, was = switches(m)
+    out["retire"] = len(now ^ was); out["to_official"] = len(now - was); out["retired_now"] = sorted(now)
     # our MiSTer.ini block or our CFG / save files gone (update_all or a reset)
     out["restore"] = 0
     ia = m.get("ini_added") or ["", ""]
@@ -3195,10 +3209,7 @@ def refresh(if_changed):
     m = load_manifest()
     ia = m.get("ini_added") or ["", ""]
     if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("the script's MiSTer.ini scaler block was changed or removed: putting it back")
-    if c.get("retired_now") is not None and set(c["retired_now"]) != set(m.get("retired", [])):
-        for x in sorted(set(c["retired_now"]) - set(m.get("retired", []))): ulog(f"official core now flips {x.split('|')[0]}: switched from the modified {x.split('|')[1]}")
-        for x in sorted(set(m.get("retired", [])) - set(c["retired_now"])): ulog(f"official core gone for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
-        m["retired"] = c["retired_now"]; save_manifest(m)
+    note_switches(m, set(c["retired_now"]))
     import io, contextlib
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf): apply(jobs=False)
@@ -3415,15 +3426,18 @@ def unpack(zp, only=None, marker=None):
                 if i.filename.startswith("/") or ".." in i.filename.split("/") or not (
                         i.filename in (LAUNCHER,) + OLD_LAUNCHERS or i.filename.startswith("vertical_menus/")):
                     raise ValueError("bad path in the download: " + i.filename)
-            names = [i.filename for i in names if os.path.basename(i.filename) not in KEEP and (only is None or only(i.filename))]
+            names = [i for i in names if os.path.basename(i.filename) not in KEEP and (only is None or only(i.filename))]
             per = getattr(PROG, "rest", 0) / (3 * max(1, len(names))); PROG.rest = 0; acc = [0.0]     # the bar's unpacking quarter: 3 steps per file
-            def tick():
-                acc[0] += per; n = int(acc[0])
+            def tick(k=1):
+                acc[0] += per * k; n = int(acc[0])
                 if n: acc[0] -= n; PROG.tick(n)
-            for n in names:
-                tick()
-                p = os.path.join(stage, *n.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True)
-                with z.open(n) as src, open(p, "wb") as out: shutil.copyfileobj(src, out)
+            new = []
+            for i in names:
+                if same_file(os.path.join(scripts, *i.filename.split("/")), i): tick(3); continue     # as it is here: not written again, its date stays
+                tick(); new.append(i.filename)
+                p = os.path.join(stage, *i.filename.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True)
+                with z.open(i) as src, open(p, "wb") as out: shutil.copyfileobj(src, out)
+            names = new
         added = []
         for n in names:                     # 1. backups of everything that will be replaced
             dst = os.path.join(scripts, *n.split("/"))
@@ -3452,6 +3466,17 @@ def unpack(zp, only=None, marker=None):
         shutil.rmtree(stage, ignore_errors=True)
     prune_backups(keep=bk)
     return moved, bk
+
+def same_file(p, info):
+    """the file at p is what the zip entry holds (size, then CRC-32)"""
+    import zlib
+    try:
+        if os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) != info.file_size: return False
+        crc = 0
+        with open(p, "rb") as f:
+            for b in iter(lambda: f.read(1 << 20), b""): crc = zlib.crc32(b, crc)
+        return crc == info.CRC
+    except OSError: return False
 
 _MARKER = {}
 def marker_data(): return dict(_MARKER)
@@ -3524,9 +3549,14 @@ def update_part(name, up=None):
     v[name] = part["version"]
     if name == "data": v["data_rows"] = part.get("rows") or 0
     save_versions(v)
-    ulog(f"{'script' if name == 'script' else 'game data'} updated to {part['version']}: {len(files)} files, old ones in {bk}")
-    return {"part": name, "version": part["version"], "files": len(files), "backup": bk,
-            **{k: part.get(k, 0) for k in ("new_games", "changed_games", "removed_games")}}
+    ulog(f"{'script' if name == 'script' else 'game data'} updated to {part['version']}: {len(files)} files changed, old ones in {bk}")
+    out = {"part": name, "version": part["version"], "files": len(files), "backup": bk,
+           **{k: part.get(k, 0) for k in ("new_games", "changed_games", "removed_games")}}
+    m = load_manifest()
+    if name == "data" and (installed(m, "cw") or installed(m, "ccw")):
+        global _games; _games = None
+        now, was = switches(m); out["to_official"] = len(now - was)
+    return out
 
 def autoupdate(only_check=False, timeout=5, connect=3):
     """at start: a short check; the script first (the menu restarts), else compatible game data. Offline: nothing"""

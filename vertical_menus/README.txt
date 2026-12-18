@@ -48,6 +48,10 @@ Modified MRAs (selected unless turned off)
   game's program as it loads so it draws its picture turned. They are extra files in the TATE folders;
   the official MRAs stay as they are. MRAs for this project's cores belong to Modified core files.
   Not selected, the official MRA is used: in the menu if it can be upright, else in the Other folder.
+  Carnival and Gorf (Program 1) with added flip: the official MRAs hold the games' sound samples, so
+  these two are not in the download. Install makes them from the official MRA on this MiSTer (three
+  changed lines each, listed in mra/made.json) into vertical_menus/.mra_made; the made file's md5 must
+  match the copy tested on a CRT. Without the official MRA, or with a changed one, the entry is left out.
   Settings from before this option existed: it starts like the old "Install modified cores" option.
 
 Game fixes

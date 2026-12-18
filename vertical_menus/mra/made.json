@@ -1,0 +1,38 @@
+{
+ "Carnival [added flip].mra": {
+  "from": "Carnival.mra",
+  "edits": [
+   [
+    "<name>Carnival</name>",
+    "<name>Carnival [added flip]</name>"
+   ],
+   [
+    "<setname>carnival</setname>",
+    "<setname>carnivalft</setname>"
+   ],
+   [
+    "\t\t<part crc=\"0dbaa2b0\" name=\"epr-412.u5\" />\n\t</rom>\n",
+    "\t\t<part crc=\"0dbaa2b0\" name=\"epr-412.u5\" />\n\t\t<patch offset=\"0x17CD\">01</patch>\n\t\t<patch offset=\"0x17E6\">CD 60 7C</patch>\n\t\t<patch offset=\"0x3C60\">3E 01 32 80 E3 3E 03 C9</patch>\n\t</rom>\n"
+   ]
+  ],
+  "md5": "b45006a5fc79cd0181b07166bc3e7ba3"
+ },
+ "Gorf (Program 1) [added flip].mra": {
+  "from": "_alternatives/_Gorf/Gorf (Program 1).mra",
+  "edits": [
+   [
+    "<name>Gorf</name>",
+    "<name>Gorf (Program 1) [added flip]</name>"
+   ],
+   [
+    "<setname>gorf</setname>",
+    "<setname>gorfp1ft</setname>"
+   ],
+   [
+    "\t\t<part crc=\"56d40c7c\" name=\"873h.x8\"></part>\n\t\t</rom>\n",
+    "\t\t<part crc=\"56d40c7c\" name=\"873h.x8\"></part>\n\t\t<patch offset=\"0x0630\">12</patch>\n\t\t<patch offset=\"0x726F\">7A</patch>\n\t\t</rom>\n"
+   ]
+  ],
+  "md5": "f7bf2ebbec02e113f6b6dada9a572d6f"
+ }
+}

@@ -1518,10 +1518,37 @@ def place(g, menu, scaler):
     if g["scaler_bits"]: return "scaler" if scaler else "scaler-off"
     return "nofix"
 
+OWN_MADE = os.path.join(HERE, ".mra_made")     # own MRAs made on this MiSTer (not in mra/: data updates replace it)
+_ownmade = {}
+def made_mra(name):
+    """an own MRA that is not shipped, because the official MRA holds the game's sound samples (mra/made.json): the official
+    MRA on this MiSTer with a few lines changed, kept in .mra_made/. None when the official file is missing or is not
+    the tested one (the md5 of the made file says so)"""
+    if "recipes" not in _ownmade:
+        try: _ownmade["recipes"] = json.load(open(os.path.join(OWN, "made.json"), encoding="utf-8"))
+        except (OSError, ValueError): _ownmade["recipes"] = {}
+    r = _ownmade["recipes"].get(name) if isinstance(_ownmade["recipes"], dict) else None
+    if not isinstance(r, dict) or not isinstance(r.get("edits"), list): return None
+    out = os.path.join(OWN_MADE, name)
+    try:
+        if os.path.isfile(out) and _ownmade.get(name) == stamp(out): return out
+        if os.path.isfile(out) and md5(out) == r.get("md5"): _ownmade[name] = stamp(out); return out
+        off = next((q for q in (os.path.join(b, str(r.get("from", ""))) for b in (ARC, HID)) if os.path.isfile(q)), None)
+        if not off: return None
+        data = open(off, "rb").read()
+        for old, new in r["edits"]:
+            if data.count(old.encode()) != 1: return None
+            data = data.replace(old.encode(), new.encode())
+        if md5_bytes(data) != r.get("md5"): return None
+        os.makedirs(OWN_MADE, exist_ok=True); put_atomic(out, data)
+        _ownmade[name] = stamp(out)
+    except (OSError, ValueError, TypeError, AttributeError): return None
+    return out
+
 def src_path(rel):
-    """the game's MRA where it is now: in _Arcade, or in the hidden folder"""
+    """the game's MRA where it is now: in _Arcade, or in the hidden folder; one of ours: shipped, or made here"""
     if rel.startswith("@own/"):
-        p = os.path.join(OWN, rel[5:]); return p if os.path.isfile(p) else None
+        p = os.path.join(OWN, rel[5:]); return p if os.path.isfile(p) else made_mra(rel[5:])
     for base in (ARC, HID):
         p = os.path.join(base, rel)
         if os.path.isfile(p): return p

@@ -61,10 +61,10 @@ Game fixes
   official file go to Other / Doesn't start; games with only wrong colours stay in the list.
   Raiden II (easier: Germany, US set 1, US prototype 11-16; harder: Raiden DX hardware, Korea): the
   official MRAs load only two of the four program ROMs (black screen). Both menus have fixed copies.
-  Raiden DX.mra: an old file that may still be on the card, made for an older core (scrambled
+  Raiden DX.mra: an old file that may still be on the MiSTer, made for an older core (scrambled
   picture). Both menus leave it out; Raiden DX (UK) is the same game and works.
   Music Ball: its main CPU ROM is encrypted and the core doesn't decrypt it (black screen; the
-  original entry is in Other / Doesn't start). Install reads your own games/mame/musicbal.zip,
+  original entry is in Other / Doesn't start). Install reads games/mame/musicbal.zip,
   checks 01.bin's crc, decrypts it (the published MAME method) and writes the two entries'
   MRAs (CCW: decrypted; CW: decrypted + added flip) only on this MiSTer, in vertical_menus/
   .gamefixes; their md5 must match the copies tested on a CRT. No ROM data comes with the
@@ -73,8 +73,8 @@ Game fixes
 
 Scaler games (off unless selected; for a 15 kHz CRT)
   MiSTer.ini scaler entries for games with no other way to turn. Each entry names a 15 kHz
-  video_mode (your global one if it is 15 kHz, else [Menu]'s if that is, else NTSC 240p), so the
-  CRT never gets the HDMI mode, whatever other sections set. Install warns about your own
+  video_mode (the global one if it is 15 kHz, else [Menu]'s if that is, else NTSC 240p), so the
+  CRT never gets the HDMI mode, whatever other sections set. Install warns about other
   MiSTer.ini sections that turn the scaler on with no 15 kHz mode.
 
 Game notes
@@ -93,7 +93,7 @@ Game notes
   Other / Not 15 kHz: the core doesn't send a 15 kHz picture, so don't load these on a 15 kHz CRT.
   Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz, select Scaler games),
   Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
-  If your own MiSTer.ini has a section (a game, a core, or a name with *) that turns the scaler on
+  If MiSTer.ini has another section (a game, a core, or a name with *) that turns the scaler on
   with no 15 kHz video_mode, Install names it, the games it reaches and the line to add.
   Scaler games, CW: their copies set the core's Aspect ratio so the picture fills the tube: Toobin',
   and with Modified core files off Gunbird 2, Change Air Blade, Desert War, Sky Smasher,
@@ -261,7 +261,7 @@ Remove
   too, without asking (the window after Install says how many). Deleted changed .CFG and .nvm
   files are backed up to vertical_menus/backups/ (last 5 backups kept). The next Install asks whether to
   put changed settings back; played saves come back by themselves.
-  Stays: official games, cores and ROMs, your own files and MiSTer.ini lines, the DIP settings and
+  Stays: official games, cores and ROMs, all other files and MiSTer.ini lines, the DIP settings and
   button maps the MiSTer saved for the TATE copies, and this script with its downloaded cores, log and
   backups (unless The script itself is selected: its save backups then move to config/vertical_menus-backups).
 
@@ -284,7 +284,7 @@ After update_all (no boot check and no option: Install does these each time)
   Game saves (.nvm, test-menu flips): written only for sets tested on a CRT on that core, and
                           never over a save already there. Before one of these is replaced or
                           removed, config/nvram files are backed up to vertical_menus/backups/
-                          nvram-<time>.tgz (last 5 kept); a later Install puts your played saves
+                          nvram-<time>.tgz (last 5 kept); a later Install puts played saves
                           back, or run: python3 vm.py nvrestore (never overwrites a file).
   Everything is logged in vertical_menus/update.log (Log button). Older versions added a line to
   linux/user-startup.sh; Install takes it out.
@@ -295,7 +295,7 @@ Folder names (Advanced options)
 
 Hide adult games (Advanced options, off unless selected)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder
-  skip them; the MRAs stay on the SD card. The tags are the games.csv column adult, from the
+  skip them; the MRAs stay on the MiSTer. The tags are the games.csv column adult, from the
   "* Mature *" tag of catver.ini (MAME 0.289, by setname or parent set), the Mature category of
   the Arcade Organizer data, the MRA's own Adult category, Nude/Explicit in the name and this project's own
   list. Install applies the choice.

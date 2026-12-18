@@ -1172,6 +1172,7 @@ def auto_update(scr):
     part = "script" if r.get("script") else "data" if r.get("data") else None
     if not part: return None
     out = vm_live(scr, "Updating script" if part == "script" else "Updating games", "update", part, "--start")
+    working(False)      # nothing is asked when the download fails: without this a second copy was told an Install runs (V3)
     try: u = json.loads(next(l for l in out.splitlines() if l.startswith("\x02R"))[2:])
     except (StopIteration, ValueError): u = {"ok": False}
     if not u.get("ok"): return None          # offline or too slow: starts as before (Check for updates tries again)

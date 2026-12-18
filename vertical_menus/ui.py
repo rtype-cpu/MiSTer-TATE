@@ -68,37 +68,10 @@ def vm_live(scr, title, *a, ticks=None):
     return "".join(out).strip()
 
 _plain_item = [None]
-def checklist(scr, title, st):
-    """the Install / Remove screen: title and elapsed time, the bar and percentage, then the steps: [X] done (green),
-    [>] now (white, what it is doing under it), [ ] to come (grey); a yellow problem count; "Don't turn off the MiSTer" """
-    import fbmenu as F
-    items, cur, pct = st["items"], st["cur"], f"{int(100 * st['f'])}%"
-    if isinstance(scr, Plain):
-        if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{pct:>4}] {items[cur][1]}", flush=True)
-        return
-    W, R = scr.cols, scr.rows; GREEN = 0x55FF55
-    F.panel(scr, title, V.mmss(time.monotonic() - st["t0"]), F.WHITE)
-    scr.box(1, 2, W - 6, 3, F.BAR); scr.box(1, 2, 1 + int((W - 7) * st["f"]), 3, F.WHITE)
-    scr.text(W - 5, 2, f"{pct:>4}", F.YEL)
-    sub = re.sub(r"^(CW|CCW): (installing |linking files, )?", "", st["step"] or "")
-    sub = sub[:1].upper() + sub[1:]
-    lines = []
-    for i, (_, label) in enumerate(items):
-        if i < cur: lines.append(("[X] " + label, GREEN))
-        elif i == cur:
-            lines.append(("[>] " + label, F.WHITE))
-            if sub and sub != "Done": lines += [("    " + l, F.HEAD) for l in F.wrap(sub, W - 6)[:2]]
-        else: lines.append(("[ ] " + label, F.GREYED))
-    top, bottom = 4, R - 3          # the problem count and the notice below the list
-    room = bottom - top
-    first = 0
-    if len(lines) > room:           # a short screen: keep the current line (and the one under it) in view
-        at = next((j for j, (t, _) in enumerate(lines) if t.startswith("[>]")), 0)
-        first = max(0, min(at - 1, len(lines) - room))
-    for j, (t, c) in enumerate(lines[first:first + room]): scr.text(1, top + j, t[:W - 2], c)
-    if st["probs"]: scr.text(1, R - 2, f"{st['probs']} problem{'s' if st['probs'] > 1 else ''} so far"[:W - 2], F.YEL)
-    scr.text(1, R - 1, "Don't turn off the MiSTer"[:W - 2], F.DIM)
-    scr.flush()
+def plain_step(st):
+    """the text menu's progress: one line per step"""
+    items, cur = st["items"], st["cur"]
+    if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{int(100 * st['f']):>3}%] {items[cur][1]}", flush=True)
 
 METER = {"cores": "CORES", "other": "CHECK", "build": "", "cfg": "CFG", "clean": "CLEAN", "ini": "INI", "org": "ORG", "rm": "-",
          "sam": "SAM", "auth": "AUTH", "seen": "LIST", "script": "SCRIPT", "dl": "GET", "sha": "CHECK", "unpack": "UNPACK"}
@@ -117,7 +90,7 @@ def meters(scr, title, st):
     log of the games and files as they go; a yellow problem count; "Don't turn off the MiSTer" """
     import fbmenu as F
     items, cur = st["items"], st["cur"]
-    if isinstance(scr, Plain): return checklist(scr, title, st)
+    if isinstance(scr, Plain): return plain_step(st)
     W, R = scr.cols, scr.rows; GREEN, GREY, RED = 0x55FF55, 0x606060, 0xFF5555
     F.panel(scr, "\u2550 " + title.upper() + " \u2550", V.mmss(time.monotonic() - st["t0"]), F.WHITE)
     names = list(dict.fromkeys(meter_of(k) for k, _ in items))
@@ -353,32 +326,26 @@ def rom_missing(g, fix=None):
 ITEMS = ["rotate", "cw", "ccw", "mods", "roms", "sam", "more", "checkupd"]
 ROMS = ["romcheck", "romscan", "romlist"]      # the Only games with ROMs screen
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the Modified cores and fixes screen
-UITEMS = ["u_new", "u_clean", "u_retire", "u_restore"]       # the Update handling screen (no boot check: they run at Install)
-UKEYS = tuple(UITEMS)
 MITEMS = ["name_cw", "name_ccw", "names_reset", "noalt", "noorg", "noadult", "no50", "newdir", "autoupd", "status", "authors"]     # the Advanced options screen (Install is on the main menu; the log stays in Scripts/vertical_menus/update.log)
 BUTTONS = ["Install", "Remove", "Exit"]
-UBUTTONS = ["Back", "Log"]
 NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "scaler": "Scaler games", "mods": "Modified cores and fixes",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes",
-         "romcheck": "Only games with ROMs", "roms": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "organize": "Organized folders", "updates": "Update handling", "sam": "Super Attract Mode", "log": "Show the last Install log", "status": "Show status",
+         "romcheck": "Only games with ROMs", "roms": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "organize": "Organized folders", "sam": "Super Attract Mode", "status": "Show status",
          "noalt": "Hide alternate versions", "noorg": "Hide organized folders", "noadult": "Hide adult games", "no50": "Hide 50 Hz games", "newdir": "New games folder",
-         "more": "Advanced options", "checkupd": "Check for updates", "authors": "Extra core authors",
-         "u_new": "Add new vertical games", "u_clean": "Clean up after updates", "u_retire": "Use official cores", "u_restore": "Restore flip settings"}
-ACTIONS = ("rotate", "updates", "more", "checkupd", "romscan", "romlist", "status", "log")
+         "more": "Advanced options", "checkupd": "Check for updates", "authors": "Extra core authors"}
+ACTIONS = ("rotate", "more", "checkupd", "romscan", "romlist", "status")
 OPENS = ("mods", "roms", "more", "name_cw", "name_ccw", "custom", "authors")       # lines that open a screen: a ">" at the right
 HEADS = {"cw": "MENUS", "mods": "GAMES", "sam": "SETTINGS", "name_cw": "FOLDER NAMES", "noalt": "OPTIONS", "authors": "EXTRA CORES"}     # a section starts at this line
 SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", "ccw": "Add a CCW monitor folder", "organize": "Sort games into folders",
          "mods": "Add cores, MRAs, game fixes", "romcheck": "Move ROM-less games to Other", "roms": "Move ROM-less games to Other", "romscan": "Check every game's ROMs",
-         "romlist": "List games missing ROMs", "scaler": "Add MiSTer.ini scaler lines", "updates": "Pick jobs after update_all", "sam": "Play only TATE games in SAM", "log": "See what Install changed", "status": "See versions and counts",
+         "romlist": "List games missing ROMs", "scaler": "Add MiSTer.ini scaler lines", "sam": "Play only TATE games in SAM", "status": "See versions and counts",
          "more": "Options and core authors", "authors": "Pick core authors", "checkupd": "Check for updates now", "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer",
-         "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "u_new": "Put new games in the menus", "u_clean": "Tidy removed/renamed games",
-         "u_retire": "Switch to official cores", "u_restore": "Put back deleted flip files", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
-         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "noorg": "No By A-Z, year... folders", "newdir": "List what updates added", "autoupd": "Check updates at start", "apply": "Install with these settings",
+         "mras": "Flip games with MRA copies", "gamefixes": "Fix games", "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder",
+         "names_reset": "Go back to the default names", "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game", "noorg": "No By A-Z, year... folders", "newdir": "List what updates added", "autoupd": "Check updates at start",
          "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Leave without installing", "Back": "Back to the main menu",
-         "Log": "See what the update jobs did", "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
+         "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type a name"}
 XS = {}         # one screen's own short lines, over SHORT (the folder-name screen's Back)
-HIDE_WARN = ""      # "Hide other games" is gone (older installs: Install shows the hidden games again)
 
 PRESETS = {"cw": ["_[ TATE CW ]", "_TATE CW", "_Vertical CW", "_Arcade TATE CW"],
            "ccw": ["_[ TATE CCW ]", "_TATE CCW", "_Vertical CCW", "_Arcade TATE CCW"]}
@@ -626,18 +593,11 @@ def describe(key, st, checks, cnt):
         "romscan": (f"- last scan {_cache['scan_at']}" if _cache.get("scan_at") and scanned(checks) is not None else ""),
         "romlist": missing_list(checks),
         "organize": organize_help(checks),
-        "updates": "- run by Install\n- nothing runs at boot",
         "sam": sam_help(st, games),
-        "log": "- new games, cores, restores\n- written at each Install",
         "status": "- versions, menus, counts",
         "more": "- folder names, options\n- auto-update, status\n- extra core authors\n- adds downloader .inis\n- more cores, more games",
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
-        "u_new": "- untested ones go to Other\n- off: Install skips this",
-        "u_clean": "- also replaced ones\n- off: Install skips this",
-        "u_retire": "- once they gain the flip\n- the modified one is removed\n- off: Install skips this",
-        "u_restore": "- settings, saves, MiSTer.ini\n- never ones you changed\n- off: Install skips this",
         "Back": "- Install there applies them",
-        "Log": "- at the last Install",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
         "Install": (f"- update_all changed {ch} games\n" if ch else "")
                    + "- remove unselected options\n- tidy up after update_all\n- saved options kept",
@@ -652,7 +612,7 @@ def describe(key, st, checks, cnt):
 # (flipped copies, as-is links), so one file and no change to MiSTer_SAM.ini. SAM (samd) from 2026-12-11 (commit 186b2b2) reads it
 # by itself and takes a line with "/" as that exact path, also outside _Arcade, and follows links (tested on a spare: only the
 # listed games played, flipped copies from their own MRA). Older SAM can't, so the line greys out.
-SAM_DIR, SAM_LIST = V.SAM_DIR, V.SAM_LIST
+SAM_DIR = V.SAM_DIR
 
 def sam_ver():
     """"new" (samd reads a game list), "old" or "none" (not installed)"""
@@ -736,7 +696,7 @@ def missing_list(checks):
 
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam") + UKEYS}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam")}
     t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     return {"ticks": t, "organize": list(ORDER) if checks["organize"] else [], "names": dict(checks["names"]), "authors": sorted(checks["authors"])}
 
@@ -747,11 +707,10 @@ def init_checks(st):
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "names": dict(s.get("names") or V.DIRS),
-              "sam": s.get("sam", False), **{k: True for k in UKEYS},
-              "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files      # the update jobs: always on (no screen for them any more)
+              "sam": s.get("sam", False), "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
-    if s.get("first_run"):     # never installed: every update job ticked, and Hide alternate versions (an install keeps its own)
-        checks.update(organize=True, **{k: True for k in UKEYS})
+    if s.get("first_run"):     # never installed: Organized folders on (an install keeps its own)
+        checks.update(organize=True)
     # the menu ticks follow the saved Rotate (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless the user picked them before:
     # the saved "menus_by_hand" setting, or installed menus that differ from what Rotate would give
     want = {"cw": st["rot"] != "ccw", "ccw": st["rot"] == "ccw"}
@@ -810,7 +769,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     ch = st["state"].get("changes", {}).get("todo", 0)
     # above the buttons: a screen's own notice, else a reminder to press Install (normal screen: in the title bar)
     note = warn() if callable(warn) else warn or ""; wait = ""
-    if ch and any(checks[k] for k in UKEYS): wait = f"update_all changed {ch} games"
+    if ch: wait = f"update_all changed {ch} games"
     elif pending(st, checks): wait = "Changes not installed yet"
     inst = any(st["state"]["menus"][m]["installed"] for m in ("cw", "ccw"))     # the main menu's title bar: installed or not, at the right
     F.panel(scr, title, ("Installed" if inst else "Not installed") if main else "", 0x55FF55 if inst else F.WHITE)
@@ -1020,15 +979,6 @@ def ask_back(scr, menus):
             "\n\nFresh: start with the normal settings.\n\nPut back: use the changed settings again.", ["Fresh", "Put back"], sel=1)
     return None if r is None else ["--cfg-back"] if r == 1 else []
 
-INSTALL_TEXT = ("\n\nIt writes flip settings (.CFG, some .nvm) for the TATE copies only. Games that can't flip go to Other, sorted by reason.\n\n"
-                "Never changes:\n- official games and cores\n- ROMs and saves\n- button maps\n- other MiSTer.ini lines\n\n"
-                "Run it again after update_all to refresh the menus.")
-
-REMOVE_TEXT = ("Deletes:\n- both menu folders\n- TATE copies, RT- cores\n- .CFG/.nvm Install made\n  (a backup is kept)\n- its MiSTer.ini lines\n- its SAM game list\n  (the earlier one back)\n"
-               "Asks before deleting settings and saves that changed since.\n\n"
-               "Stays:\n- official games and cores\n- ROMs and other files\n- other MiSTer.ini lines\n- saved DIPs, button maps\n"
-               "- the script, cores, backups\n\nGames an older version hid show again.")
-
 # Show status: one read-only page of versions and counts; A saves it, the settings and the Install log to a file
 OKC, WARNC, BADC = "ok", "warn", "bad"      # green / yellow / red
 
@@ -1096,11 +1046,6 @@ def show_status(scr, st, checks):
             p = save_report(st, checks, rows)
             ask(scr, "Report saved", f"Saved as\nScripts/vertical_menus/\n{os.path.basename(p)}\n\nThis page, the settings\nand the last Install log.\n\nReport a problem at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues", ["OK"])
         except OSError as e: ask(scr, "Report", f"Could not write the report: {e}", ["OK"])
-
-def show_log(scr):
-    try: lines = open(V.ULOG, encoding="utf-8", errors="replace").read().splitlines()[-12:]
-    except OSError: lines = []
-    ask(scr, "Install log", LF_.join(l[5:] for l in lines) or "Nothing logged yet.", ["OK"])
 
 def vline(v=None):
     v = v or V.versions()
@@ -1253,14 +1198,6 @@ def roms_screen(scr, st, checks, cnt):
     list_screen(scr, st, checks, cnt, ROMS, ["Back"], "Only games with ROMs", act, warn=lambda: scan_line(checks),
                 )
 
-def update_screen(scr, st, checks, cnt):
-    """the Update handling screen: its own ticks, Back returns (Install on the main menu saves them)"""
-    def act(it, b):
-        if it: checks[it] = not checks[it]; return None
-        if b == "Back": return True
-        show_log(scr)
-    list_screen(scr, st, checks, cnt, UITEMS, UBUTTONS, "Update handling", act)
-
 def name_help(st, menu):
     inst = st["state"]["menus"][menu]["installed"]
     return (f"- default {V.DIRS[menu]}"
@@ -1313,12 +1250,8 @@ def hz50_help(c):
 def more_screen(scr, st, checks, cnt):
     adult = tally(dict(checks, noadult=False))
     xl = {"name_cw": lambda: f"CW: {checks['names']['cw']}", "name_ccw": lambda: f"CCW: {checks['names']['ccw']}",
-          "names_reset": "Reset folder names", "apply": "Re-run Install now",
-          "noadult": lambda: ("[X] " if checks["noadult"] else "[ ] ") + "Hide adult games",
-          "no50": lambda: ("[X] " if checks["no50"] else "[ ] ") + "Hide 50 Hz games",
-          "noalt": lambda: ("[X] " if checks["noalt"] else "[ ] ") + "Hide alternate versions",
+          "names_reset": "Reset folder names",
           "noorg": lambda: ("[ ] " if checks["organize"] else "[X] ") + "Hide organized folders",
-          "newdir": lambda: ("[X] " if checks["newdir"] else "[ ] ") + "New games folder",
           "autoupd": lambda: ("[X] " if V.settings().get("auto_update", True) else "[ ] ") + "Auto-update at start",
           "authors": "Extra core authors"}
     xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
@@ -1330,24 +1263,19 @@ def more_screen(scr, st, checks, cnt):
           "noorg": lambda: noorg_help(checks),
           "newdir": lambda: newdir_help(new_games()),
           "names_reset": f"- CW {V.DIRS['cw']}\n- CCW {V.DIRS['ccw']}",
-          "apply": lambda: "- asks first" + ("\n- renames the installed folders" if rename_pending(st, checks) else ""),
           "authors": lambda: f"- {len(set(checks['authors']) | {k for k, v in V.authors_state().items() if v == 'theirs'})} of {len(V.AUTHORS)} added\n- more cores, more games",
           }
     warn = lambda: ("Run Install to rename folders" if rename_pending(st, checks) else
                     "Install applies Hide adult" if checks["noadult"] != st["state"].get("noadult", False)
                     else "Install applies Hide 50 Hz" if checks["no50"] != st["state"].get("no50", True)
                     else "Install applies Hide organized" if bool(checks["organize"]) != bool(st["state"].get("organize"))
-                    else "Install applies Hide alternates" if checks["noalt"] != st["state"].get("noalt", True)
+                    else "Install applies Hide alternates" if checks["noalt"] != st["state"].get("noalt", False)
                     else "Install applies New folder" if checks["newdir"] != st["state"].get("newdir", True)
                     else "Install applies the authors" if authors_pending(checks)
                     else "")
     def act(it, b):
         if b == "Back": return True
-        if it == "apply":
-            if do_install(scr, checks, st): installed_now(st, checks)
-            return None
         if it == "names_reset": checks["names"] = dict(V.DIRS); return None
-        if it == "log": show_log(scr); return None
         if it == "status": show_status(scr, st, checks); return None
         if it == "authors": authors_screen(scr, st, checks, cnt); return None
         if it == "noadult": checks["noadult"] = not checks["noadult"]; return None
@@ -1528,10 +1456,6 @@ def remove_screen(scr, st, checks):
     ask(scr, "Removed", outcome("Remove", out) if out else "Nothing was installed.", ["OK"])
     return "gone" if sel["rm_script"] and _last_rc[0] == 0 else "done"
 
-def confirm_exit(scr, st, checks):
-    """Exit and Esc/B leave at once and never install: ticks not installed are dropped"""
-    return True
-
 def restart(scr, note=None):
     if note: os.environ["VM_DATA_NOTE"] = note       # shown by the new process (the game data note)
     scr.close(); os.execv(sys.executable, [sys.executable, os.path.join(HERE, "ui.py")] + sys.argv[1:])
@@ -1678,9 +1602,7 @@ def main():
                 if raw in F.KEY_LEFT and focus == len(ITEMS): btn = (btn - 1) % len(BUTTONS); continue
                 if raw in F.KEY_RIGHT and focus == len(ITEMS): btn = (btn + 1) % len(BUTTONS); continue
                 if raw in (b"r", b"R"): focus = 0; raw = b"\r"
-                if raw in F.KEY_BACK:
-                    if confirm_exit(scr, st, checks): break
-                    load_state(st); continue
+                if raw in F.KEY_BACK: break      # leaves at once, never installs: ticks not installed are dropped
                 if raw not in F.KEY_OK: continue
             it = ITEMS[focus] if focus < len(ITEMS) else None
             if it == "rotate":
@@ -1709,14 +1631,6 @@ def main():
                             if k == "l": print(missing_list(checks).replace("\f", "\n"))
                         elif k in ("b", "x", ""): break
                 else: roms_screen(scr, st, checks, cnt())
-            elif it == "updates":
-                if isinstance(scr, Plain):
-                    while True:
-                        k = plain_list("Update handling", UITEMS, checks, st, " b  Back   l  Log")
-                        if k.isdecimal() and int(k) < len(UITEMS): checks[UITEMS[int(k)]] = not checks[UITEMS[int(k)]]
-                        elif k == "l": show_log(scr)
-                        elif k in ("b", "x", ""): break
-                else: update_screen(scr, st, checks, cnt())
             elif it == "more":
                 if isinstance(scr, Plain): plain_more(scr, st, checks)
                 else: more_screen(scr, st, checks, cnt())
@@ -1727,9 +1641,7 @@ def main():
                 if it != "sam" or sam_menu(st): checks[it] = not checks[it]      # greyed out with Rotate on Normal
                 if it in ("cw", "ccw") and not st.get("hand_menus"):      # Rotate leaves the menu ticks alone from now on, also next time
                     st["hand_menus"] = True; s = V.settings(); s["menus_by_hand"] = True; save_settings(scr, s)
-            elif BUTTONS[btn] == "Exit":
-                if confirm_exit(scr, st, checks): break
-                load_state(st)
+            elif BUTTONS[btn] == "Exit": break
             elif BUTTONS[btn] == "Install":
                 if do_install(scr, checks, st):
                     installed_now(st, checks)

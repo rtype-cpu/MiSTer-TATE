@@ -542,9 +542,10 @@ def menu_folders_found():
     return False
 
 def stale_tmps():
-    """the half-written copies a power cut can leave: of the MiSTer.ini backup and of our downloader .ini files"""
+    """the half-written copies a power cut can leave: of the MiSTer.ini backup, our downloader .ini files and save backups"""
     import glob
-    return tuple(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak.tmp") + glob.glob(os.path.join(glob.escape(os.path.join(ROOT, "downloader")), "rt-tate_*.ini.tmp")))
+    return tuple(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak.tmp") + glob.glob(os.path.join(glob.escape(os.path.join(ROOT, "downloader")), "rt-tate_*.ini.tmp"))
+                 + glob.glob(os.path.join(glob.escape(NVBK), "nvram-*.tgz.tmp")))
 
 def recover(m):
     """no record at all (manifest.json lost) but menu folders on the card: what Install makes there goes into the
@@ -742,11 +743,6 @@ def games_damaged():
     try: want = int(versions().get("data_rows") or 0)
     except (TypeError, ValueError): want = 0
     return _games_base[0] < max(GAMES_MIN, want)
-
-def uticks(t=None):
-    """the Update handling ticks (all off unless ticked): new games, clean up, retire modified cores, restore"""
-    t = settings()["ticks"] if t is None else t
-    return {k: bool(t.get(k, True)) for k in ("u_new", "u_clean", "u_retire", "u_restore")}     # no screen for them any more: on unless a settings file says off
 
 def ulog(*lines):
     """append to update.log (kept to its last 400 lines)"""
@@ -1199,7 +1195,7 @@ def no50_on(t=None):
     return bool(t.get("no50", True))
 
 def noalt_on(t=None):
-    """More settings "Hide alternate versions" (on unless unticked)"""
+    """More settings "Hide alternate versions" (off unless ticked)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("noalt", False))      # off by default: the alternates in each menu's _Alternatives folder
 
@@ -1355,7 +1351,6 @@ def _musicbal_decrypt(rom):
     return out
 
 DERIVE = {"musicbal_decrypt": _musicbal_decrypt}
-GFIX_ROMDIRS = ("games/mame", "_Arcade/mame", "games/hbmame", "_Arcade/hbmame")     # where MiSTer looks for arcade ROM zips
 
 def derive_patch(f, official):
     """a derive_patch fix: (path of our MRA made from the official MRA and the user's own ROM, None) or (None, why)"""
@@ -1448,13 +1443,13 @@ def core_available(f):
         except OSError: _listed = set()
     return f in _listed
 
-def rows(mod, retire=None, mras=True, pack=False):
+def rows(mod, mras=True, pack=False):
     """games.csv as used: a game on one of our modified cores uses its stock-core fallback when the option is off
     or the core file isn't in Scripts/vertical_menus/cores ("skip": the official MRA has its own row already);
-    with "Switch to official cores" it uses the official core once official_flips.csv says that core flips it.
+    it uses the official core once official_flips.csv says that core flips it.
     pack True: count every modified core as there (the menu's numbers before the cores are downloaded).
     mras False ("Modified MRAs" off): our MRAs on official cores are left out (the official MRA has its own row, else it is the fallback)"""
-    out = []; off = official_flips() if (uticks()["u_retire"] if retire is None else retire) else {}
+    out = []; off = official_flips()
     have = {g["mra"] for g in games()}
     patch = {f["mra"]: f for f in off.values() if f.get("mra") in have}      # the official MRA has its own row: fix that one
     for g in games():
@@ -1858,7 +1853,7 @@ def moved_menus(m):
         ulog("the CW and CCW menu folders look swapped by hand: left as they are")
     _names.clear(); _made.clear()
 
-def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None):
+def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None):
     m = load_manifest(); name = dir_name(menu); d = os.path.join(ROOT, name)
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
@@ -1891,7 +1886,6 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     ini_add = []; entries = []; missing = []
     if mod is None: mod = modsel()
     if mras is None: mras = mras_on()
-    if restore is None: restore = uticks()["u_restore"]
     used = set(); restored = []; nvkept = []; nvback = []; cfgback = []; isolated = []; unread = []
     if gfix is None: gfix = gamefixes_on()
     if no50 is None: no50 = no50_on()
@@ -1904,7 +1898,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
     def put_save(g, dst, tmpl):
         """config/nvram/<our copy>.nvm from our template tmpl; a save that is there, or was backed up, is kept"""
         nvp = os.path.join(NVR, os.path.basename(dst)[:-4] + ".nvm"); SAVES_USED.add(nvp)
-        gone = nvp in m["cfgs"] and not os.path.exists(nvp) and restore    # ours, deleted since: put it back
+        gone = nvp in m["cfgs"] and not os.path.exists(nvp)    # ours, deleted since: put it back
         if gone: restored.append(nvp)
         stale = (nvp in m["cfgs"] and os.path.isfile(nvp)
                  and md5(nvp)[:16] in NV_SUPERSEDED.get(g["setname"], ()))   # our wrong template, never played
@@ -2076,7 +2070,7 @@ def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, ad
             if cfgp in m["cfgs"] and not deleted:      # ours from an earlier run: keep what the user changed since,
                 try: cur = open(cfgp, "rb").read()   # but update it when it is still what we wrote (newer data)
                 except OSError: cur = None
-                if (cur is None and restore) or cur == b"":      # ours, deleted since: put it back (0 bytes: a full card cut it)
+                if not cur:      # ours, deleted since: put it back (0 bytes: a full card cut it)
                     if not DRY: os.makedirs(CFG, exist_ok=True); journal("cfg", cfgp, want.hex()); put_atomic(cfgp, want)
                     wrote[cfgp] = want.hex(); restored.append(cfgp)
                 elif cur is not None and cur.hex() == wrote.get(cfgp) and cur != want:
@@ -2607,7 +2601,7 @@ def ini_damaged(cur, old):
     cut = len(cur) < len(old) * 3 // 4 and old.endswith(b"\n") and not cur.endswith(b"\n")
     return not cur.strip() or b"\0" in cur or (has(old) and not has(cur)) or cut
 
-def drop_ini_backups(m, why=""):
+def drop_ini_backups(m):
     """delete our MiSTer.ini backups once MiSTer.ini has no block of ours, unless MiSTer.ini looks damaged (ini_damaged: then
     the backup is the user's good copy and stays). Returns the backups kept"""
     bks = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
@@ -2633,37 +2627,20 @@ def boot_line():
     vm = os.path.join(HERE, "vm.py")
     return f'[ -e "{vm}" ] && (sleep 30; nice python3 "{vm}" refresh --if-changed) >/dev/null 2>&1 &  {BOOT_TAG}'
 
-def boot_hook(m, on):
-    text = open(STARTUP, "rb").read().decode("latin-1") if os.path.exists(STARTUP) else None
-    have = text is not None and BOOT_TAG in text
-    if on and not have:
-        if text is None:
-            new = "#!/bin/sh" + LF + boot_line() + LF
-            m["boot"] = {"created": True, "mkdir": not os.path.isdir(os.path.dirname(STARTUP))}
-        else:
-            eol = CRLF if CRLF in text else LF
-            add = ("" if not text or text.endswith(LF) else eol) + boot_line() + eol; new = text + add
-            m["boot"] = {"added": add}
+def boot_hook(m):
+    """take out the boot line of an older version; True when there was one"""
+    text = open(STARTUP, "rb").read().decode("latin-1") if os.path.exists(STARTUP) else ""
+    if BOOT_TAG not in text: return False
+    b = m.pop("boot", {}); add = b.get("added")
+    if b.get("created") and text.strip() == ("#!/bin/sh" + LF + boot_line()).strip():
         if not DRY:
-            os.makedirs(os.path.dirname(STARTUP), exist_ok=True)
-            put(STARTUP, new.encode("latin-1"))
-        return "added"
-    if not on and have:
-        b = m.get("boot", {})
-        if b.get("created") and text.strip() == ("#!/bin/sh" + LF + boot_line()).strip():
-            if not DRY:
-                os.remove(STARTUP)
-                if b.get("mkdir") and not os.listdir(os.path.dirname(STARTUP)): os.rmdir(os.path.dirname(STARTUP))
-        else:
-            add = b.get("added")
-            if add and add in text:
-                i = text.rindex(add); new = text[:i] + text[i + len(add):]
-            else:
-                new = "".join(l for l in text.splitlines(True) if BOOT_TAG not in l)
-            if not DRY: put(STARTUP, new.encode("latin-1"))
-        m.pop("boot", None)
-        return "removed"
-    return None
+            os.remove(STARTUP)
+            if b.get("mkdir") and not os.listdir(os.path.dirname(STARTUP)): os.rmdir(os.path.dirname(STARTUP))
+        return True
+    if add and add in text: i = text.rindex(add); new = text[:i] + text[i + len(add):]
+    else: new = "".join(l for l in text.splitlines(True) if BOOT_TAG not in l)
+    if not DRY: put(STARTUP, new.encode("latin-1"))
+    return True
 
 # ---------------------------------------------------------------- remove / revert
 def nvshared_drop(m, menu, keep=()):
@@ -2740,7 +2717,7 @@ def revert():
     sam_off(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
-    if boot_hook(m, False): say("linux/user-startup.sh: the script's old boot-check line taken out")
+    if boot_hook(m): say("linux/user-startup.sh: the script's old boot-check line taken out")
     if os.path.exists(INI) and (MARK_A in ini_read() or MARK_B in ini_read()): ini_update(m)      # a block the record doesn't know (both records damaged)
     bks = drop_ini_backups(m)
     for p in (INI + ".tmp", SAM_LIST + ".tmp", os.path.join(HERE, ".vm-write-test"), os.path.join(ROOT, ".vm-write-test")) + stale_tmps():     # left by a stopped Install
@@ -3036,12 +3013,12 @@ def core_clash_report(t=None):
         say(("WARNING: " if loads else "Note: ") + s)
         if not DRY: ulog(s)
 
-def update_jobs(t):
-    """the ticked Update handling jobs, run by Install (there is no boot check any more): what update_all changed
-    since the last Install; learns new games and official-core changes before the menus are rebuilt"""
-    u = uticks(t); m = load_manifest(); relearn()
-    if u["u_new"] and (not (installed(m, "cw") or installed(m, "ccw")) or load_seen() is None or not learned_ok()): first_learn()
-    if not any(u.values()) or not (installed(m, "cw") or installed(m, "ccw")): return
+def update_jobs():
+    """run by Install: what update_all changed since the last Install; learns new games and official-core changes
+    before the menus are rebuilt"""
+    m = load_manifest(); relearn()
+    if not (installed(m, "cw") or installed(m, "ccw")) or load_seen() is None or not learned_ok(): first_learn()
+    if not (installed(m, "cw") or installed(m, "ccw")): return
     try: c = check(links=False)
     except TimeoutError:
         say(f"Update jobs: the check took over {SCAN_LIMIT} s, skipped"); ulog(f"update check gave up after {SCAN_LIMIT} s"); return
@@ -3144,7 +3121,7 @@ def apply(jobs=True):
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
     if not modcores_on(t) and not DRY: drop_core_parts()
-    if jobs: update_jobs(t)
+    if jobs: update_jobs()
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
     PROG.item("other"); PROG.step("Checking the other _Arcade games")
@@ -3154,7 +3131,7 @@ def apply(jobs=True):
     elif back: say(f"_Arcade: {'show' if DRY else 'showed'} {back} hidden games/folders again")
     if t.get("scaler") and not scaler_on(t): say("No MiSTer.ini found: the Scaler games stay in Other (they need its scaler sections)")
     for menu in DIRS:
-        if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), restore=uticks(t)["u_restore"], roms=romcheck_on(t),
+        if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t))      # Organized hidden too: alternates stay in _Alternatives
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
@@ -3174,7 +3151,7 @@ def apply(jobs=True):
     PROG.tick(PROG.tail // 3); PROG.item("seen"); PROG.step("Saving the game list")
     try: save_seen(vertical_now(time.monotonic() + SCAN_LIMIT, every=True, full=True))
     except TimeoutError: pass
-    m = load_manifest(); r = boot_hook(m, False); save_manifest(m)     # no boot check any more: an older install's line goes
+    m = load_manifest(); r = boot_hook(m); save_manifest(m)     # no boot check any more: an older install's line goes
     PROG.done = PROG.total; PROG.step("Done")
     if not DRY: say(PROG.report("Install"))
     if r: say("linux/user-startup.sh: the script's old boot-check line taken out")
@@ -3201,25 +3178,22 @@ def check(links=True):
         back = sorted(arcade_units()); out["unhidden"] = len(back); names.update(back)
     else: out["unhidden"] = 0
     out["games"] = len(names)
-    u = uticks(t); deadline = time.monotonic() + SCAN_LIMIT
+    deadline = time.monotonic() + SCAN_LIMIT
     # new vertical MRAs in the folders we watch (only counted once a first apply has recorded what was there)
     out["new"] = []
-    old = load_seen() if u["u_new"] else None
-    if old is not None:
+    if load_seen() is not None:
         out["new"] = new_in(vertical_now(deadline, every=True, full=not links))
     # official cores that now flip a game we run on a modified core
     out["retire"] = 0
-    if u["u_retire"]:
-        off = official_flips(); cur = set(m.get("retired", []))
-        now = {f"{s}|{c}" for (s, c) in off for g in games() if g["setname"] == s and g.get("modcore", "").startswith(c)}
-        out["retire"] = len(now ^ cur); out["retired_now"] = sorted(now)
+    off = official_flips(); cur = set(m.get("retired", []))
+    now = {f"{s}|{c}" for (s, c) in off for g in games() if g["setname"] == s and g.get("modcore", "").startswith(c)}
+    out["retire"] = len(now ^ cur); out["retired_now"] = sorted(now)
     # our MiSTer.ini block or our CFG / save files gone (update_all or a reset)
     out["restore"] = 0
-    if u["u_restore"]:
-        ia = m.get("ini_added") or ["", ""]
-        if ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): out["restore"] += 1
-        out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p))
-    out["clean"] = out["games"] if u["u_clean"] else 0
+    ia = m.get("ini_added") or ["", ""]
+    if ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): out["restore"] += 1
+    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p))
+    out["clean"] = out["games"]
     out["todo"] = out["clean"] + len(out["new"]) + out["retire"] + out["restore"]
     return out
 
@@ -3289,7 +3263,6 @@ def state(changes=True):
     out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}
     out["names"] = {k: (m.get("dirs", {}).get(k) or DIRS[k]) if installed(m, k) else dir_name(k) for k in DIRS}
     out["first_run"] = not settings().get("ticks") and not any(out["menus"][k]["installed"] for k in DIRS)
-    out["update"] = uticks()
     out["changes"] = (check() if changes else {"games": 0, "later": True}) if (out["menus"]["cw"]["installed"] or out["menus"]["ccw"]["installed"]) else {"games": 0}
     try: out["last_refresh"] = open(LAST).readline().strip()
     except Exception: out["last_refresh"] = ""
@@ -3309,8 +3282,6 @@ VERSIONS = os.path.join(HERE, "versions.json")
 KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "last_refresh.txt",
         "versions.json", "other_tool_games.txt", "sam_dates.json"}
 LAUNCHER, OLD_LAUNCHERS = "rt-tate-setup.sh", ("vertical_menus.sh", "mister-tate.sh")     # the Scripts-menu file and its earlier names
-SCRIPT_FILES = (LAUNCHER, "vertical_menus/ui.py", "vertical_menus/vm.py", "vertical_menus/fbmenu.py",
-                "vertical_menus/fbfont.py", "vertical_menus/README.txt")
 UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)
 CACERT = "/etc/ssl/certs/cacert.pem"
 
@@ -3595,20 +3566,6 @@ def started():
             try: os.remove(os.path.join(scripts, old)); ulog(f"Scripts/{old} removed: the script is Scripts/{LAUNCHER} now")
             except OSError: pass
 
-def rollback():
-    """the updated script failed to start: put the files of its backup back. rt-tate-setup.sh does the same by itself
-    (it can't rely on the vm.py that failed); this is for the command line"""
-    try: u = json.load(open(UPDATED))
-    except Exception: return False
-    put_back(u["backup"], u.get("added", []))
-    v = versions(); v["script"] = u["from"]; v["skip_script"] = u["to"]
-    d = u.get("data")
-    if d and os.path.isdir(d.get("backup", "")):        # game data downloaded with that script: back to the earlier data
-        put_back(d["backup"], d.get("added", [])); v["data"] = d.get("from", ""); v["data_rows"] = d.get("rows", 0)
-    save_versions(v); os.remove(UPDATED)   # not again
-    ulog(f"script {u['to']} failed to start: back to {u['from']}")
-    return True
-
 def cores_needed(t):
     """our modified cores the ticked menus use that aren't in vertical_menus/cores yet (downloaded at Install)"""
     if not modcores_on(t): return set()
@@ -3722,7 +3679,7 @@ def lock():
 
 if __name__ == "__main__":
     cmd = args[0] if args else "status"
-    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "uninstall", "update", "autoupdate", "rollback") else None
+    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "uninstall", "update", "autoupdate") else None
     if cmd == "install": install(args[1])
     elif cmd == "scaler": install(args[1], scaler=True)
     elif cmd == "remove": remove(args[1])
@@ -3741,8 +3698,8 @@ if __name__ == "__main__":
     elif cmd == "autoupdate": print(json.dumps(autoupdate(only_check="--check" in sys.argv)))
     elif cmd == "versions": print(json.dumps(versions()))
     elif cmd == "started": started()
-    elif cmd == "rollback": sys.exit(0 if rollback() else 1)
     elif cmd == "nvbackups": print("\n".join(nv_backups()))
     elif cmd == "gamefixes": print(json.dumps(gfix_report()))
     elif cmd == "nvrestore": nv_restore(args[1] if len(args) > 1 else None)
+    elif cmd == "help": print(__doc__.strip())
     else: status()

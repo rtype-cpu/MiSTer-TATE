@@ -68,6 +68,17 @@ def vm_live(scr, title, *a, ticks=None):
     flush_keys()        # keys pressed while it ran: dropped, not acted on in the next window
     return "".join(out).strip()
 
+def marked(out, mark):
+    """what follows vm.py's marked line (None: no such line), and the output without that line"""
+    lines = out.splitlines(); found = [l for l in lines if l.startswith(mark)]
+    return (found[-1][len(mark):] if found else None), "\n".join(l for l in lines if not l.startswith(mark))
+
+def result_of(out):
+    """a command's result as vm.py marks it (see vm.RESULT), or None when it never got that far"""
+    r, _ = marked(out, V.RESULT)
+    try: return json.loads(r) if r else None
+    except ValueError: return None
+
 _plain_item = [None]
 def plain_step(st):
     """the text menu's progress: one line per step"""
@@ -933,10 +944,11 @@ def do_install(scr, checks, st):
         o = q(scr, menus) if menus else []
         if o is None: return False
         opts += o
-    report = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
-    ok = install_ok(report)
+    out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
+    ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
+    version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
+    newdata = version is not None      # data_first: this menu still holds the old groups and fixes
     recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
-    newdata = bool(re.search(r"^Game data updated to ", report, re.M))      # data_first: this menu still holds the old groups and fixes
     if ok:
         s = V.settings(); s.update(t)
         if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
@@ -955,10 +967,6 @@ def save_settings(scr, s):
     except OSError as e:
         ask(scr, "Settings not saved", f"settings.json could not be written ({e.strerror or e}). The storage may be full or read-only.", ["OK"])
         return False
-
-def install_ok(report):
-    """the Install ran to its end: its "Install took" line and no Python error after it"""
-    return _last_rc[0] == 0 and "Install took" in report and "Traceback (most recent call last)" not in report
 
 def flush_keys():
     try:
@@ -1094,8 +1102,7 @@ def check_updates(scr):
     for part in ("script", "data") if r["script"] else ("data",):
         if part == "data" and not r["data"]: continue
         out = vm_live(scr, "Updating " + ("script" if part == "script" else "games"), "update", part)
-        try: u = json.loads(next(l for l in out.splitlines() if l.startswith("\x02R"))[2:])
-        except (StopIteration, ValueError): u = {"ok": False, "error": out[-300:]}
+        u = result_of(out) or {"ok": False, "error": out[-300:]}
         if not u.get("ok"):
             ask(scr, "Check for updates", f"The {part} update failed; nothing was changed.\n" + str(u.get("error", "")), ["OK"]); break
         done.append(u)
@@ -1118,8 +1125,7 @@ def auto_update(scr):
     if not part: return None
     out = vm_live(scr, "Updating script" if part == "script" else "Updating games", "update", part, "--start")
     working(False)      # nothing is asked when the download fails: a second copy must not be told that an Install runs
-    try: u = json.loads(next(l for l in out.splitlines() if l.startswith("\x02R"))[2:])
-    except (StopIteration, ValueError): u = {"ok": False}
+    u = result_of(out) or {"ok": False}
     if not u.get("ok"): return None          # offline or too slow: starts as before (Check for updates tries again)
     if part == "script": busy(scr, f"Updated to {u['version']}. Restarting..."); return "restart"
     return "restart:" + data_note(u)

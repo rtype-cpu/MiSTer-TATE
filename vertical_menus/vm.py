@@ -3,16 +3,7 @@
 in the MiSTer main menu next to _Arcade. Each has a "cores" link to _Arcade/cores (the menu doesn't show
 it): the MiSTer looks for an MRA's core in <first _folder>/cores, as for Arcade Organizer's folders.
 
-  vm.py apply                         make everything match the saved ticks (settings.json)
-  vm.py refresh [--if-changed]       apply again (with --if-changed: only after update_all changed games)
-  vm.py check                        JSON: what update_all changed since the last apply
-  vm.py install cw|ccw                build (or rebuild) that menu
-  vm.py scaler cw|ccw                 the same, with per-game MiSTer.ini scaler entries
-  vm.py remove cw|ccw                 remove one menu (and its ini lines)
-  vm.py revert                        remove everything this script made, show hidden games again
-  vm.py uninstall PART...            Remove window: menus [--delete-cfg], authors (rt-tate_*.ini), script (this folder too)
-  vm.py state                        JSON: what is installed (for the menu)
-  vm.py status                       what is installed
+"python3 vm.py help" lists the commands.
 
 Each menu has the games that show upright (as they are, or turned by the game's DIP switch or
 the core's flip, or the game's own test-menu flip saved in its EEPROM), and an "_Organized/_9 Other vertical games" folder with the ones that would show upside
@@ -102,7 +93,8 @@ def nv_backup(paths, why):
         for n, b in carry:
             i_ = tarfile.TarInfo(n); i_.size = len(b); i_.mtime = int(time.time()); tf.addfile(i_, io.BytesIO(b))
     put_atomic(bk, buf.getvalue())      # whole and on the storage before any of the files is deleted
-    try: open(NVBK_ORDER, "a").write(os.path.basename(bk) + "\n")       # the order they were made in (the clock can be wrong)
+    try:
+        with open(NVBK_ORDER, "a") as f: f.write(os.path.basename(bk) + "\n")       # the order they were made in (the clock can be wrong)
     except OSError: pass
     for old in _nv_list(NVBK)[NVBK_KEEP:]:
         if old != bk: os.remove(old)         # never the one just made
@@ -183,7 +175,7 @@ def nv_restore(bk=None):
             dst = os.path.join(ROOT, mem.name)
             if not mem.isfile() or not os.path.realpath(dst).startswith(os.path.realpath(NVR) + os.sep): continue
             if os.path.exists(dst): kept += 1; continue
-            os.makedirs(os.path.dirname(dst), exist_ok=True); open(dst, "wb").write(tf.extractfile(mem).read())
+            os.makedirs(os.path.dirname(dst), exist_ok=True); put_atomic(dst, tf.extractfile(mem).read())
             n += 1
     say(f"{os.path.basename(bks[0])}: {n} save files put back" + (f", {kept} left as they are (already there)" if kept else ""))
     ulog(f"save files put back from {os.path.basename(bks[0])}: {n} (kept {kept} that were there)")
@@ -296,6 +288,9 @@ OPTIONS = ("--delete-cfg", "--cfg-back", "--quick", "--if-changed", "--check", "
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 def say(*a): print(*a, flush=True)
+
+RESULT = "\x02R"      # a line that starts with it carries a command's result as JSON, for the menu (never shown, never searched for as text)
+NEWDATA = "\x02D"     # Install downloaded newer game data first: the version follows
 
 class Progress:
     """the Install / Remove bar: with VM_PROGRESS set (ui.py), lines "\\x01P done total text" on stdout, at most 4 a second,
@@ -703,6 +698,13 @@ def read_text(p):
     return t
 def md5_bytes(b): return hashlib.md5(b).hexdigest()
 
+def sha256_file(p):
+    """a file's sha256, read a megabyte at a time (a 200 MB cores pack never has to fit in memory)"""
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for piece in iter(lambda: f.read(1 << 20), b""): h.update(piece)
+    return h.hexdigest()
+
 _games = None
 _games_base = [0]
 def games():
@@ -741,12 +743,13 @@ def games_damaged():
     return _games_base[0] < max(GAMES_MIN, want)
 
 def ulog(*lines):
-    """append to update.log (kept to its last 400 lines)"""
+    """append to update.log (kept to its last 400 lines). A log that can't be written never stops the work it describes"""
     if not lines: return
     stamp_ = time.strftime("%Y-%m-%d %H:%M:%S")
-    old = open(ULOG, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(ULOG) else []
-    new = (old + [f"{stamp_} {l}" for l in lines])[-400:]
-    open(ULOG, "w", encoding="utf-8").write(LF.join(new) + LF)
+    try:
+        old = open(ULOG, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(ULOG) else []
+        put(ULOG, LF.join((old + [f"{stamp_} {l}" for l in lines])[-400:]) + LF)
+    except OSError: pass
 
 # ---------------------------------------------------------------- update handling: new games, official cores
 ROT = re.compile(r"<rotation>\s*vertical", re.I)
@@ -1319,7 +1322,7 @@ def gfix_file(f, official):
         data, n = sub1(r"<rbf>\s*" + re.escape(f["from_rbf"]) + r"\s*</rbf>", "<rbf>" + f["to_rbf"] + "</rbf>", t)
         if not n: return None
         out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-        os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data.encode("latin-1"))
+        os.makedirs(GFIX_BUILT, exist_ok=True); put_atomic(out, data.encode("latin-1"))
         return out
     if f["type"] == "add_switches" and official and os.path.isfile(official):     # an empty <switches></switches>: the block its siblings have
         t = open(official, "rb").read().decode("latin-1")
@@ -1327,7 +1330,7 @@ def gfix_file(f, official):
         data, n = sub1(r"<switches>\s*</switches>|<switches\s*/>", lambda m: blk, t)
         if not n: return None
         out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-        os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(data.encode("latin-1"))
+        os.makedirs(GFIX_BUILT, exist_ok=True); put_atomic(out, data.encode("latin-1"))
         return out
     return None
 
@@ -1370,7 +1373,7 @@ def derive_patch(f, official):
     raw = text.encode("utf-8")
     if f.get("derived_md5") and md5_bytes(raw) != f["derived_md5"]: return None, "the made MRA differs from the tested one (md5)"
     out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-    os.makedirs(GFIX_BUILT, exist_ok=True); open(out, "wb").write(raw)     # like an rbf_swap copy
+    os.makedirs(GFIX_BUILT, exist_ok=True); put_atomic(out, raw)     # like an rbf_swap copy
     return out, None
 
 def gfix_state(f, on=True, core="", ours=()):
@@ -2125,11 +2128,11 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     ulog(*[f"{menu}: no {now_[x]} core in _Arcade/cores, moved to Other / Doesn't start: {x}" for x in sorted(set(now_) - set(was))],
          *[f"{menu}: {was[x]} core found, back in the list: {x}" for x in sorted(set(was) - set(now_)) if have_core(was[x], corefs)])
     nlst = os.path.join(HERE, f"missing_cores_{menu}.txt")    # the games whose core isn't on this MiSTer (core, MRA)
-    if nocore: open(nlst, "w", encoding="utf-8").write("\n".join(f"{r}\t{x}" for x, r in nocore) + "\n")
+    if nocore: put(nlst, "\n".join(f"{r}\t{x}" for x, r in nocore) + "\n")
     elif os.path.exists(nlst): os.remove(nlst)
     save_romcache()
     lst = os.path.join(HERE, f"missing_roms_{menu}.txt")      # what each Missing ROMs game lacks (setname, MRA, first problem)
-    if noroms: open(lst, "w", encoding="utf-8").write("\n".join(noroms) + "\n")
+    if noroms: put(lst, "\n".join(noroms) + "\n")
     elif os.path.exists(lst): os.remove(lst)
     m["modused"][menu] = sorted(used)
     if restored: say(f"  restored {len(restored)} deleted flip settings/save files"); ulog(*[f"restored {p}" for p in restored])
@@ -2138,7 +2141,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if glog: ulog(*[f"{menu}: {x}" for x in glog])
     if isolated:
         ulog(*[f"{menu}: own setname, the original's saved settings or ini section would change it: {x}" for x in isolated])
-        open(os.path.join(HERE, f"own_copies_{menu}.txt"), "w", encoding="utf-8").write("\n".join(isolated) + "\n")
+        put(os.path.join(HERE, f"own_copies_{menu}.txt"), "\n".join(isolated) + "\n")
     elif os.path.exists(os.path.join(HERE, f"own_copies_{menu}.txt")): os.remove(os.path.join(HERE, f"own_copies_{menu}.txt"))
     unk = [k for k, v in gstate.items() if v == "unknown"]
     if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: the fixed copy kept (see update.log)")
@@ -2962,8 +2965,7 @@ def other_tool_report(t=None):
     say("WARNING: " + OTHER_WARN)
     say(f"  {n} TATE games share {'its changed' if o['exact'] else 'possibly its'} settings files"
         + (f" (list: Scripts/vertical_menus/{os.path.basename(OTHER_LIST)})" if n else "") + ". Its files are not changed.")
-    open(OTHER_LIST, "w", encoding="utf-8").write(LF.join(["mister-tate-tools found: " + ", ".join(o["found"])]
-        + [f"{g}" for g in o["games"]]) + LF)
+    put(OTHER_LIST, LF.join(["mister-tate-tools found: " + ", ".join(o["found"])] + o["games"]) + LF)
     ulog(f"another TATE tool found ({', '.join(o['found'])}): {n} TATE menu games share its settings files",
          *[f"  shares settings with it: {g}" for g in o["games"]])
 
@@ -3202,7 +3204,7 @@ def refresh(if_changed):
     with contextlib.redirect_stdout(buf): apply(jobs=False)
     lines = buf.getvalue().strip()
     ulog(*[("  " + l.strip()) for l in lines.splitlines()], f"done in {time.monotonic() - t0:.0f} s")
-    open(LAST, "w").write(time.strftime("%Y-%m-%d %H:%M") + " refreshed after update_all" + LF + lines + LF)
+    put(LAST, time.strftime("%Y-%m-%d %H:%M") + " refreshed after update_all" + LF + lines + LF)
     say(lines)
 
 def status():
@@ -3277,25 +3279,29 @@ def save_versions(v):
 def vkey(v): return [int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", str(v or "0"))]
 
 def fetch(url, dst=None, timeout=30, connect=10, resume=False):
-    """bytes of url (or written to dst); curl first (what update_all uses on the MiSTer), else urllib. timeout None: no
-    limit on the whole time, only on a stall (under 1 KB/s for STALL seconds), for big downloads on slow lines; resume: dst
-    goes on from what an earlier try left (an HTTP range)"""
+    """bytes of url (or written to dst), with curl where the system has it (what update_all uses on the MiSTer), else with
+    urllib. timeout None: no limit on the whole time, only on a stall (under 1 KB/s for STALL seconds), for big downloads on
+    slow lines; resume: dst goes on from what an earlier try left (an HTTP range). FileNotFoundError: the server has no
+    such file (not published yet)"""
+    if shutil.which("curl"): return fetch_curl(url, dst, timeout, connect, resume)
+    return fetch_urllib(url, dst, timeout, resume)
+
+def fetch_curl(url, dst, timeout, connect, resume):
     import subprocess
-    try:
-        ca = ["--cacert", CACERT] if os.path.isfile(CACERT) else []      # the MiSTer's CA bundle, as update_all uses
-        lim = ["--max-time", str(timeout)] if timeout else ["--speed-limit", "1024", "--speed-time", str(STALL)]
-        go_on = ["-C", "-"] if resume and dst and os.path.isfile(dst) and os.path.getsize(dst) else []
-        r = subprocess.run(["curl", "-fsSL", "--connect-timeout", str(connect)] + lim + go_on + ca
-                           + (["-o", dst] if dst else []) + [url], capture_output=True)
-        if r.returncode == 0: return True if dst else r.stdout
-        if r.returncode in (22, 33) and go_on:      # the server can't go on from a range (416: the part was complete): from the start
-            os.remove(dst); return fetch(url, dst, timeout, connect)
-        if r.returncode == 22: raise FileNotFoundError(url)        # HTTP error (not published yet)
-        raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
-    except FileNotFoundError as e:
-        if str(e) == url: raise
+    ca = ["--cacert", CACERT] if os.path.isfile(CACERT) else []      # the MiSTer's CA bundle, as update_all uses
+    lim = ["--max-time", str(timeout)] if timeout else ["--speed-limit", "1024", "--speed-time", str(STALL)]
+    go_on = ["-C", "-"] if resume and dst and os.path.isfile(dst) and os.path.getsize(dst) else []
+    r = subprocess.run(["curl", "-fsSL", "--connect-timeout", str(connect)] + lim + go_on + ca
+                       + (["-o", dst] if dst else []) + [url], capture_output=True)
+    if r.returncode == 0: return True if dst else r.stdout
+    if r.returncode in (22, 33) and go_on:      # the server can't go on from a range (416: the part was complete): from the start
+        os.remove(dst); return fetch_curl(url, dst, timeout, connect, False)
+    if r.returncode == 22: raise FileNotFoundError(url)
+    raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
+
+def fetch_urllib(url, dst, timeout, resume):
     import urllib.request, urllib.error
-    if dst and not timeout:         # no curl, a big file: in pieces, on from an earlier try (the timeout is per read: a stall)
+    if dst and not timeout:         # a big file: in pieces, on from an earlier try (the timeout is per read: a stall)
         have = os.path.getsize(dst) if resume and os.path.isfile(dst) else 0
         req = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
         try: rs = urllib.request.urlopen(req, timeout=STALL)
@@ -3367,7 +3373,7 @@ def download(part, dst, what=None, inside=False):
         if bar: PROG.done = max(PROG.done, size); PROG.text = mb(size); PROG.emit(True)
         elif inside: PROG.emit(True)
     if bar: PROG.item("sha"); PROG.step("Checking the download")
-    if hashlib.sha256(open(tmp, "rb").read()).hexdigest() != sha:
+    if sha256_file(tmp) != sha:
         os.remove(tmp); raise ValueError("the download is damaged (checksum differs); nothing was changed")
     os.replace(tmp, dst)
     if bar: PROG.log("ok", "sha256 OK")
@@ -3576,6 +3582,7 @@ def data_first(t):
         raise SystemExit(f"Downloading the newer game data failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
     say(f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else ""))
+    say(NEWDATA + str(u["version"]))
     PROG.log("ok", f"Game data {u['version']} installed")
     sys.stdout.flush(); sys.stderr.flush()
     os.environ["VM_DATA_FIRST"] = "1"
@@ -3651,31 +3658,60 @@ def lock():
         f = open(os.path.join(HERE, ".lock"), "w"); fcntl.flock(f, fcntl.LOCK_EX); LOCKED[0] = True; return f
     except ImportError: LOCKED[0] = True; return None
 
+def run_install():
+    apply(); say(RESULT + json.dumps({"ok": True}))
+
+def run_update(part):
+    try: r = dict(update_part(part), ok=True)
+    except Exception as e: r = {"ok": False, "error": str(e)[:300]}
+    say(RESULT + json.dumps(r))
+
+def show(value): say(json.dumps(value))
+
+MENUS = tuple(DIRS); PARTS = ("script", "data")
+# command: (its arguments, the first argument's allowed values, takes the lock, what runs, one line of help)
+COMMANDS = {
+    "apply":       ("[--delete-cfg] [--cfg-back]", None, True, lambda a: run_install(),
+                    "Install: make everything match the saved ticks (settings.json)"),
+    "refresh":     ("[--if-changed]", None, True, lambda a: refresh("--if-changed" in sys.argv),
+                    "apply again (with --if-changed: only after update_all changed games)"),
+    "install":     ("cw|ccw", MENUS, True, lambda a: install(a[0]), "build (or rebuild) that menu"),
+    "scaler":      ("cw|ccw", MENUS, True, lambda a: install(a[0], scaler=True),
+                    "the same, with per-game MiSTer.ini scaler entries"),
+    "remove":      ("cw|ccw", MENUS, True, lambda a: remove(a[0]), "remove one menu (and its ini lines)"),
+    "revert":      ("", None, True, lambda a: revert(), "remove everything this script made, show hidden games again"),
+    "uninstall":   ("[menus] [authors] [script] [--delete-cfg]", None, True, lambda a: uninstall(a),
+                    "the Remove window: the menus, the core author .inis, the script itself"),
+    "status":      ("", None, False, lambda a: status(), "what is installed (the default)"),
+    "state":       ("[--quick]", None, False, lambda a: show(state("--quick" not in sys.argv)), "JSON: what is installed (for the menu)"),
+    "check":       ("", None, False, lambda a: show(check()), "JSON: what update_all changed since the last Install"),
+    "cfgcheck":    ("", None, False, lambda a: show(cfg_check()), "JSON: per-game settings changed since Install"),
+    "gamefixes":   ("", None, False, lambda a: show(gfix_report()), "JSON: the game fixes and their state"),
+    "versions":    ("", None, False, lambda a: show(versions()), "JSON: the installed script, game data and cores versions"),
+    "checkupdate": ("", None, False, lambda a: show(check_update()), "JSON: what a newer release offers"),
+    "update":      ("script|data [--start]", PARTS, True, lambda a: run_update(a[0]), "download and install that part of the newest release"),
+    "autoupdate":  ("[--check]", None, True, lambda a: show(autoupdate(only_check="--check" in sys.argv)),
+                    "the check at start (with --check: look only)"),
+    "started":     ("", None, False, lambda a: started(), "the menu started: an updated script is kept"),
+    "nvbackups":   ("", None, False, lambda a: say("\n".join(nv_backups())), "the save backups, newest first"),
+    "nvrestore":   ("[BACKUP]", None, False, lambda a: nv_restore(a[0] if a else None), "put save files back from a backup (the newest unless named)"),
+    "help":        ("", None, False, lambda a: say(usage()), "this list"),
+}
+
+def usage():
+    w = max(len(f"{c} {v[0]}") for c, v in COMMANDS.items())
+    return "\n".join(["usage: python3 vm.py COMMAND", ""] + [f"  {(c + ' ' + v[0]).ljust(w)}  {v[4]}" for c, v in COMMANDS.items()])
+
+def main():
+    cmd, rest = (args[0], args[1:]) if args else ("status", [])
+    if "--help" in sys.argv or "-h" in sys.argv: cmd = "help"
+    unknown = [a for a in sys.argv[1:] if a.startswith("--") and a not in OPTIONS]
+    if cmd != "help" and unknown: sys.exit(f"{unknown[0]}: no such option. Nothing was changed.\n\n{usage()}")
+    if cmd not in COMMANDS: sys.exit(f"Unknown command: {cmd}\n\n{usage()}")
+    _, first, locks, run, _ = COMMANDS[cmd]
+    if first and (not rest or rest[0] not in first): sys.exit(f"{cmd} needs one of: {', '.join(first)}\n\n{usage()}")
+    held = lock() if locks else None      # kept until the command ends: closing the file lets the lock go
+    run(rest)
+
 if __name__ == "__main__":
-    cmd = args[0] if args else "status"
-    for a in sys.argv[1:]:
-        if a.startswith("--") and a not in OPTIONS: raise SystemExit(f"{a}: no such option. Nothing was changed.")
-    lk = lock() if cmd in ("apply", "refresh", "install", "scaler", "remove", "revert", "uninstall", "update", "autoupdate") else None
-    if cmd == "install": install(args[1])
-    elif cmd == "scaler": install(args[1], scaler=True)
-    elif cmd == "remove": remove(args[1])
-    elif cmd == "revert": revert()
-    elif cmd == "uninstall": uninstall(args[1:])
-    elif cmd == "apply": apply()
-    elif cmd == "refresh": refresh("--if-changed" in sys.argv)
-    elif cmd == "check": print(json.dumps(check()))
-    elif cmd == "cfgcheck": print(json.dumps(cfg_check()))
-    elif cmd == "state": print(json.dumps(state("--quick" not in sys.argv)))
-    elif cmd == "checkupdate": print(json.dumps(check_update()))
-    elif cmd == "update":          # update script|data (Check for updates)
-        try: r = dict(update_part(args[1]), ok=True)
-        except Exception as e: r = {"ok": False, "error": str(e)[:300]}
-        print("\x02R" + json.dumps(r))      # marked: the menu runs this with the progress bar and picks out this line
-    elif cmd == "autoupdate": print(json.dumps(autoupdate(only_check="--check" in sys.argv)))
-    elif cmd == "versions": print(json.dumps(versions()))
-    elif cmd == "started": started()
-    elif cmd == "nvbackups": print("\n".join(nv_backups()))
-    elif cmd == "gamefixes": print(json.dumps(gfix_report()))
-    elif cmd == "nvrestore": nv_restore(args[1] if len(args) > 1 else None)
-    elif cmd == "help": print(__doc__.strip())
-    else: status()
+    main()

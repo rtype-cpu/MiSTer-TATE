@@ -1826,47 +1826,33 @@ def case_rename(m, menu, old, name):
     ulog(f"{menu}: folder renamed {old} -> {name} (capitals only)")
 
 def moved_menus(m):
-    """menu folders renamed, hidden (".[ TATE CW ]"), swapped or moved into another folder by hand: the folder that holds a menu's recorded
-    entries is moved back to its name first, so Install and Remove find it. A folder with less than 80 % of the
-    entries isn't taken: it could be the user's own"""
-    if DRY: return
-    found = {}; homes = {}
+    """a menu folder renamed, hidden (".[ TATE CW ]") or moved into another folder by hand gets its recorded name back, so Install and
+    Remove find it. Another folder is only looked for when none of the recorded entries are left at their place: while some are, one
+    with the same entries is a copy the user keeps. Two such folders, or something else under the name: nothing is touched"""
+    homes = {}; recorded = {}
     for menu in DIRS:
-        old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)
-        if not old: continue
-        homes[menu] = old; pa = os.path.join(ROOT, old) + os.sep
-        rel = [p[len(pa):] for k in ("files", "links") for p, mm in m[k].items() if mm == menu and p.startswith(pa)]
-        if not rel: continue
-        sample = rel[::max(1, len(rel) // 50)][:50]
-        def score(d): return sum(os.path.lexists(os.path.join(d, r)) for r in sample) / len(sample)
-        home = score(pa)
-        if home >= 0.8: continue
-        def subs(d):
-            try: return [os.path.join(d, x) for x in sorted(os.listdir(d)) if x[:1] in "_." and not os.path.islink(os.path.join(d, x)) and os.path.isdir(os.path.join(d, x))]
-            except OSError: return []
-        tops = [d for d in subs(ROOT) if d not in (ARC, pa[:-1])]
-        for d in tops + [y for x in tops for y in subs(x)]:
-            if d not in found.values() and score(d) >= max(0.8, home + 0.5): found[menu] = d; break
-    if not found: return
-    tmp = {menu: os.path.join(ROOT, f".vm-moved-{menu}") for menu in found}
-    for menu, d in list(found.items()):
-        try: os.rename(d, tmp[menu])
-        except OSError as e: ulog(f"{menu}: the menu folder is {d} now, it can't be moved back ({e})"); del found[menu]
-    _names.clear(); _made.clear()
-    for menu, d in found.items():
-        to = os.path.join(ROOT, homes[menu])
-        if os.path.isdir(to): prune_dirs(to)         # the old name made again, empty
-        x = os.path.relpath(d, ROOT)
-        if not os.path.lexists(to):
-            os.rename(tmp[menu], to); ulog(f"{menu}: the menu folder {homes[menu]} was {x} (moved or renamed by hand): moved back"); say(f"{x}: the {menu.upper()} menu, moved or renamed by hand: back to {homes[menu]}")
-            continue
-        os.rename(tmp[menu], d); pa = to + os.sep           # something else has the name: the record follows the folder
-        def mv(p): return d + os.sep + p[len(pa):] if p.startswith(pa) else p
-        for k in ("links", "files", "corelinks", "src", "linkto"):
-            if isinstance(m.get(k), dict): m[k] = {mv(p): v for p, v in m[k].items()}
-        for k in list(_LINKTO): _LINKTO[mv(k)] = _LINKTO.pop(k)
-        m.setdefault("dirs", {})[menu] = x; save_manifest(m)
-        ulog(f"{menu}: the menu folder {homes[menu]} was renamed by hand to {x}: taken as the menu"); say(f"{x}: the {menu.upper()} menu, renamed by hand")
+        home = os.path.join(ROOT, m.get("dirs", {}).get(menu) or DIRS[menu]) + os.sep
+        rel = [p[len(home):] for k in ("files", "links") for p, mm in m[k].items() if mm == menu and p.startswith(home)]
+        if rel: homes[menu] = home; recorded[menu] = rel
+    def holds(d, menu):
+        some = recorded[menu][::max(1, len(recorded[menu]) // 50)]
+        return sum(os.path.lexists(os.path.join(d, r)) for r in some) >= 0.8 * len(some)
+    def subs(d):
+        try: return [e.path for e in os.scandir(d) if e.name[:1] in "_." and e.is_dir(follow_symlinks=False)]
+        except OSError: return []
+    for menu, home in homes.items():
+        if any(os.path.lexists(home + r) for r in recorded[menu]): continue
+        tops = [d for d in subs(ROOT) if d != ARC]
+        found = [d for d in tops + [y for x in tops for y in subs(x)] if holds(d, menu) and d + os.sep not in homes.values()]
+        if not found: continue
+        name = os.path.relpath(home, ROOT); at = ", ".join(os.path.relpath(d, ROOT) for d in found)
+        prune_dirs(home[:-1])        # the old name made again, empty
+        if len(found) > 1 or os.path.lexists(home[:-1]): ulog(f"{menu}: the menu folder {name} was moved or renamed by hand (now {at}?): left as it is"); continue
+        try: os.rename(found[0], home[:-1])
+        except OSError as e: ulog(f"{menu}: the menu folder is {at} now, it can't be moved back ({e})"); continue
+        ulog(f"{menu}: the menu folder {name} was {at} (moved or renamed by hand): moved back"); say(f"{at}: the {menu.upper()} menu, moved or renamed by hand: back to {name}")
+    if len(homes) == 2 and all(holds(homes[o], menu) and not holds(homes[menu], menu) for menu, o in (("cw", "ccw"), ("ccw", "cw"))):
+        ulog("the CW and CCW menu folders look swapped by hand: left as they are")
     _names.clear(); _made.clear()
 
 def install(menu, scaler=False, mod=None, restore=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None):

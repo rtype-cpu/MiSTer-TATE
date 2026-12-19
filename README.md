@@ -29,7 +29,7 @@ After update_all, run it again and press **Install** to pick up new games.
 - ROM files are not part of this script. Games without their ROM files are listed, and don't start.
 - The MiSTer needs a network connection for the first run, and for Install when *Modified core files*
   is selected (about 90 MB, once).
-- The first Install takes a few minutes.
+- The first Install takes about 6 minutes.
 
 ### 15 kHz CRT
 

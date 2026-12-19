@@ -71,5 +71,3 @@ and the menu font comes from Pillow: see [THIRD-PARTY.md](THIRD-PARTY.md). ROM f
 ## Report a problem
 
 [Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues) on GitHub.
-
-Developer notes: [DEVELOPERS.md](DEVELOPERS.md)

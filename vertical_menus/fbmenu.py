@@ -263,7 +263,7 @@ def _key():
     return None                                                                    # sequence not complete yet
 
 last_key = [0.0]       # when the last key came (ui.warm_up waits while keys are coming)
-KEYLOG = os.environ.get("VM_KEYLOG")       # a file: "k <time>" per key read, "f <time>" per screen written (lag tests, tools/test_lag.py)
+KEYLOG = os.environ.get("VM_KEYLOG")       # a file: "k <time>" per key read, "f <time>" per screen written (lag tests)
 def _klog(tag):
     with open(KEYLOG, "a") as f: f.write(f"{tag} {time.time():.4f}\n")
 WAKE = b"\x00wake"          # read_key(wake=True) gives this when another thread called wake(): redraw, something changed

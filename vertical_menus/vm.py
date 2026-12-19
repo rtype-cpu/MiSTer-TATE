@@ -1179,7 +1179,7 @@ def is_fb(g):
     return (g.get("flip_impl") or "").startswith("framebuffer")
 
 # ---------------------------------------------------------------- game fixes (games that don't load or run right, not flips)
-# fixes/game_fixes.json (the project's catalogue, same file and checks as its check_fixes.py): per fix the official file
+# fixes/game_fixes.json (the project's catalogue of game fixes): per fix the official file
 # ("file", from the card root), its known-broken md5s, the md5 of the fixed file, the cores it needs ("requires"), the type
 # (replace_file: our file in fixes/files; rbf_swap: the official MRA with <rbf>from_rbf</rbf> -> to_rbf;
 # add_switches: the official MRA with its empty <switches></switches> replaced by the block in fix_file), "entry" (the game's
@@ -1297,7 +1297,7 @@ def _match_in(d, pat):
     out = [x for x in names if rx(x)]; _NAMES[key] = (names, out); return out
 
 def gfix_check(f, core="", ours=()):
-    """check_fixes.py's state of the official file: (NEEDED / APPLIED / CHANGED / MISSING / NO-CORE, its path)
+    """the state of the official file: (NEEDED / APPLIED / CHANGED / MISSING / NO-CORE, its path)
     core: a modified core this Install will put in; ours: the ones an earlier Install put in (lower case), which count only as "core\""""
     def have(r):
         import fnmatch
@@ -1565,7 +1565,7 @@ def src_path(rel):
 
 def gen_setname(g, menu):
     """the setname of a flipped copy with its own .CFG: games.csv "own_set" when another core has the same setname (Chequered
-    Flag FF / TomSVR: they would share one .CFG), else the game's; tools/check_setnames.py fails the data build on a clash"""
+    Flag FF / TomSVR: they would share one .CFG), else the game's; the data build fails on a clash"""
     return new_setname(g.get("own_set") or g["setname"] or g["core"], menu)
 
 def new_setname(s, menu):

@@ -61,7 +61,8 @@ cores and never replace them, are used only by the TATE menus, and can be turned
 This script and its game data: MIT, see [LICENSE](LICENSE). Copyright (c) 2026 rtype-cpu.
 
 Each modified core is a separate work under the licence of the core it is built from. [CORES.md](CORES.md)
-lists the author, licence and source of each one. The MRA files and saved settings keep their authors' terms,
+lists the author, licence and source of each one; the changes can be read at
+https://github.com/rtype-cpu/MiSTer-TATE-cores. The MRA files and saved settings keep their authors' terms,
 and the menu font comes from Pillow: see [THIRD-PARTY.md](THIRD-PARTY.md). ROM files are not included.
 
 ## Known issues

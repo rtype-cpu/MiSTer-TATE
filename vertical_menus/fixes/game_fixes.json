@@ -792,9 +792,10 @@
       "entry": "_alternatives/_Trick Trap/Labyrinth Runner (Japan).mra",
       "type": "replace_file",
       "broken_md5": [
-        "5520f8c5661d507043566de8d2974975"
+        "5520f8c5661d507043566de8d2974975",
+        "ce242d0f605153d8382f041261284b36"
       ],
-      "fixed_md5": "e753b3807dfeafd502f08e5227859fc1",
+      "fixed_md5": "5f359ac7b012c49fe1741854e3362e59",
       "fix_file": "files/labyrunr/Labyrinth Runner (Japan).mra",
       "requires": [
         "_Arcade/cores/jtlabrun*.rbf"
@@ -806,7 +807,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
       "crt_verified": "2026-12-14",
-      "evidence": "cabinet pass 2026-12-12 (CW 819, CCW 2628): official MRA scrambled. ROM check: 771d01.14a unswapped is byte for byte the World versions' graphics in their load order. Second MiSTer 2026-12-12: the fixed file and its CCW copy are clean and turn whole, title to play. Cabinet CRT 2026-12-14: this file, CW and CCW: clean picture, right way round",
+      "evidence": "cabinet pass 2026-12-12 (CW 819, CCW 2628): official MRA scrambled. ROM check: 771d01.14a unswapped is byte for byte the World versions' graphics in their load order. Second MiSTer 2026-12-12: the fixed file and its CCW copy are clean and turn whole, title to play. Cabinet CRT 2026-12-14: this file, CW and CCW: clean picture, right way round. The official file reissued in December 2026 still swaps the bytes. Third MiSTer 2026-12-19: the fixed copy of it runs with clean graphics",
       "without": "broken"
     },
     {
@@ -817,9 +818,10 @@
       "entry": "_alternatives/_MX5000/Flak Attack (Japan, PWB 450593 sub-board).mra",
       "type": "replace_file",
       "broken_md5": [
-        "167d97d674a8f8bc951e24a28f6d01c1"
+        "167d97d674a8f8bc951e24a28f6d01c1",
+        "0093aaf3e906bcdb6c954c51bf1146f8"
       ],
-      "fixed_md5": "29e0775ac8bb85c03b9b97e73df553a6",
+      "fixed_md5": "d8e1afd79b83aafe38c3ebfbdaa14edc",
       "fix_file": "files/flkatcka/Flak Attack (Japan, PWB 450593 sub-board).mra",
       "requires": [
         "_Arcade/cores/jtmx5k*.rbf"
@@ -831,7 +833,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-12",
       "crt_verified": "2026-12-14",
-      "evidence": "cabinet pass 2026-12-12 (CW 828, CCW 2637): official MRA. Second MiSTer 2026-12-12: the fixed file and its CCW copy pass in play, stage 1 as in MAME. ROM check: the 8 files in the fixed order are byte for byte gx669f03.5e of Flak Attack (Japan). Cabinet CRT 2026-12-14: this file, CW and CCW: clean picture, right way round",
+      "evidence": "cabinet pass 2026-12-12 (CW 828, CCW 2637): official MRA. Second MiSTer 2026-12-12: the fixed file and its CCW copy pass in play, stage 1 as in MAME. ROM check: the 8 files in the fixed order are byte for byte gx669f03.5e of Flak Attack (Japan). Cabinet CRT 2026-12-14: this file, CW and CCW: clean picture, right way round. The official file reissued in December 2026 still swaps the bytes. Third MiSTer 2026-12-19: the fixed copy of it runs with clean graphics",
       "without": "broken"
     },
     {
@@ -868,9 +870,10 @@
       "type": "replace_file",
       "without": "broken",
       "broken_md5": [
-        "6afe4031535a0e47da72640509a37cf2"
+        "6afe4031535a0e47da72640509a37cf2",
+        "d50eca4232ac2e623c78c19ab56e6d40"
       ],
-      "fixed_md5": "c15426cf2364d1ffca7244b5b2323377",
+      "fixed_md5": "6ba76ccd6e00805ed0f800720b611aec",
       "fix_file": "files/avengersa/Avengers (US, rev. C).mra",
       "requires": [
         "_Arcade/cores/jttrojan*.rbf"
@@ -882,7 +885,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-14",
       "crt_verified": "2026-12-14",
-      "evidence": "cabinet pass 2026-12-12 (CW 928, CCW 2735): hangs on the ROM/RAM test; US, rev. A and rev. D run (926, 927, 931). ROM check: the fixed file differs from rev. A only in the two program ROMs. spare MiSTer 2026-12-14, CW and CCW: demo runs, right way round, picture whole. CCW was run only with RT-jttrojan_20261213b. Cabinet CRT 2026-12-14, as test copies: CW on stock jttrojan and on RT-jttrojan_20261213b, CCW on RT-jttrojan_20261213b: start, right way round"
+      "evidence": "cabinet pass 2026-12-12 (CW 928, CCW 2735): hangs on the ROM/RAM test; US, rev. A and rev. D run (926, 927, 931). ROM check: the fixed file differs from rev. A only in the two program ROMs. spare MiSTer 2026-12-14, CW and CCW: demo runs, right way round, picture whole. CCW was run only with RT-jttrojan_20261213b. Cabinet CRT 2026-12-14, as test copies: CW on stock jttrojan and on RT-jttrojan_20261213b, CCW on RT-jttrojan_20261213b: start, right way round. The official file reissued in December 2026 still lacks the header byte and the two patches. Third MiSTer 2026-12-19: the fixed copy of it starts and runs its demo"
     },
     {
       "id": "kchamp_nmifix",
@@ -1019,9 +1022,10 @@
       "from_rbf": "jtkchamp",
       "to_rbf": "RT-jtkchamp-NmiFix",
       "broken_md5": [
-        "4196b525df4f7ba524d50d6aad9f5ca1"
+        "4196b525df4f7ba524d50d6aad9f5ca1",
+        "cc300b2afcb0f8909b021039caaaca9d"
       ],
-      "fixed_md5": "6182b7be1729ee3c19c5ec682fee0a9c",
+      "fixed_md5": "10f92cf19e140a817fb27be3341e7e5a",
       "requires": [
         "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
       ],
@@ -1032,7 +1036,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-15",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv, not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout. The menus apply it through games.csv."
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv, not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout. The menus apply it through games.csv. Official file reissued in December 2026: only its region text changed. Third MiSTer 2026-12-19: starts on our core"
     },
     {
       "id": "kchampvs2_nmifix",
@@ -1119,9 +1123,10 @@
       "from_rbf": "jtkchamp",
       "to_rbf": "RT-jtkchamp-NmiFix",
       "broken_md5": [
-        "59fad9ada7658a29cfe35c1dc441af3d"
+        "59fad9ada7658a29cfe35c1dc441af3d",
+        "62ca4a4a4663e5824966c0991781cbff"
       ],
-      "fixed_md5": "5387f6efe5a49906e8426320ea7785ce",
+      "fixed_md5": "4ea3951579a239e00f0935a133422e5d",
       "requires": [
         "_Arcade/cores/RT-jtkchamp-NmiFix_*.rbf"
       ],
@@ -1132,7 +1137,7 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-15",
-      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv, not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout. The menus apply it through games.csv."
+      "evidence": "second MiSTer 2026-12-12: run with Karate Champ (US) only, this set not loaded yet. Simulation: stock dead for every reset end inside blank, fixed boots in all. Cabinet check pending. Load fix, not a flip. The menus apply it through games.csv, not through this entry Cabinet CRT 2026-12-15: CW and CCW passed, 5 of 5 loads with a picture, the right way round, coin, start and the first bout. The menus apply it through games.csv. Official file reissued in December 2026: only its region text changed. Third MiSTer 2026-12-19: starts on our core"
     },
     {
       "id": "roadfu_set2prog",
@@ -1939,7 +1944,8 @@
       "entry": "Mr. Jong.mra",
       "type": "replace_file",
       "broken_md5": [
-        "2f3692d58b8101ab58ad9760ebee02e6"
+        "2f3692d58b8101ab58ad9760ebee02e6",
+        "5933fcf23590a1c4785e07c483b389d1"
       ],
       "fixed_md5": "9f1a620dda6e8e76ee2e2c5b3e9cc699",
       "fix_file": "files/mrjong/Mr. Jong.mra",
@@ -1951,7 +1957,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-19",
-      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after. Cabinet 2026-12-13, CW, swapped order on RT-MrJong-HAdjust: colours right. Cabinet 2026-12-19: official MRA (CCW entry) and RT-MrJong-HAdjust (CW), each with the two orders; the swapped order gives the colours of Crazy Blocks in both"
+      "evidence": "Second MiSTer 2026-12-13, official MRA and the swapped one on the stock core MrJong_20240530: 11-16% of the pixels differ from MAME before, 0-0.24% after. Cabinet 2026-12-13, CW, swapped order on RT-MrJong-HAdjust: colours right. Cabinet 2026-12-19: official MRA (CCW entry) and RT-MrJong-HAdjust (CW), each with the two orders; the swapped order gives the colours of Crazy Blocks in both. The official file reissued in December 2026 still has the two lines the wrong way round, and its switches (F5) push the score line off the screen; this file keeps F7"
     },
     {
       "id": "mrjong_gfx_hadj",
@@ -2279,9 +2285,10 @@
       "from_rbf": "jtslap",
       "to_rbf": "RT-jtslap",
       "broken_md5": [
-        "1eb33398375b1faf718ea5deb7eaa591"
+        "1eb33398375b1faf718ea5deb7eaa591",
+        "a93daeb9196cfe31a5183b5bd99aafcb"
       ],
-      "fixed_md5": "8c8634afa54c962b318f4691c6cb791d",
+      "fixed_md5": "b467f1a6b307898cf733c7987b2c9a41",
       "requires": [
         "_Arcade/cores/RT-jtslap_*.rbf"
       ],
@@ -2292,7 +2299,7 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
       "crt_verified": "2026-12-14",
-      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge"
+      "evidence": "second MiSTer 2026-12-13: plays, flip off and on, 15.47 kHz / 57.27 Hz. Direction: the stock switches give the CCW picture; CW needs Flip Screen on, first switch byte 4F (games.csv has CW and CCW swapped). Cabinet CRT 2026-12-14, as test copies: CW (Flip Screen on) and CCW (stock switches): start, right way round. In CCW the 1UP / HIGH SCORE line is partly off the bottom edge. Official file reissued in December 2026: only its region text changed. Third MiSTer 2026-12-19: starts on our core"
     },
     {
       "id": "timesold_alpha68k",

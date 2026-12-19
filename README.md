@@ -33,10 +33,11 @@ All tests were done on a 15 kHz CRT. Games that won't output at 15 kHz are in
 
 ## Why this exists
 
-Vertical games on MiSTer are usually sorted with MAME's rotation data (ROT90 / ROT270). That data
+update_all's Arcade Organizer sorts vertical games into its `_Organized` rotation folders,
+*Vertical (CW)* and *Vertical (CCW)*, with rotation data that follows MAME (ROT90 / ROT270). That data
 describes the original boards as MAME emulates them, not what each MiSTer core puts out, so on a real
-rotated CRT many games came up upside down or sat in the wrong list. MiSTer's own screen rotation
-needs the HDMI scaler, so it does nothing on an analogue CRT.
+rotated CRT many games in those folders come up upside down or sit in the wrong list. MiSTer's own
+screen rotation needs the HDMI scaler, so it does nothing on an analogue CRT.
 
 Every game was checked on a real cabinet: a MiSTer driving a CRT turned clockwise, with a webcam
 photographing the screen. Each entry of both menus was loaded and photographed, CW and CCW: 3,732

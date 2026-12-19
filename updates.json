@@ -3,18 +3,18 @@
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
   "version": "1.0.0",
-  "content": "a3caafbdcd327f0e7ad93f7bf63594c795b41d816a3265f27cb8b4555029e624",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-145835/MiSTer-TATE-script-1.0.0.zip",
-  "size": 137670,
-  "sha256": "089041d50b6a6a7d1b796df4dfc9fae7d91bc1d3b44cc273df76fd050bbae27b",
+  "content": "d1f6a097317b841644883f9366906b945220cc786f0a19dce9c2b2470baaa22a",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-165350/MiSTer-TATE-script-1.0.0.zip",
+  "size": 138292,
+  "sha256": "11fc844026c54541d1df777040808285bf3f1fc6c39f8568251f0a62651c4157",
   "notes": "First release."
  },
  "data": {
   "version": "2026.12.19.1",
-  "content": "a822889c9cfaf33fcd0a23457a85c0ba9fb060ed2dc2d248bdf18d572ec1afb7",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-145835/MiSTer-TATE-data-2026.12.19.1.zip",
-  "size": 421816,
-  "sha256": "ca254d210a703b6776c9937752b5e088d2affe747739b8bc195d0826d5f974ad",
+  "content": "1b443cef705e29bf80a2e3b2742f3520a3adea15b9b896242b160e380788c5f6",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-165350/MiSTer-TATE-data-2026.12.19.1.zip",
+  "size": 403667,
+  "sha256": "049f68ff6418b8a81839d1838519444fa9cf15712a02c0f0eb11fa5e6a3a93d9",
   "min_script": "1.0.0",
   "rows": 1999,
   "new_games": 0,
@@ -24,7 +24,7 @@
  "cores": {
   "version": "2026.12.19.1",
   "content": "dcee8580c94e7818d72521d745a31e45822638556cd5a2913c1df4ea30efeaf5",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-145835/MiSTer-TATE-cores-2026.12.19.1.zip",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-165350/MiSTer-TATE-cores-2026.12.19.1.zip",
   "size": 92706135,
   "sha256": "9acfde4ffd91d85c6b662aac2af5e604acb6435b7bbcb727370c5e5fc43e6888",
   "files": [

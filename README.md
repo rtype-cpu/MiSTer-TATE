@@ -28,10 +28,8 @@ After update_all, run it again and press **Install** to pick up new games.
 
 ### 15 kHz CRT
 
-- Nothing is sent to the CRT in an HDMI mode. *Scaler games* is off unless selected, and each of its
-  MiSTer.ini entries names a 15 kHz video mode.
-- A few cores don't send a 15 kHz picture. Their games are in *Other vertical games / Not 15 kHz*:
-  don't load these on a 15 kHz CRT.
+All tests were done on a 15 kHz CRT. Games that won't output at 15 kHz are in
+*Other vertical games / Not 15 kHz*.
 
 ## Why this exists
 
@@ -43,7 +41,7 @@ needs the HDMI scaler, so it does nothing on an analogue CRT.
 Every game was checked on a real cabinet: a MiSTer driving a CRT turned clockwise, with a webcam
 photographing the screen. Each entry of both menus was loaded and photographed, CW and CCW: 3,732
 loads covering 1,732 different games on 307 cores. With clones and other versions of those games, the
-list (`vertical_menus/games.csv`) holds 1,959 vertical MRAs.
+list (`vertical_menus/games.csv`) holds 1,999 vertical MRAs.
 
 The menus do more than list the games: each one is set up to start the right way up, through the game's
 own Flip Screen DIP switch, the core's flip option, the game's test-menu screen setting, a modified

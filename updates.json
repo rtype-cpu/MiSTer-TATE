@@ -2,12 +2,12 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.0.2",
-  "content": "bd110164f8f21402790f01bf32c7e730bcaca77b14cc5298d226349249a436f7",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-193544/MiSTer-TATE-script-1.0.2.zip",
-  "size": 139905,
-  "sha256": "70be58142a51e8f1420f4c76e0a5b91c8dbc3c9998b4653dc70fe8f81d01fd5c",
-  "notes": "Install and Remove are faster: the storage is switched to its faster write mode for the job and put back when it ends. A first Install takes about 6 minutes."
+  "version": "1.0.3",
+  "content": "b954cf95d7dabfc781fb6d6a1949ea37bffc83184d341356e83d36f43e8b98b8",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-211352/MiSTer-TATE-script-1.0.3.zip",
+  "size": 140869,
+  "sha256": "3c921210c4ae88b4c753e008b13a7af5c27ee29a9a3e6fd013e44d6d49e82126",
+  "notes": "Super Attract Mode: with the option on, SAM plays only the TATE games. Before, it also picked games from consoles and computers. Switching the option off puts SAM's earlier systems back."
  },
  "data": {
   "version": "2026.12.19.1",

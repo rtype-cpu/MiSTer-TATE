@@ -1719,7 +1719,8 @@
       "entry": "Qix.mra",
       "type": "nvram",
       "broken_md5": [
-        "7395bbf09d1a1a092413c541c8933b59"
+        "7395bbf09d1a1a092413c541c8933b59",
+        "0fa567fd07432e2b7dbd3d73755f44df"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/qix.nvm",
@@ -1744,7 +1745,8 @@
       "entry": "_alternatives/_Qix/Qix (Set 2, Larger Roms).mra",
       "type": "nvram",
       "broken_md5": [
-        "ef292cc997571def312f962269ef7c6a"
+        "ef292cc997571def312f962269ef7c6a",
+        "2540ef3c8ea19faf6d49511041cdd01b"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/qixb.nvm",
@@ -1769,7 +1771,8 @@
       "entry": "_alternatives/_Qix/Qix (Set 2, Smaller Roms).mra",
       "type": "nvram",
       "broken_md5": [
-        "845c87f040e1882b6bb8b6fc7984f56e"
+        "845c87f040e1882b6bb8b6fc7984f56e",
+        "1e3a9027f57b98b852250383cee1b948"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/qixa.nvm",
@@ -1794,7 +1797,8 @@
       "entry": "_alternatives/_Qix/Qix (Set 3, Earlier).mra",
       "type": "nvram",
       "broken_md5": [
-        "cc1a0ed07d5ecd1820b8f197d5733db9"
+        "cc1a0ed07d5ecd1820b8f197d5733db9",
+        "bddf2f84e6e7d6d35f840533692b9ef1"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/qixo.nvm",
@@ -1819,7 +1823,8 @@
       "entry": "_alternatives/_Qix/Qix II (Tournament).mra",
       "type": "nvram",
       "broken_md5": [
-        "4ac810b5ba2c1bda7cbe81f5734883ca"
+        "4ac810b5ba2c1bda7cbe81f5734883ca",
+        "d46321f1dc24c84d409f5fc61281d1a6"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/qix2.nvm",
@@ -1844,7 +1849,8 @@
       "entry": "Complex X.mra",
       "type": "nvram",
       "broken_md5": [
-        "420ec12a98317b3c9a425d250fe875c8"
+        "420ec12a98317b3c9a425d250fe875c8",
+        "eb6f0001cda2932b2cdd432ba3731345"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/complexx.nvm",
@@ -1858,8 +1864,8 @@
       "fixed_test": "",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round"
+      "crt_verified": "2026-12-19",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round. Cabinet CRT 2026-12-19 with the save, CW and CCW: straight to attract, coin and start, right way round, 60 Hz"
     },
     {
       "id": "sdungeon_startnvm",
@@ -1869,7 +1875,8 @@
       "entry": "Space Dungeon.mra",
       "type": "nvram",
       "broken_md5": [
-        "d07e3a84e6be470c5f23eaf78070e9aa"
+        "d07e3a84e6be470c5f23eaf78070e9aa",
+        "44d06520fdec5a22889924ac94b3934c"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/sdungeon.nvm",
@@ -1883,8 +1890,33 @@
       "fixed_test": "",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round"
+      "crt_verified": "2026-12-19",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round. Cabinet CRT 2026-12-19 with the save, CW and CCW: straight to attract, coin and start, right way round, 60 Hz"
+    },
+    {
+      "id": "sdungeona_startnvm",
+      "group": "qix_first_start",
+      "games": "Space Dungeon (Larger Roms) [sdungeona]",
+      "file": "_Arcade/_alternatives/_Space Dungeon/Space Dungeon (Larger Roms).mra",
+      "entry": "_alternatives/_Space Dungeon/Space Dungeon (Larger Roms).mra",
+      "type": "nvram",
+      "broken_md5": [
+        "33ad8eb47f19bb4a70daa1047527c56a"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/sdungeon.nvm",
+      "nvram_md5": "ecd186ffb42f30b9da26107526f4a673",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-19",
+      "crt_verified": "2026-12-19",
+      "evidence": "Second MiSTer 2026-12-19 with the save, CW and CCW: straight to attract, coin, start and play, right way round. Cabinet CRT 2026-12-19 with the save, CW and CCW: straight to attract, coin and start, right way round, 60 Hz"
     },
     {
       "id": "slither_startnvm",
@@ -1894,7 +1926,8 @@
       "entry": "Slither.mra",
       "type": "nvram",
       "broken_md5": [
-        "2d8096c45813ed8327f3f339d2356080"
+        "2d8096c45813ed8327f3f339d2356080",
+        "c2b2d4a2aded2d13c447e1678654eca0"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/slither.nvm",
@@ -1912,6 +1945,31 @@
       "evidence": "cabinet pass 2026-12-13: waits at the operator settings menu in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round"
     },
     {
+      "id": "slithera_startnvm",
+      "group": "qix_first_start",
+      "games": "Slither (Set 2) [slithera]",
+      "file": "_Arcade/_alternatives/_Slither/Slither (Set 2).mra",
+      "entry": "_alternatives/_Slither/Slither (Set 2).mra",
+      "type": "nvram",
+      "broken_md5": [
+        "588faa0870972668d3c8ee559441d674"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/slithera.nvm",
+      "nvram_md5": "8abe6d81c6c8c88188182f9122e6233c",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (operator settings menu)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-19",
+      "crt_verified": "",
+      "evidence": "Second MiSTer 2026-12-19 with the save, CW and CCW: straight to attract, coin, start and play, right way round. The original Slither's save doesn't suit this set. 55.8 Hz picture; on a CRT seen only without the save: waits at the operator settings menu, right way round"
+    },
+    {
       "id": "elecyoyo_startnvm",
       "group": "qix_first_start",
       "games": "The Electric Yo-Yo [elecyoyo]",
@@ -1919,7 +1977,8 @@
       "entry": "The Electric Yo-Yo.mra",
       "type": "nvram",
       "broken_md5": [
-        "744ca867222d8a1d17c379129a426f61"
+        "744ca867222d8a1d17c379129a426f61",
+        "f692b02ae7636b204595485324685411"
       ],
       "fixed_md5": "",
       "fix_file": "files/qix_nvm/elecyoyo.nvm",
@@ -1933,8 +1992,33 @@
       "fixed_test": "",
       "upstream_ref": "",
       "second_mister_verified": "2026-12-13",
-      "crt_verified": "",
-      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round"
+      "crt_verified": "2026-12-19",
+      "evidence": "cabinet pass 2026-12-13: waits at the language selection screen in both menus, right way round. Second MiSTer 2026-12-13 with the save: CW and CCW go straight to attract; coin, start and play work, right way round. Cabinet CRT 2026-12-19 with the save, CW and CCW: straight to attract, coin and start, right way round, 60 Hz"
+    },
+    {
+      "id": "elecyoyoa_startnvm",
+      "group": "qix_first_start",
+      "games": "The Electric Yo-Yo, alternative set [elecyoyoa]",
+      "file": "_Arcade/_alternatives/_The Electric Yo-Yo/The Electric Yo-Yo.mra",
+      "entry": "_alternatives/_The Electric Yo-Yo/The Electric Yo-Yo.mra",
+      "type": "nvram",
+      "broken_md5": [
+        "e878c6296f4bebe4d4d6082377de56fc"
+      ],
+      "fixed_md5": "",
+      "fix_file": "files/qix_nvm/elecyoyo.nvm",
+      "nvram_md5": "dcf68faabf755e50a9670bbf95cfbf92",
+      "requires": [
+        "_Arcade/cores/Qix_*.rbf"
+      ],
+      "source": "No save file on the MiSTer yet. Fix: a ready-made save (English, factory settings, no flip in it), put in only when the game has none",
+      "problem": "Without saved settings the game waits at its first-start screen (language selection screen)",
+      "upstream_check": "Not an MRA fault: needed as long as there is no save file",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-19",
+      "crt_verified": "2026-12-19",
+      "evidence": "Second MiSTer 2026-12-19 with the save, CW and CCW: straight to attract, coin, start and play, right way round. Cabinet CRT 2026-12-19 with the save, CW and CCW: straight to attract, coin and start, right way round, 60 Hz"
     },
     {
       "id": "mrjong_gfx",

@@ -10,8 +10,8 @@ reads right on a rotated screen.
 
 ## Install
 
-1. Copy [`rt-tate-setup.sh`](https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE/main/rt-tate-setup.sh)
-   to `/media/fat/Scripts/`.
+1. Download [`rt-tate-setup.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/rt-tate-setup.sh)
+   and copy it to `/media/fat/Scripts/`.
 2. Run **rt-tate-setup** from the Scripts menu.
 3. Select what you want and press **Install**.
 
@@ -23,7 +23,7 @@ After update_all, run it again and press **Install** to pick up new games.
 - Run update_all first. This script works from the cores and MRAs already on the MiSTer.
 - ROM files are not part of this script. Games without their ROM files are listed, and don't start.
 - The MiSTer needs a network connection for the first run, and for Install when *Modified core files*
-  is selected (about 92 MB, once).
+  is selected (about 90 MB, once).
 - The first Install takes a few minutes.
 
 ### 15 kHz CRT

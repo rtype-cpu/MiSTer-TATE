@@ -135,7 +135,8 @@ _nvsaved = None
 # them, "cfgdata" (hex, .CFG) or "nvdata" (md5, .nvm). A menu that goes takes them with it only while they are still what we wrote.
 # Changed since (options saved in the OSD, a save the game wrote to): kept, unless told to delete those too (--delete-cfg). Every deleted
 # one is in the backup; the changed .CFG files are listed in "cfguser", so a later Install can put them back (--cfg-back).
-# A file that was there before the Install isn't ours and is never listed. Records from before 2026-12-14 can hold such saves (an
+# A file that was there before the Install isn't ours and is never listed: Install sets the game's flip bits in it and leaves
+# every other bit. Records from before 2026-12-14 can hold such saves (an
 # identical save was taken over) and have no "nvdata": where the origin isn't known, the file always stays.
 def origin_known(m, p):
     return p in m.get("cfgdata", {}) if p.lower().endswith(".cfg") else p in m["nvdata"]
@@ -1708,6 +1709,33 @@ def cfg_bytes(bits, core=""):
     for b in bits.split("+"): rng, v = b.split("="); n |= int(v) << int(rng.split("-")[0])
     return n.to_bytes(16, "little")
 
+def flip_word(specs):
+    """(mask, value) of 'lo-hi=v' settings in the status word"""
+    mask = val = 0
+    for lo, hi, v in re.findall(r"(\d+)(?:-(\d+))?=(\d+)", "+".join(specs)):
+        lo = int(lo); mask |= ((1 << (int(hi or lo) - lo + 1)) - 1) << lo; val |= int(v) << lo
+    return mask, val
+
+_flips = {}
+def flip_specs(g):
+    """every flip setting a settings file of this game can hold: the rows that share its name for the file, each with its stock-core
+    fallback and with the official core's setting of official_flips.csv (used or not on this MiSTer)"""
+    if not _flips:
+        off = {}
+        try:
+            for r in csv.DictReader(open(OFFICIAL, encoding="utf-8")):
+                try: f = json.loads(r["fields"])
+                except (KeyError, TypeError, ValueError): continue
+                if isinstance(f, dict): off[(r.get("setname"), r.get("modcore"))] = f
+        except OSError: pass
+        for x in games():
+            alt = [x, off.get((x["setname"], x.get("modcore", "").split("_")[0]), {})]
+            try: alt.append(json.loads(x.get("fallback") or "{}"))
+            except ValueError: pass
+            _flips.setdefault(x.get("own_set") or x["setname"] or x["core"], set()).update(
+                b for r in alt if isinstance(r, dict) for k in ("osd_bits", "scaler_bits", "ccw") for b in re.findall(r"\d+(?:-\d+)?=\d+", str(r.get(k) or "")))
+    return _flips.get(g.get("own_set") or g["setname"] or g["core"], set())
+
 def stamp(p):
     st = os.stat(p); return [st.st_size, int(st.st_mtime)]
 
@@ -1935,7 +1963,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     ini_add = []; entries = []; missing = []
     if mod is None: mod = modsel()
     if mras is None: mras = mras_on()
-    used = set(); restored = []; nvkept = []; nvback = []; cfgback = []; isolated = []; unread = []
+    used = set(); restored = []; nvkept = []; nvback = []; cfgback = []; flipset = []; isolated = []; unread = []
     if gfix is None: gfix = gamefixes_on()
     if no50 is None: no50 = no50_on()
     if noalt is None: noalt = noalt_on()
@@ -2114,23 +2142,28 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         if bits:
             cfgp = os.path.join(CFG, ns + g["cfg_suffix"] + ".CFG"); SAVES_USED.add(cfgp)
             want = cfg_bytes(bits, g.get("rbf") or g["core"]); wrote = m.setdefault("cfgdata", {})
-            deleted = cfgp in m["cfguser"] and not os.path.lexists(cfgp)      # by a Remove, also one that was stopped: Put back or Fresh decides
-            if cfgp in m["cfgs"] and not deleted:      # ours from an earlier run: keep what the user changed since,
-                try: cur = open(cfgp, "rb").read()   # but update it when it is still what we wrote (newer data)
-                except OSError: cur = None
-                if not cur:      # ours, deleted since: put it back (0 bytes: a full card cut it)
-                    os.makedirs(CFG, exist_ok=True); journal("cfg", cfgp, want.hex()); put_atomic(cfgp, want)
-                    wrote[cfgp] = want.hex(); restored.append(cfgp)
-                elif cur is not None and cur.hex() == wrote.get(cfgp) and cur != want:
-                    journal("cfg", cfgp, want.hex()); put_atomic(cfgp, want)
-                    wrote[cfgp] = want.hex()
-                elif cur and wrote.get(cfgp) and wrote[cfgp] != want.hex():    # changed by the user, and our bits are different now (another
-                    was = int.from_bytes(bytes.fromhex(wrote[cfgp]), "little") & ~1    # core with Modified core files switched, or newer data):
-                    n = (int.from_bytes(cur, "little") & ~was) | int.from_bytes(want, "little")    # ours replaced, the user's options kept
-                    new_b = n.to_bytes(max(len(cur), (n.bit_length() + 7) // 8), "little")      # its length kept when the bits fit
-                    if new_b != cur: journal("cfg", cfgp, want.hex()); put_atomic(cfgp, new_b)
-                    wrote[cfgp] = want.hex()
-            elif not os.path.lexists(cfgp):      # never overwrite settings the user saved
+            exists = os.path.lexists(cfgp)
+            try: cur = open(cfgp, "rb").read()
+            except OSError: cur = None
+            mine = cfgp in m["cfgs"] and (exists or cfgp not in m["cfguser"])      # not ours while a Remove's question is open: Put back or Fresh decides
+            if mine and not cur:      # deleted since (0 bytes: a full card cut it): put back
+                os.makedirs(CFG, exist_ok=True); journal("cfg", cfgp, want.hex()); put_atomic(cfgp, want)
+                wrote[cfgp] = want.hex(); restored.append(cfgp)
+            elif mine and cur.hex() == wrote.get(cfgp):      # still what we wrote: today's settings
+                if cur != want: journal("cfg", cfgp, want.hex()); put_atomic(cfgp, want); wrote[cfgp] = want.hex()
+            elif cur and (not mine or wrote.get(cfgp, want.hex()) != want.hex()):
+                # saved by the user, or left by an install whose record is gone: the game's flip bits become today's (the ones of a
+                # core it no longer runs on cleared), every other option stays; our own file with unchanged flip bits is left as the user saved it
+                was = int.from_bytes(bytes.fromhex(wrote[cfgp]), "little") & ~1 if mine else 0
+                mask = flip_word(flip_specs(g) | set(bits.split("+")))[0]
+                n = (int.from_bytes(cur, "little") & ~(mask | was)) | flip_word(bits.split("+"))[1]
+                new_b = n.to_bytes(max(len(cur), (n.bit_length() + 7) // 8), "little")      # its length kept when the bits fit
+                if new_b != cur:
+                    if mine: journal("cfg", cfgp, want.hex())
+                    else: flipset.append(f"{cfgp}: {cur.hex()} -> {new_b.hex()}")
+                    put_atomic(cfgp, new_b)
+                if mine: wrote[cfgp] = want.hex()
+            elif not exists:
                 auto = (m.get("cfgauto") or {}).get(cfgp) == menu      # Put back chosen at an earlier Install, its game not listed then
                 back = nv_saved(cfgp) if (CFG_BACK and cfgp in m["cfguser"]) or auto else None     # changed by the user, deleted with the menu
                 if auto: del m["cfgauto"][cfgp]; m.get("cfgwas", {}).pop(cfgp, None) if back is None else None
@@ -2167,6 +2200,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         m["nvshared"][nvp] = [menu, md5(tmpl)]
         ulog(f"{menu}: start-up save put in (there was none): {nvp}")
     nvshared_drop(m, menu, keep=shared)
+    if flipset: say(f"  {len(flipset)} settings files from before: flip bits set"); ulog(f"{menu}: flip bits set in settings files that were there before", *[f"  {x}" for x in flipset])
     if cfgback: say(f"  {len(cfgback)} changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
     asked = [p for p, mm in m["cfguser"].items() if mm == menu]
     if asked and not CFG_BACK:      # Fresh: also for the files still waiting

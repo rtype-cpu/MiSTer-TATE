@@ -2,12 +2,12 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.0.0",
-  "content": "d1f6a097317b841644883f9366906b945220cc786f0a19dce9c2b2470baaa22a",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-165350/MiSTer-TATE-script-1.0.0.zip",
-  "size": 138292,
-  "sha256": "11fc844026c54541d1df777040808285bf3f1fc6c39f8568251f0a62651c4157",
-  "notes": "First release."
+  "version": "1.0.2",
+  "content": "bd110164f8f21402790f01bf32c7e730bcaca77b14cc5298d226349249a436f7",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-193544/MiSTer-TATE-script-1.0.2.zip",
+  "size": 139905,
+  "sha256": "70be58142a51e8f1420f4c76e0a5b91c8dbc3c9998b4653dc70fe8f81d01fd5c",
+  "notes": "Install and Remove are faster: the storage is switched to its faster write mode for the job and put back when it ends. A first Install takes about 6 minutes."
  },
  "data": {
   "version": "2026.12.19.1",

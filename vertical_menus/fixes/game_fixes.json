@@ -1734,9 +1734,9 @@
     {
       "id": "qixb_startnvm",
       "group": "qix_first_start",
-      "games": "Qix (Set 2) [qixb]",
-      "file": "_Arcade/_alternatives/_Qix/Qix (Set 2).mra",
-      "entry": "_alternatives/_Qix/Qix (Set 2).mra",
+      "games": "Qix (Set 2, Larger Roms) [qixb]",
+      "file": "_Arcade/_alternatives/_Qix/Qix (Set 2, Larger Roms).mra",
+      "entry": "_alternatives/_Qix/Qix (Set 2, Larger Roms).mra",
       "type": "nvram",
       "broken_md5": [
         "ef292cc997571def312f962269ef7c6a"
@@ -1759,9 +1759,9 @@
     {
       "id": "qixa_startnvm",
       "group": "qix_first_start",
-      "games": "Qix (Set 3, Original Taito) [qixa]",
-      "file": "_Arcade/_alternatives/_Qix/Qix (Set 3, Original Taito).mra",
-      "entry": "_alternatives/_Qix/Qix (Set 3, Original Taito).mra",
+      "games": "Qix (Set 2, Smaller Roms) [qixa]",
+      "file": "_Arcade/_alternatives/_Qix/Qix (Set 2, Smaller Roms).mra",
+      "entry": "_alternatives/_Qix/Qix (Set 2, Smaller Roms).mra",
       "type": "nvram",
       "broken_md5": [
         "845c87f040e1882b6bb8b6fc7984f56e"
@@ -1784,9 +1784,9 @@
     {
       "id": "qixo_startnvm",
       "group": "qix_first_start",
-      "games": "Qix (Set 4) [qixo]",
-      "file": "_Arcade/_alternatives/_Qix/Qix (Set 4).mra",
-      "entry": "_alternatives/_Qix/Qix (Set 4).mra",
+      "games": "Qix (Set 3, Earlier) [qixo]",
+      "file": "_Arcade/_alternatives/_Qix/Qix (Set 3, Earlier).mra",
+      "entry": "_alternatives/_Qix/Qix (Set 3, Earlier).mra",
       "type": "nvram",
       "broken_md5": [
         "cc1a0ed07d5ecd1820b8f197d5733db9"
@@ -1810,8 +1810,8 @@
       "id": "qix2_startnvm",
       "group": "qix_first_start",
       "games": "Qix II (Tournament) [qix2]",
-      "file": "_Arcade/Qix II (Tournament).mra",
-      "entry": "Qix II (Tournament).mra",
+      "file": "_Arcade/_alternatives/_Qix/Qix II (Tournament).mra",
+      "entry": "_alternatives/_Qix/Qix II (Tournament).mra",
       "type": "nvram",
       "broken_md5": [
         "4ac810b5ba2c1bda7cbe81f5734883ca"

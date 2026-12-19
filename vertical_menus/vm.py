@@ -774,9 +774,17 @@ def mra_tag(text, tag):
     x = re.search(rf"<{tag}>(.*?)</{tag}>", nocom(text), re.S); return x.group(1).strip() if x else ""
 
 def watched_dirs():
-    """the folders (relative to _Arcade) that games.csv has games in: update_all's new MRAs land there"""
-    return sorted({os.path.dirname(g["mra"]) for g in csv.DictReader(open(os.path.join(HERE, "games.csv"), encoding="utf-8"))
-                   if not g["mra"].startswith("@own/")})
+    """the folders (relative to _Arcade) update_all's new MRAs can land in: those games.csv has games in, and every folder inside a
+    top folder it knows (_alternatives, an author's), so a game in a folder of its own is found too. Not inside Arcade (Arcade Offset's
+    copies of the same games) beyond the listed ones; linked folders aren't followed"""
+    dirs = {os.path.dirname(g["mra"]) for g in csv.DictReader(open(os.path.join(HERE, "games.csv"), encoding="utf-8"))
+            if not g["mra"].startswith("@own/")}
+    for top in {d.split("/")[0] for d in dirs} - {"", "Arcade"}:
+        for base in (ARC, HID):
+            for d, subs, _ in os.walk(os.path.join(base, top)):
+                subs[:] = [x for x in subs if not x.startswith(".")]
+                dirs.add(os.path.relpath(d, base).replace(os.sep, "/"))
+    return sorted(dirs)
 
 def vertical_now(deadline=None, every=False, full=False):
     """rel path -> [size, mtime, vertical, setname, rbf] of every vertical MRA in the watched folders (in _Arcade or hidden); reads

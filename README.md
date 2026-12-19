@@ -8,6 +8,11 @@ set up to start in that rotation with no OSD changes. Games that can't be shown 
 to an *Other vertical games* folder, sorted by reason. The menu itself can be drawn CW, CCW or normal, so it
 reads right on a rotated screen.
 
+The menus do more than list the games: each one is set up to start the right way up, through the game's
+own Flip Screen DIP switch, the core's flip option, the game's test-menu screen setting, a modified
+core, or MiSTer.ini scaler lines as a last resort. Official MRAs and cores are never changed: the
+menus use their own links and copies.
+
 ## Install
 
 1. Download [`rt-tate-setup.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/rt-tate-setup.sh)
@@ -43,11 +48,6 @@ Every game was checked on a real cabinet: a MiSTer driving a CRT turned clockwis
 photographing the screen. Each entry of both menus was loaded and photographed, CW and CCW: 3,732
 loads covering 1,732 different games on 307 cores. With clones and other versions of those games, the
 list (`vertical_menus/games.csv`) holds 1,999 vertical MRAs.
-
-The menus do more than list the games: each one is set up to start the right way up, through the game's
-own Flip Screen DIP switch, the core's flip option, the game's test-menu screen setting, a modified
-core, or MiSTer.ini scaler lines as a last resort. Official MRAs and cores are never changed: the
-menus use their own links and copies.
 
 ## Modified cores
 

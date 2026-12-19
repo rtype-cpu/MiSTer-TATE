@@ -21,7 +21,7 @@ menus use their own links and copies.
 3. Select what you want and press **Install**.
 
 After update_all, run it again and press **Install** to pick up new games.
-**Remove** takes everything out again; official cores and MRAs are never changed.
+**Remove** takes everything out again.
 
 ### Before the first run
 
@@ -43,6 +43,10 @@ update_all's Arcade Organizer sorts vertical games into its `_Organized` rotatio
 describes the original boards as MAME emulates them, not what each MiSTer core puts out, so on a real
 rotated CRT many games in those folders come up upside down or sit in the wrong list. MiSTer's own
 screen rotation needs the HDMI scaler, so it does nothing on an analogue CRT.
+
+Those folders are also incomplete. With the default settings they list only about a quarter of the
+vertical games: alternative versions are left out, and many games on newer cores and on cores from
+other authors are not in the Organizer's database, so it files them as horizontal.
 
 Putting this right by hand means going through every game and changing its settings until it rotates
 the correct way, a huge task across more than 1,700 games. This script handles it for you.

@@ -323,6 +323,7 @@ class Progress:
         now = time.monotonic()
         if self.text: self.times[self.text] = self.times.get(self.text, 0.0) + now - self.tp
         self.tp = now; self.text = text; self.emit(True)
+        card_step()
     def report(self, what):
         """the time each step took, into update.log; the whole time, for the report"""
         self.step(""); took = time.monotonic() - self.t0
@@ -392,22 +393,121 @@ _defer_root = [None]    # the ones that go back into the menu (so those aren't w
 # An Install stopped part way (power off, a crash, killed) must not leave files Remove doesn't know: every link and copy is written to
 # a journal just before it is made (one line each, straight to the system, so a killed process loses none); load_manifest takes the
 # journal's entries in, so Remove deletes them and the next Install keeps or replaces them (no "(2)" copies next to them).
-# save_manifest empties it.
+# save_manifest empties it. The journal is forced onto the card every JSYNC lines and at each step: a power cut can leave
+# at most the files of the last JSYNC lines unknown.
 JOURNAL = os.path.join(HERE, "manifest.journal")
-_jmenu = [None]; _jf = [None]
+JSYNC = 64
+_jmenu = [None]; _jfd = [None]; _jn = [0]
 def journal(kind, path, extra=None):
     """kinds: links, files, corelinks (path); cfg (extra = the bytes written, hex), nvm and nvshared (md5 of the template),
     rbf (md5 of the core copied to _Arcade/cores). The path is the last field (a name may hold a tab)"""
     if not _jmenu[0]: return
+    line = f"{kind}\t{_jmenu[0]}\t{path}\n" if extra is None else f"{kind}\t{_jmenu[0]}\t{extra}\t{path}\n"
     try:
-        if _jf[0] is None: _jf[0] = open(JOURNAL, "a", encoding="utf-8")
-        _jf[0].write(f"{kind}\t{_jmenu[0]}\t{path}\n" if extra is None else f"{kind}\t{_jmenu[0]}\t{extra}\t{path}\n"); _jf[0].flush()
+        if _jfd[0] is None: _jfd[0] = os.open(JOURNAL, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+        os.write(_jfd[0], line.encode("utf-8")); _jn[0] += 1
+        if _jn[0] % JSYNC == 0: os.fsync(_jfd[0])
+    except OSError: pass
+def journal_sync():
+    if _jfd[0] is None: return
+    try: os.fsync(_jfd[0])
     except OSError: pass
 def journal_close():
-    if _jf[0]:
-        try: _jf[0].close()
+    if _jfd[0] is None: return
+    try: os.close(_jfd[0])
+    except OSError: pass
+    _jfd[0] = None
+
+# MiSTer mounts the card "sync": every write waits for the card, which makes thousands of small files slow. A job that
+# holds the lock runs with the card async (fast_card) and puts it back however it ends. ASYNC holds the mount options to
+# go back to while the card is async, so a later start puts them back after a job that was killed outright.
+ASYNC = os.path.join(HERE, ".async")
+_MS = {"ro": 1, "nosuid": 2, "nodev": 4, "noexec": 8, "sync": 16, "mand": 64, "dirsync": 128, "noatime": 1024, "nodiratime": 2048,
+       "relatime": 1 << 21}
+_fast = [None]      # (mount point, its options before) while this process has the card async
+
+def card_mount():
+    """(mount point, options) of the storage ROOT is on when that is a local device, else None"""
+    try:
+        root = os.path.realpath(ROOT); best = None
+        for l in open("/proc/mounts", encoding="utf-8", errors="replace"):
+            x = l.split()
+            if len(x) < 4: continue
+            mp = x[1].replace("\\040", " ")
+            if (root == mp or root.startswith(mp.rstrip("/") + "/")) and (best is None or len(mp) >= len(best[1])): best = (x[0], mp, x[3])
+        return (best[1], best[2]) if best and best[0].startswith("/dev/") else None
+    except OSError: return None
+
+def remount(mp, opts):
+    """mount(2) with MS_REMOUNT: the options as /proc/mounts lists them. True when the mount then has exactly those"""
+    try:
+        import ctypes
+        flags = 32; data = []
+        for o in opts.split(","):
+            if o in _MS: flags |= _MS[o]
+            elif o != "rw": data.append(o)
+        ctypes.CDLL(None, use_errno=True).mount(b"none", os.fsencode(mp), None, flags, ",".join(data).encode())
+    except (ImportError, OSError, AttributeError): pass
+    now = card_mount()
+    return bool(now) and now[1] == opts
+
+def card_back():
+    """flush, then the card as it was mounted before fast_card. Safe to call twice"""
+    if not _fast[0]: return
+    mp, opts = _fast[0]
+    journal_sync()
+    try: os.sync()
+    except OSError: pass
+    if remount(mp, opts):
+        _fast[0] = None
+        try: os.remove(ASYNC)
         except OSError: pass
-        _jf[0] = None
+    else:
+        ulog(f"{mp} could not be put back to its normal mount ({opts}). Restart the MiSTer before switching it off at the plug.")
+        say(f"WARNING: {mp} could not be put back to its normal mount. Restart the MiSTer from its menu before switching it off.")
+
+def card_step():
+    """at each step of a job: what the step before wrote is on the card, so a power cut costs one step at most"""
+    journal_sync()
+    if _fast[0]:
+        try: os.sync()
+        except OSError: pass
+
+class fast_card:
+    """with fast_card(): the card async for the job, when it is a local device mounted sync; otherwise nothing changes"""
+    def __enter__(self):
+        e = card_mount()
+        if not e or "sync" not in e[1].split(","): return self
+        mp, opts = e
+        try: write_now(ASYNC, opts.encode())
+        except OSError: return self
+        if remount(mp, ",".join(o for o in opts.split(",") if o != "sync")):
+            import atexit
+            _fast[0] = (mp, opts); atexit.register(card_back)
+        else:
+            remount(mp, opts)
+            try: os.remove(ASYNC)
+            except OSError: pass
+        return self
+    def __exit__(self, *a): card_back(); return False
+
+def _stopped(sg, frame): raise SystemExit(128 + sg)
+
+def card_left_async():
+    """a job killed outright left the card async: put it back, unless a job is running now (it holds the lock)"""
+    try:
+        opts = open(ASYNC, encoding="utf-8").read().strip()
+        import fcntl
+        with open(os.path.join(HERE, ".lock"), "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            e = card_mount()
+            if e and opts and e[1] != opts:
+                try: os.sync()
+                except OSError: pass
+                if not remount(e[0], opts): return
+                ulog(f"{e[0]} was left async by a job that was stopped; it is back to its normal mount")
+            os.remove(ASYNC)
+    except (ImportError, OSError): pass
 
 def write_text(dst, new): write_bytes(dst, new.encode("utf-8"))
 
@@ -3809,8 +3909,15 @@ def main():
     if cmd not in COMMANDS: sys.exit(f"Unknown command: {cmd}\n\n{usage()}")
     _, first, locks, run, _ = COMMANDS[cmd]
     if first and (not rest or rest[0] not in first): sys.exit(f"{cmd} needs one of: {', '.join(first)}\n\n{usage()}")
-    held = lock() if locks else None      # kept until the command ends: closing the file lets the lock go
-    run(rest)
+    if os.path.exists(ASYNC): card_left_async()
+    if not locks: return run(rest)
+    held = lock()      # kept until the command ends: closing the file lets the lock go
+    import signal
+    for sg in ("SIGTERM", "SIGHUP"):      # a stopped job ends through the finally below: journal written, card back to sync
+        if hasattr(signal, sg): signal.signal(getattr(signal, sg), _stopped)
+    try:
+        with fast_card(): run(rest)
+    finally: journal_sync()
 
 if __name__ == "__main__":
     main()

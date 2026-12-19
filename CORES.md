@@ -24,8 +24,8 @@ switches back to it and removes its copy.
 
 ## Current status (December 2026)
 
-- 68 modified cores, used by 270 games (MRAs). 60 are in the cores pack; 8 wait for their licence position
-  (listed at the end), and their 23 games use the stock core or the Other folder until then.
+- 68 modified cores, used by 270 games (MRAs). 61 are in the cores pack; 7 wait for their licence position
+  (listed at the end), and their 18 games use the stock core or the Other folder until then.
 - 218 of those games use the board's own flip (priorities 1 and 2), 38 an added flip with no delay,
   14 a frame-buffer flip.
 - 19 pull requests to core authors so far: 3 merged (Defender: Colony 7, Mr. Jong, Exerion), 14 open,
@@ -118,10 +118,11 @@ core's own licence. The complete source of each file is in the release, next to 
 | RT-jts16b_20261212 | [jotego/jtcores](https://github.com/jotego/jtcores) @ 3cd25f8 | jotego | GPL-3.0 | board flip wired to OSD (Board flip, status bit 15) |
 | RT-jts18_20261212b | [jotego/jtcores](https://github.com/jotego/jtcores) @ 3cd25f8 | jotego | GPL-3.0 | board flip wired to OSD + added flip of the Mega Drive VDP layer (reversed line order, 1-line buffer) |
 | RT-jtsbaskt_20261212b | [jotego/jtcores](https://github.com/jotego/jtcores) @ e379464 | jotego | GPL-3.0 | board flip wired to OSD with the sprites turned too (13 added, 6 changed) |
+| RT-jtslap_20261213 | [jotego/jtcores](https://github.com/jotego/jtcores) @ bfced64 | jotego | GPL-3.0 | no functional change: JTFRAME_SKIP line removed so the core builds for MiSTer, plus the generated jtslap_header.v |
 | RT-jttrojan_20261213b | [jotego/jtcores](https://github.com/jotego/jtcores) @ 3cd25f8 | jotego | GPL-3.0 | Avengers logo layer offsets follow the Flip Screen DIP (2 lines) |
 | RT-jtttnose_20261214 | [jotego/jtcores](https://github.com/jotego/jtcores) @ 9acfbc7 | asturur | GPL-3.0-or-later | flipped text mirrored around the visible width, 8-line offset negated (3 lines) |
 | RT-mcatadv_20261213 | [decoryah/Arcade-MagicalCatAdventure_Nostradamus_MiSTer](https://github.com/decoryah/Arcade-MagicalCatAdventure_Nostradamus_MiSTer) @ 21d1c8b | decoryah | GPL-3.0 | flipped background scroll fixed (adds the game's constants instead of negating), sprites 2 px |
 | RT-rmGalivan_20261213 | [rmonic79/rm-Galivan_MiSTer](https://github.com/rmonic79/rm-Galivan_MiSTer) @ 479ecb9 | rmonic79 | GPL-2.0 | flipped sprites no longer turned twice (4 lines) |
 | RT-rmTaitoAsuka_20261213 | [rmonic79/rm-TaitoAsuka_MiSTer](https://github.com/rmonic79/rm-TaitoAsuka_MiSTer) @ 9f09620 | rmonic79 | GPL-2.0 | flipped text layer 7 px offset fixed (2 lines) |
 
-Not in this release (8): RT-Argus_20261213b, RT-Daikaiju_20261211, RT-DoCastle_20261214, RT-PWB351024A_20261214, RT-Suna8bit_20261214, RT-TankBattalion-AddFlip_20261212b, RT-Zaccaria_20261214, RT-jtslap_20261213.
+Not in this release (7): RT-Argus_20261213b, RT-Daikaiju_20261211, RT-DoCastle_20261214, RT-PWB351024A_20261214, RT-Suna8bit_20261214, RT-TankBattalion-AddFlip_20261212b, RT-Zaccaria_20261214.

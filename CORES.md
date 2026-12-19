@@ -56,8 +56,9 @@ All under *Modified cores and fixes*:
 
 ## Credits, licences and source
 
-Each modified core is built from its author's public source with a small change. The change is released under the
-core's own licence. The complete source of each file is in the release, next to the cores pack, as
+This script and its game data are under the MIT licence. Each modified core is a separate work: it is built from
+its author's public source with a small change, and it stays under that core's own licence, as listed below. The
+change is released under the core's own licence. The complete source of each file is in the release, next to the cores pack, as
 `<core file name>-source.tar.gz`.
 
 Where the Licence column says "none stated", the author's repository gives no licence. Those cores are included with

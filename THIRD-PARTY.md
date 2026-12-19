@@ -1,0 +1,60 @@
+# Third-party parts
+
+The MIT licence in [LICENSE](LICENSE) covers this script, its tools and its game data. These parts are other
+people's work and keep their own terms.
+
+## Menu font
+
+`vertical_menus/fbfont.py` holds a 6x11 bitmap font taken from the built-in default font of Pillow, with the
+capitals made taller. Pillow's licence:
+
+```
+The Python Imaging Library (PIL) is
+
+    Copyright © 1997-2011 by Secret Labs AB
+    Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+Pillow is the friendly PIL fork. It is
+
+    Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+By obtaining, using, and/or copying this software and/or its associated
+documentation, you agree that you have read, understood, and will comply
+with the following terms and conditions:
+
+Permission to use, copy, modify and distribute this software and its
+documentation for any purpose and without fee is hereby granted,
+provided that the above copyright notice appears in all copies, and that
+both that copyright notice and this permission notice appear in supporting
+documentation, and that the name of Secret Labs AB or the author not be
+used in advertising or publicity pertaining to distribution of the software
+without specific, written prior permission.
+
+SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+```
+
+## Modified cores
+
+Each modified core (`RT-*.rbf`) is a separate work under the licence of the core it is built from. The table in
+[CORES.md](CORES.md) names the author, the repository, the commit and the licence for each one, and the
+complete source is published with the cores pack. Where an author's repository states no licence, the table
+says so, and the author keeps all rights.
+
+## MRA files and saved settings
+
+The files in `vertical_menus/mra` and `vertical_menus/fixes/files` are edited copies of MRA files from the
+MiSTer distribution and from the core authors, and keep their authors' terms. The files in `vertical_menus/nvram`
+and `vertical_menus/switches` are game and core settings. No ROM data is included.
+
+## Game list data
+
+Year, maker, category and the adult tag in `games.csv` come from the MRA files, MAME's game list, catver.ini and
+the Arcade Organizer data.

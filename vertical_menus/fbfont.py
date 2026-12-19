@@ -1,5 +1,9 @@
-"""6x11 bitmap font (ASCII 32-126) from Pillow's built-in default font (HPND licence),
-capitals stretched to full height (7 rows) so they read as capitals on a CRT."""
+"""6x11 bitmap font (ASCII 32-126) from Pillow's built-in default font, capitals stretched to full height
+(7 rows) so they read as capitals on a CRT.
+Pillow (MIT-CMU licence): Copyright 1997-2011 by Secret Labs AB, Copyright 1995-2011 by Fredrik Lundh and
+contributors, Copyright 2010 by Jeffrey A. Clark and contributors. Permission to use, copy, modify and distribute
+that software for any purpose and without fee is granted, provided that the copyright notice and this permission
+notice are kept. The full text is in THIRD-PARTY.md of the MiSTer-TATE repository."""
 W, H = 6, 11
 GLYPHS = [
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],  # ' '

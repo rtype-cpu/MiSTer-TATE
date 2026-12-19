@@ -58,9 +58,11 @@ cores and never replace them, are used only by the TATE menus, and can be turned
 
 ## Licence
 
-This script and its game data: GPL-3.0-or-later, see [LICENSE](LICENSE). Copyright (C) 2026 rtype-cpu.
-The modified cores keep the licence of the core they are built from; their source is listed in
-[CORES.md](CORES.md). ROM files are not included.
+This script and its game data: MIT, see [LICENSE](LICENSE). Copyright (c) 2026 rtype-cpu.
+
+Each modified core is a separate work under the licence of the core it is built from. [CORES.md](CORES.md)
+lists the author, licence and source of each one. The MRA files and saved settings keep their authors' terms,
+and the menu font comes from Pillow: see [THIRD-PARTY.md](THIRD-PARTY.md). ROM files are not included.
 
 ## Known issues
 

@@ -694,9 +694,9 @@ def recover_outside(m):
     import glob
     for b in sorted(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak")):      # our MiSTer.ini backup (Remove deletes it once the block is out)
         if b not in m.setdefault("ini_backups", []): m["ini_backups"].append(b); n += 1
-    try:            # our SAM list (its first line): Remove takes it out and puts the user's own list back
-        if not m.get("sam") and open(SAM_LIST, encoding="utf-8", errors="replace").readline().startswith(SAM_HEAD.split(" (")[0]): m["sam"] = {"recovered": True}; n += 1
-    except OSError: pass
+    if not m.get("sam"):            # our SAM list (its first lines): Remove takes it out and puts the user's own list and systems back
+        ours, was = sam_list_was()
+        if ours: m["sam"] = {"recovered": True, "corelist": was}; n += 1
     for p, (menu, h) in want.items():
         if p in m["cfgs"] or not os.path.isfile(p): continue
         m["cfgs"][p] = menu; n += 1
@@ -2895,7 +2895,7 @@ def revert():
     if boot_hook(m): say("linux/user-startup.sh: the script's old boot-check line taken out")
     if os.path.exists(INI) and (MARK_A in ini_read() or MARK_B in ini_read()): ini_update(m)      # a block the record doesn't know (both records damaged)
     bks = drop_ini_backups(m)
-    for p in (INI + ".tmp", SAM_LIST + ".tmp", os.path.join(HERE, ".vm-write-test"), os.path.join(ROOT, ".vm-write-test")) + stale_tmps():     # left by a stopped Install
+    for p in (INI + ".tmp", SAM_LIST + ".tmp", SAM_INI + ".tmp", os.path.join(HERE, ".vm-write-test"), os.path.join(ROOT, ".vm-write-test")) + stale_tmps():     # left by a stopped Install
         if os.path.isfile(p):
             try: os.remove(p)
             except OSError: pass
@@ -3027,13 +3027,19 @@ def remove(menu):
     if m.get("sam", {}).get("menu") == menu: sam_off(m)
     save_manifest(m)
 
-# ---------------------------------------------------------------- Super Attract Mode: its arcade game list
+# ---------------------------------------------------------------- Super Attract Mode: its systems and its arcade game list
 # SAM (samd from 2026-12-11) plays only the games in SAM_Gamelists/arcade_gamelist_custom.txt when it has a line; a line with "/"
 # is that exact path (links are followed). Install writes the Rotate menu's main list there; a list the user had is kept aside
-# (.vm-backup) and put back when the tick, the menu or the script goes. MiSTer_SAM.ini is never touched.
+# (.vm-backup). That list limits only SAM's arcade system, so Install also sets corelist (the systems SAM plays, in
+# Scripts/MiSTer_SAM.ini) to arcade alone. The user's corelist is kept in the record and in the list's second line. Both come
+# back when the tick, the menu or the script goes; nothing else in MiSTer_SAM.ini is touched.
 SAM_DIR = os.path.join(ROOT, "Scripts", ".MiSTer_SAM")
 SAM_LIST = os.path.join(SAM_DIR, "SAM_Gamelists", "arcade_gamelist_custom.txt")
 SAM_BAK = SAM_LIST + ".vm-backup"
+SAM_INI = os.path.join(ROOT, "Scripts", "MiSTer_SAM.ini")
+SAM_INI0 = os.path.join(SAM_DIR, "MiSTer_SAM.default.ini")        # SAM makes its ini from this at its first start
+SAM_SYS = re.compile(rb'^([ \t]*corelist=)("[^"\r\n]*"|[^\s#]*)', re.M)
+SAM_WAS = "# corelist before: "
 SAM_HEAD = "# written by vertical_menus Install (Super Attract Mode tick); an earlier list is kept as " + os.path.basename(SAM_BAK)
 
 def sam_ver():
@@ -3056,38 +3062,78 @@ def sam_menu(m, t, rot=None):
     have = [x for x in DIRS if t.get(x) and installed(m, x)]
     return have[0] if len(have) == 1 else None
 
+def sam_systems(new=None):
+    """the systems SAM plays, as its ini names them ("arcade,nes"; None: no ini). With new: set them, and nothing else in the ini"""
+    data = None
+    for p in (SAM_INI, SAM_INI0):
+        try: raw = open(p, "rb").read()
+        except OSError: continue
+        if data is None: data = raw
+        hit = SAM_SYS.findall(raw)
+        if hit: break
+    else: return None
+    if new is None: return hit[-1][1].decode("utf-8", "replace").strip('"')
+    line = b'"' + new.encode("utf-8") + b'"'
+    if SAM_SYS.search(data): data = SAM_SYS.sub(lambda h: h.group(1) + line, data)
+    else: data = data + (b"" if data.endswith(b"\n") or not data else b"\n") + b"corelist=" + line + b"\n"
+    put_atomic(SAM_INI, data)
+    ulog(f"MiSTer SAM: corelist set to {new}")
+
+def sam_list_was():
+    """(True when SAM's arcade list is ours, the user's corelist its second line keeps or None)"""
+    try:
+        with open(SAM_LIST, encoding="utf-8", errors="replace") as f: a, b = f.readline(), f.readline()
+    except OSError: return False, None
+    return a.startswith(SAM_HEAD.split(" (")[0]), b[len(SAM_WAS):].strip() if b.startswith(SAM_WAS) else None
+
+def sam_reload():
+    """a running SAM goes on with the new settings (one that isn't running reads them when it starts)"""
+    if not os.path.exists("/tmp/.SAM_tmp/samd.sock"): return
+    import subprocess
+    try: subprocess.run([os.path.join(SAM_DIR, "samd"), "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    except (OSError, subprocess.SubprocessError): pass
+
 def sam_apply(m, t):
     rot = sam_menu(m, t)
     if not (sam_on(t) and rot and sam_ver() == "new"):
         if sam_on(t) and sam_ver() == "new": say("MiSTer SAM: no game list set (both menus installed and Rotate on Normal: rotate to CW or CCW)")
         return sam_off(m)
-    paths = main_list(m, rot); text = SAM_HEAD + LF + LF.join(paths) + LF
+    had = m.get("sam") or {}; systems = sam_systems()
+    was = had.get("corelist") if systems in (None, "arcade") else systems
+    paths = main_list(m, rot); text = LF.join([SAM_HEAD] + ([SAM_WAS + was] if was else []) + paths) + LF
     try: cur = open(SAM_LIST, encoding="utf-8", errors="replace").read()
     except OSError: cur = None
-    if cur == text: return
+    if cur == text and systems in (None, "arcade"): return
     made = not os.path.isdir(os.path.dirname(SAM_LIST)); os.makedirs(os.path.dirname(SAM_LIST), exist_ok=True)
-    m["sam"] = {"menu": rot, "made_dir": made or bool(m.get("sam", {}).get("made_dir"))}; record_first(m)
-    if cur is not None and not cur.startswith(SAM_HEAD.split(" (")[0]):      # the user's own list: kept aside, never written over
+    m["sam"] = {"menu": rot, "made_dir": made or bool(had.get("made_dir")), "corelist": was}; record_first(m)
+    if cur is not None and not sam_list_was()[0]:      # the user's own list: kept aside, never written over
         if os.path.exists(SAM_BAK):     # a list kept from before: it stays too, under its date (the newer one comes back at the end)
             old = SAM_BAK + "-" + time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(SAM_BAK)))
             os.replace(SAM_BAK, old); ulog(f"MiSTer SAM: an earlier kept list moved to {old}")
         os.replace(SAM_LIST, SAM_BAK)
     put_atomic(SAM_LIST, text)
     ulog(f"MiSTer SAM: game list written, {len(paths)} {rot.upper()} games: {SAM_LIST}")
+    if systems not in (None, "arcade"): sam_systems("arcade")
+    sam_reload()
     say(f"MiSTer SAM: list set to {len(paths)} {rot.upper()} games ({os.path.relpath(SAM_LIST, ROOT)})")
+    say("MiSTer SAM: plays only these games, no consoles or computers" if systems is not None else
+        "MiSTer SAM: MiSTer_SAM.ini not found, so SAM may play other systems too: start SAM once, then press Install again")
 
 def sam_off(m):
-    """our SAM list goes; the user's own one comes back"""
+    """our SAM list goes; the user's own one comes back, and so do the systems SAM played (unless they were changed since)"""
     if not m.get("sam"): return
-    try:
-        if open(SAM_LIST, encoding="utf-8", errors="replace").readline().startswith(SAM_HEAD.split(" (")[0]): os.remove(SAM_LIST)
-    except OSError: pass
+    ours, was = sam_list_was(); was = m["sam"].get("corelist") or was
+    if was and sam_systems() == "arcade":
+        sam_systems(was); say("MiSTer SAM: plays the systems it played before")
+    if ours:
+        try: os.remove(SAM_LIST)
+        except OSError: pass
     if os.path.exists(SAM_BAK) and not os.path.exists(SAM_LIST): os.replace(SAM_BAK, SAM_LIST)
     if m["sam"].get("made_dir"):
         try: os.rmdir(os.path.dirname(SAM_LIST))
         except OSError: pass
     ulog("MiSTer SAM: TATE game list removed" + ("; the earlier list is back" if os.path.exists(SAM_LIST) else ""))
-    m.pop("sam")
+    m.pop("sam"); sam_reload()
     say("MiSTer SAM: " + ("the earlier list is back" if os.path.exists(SAM_BAK) or os.path.exists(SAM_LIST) else "TATE game list removed (there was no earlier list)"))
     import glob
     for p in sorted(glob.glob(glob.escape(SAM_BAK) + "-*")):       # older kept lists (two Installs with different lists): left as they are

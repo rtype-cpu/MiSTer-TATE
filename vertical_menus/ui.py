@@ -621,7 +621,7 @@ def describe(key, st, checks, cnt):
 # ---------------------------------------------------------------- MiSTer SAM (Super Attract Mode)
 # "TATE games in SAM": Install writes SAM's arcade game list,
 # Scripts/.MiSTer_SAM/SAM_Gamelists/arcade_gamelist_custom.txt, with the full path of every game in the menu Rotate names
-# (flipped copies, as-is links), so one file and no change to MiSTer_SAM.ini. SAM (samd) from 2026-12-11 (commit 186b2b2) reads it
+# (flipped copies, as-is links), and sets corelist in MiSTer_SAM.ini to arcade. SAM (samd) from 2026-12-11 (commit 186b2b2) reads it
 # by itself and takes a line with "/" as that exact path, also outside _Arcade, and follows links (tested on a spare: only the
 # listed games played, flipped copies from their own MRA). Older SAM can't, so the line greys out.
 SAM_DIR = V.SAM_DIR
@@ -691,7 +691,7 @@ def sam_help(st, n):
     m = sam_menu(st)
     if not m: return f"- set Rotate to CW or CCW\n{found}"
     how = ", as Rotate says" if m == st["rot"] else " (the only one)"
-    return f"- writes SAM's arcade list\n- {m.upper()} menu{how}\n- {n(m)} games, flips included\n- off: SAM list restored\n{found}"
+    return f"- SAM: no other systems\n- {m.upper()} menu{how}\n- {n(m)} games, flips included\n- off: SAM as before\n{found}"
 
 def scan_games(checks):
     m = scanned(checks)

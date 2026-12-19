@@ -44,6 +44,9 @@ describes the original boards as MAME emulates them, not what each MiSTer core p
 rotated CRT many games in those folders come up upside down or sit in the wrong list. MiSTer's own
 screen rotation needs the HDMI scaler, so it does nothing on an analogue CRT.
 
+Putting this right by hand means going through every game and changing its settings until it rotates
+the correct way, a huge task across more than 1,700 games. This script handles it for you.
+
 Every game was checked on a real cabinet: a MiSTer driving a CRT turned clockwise, with a webcam
 photographing the screen. Each entry of both menus was loaded and photographed, CW and CCW: 3,732
 loads covering 1,732 different games on 307 cores. With clones and other versions of those games, the

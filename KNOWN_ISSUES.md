@@ -8,10 +8,5 @@
   339 of 340). The cause is not found yet.
 - **Menu folders moved by hand.** A TATE menu folder that was moved or renamed outside this script may
   not be recognised at the next Install. Change the folder names in this script (*Advanced options*).
-- **Carnival and Gorf (Program 1) with added flip need the official MRA.** These two entries are made
-  on the MiSTer from the official MRA. They are left out when that file is missing or is a newer
-  version than the tested one.
-- **Atomiswave needs an SDRAM module and analogue video.** That is the official core's requirement,
-  with or without this script.
 
 Found something else? [Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues).

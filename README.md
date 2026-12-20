@@ -26,7 +26,11 @@ After update_all, run it again and press **Install** to pick up new games.
 ### Before the first run
 
 - Run update_all first. This script works from the cores and MRAs already on the MiSTer.
-- ROM files are not part of this script. Games without their ROM files are listed, and don't start.
+- ROM files are not part of this script, and games without their ROM files don't start. This script can check
+  for them: its *Only games with ROMs* option moves games with missing ROMs out of the menus into
+  *Other vertical games / Missing ROMs*, and its *Show missing games* report lists each game and what it lacks.
+- This script can also set up more core authors for update_all. Its *Extra core authors* option, under
+  *Advanced options*, adds a downloader .ini file for each author selected.
 - The MiSTer needs a network connection for the first run, and for Install when *Modified core files*
   is selected (about 90 MB, once).
 - The first Install takes about 6 minutes.

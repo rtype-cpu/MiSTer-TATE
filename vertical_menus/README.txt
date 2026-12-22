@@ -18,8 +18,9 @@ Menu
     Folders               the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
                           decade, maker, genre, core, players, fix), New games folder
     Extras                Super Attract Mode, Extra core authors
-    Updates and status    Check for updates (asks GitHub for a newer script and game data; asks before
-                          downloading), Auto-update at start (saved at once), Show status
+    Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
+                          download that was cut off goes on from there), Auto-update at start (saved at once),
+                          Show status (can save a report)
   Install                 applies the selections at once (they are saved only here)
   Remove                  takes out what Install added
   Exit                    leaves at once without installing; changes not installed are dropped
@@ -266,14 +267,15 @@ Saved settings of the original games
   Flipped menu copies use the core's default buttons, not maps saved for the original game.
 
 Remove
-  A window of parts to select: TATE menus (selected at the start), Changed settings and saves,
-  Core author .inis, The script itself (takes everything else with it), or Remove everything.
+  A red screen of parts to select: TATE menus (selected at the start), Settings and saves (the changed ones),
+  Core author files, The script (takes everything else with it), or Everything. It lists what goes and what
+  stays, and asks once more before it removes anything.
   TATE menus: deletes both menu folders with their copies, the RT- cores Install added, the settings files (.CFG) and
   start-up saves (.nvm), and the script's block in MiSTer.ini (with the copy of MiSTer.ini Install kept, once the
   block is out). Games an older version had hidden show again.
   Only files Install made, and only while they are still what Install wrote. A .CFG or .nvm file that
   was there before Install is never deleted, also when it is identical to the TATE one. Files that changed since
-  (core options you saved, saves from playing) stay unless Changed settings and saves is selected; kept
+  (core options you saved, saves from playing) stay unless Settings and saves is selected; kept
   ones can be removed by a later Remove (the line shows while there are any). Saves put in by a version before 14 December 2026 have no such record and always stay (update.log
   lists them). Unselecting one menu and pressing Install does the same for that menu and deletes its changed files
   too, without asking (the window after Install says how many). Deleted changed .CFG and .nvm
@@ -281,7 +283,7 @@ Remove
   put changed settings back; played saves come back by themselves.
   Stays: official games, cores and ROMs, all other files and MiSTer.ini lines, the DIP settings and
   button maps the MiSTer saved for the TATE copies, and this script with its downloaded cores, log and
-  backups (unless The script itself is selected: its save backups then move to config/vertical_menus-backups).
+  backups (unless The script is selected: its save backups then move to config/vertical_menus-backups).
 
 Extra core authors (Options, Extras)
   Arcade cores outside the official list. Install writes one file per selected author,

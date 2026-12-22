@@ -9,6 +9,7 @@ import json, os, random, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import vm as V
+import fbsheet as S
 
 VM = [sys.executable, "-m", "vm"]      # run in HERE: as a module Python keeps it compiled (as a file it compiles it at every call, ~1 s on the MiSTer)
 def vm(*a, ticks=None):
@@ -17,15 +18,15 @@ def vm(*a, ticks=None):
     r = subprocess.run(VM + list(a), cwd=HERE, capture_output=True, text=True, env=env)
     return (r.stdout + r.stderr).strip()
 
-def vm_live(scr, title, *a, ticks=None):
+def vm_live(scr, title, *a, ticks=None, draw=None):
     """vm.py with the progress screen: its "\x01P done total step" lines move the bar (never backwards), "\x01L" (the checklist)
-    and "\x01I key" (the current line) draw the checklist, the rest is its report. A reader thread, so the
+    and "\x01I key" (the current line) draw the checklist (draw(state) instead of the meters when given), the rest is its report. A reader thread, so the
     elapsed time still moves during a long quiet step"""
     import threading, queue
     env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
     working(True)       # until the next question: a second copy started meanwhile leaves this one alone
-    busy(scr, title, 0, 1, step="Starting")
+    show = draw or (lambda st: meters(scr, title, st))
     p = subprocess.Popen(VM + list(a), cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, env=env, bufsize=1)
     q = queue.Queue()
@@ -34,7 +35,7 @@ def vm_live(scr, title, *a, ticks=None):
         q.put(None)
     threading.Thread(target=reader, daemon=True).start()
     out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.monotonic(), "log": [], "spin": 0, "done": False}
-    drawn = 0.0
+    drawn = 0.0; show(st)
     while True:
         try: line = q.get(timeout=1)
         except queue.Empty: line = ""
@@ -61,10 +62,9 @@ def vm_live(scr, title, *a, ticks=None):
             if ERR.search(line): st["probs"] += 1
         if not q.empty() and time.time() - drawn < 0.2: continue      # lines waiting: draw at most 5 times a second
         drawn = time.time(); st["spin"] += 1
-        if st["items"]: meters(scr, title, st)
-        else: busy(scr, title, st["f"], 1, step=st["step"])
+        show(st)
     p.wait(); _last_rc[0] = p.returncode
-    if st["items"] and p.returncode == 0 and not isinstance(scr, Plain): st["cur"] = len(st["items"]); st["done"] = True; st["f"] = 1.0; meters(scr, title, st)
+    if st["items"] and p.returncode == 0 and not isinstance(scr, Plain): st["cur"] = len(st["items"]); st["done"] = True; st["f"] = 1.0; show(st)
     flush_keys()        # keys pressed while it ran: dropped, not acted on in the next window
     return "".join(out).strip()
 
@@ -82,7 +82,7 @@ def result_of(out):
 _plain_item = [None]
 def plain_step(st):
     """the text menu's progress: one line per step"""
-    items, cur = st["items"], st["cur"]
+    items, cur = st["items"] or [], st["cur"]
     if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{int(100 * st['f']):>3}%] {items[cur][1]}", flush=True)
 
 METER = {"cores": "CORES", "other": "CHECK", "build": "", "cfg": "CFG", "clean": "CLEAN", "ini": "INI", "org": "ORG", "rm": "-",
@@ -101,7 +101,7 @@ def meters(scr, title, st):
     red for a menu being removed, the current one light blue with a spinner), what it is doing now, TOTAL, a rule, then a live
     log of the games and files as they go; a yellow problem count; "Don't turn off the MiSTer" """
     import fbmenu as F
-    items, cur = st["items"], st["cur"]
+    items, cur = st["items"] or [], st["cur"]
     if isinstance(scr, Plain): return plain_step(st)
     W, R = scr.cols, scr.rows; GREEN, GREY, RED = 0x55FF55, 0x606060, 0xFF5555
     F.panel(scr, "\u2550 " + title.upper() + " \u2550", V.mmss(time.monotonic() - st["t0"]), F.WHITE)
@@ -128,7 +128,7 @@ def meters(scr, title, st):
         if r < R - 6: meter(r, nm, fr, act, fin); r += 1
     now = items[cur][1] if 0 <= cur < len(items) else ""
     step = re.sub(r"^(CW|CCW): ", "", st["step"] or ""); step = re.sub(r"\s+[\d,.]+ (/|of) [\d,.]+( MB)?$", "", step).replace("linking files, ", "Organized: ")
-    say = (step[:1].upper() + step[1:]) if step and step not in ("Done", "Starting") else now
+    say = "Downloading " + cnt.group(0) if cnt and cnt.group(3) else (step[:1].upper() + step[1:]) if step and step != "Done" and (step != "Starting" or not now) else now
     scr.text(1, r, ("\u25ba " + say)[:W - 2] if say and not st["done"] else "", F.HEAD); r += 1
     f = st["f"] if st["done"] else min(st["f"], 0.99)
     meter(r, "TOTAL", f, False, st["done"]); r += 1
@@ -144,11 +144,11 @@ _last_rc = [0]
 ERR = re.compile(r"\w*Error\b|\berror:|failed|Could not|can't apply|SystemExit", re.I)
 EXC = re.compile(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b")      # the last line of a Python error: what went wrong
 
-def plain_error(text):
-    """the reason in plain words for the errors a MiSTer can run into, or None"""
-    if re.search(r"Errno 28\b|No space left", text): return "The MiSTer's storage is full. Free some space and run Install again."
-    if re.search(r"Errno 30\b|Read-only file system", text): return "The MiSTer's storage can't be written (read-only). Restart the MiSTer; if it stays, check the SD."
-    if re.search(r"Errno 5\b|Input/output error", text): return "The MiSTer's storage gave a read or write error. Check the SD, then try again."
+def storage_error(text):
+    """the storage errors a MiSTer can run into: ([what happened], [what to do]), or None"""
+    if re.search(r"Errno 28\b|No space left", text): return ["The storage is full."], ["- free some space"]
+    if re.search(r"Errno 30\b|Read-only file system", text): return ["The storage can't be written (read-only)."], ["- restart the MiSTer", "- if it stays, check the storage"]
+    if re.search(r"Errno 5\b|Input/output error", text): return ["The storage gave a read or write error."], ["- check the storage"]
     return None
 
 def report_errors(lines):
@@ -160,50 +160,67 @@ def report_errors(lines):
             j = i + 1
             while j < len(lines) and not EXC.match(lines[j]): j += 1
             if j < len(lines): out.append(lines[j]); i = j + 1; continue
-        elif l and ERR.search(l) and not l.startswith('File "'): out.append(l)
+        elif l and ERR.search(l) and not l.startswith(('File "', "WARNING")): out.append(l)
         i += 1
     return list(dict.fromkeys(out))
-def outcome(what, report):
-    """the Done window: "Installed with no errors." and the time, or the errors (one per line) and where the whole report is,
-    so a user can attach it to a bug report. The whole report goes to last_<what>.txt next to the script"""
-    path = os.path.join(HERE, f"last_{what.lower()}.txt"); saved = True
+
+ISSUES = "github.com/rtype-cpu/ MiSTer-TATE/issues"
+def kept_report(what, report):
+    """the whole report in last_<what>.txt next to the script, for a bug report: the lines that say where it is ([] when it can't be written)"""
+    f = f"last_{what.lower()}.txt"
     try:
-        with open(path, "w") as f: f.write(report + "\n")
-    except OSError: saved = False
-    lines = [l.strip() for l in report.splitlines()]
-    took = next((l for l in lines if re.match(r"(Install|Remove) took ", l)), "")
-    errs = [e for e in report_errors(lines) if not e.startswith("WARNING")]      # warnings have their own (yellow) lines
-    warns = list(dict.fromkeys(l for l in lines if l.startswith("WARNING")))
-    if _last_rc[0] and not errs: errs = [l for l in lines if l][-3:] or [f"{what} stopped (exit code {_last_rc[0]})"]
-    past = {"Install": "Installed", "Remove": "Removed"}[what]
-    blocks = []        # per menu: what this Install did (Install only; the numbers come from vm.py's per-menu line)
-    for l in lines if what == "Install" else []:
+        with open(os.path.join(HERE, f), "w") as o: o.write(report + "\n")
+    except OSError: return []
+    return ["- whole report: Scripts/ vertical_menus/ " + f]
+
+def took(lines): return next((m.group(1) for m in (re.match(r"(?:Install|Remove) took (.*)", l) for l in lines) if m), "")
+
+def shown_dir(name): return name.lstrip("_")      # as the MiSTer's menu shows a folder
+
+def install_rows(checks, report, saved):
+    """Install finished: the games of each menu, problems, new games, where the menus are. The numbers come from vm.py's report"""
+    lines = [l.strip() for l in report.splitlines()]; errs = report_errors(lines)
+    warns = [l[len("WARNING:"):].strip() for l in dict.fromkeys(lines) if l.startswith("WARNING")]; bad = len(errs) + len(warns)
+    rows = [(f"! Installed, {bad} problem{'s' * (bad > 1)}", S.WARN) if bad else ("\u221a Installed, no errors", S.OK)]
+    if took(lines): rows.append({"k": "Time", "v": took(lines)})
+    miss = []; on = []; M = ""
+    for l in lines:
         m = re.match(r"(.+): (\d+) already (CW|CCW), (\d+) by settings, (\d+) via modified cores$", l)
         if m:
-            n, up, M, bs, cu = m.group(1), int(m.group(2)), m.group(3), int(m.group(4)), int(m.group(5))
-            blocks.append(f"{n} installed\n{up:,} already {M} upright\n\x01+{bs:,} now {M} by settings\n\x01+{cu:,} via modified cores\n{up + bs + cu:,} {M} games in total")
+            up, bs, cu = int(m.group(2)), int(m.group(4)), int(m.group(5)); M = m.group(3); on.append(m.group(1))
+            rows += [{"gap": .5}, {"h": f"{M} MENU"}, {"k": "Games", "v": f"{up + bs + cu:,}"}, {"k": f"{M} already", "v": f"{up:,}"},
+                     {"k": "By settings", "v": f"+{bs:,}"}, {"k": "By modified cores", "v": f"+{cu:,}"}]
+        m = re.match(r"Other folder: \d+ games \((\d+) with missing ROMs", l)
+        if m: miss.append((M, int(m.group(1))))
         m = re.match(r"(_.+): removed \d+ files$", l)
-        if m: blocks.append(f"\x03{m.group(1)} removed")
-        if re.match(r"Game data updated to ", l): blocks.append(l + "\n(needed for the newer\nmodified cores)")
+        if m: rows += [{"gap": .5}, (f"{shown_dir(m.group(1))} removed", S.BAD)]
         m = re.match(r"(\d+) settings and save files changed since Install: deleted", l)
-        if m: blocks.append(f"Removed {m.group(1)} per-game settings\n(a backup is kept)")
-    menus = "".join("\n\n" + b for b in blocks)
-    wtext = "".join("\n\x02- " + w[len("WARNING:"):].strip() for w in warns)
-    if not errs and warns:
-        text = f"\x02{past}, with {len(warns)} warning{'s' * (len(warns) > 1)}:" + wtext + menus + (f"\n\n{took}." if took else "")
-    elif not errs:
-        text = f"\x01{past} with no errors." + menus + (f"\n\n{took}." if took else "")
-        if any(re.match(r"downloader: added \d+ core author", l) for l in lines):
-            text += "\n\nNew core authors added:\nrun update_all from the\nScripts menu, then Install\nagain for their games."
-        if what == "Remove":
-            text += "\n\n" + "\n".join("- " + l for l in lines if l and not re.match(r"(Install|Remove) took ", l))
-    else:
-        head = f"{what} stopped with an error:" if _last_rc[0] else f"{past} with {len(errs)} error{'s' * (len(errs) > 1)}:"
-        why = plain_error("\n".join(lines))
-        text = head + ("\n\x03" + why if why else "") + "\n" + "\n".join("- " + e for e in errs) + wtext
-        if saved: text += f"\n\nWhole report:\nScripts/vertical_menus/\nlast_{what.lower()}.txt"
-        text += "\n\nReport it at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues" + ("\n(attach the report)" if saved else "") + menus
-    return text
+        if m: rows.append(f"- {m.group(1)} changed settings and saves deleted, a backup is kept")
+        m = re.match(r"Game data updated to (\S+?):? ?", l + " ")
+        if m: rows += [{"gap": .5}, f"- game data {m.group(1)} came first: the newer modified cores need it"]
+    rows += [{"gap": .5}, {"h": "PROBLEMS"}] + [("- " + w, S.WARN) for w in warns] + [("- " + e, S.BAD) for e in errs]
+    rows += [{"k": f"{M}: missing ROMs", "v": n, "c": S.WARN} for M, n in miss] + (["- those games are in Other"] if miss else [])
+    if not bad and not miss: rows.append("- none")
+    if bad: rows += saved + ["- report it at " + ISSUES]
+    if checks.get("newdir") and on:
+        new = new_games(); names = list(dict.fromkeys(n for M in ("cw", "ccw") for n in new.get(M, [])))
+        rows += [{"gap": .5}, {"h": "NEW GAMES"}] + (["- " + n for n in names] + ["- also in the New games folder"] if names else ["- none this time"])
+    if on: rows += [{"gap": .5}, {"h": "WHERE TO FIND THEM"}, "- MiSTer main menu, folder"] + [("  " + shown_dir(d), S.OK) for d in on]
+    if any(re.match(r"downloader: added \d+ core author", l) for l in lines):
+        rows += [{"gap": .5}, {"h": "NEXT"}, "- run update_all for the new core authors", "- then Install again for their games"]
+    return rows
+
+NOTHING = "Nothing was changed."       # vm.py says so when it stopped before the first change; what to do follows
+def install_failed(scr, report, buttons):
+    """Install stopped: why, what it left, what to do. The number of the button"""
+    lines = [l.strip() for l in report.splitlines() if l.strip()]; saved = kept_report("Install", report)
+    stop = next((l for l in reversed(lines) if NOTHING in l), None)
+    if stop:
+        why, todo = [x.strip() for x in stop.split(NOTHING, 1)]
+        return trouble(scr, "Install", [why], ["- nothing"], ["- " + t for t in re.split(r"(?<=\.) ", todo) if t] or ["- then try again"], buttons)
+    why, todo = storage_error("\n".join(lines)) or (report_errors(lines) or lines[-3:] or [f"Exit code {_last_rc[0]}"], [])
+    return trouble(scr, "Install", why + ["Install stopped partway."], ["- the TATE menus may be incomplete", "- original games are untouched"],
+                   todo + ["- then Install again"] + saved + ([] if todo else ["- report it at " + ISSUES]), buttons)
 
 # The Screen line: CW -> CCW -> normal -> CW (CW and CCW are 180 apart, so a flipped screen is one press away)
 ROT_NEXT = {"cw": "ccw", "ccw": "0", "0": "cw"}
@@ -308,11 +325,21 @@ def scan_roms(scr, checks, fresh=False):
         for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-3]]: del _cache[k]     # k[-3]: the romcheck flag (k[-1] is noalt)
     global _progress
     if scanned(checks) is None:
-        _progress = lambda n, total: busy(scr, "Scanning ROMs...", n, total)
+        if isinstance(scr, Plain): print("Looking for ROM files...", flush=True)
+        spin = iter(range(10 ** 9))
+        _progress = lambda n, total: progress(scr, "ROM scan", [{"chk": "run", "t": "Looking for ROM files"}, {"gap": .5}, {"bar": n / total}, f"{n:,} of {total:,} games", {"gap": .5},
+                                                                "- only looks, changes nothing"], next(spin))
         try: tally(dict(checks, romcheck=True))
         finally: _progress = None; flush_keys()
     _cache["scan_at"] = time.strftime("%H:%M")
     return scanned(checks)
+
+def scan_done(scr, checks):
+    """the page after Scan now"""
+    miss = scanned(checks) or {}; ms = [(m, len(miss.get(m, []))) for m in ("cw", "ccw") if checks[m] or not (checks["cw"] or checks["ccw"])]; n = sum(x for _, x in ms)
+    page(scr, "ROM scan", [("! Some games have no ROMs", S.WARN) if n else ("\u221a Every game has its ROMs", S.OK), {"gap": .5}, {"h": "MISSING"}]
+         + [{"k": f"{m.upper()} menu", "v": x, "c": S.WARN if x else S.OK} for m, x in ms] + [{"gap": .5}, {"h": "WHAT TO DO"}]
+         + (["- run update_all to get them", "- names: Show missing games", "- Only games with ROMs leaves them out"] if n else ["- nothing"]), ["OK"])
 
 def scan_line(checks):
     m = scanned(checks)
@@ -902,33 +929,24 @@ def page_key(raw, on_item):
     if raw in F.KEY_PGUP or (on_item and raw in F.KEY_LEFT): DESC["pg"] = (DESC["pg"] - 1) % DESC["n"]; return True
     return False
 
-_plain_step = [None]
-def busy(scr, text, n=None, total=None, step=None):
-    """a wait box; with n/total (the ROM scan) a bar and "N / total games" under the text;
-    with step (Install / Remove) a bar, the percentage and what is being done now"""
+def busy(scr, text):
+    """a wait box"""
     import fbmenu as F
-    pct = f"{int(100 * min(n, total) / total)}%" if total and step is not None else ""
-    if isinstance(scr, Plain):
-        if step is None: print(text + (f" {n} / {total} games" if total else ""), flush=True)
-        elif step != _plain_step[0]: _plain_step[0] = step; print(f"  [{pct:>4}] {step}", flush=True)
-        return
-    W, R = scr.cols, scr.rows; r0 = R // 2 - 3; h = (9 if step is not None else 6) if total else 4
-    scr.clear(F.BG); F.strip(scr, r0, r0 + h)
-    scr.text(2, r0 + 1.5, text[:W - 4], F.WHITE)
-    if total:
-        scr.box(2, r0 + 3, W - 2, r0 + 4, F.BG)                           # the bar's track
-        scr.box(2, r0 + 3, 2 + int((W - 4) * min(n, total) / total), r0 + 4, F.WHITE)     # whole cells: fill() takes ints
-        if step is None: scr.text(2, r0 + 4.5, f"{n} / {total} games"[:W - 4], F.WHITE)
-        else:
-            scr.text(2, r0 + 4.5, pct, F.YEL)
-            for i, l in enumerate(F.wrap(step, W - 4)[:2]): scr.text(2, r0 + 6 + i, l, F.HELP)
-    scr.flush()
+    if isinstance(scr, Plain): print(text, flush=True); return
+    r0 = scr.rows // 2 - 3
+    scr.clear(F.BG); F.strip(scr, r0, r0 + 4); scr.text(2, r0 + 1.5, text[:scr.cols - 4], F.WHITE); scr.flush()
+
+def progress(scr, title, rows, spin=0, **o):
+    """a page without buttons: work under way"""
+    if not isinstance(scr, Plain): S.draw(scr, title, rows, spin=spin, **o)
 
 class Plain:   # no framebuffer (or VM_PLAIN=1): the same choices as numbered text
     cols, rows = 60, 24
-    def close(self, goodbye=None): pass
+    def close(self, keep=False): pass
 
-BYE = "Back to the Scripts menu..."      # left on the screen at Exit, while back_to_menu() presses the key the MiSTer waits for
+def goodbye(scr, dropped):
+    """left on the screen at Exit, while back_to_menu() presses the key the MiSTer waits for"""
+    S.draw(scr, "Goodbye", ["Back to the Scripts menu..."] + ([{"gap": .5}, ("Changes were not installed", S.WARN), "- open the script again and press Install to use them"] if dropped else []), logo=True)
 
 def launcher():
     """the pid of the MiSTer's script wrapper (/tmp/script, run by agetty on tty2), when the Scripts menu started us, else None"""
@@ -968,14 +986,23 @@ def back_to_menu(wrapper):
     finally:
         os._exit(0)
 
-def ask(scr, title, body, buttons, sel=0):
+def page(scr, title, rows, buttons, sel=0, **o):
+    """a page that waits for one of its buttons: its number, or None for B"""
     working(False)      # the work before it is saved (the ticks after an Install): a second copy may end this one now
-    if isinstance(scr, Plain):
-        print(f"\n== {title} ==\n{body.replace(chr(1), '').replace(chr(2), '')}")
-        if len(buttons) == 1: input(f"[{buttons[0]}] "); return 0
-        a = input(" / ".join(f"{i + 1}={b}" for i, b in enumerate(buttons)) + ": ").strip()
-        return int(a) - 1 if a.isdecimal() and 0 < int(a) <= len(buttons) else None
-    import fbmenu as F; return F.dialog(scr, title, body, buttons, sel)
+    if not isinstance(scr, Plain): return S.ask(scr, title, rows, buttons, sel, **o)
+    print(f"\n== {title} ==\n{S.as_text(rows)}")
+    if len(buttons) == 1: input(f"[{buttons[0]}] "); return 0
+    a = input(" / ".join(f"{i + 1}={b}" for i, b in enumerate(buttons)) + ": ").strip()
+    return int(a) - 1 if a.isdecimal() and 0 < int(a) <= len(buttons) else None
+
+def ask(scr, title, body, buttons, sel=0):
+    """a page of plain text; a line starting with \\x01 is green, \\x02 yellow, \\x03 red"""
+    return page(scr, title, [{"gap": .5} if not l else (l[1:], HELPCOL[l[0]]) if l[0] in HELPCOL else l for l in body.split("\n")], buttons, sel)
+
+def trouble(scr, title, what, changed, todo, buttons=("OK",)):
+    """every error: what happened, what changed, what to do"""
+    return page(scr, title, [(what[0], S.BAD), *what[1:], {"gap": .5}, {"h": "WHAT CHANGED"}, *changed, {"gap": .5}, {"h": "WHAT TO DO"}, *todo], buttons,
+                right="Problem", rcol=0xFFB0A0, back=buttons[-1].lower() if len(buttons) > 1 else "back")
 
 def open_screen(rot):
     if os.environ.get("VM_PLAIN") or not os.path.exists("/dev/fb0"): return Plain()
@@ -989,40 +1016,44 @@ def open_screen(rot):
 
 # ---------------------------------------------------------------- actions
 def do_install(scr, checks, st):
-    """True once installed (False: nothing to do, or cancelled)"""
-    sm = st["state"]["menus"]
-    if not (checks["cw"] or checks["ccw"] or sm["cw"]["installed"] or sm["ccw"]["installed"]):
-        ask(scr, "Install", "Select the CW or CCW menu first.", ["OK"]); return False
-    t = ticks_of(checks)
-    gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
-    busy(scr, "Reading...")             # at once (reading the settings files takes a moment): a second press waits for the question
-    opts = []
-    for q, menus in ((ask_settings, gone), (ask_back, new)):
-        o = q(scr, menus) if menus else []
-        if o is None: return False
-        opts += o
-    out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
-    ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
-    version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
-    newdata = version is not None      # data_first: this menu still holds the old groups and fixes
-    recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
-    if ok:
-        s = V.settings(); s.update(t)
-        if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
-        else: s.pop("tally_at_install", None)
-        save_settings(scr, s); _cache.pop("at_install", None)
-    ask(scr, "Done" if ok else "Install failed", outcome("Install", report), ["OK"])
-    if newdata:     # counted again with the new game data, as after Check for updates
-        if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps(checks)      # a failed Install: the choices not installed yet stay
-        restart(scr)
-    if not ok: forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
-    return ok      # a failed Install isn't done: "Changes not installed yet" stays
+    """True once installed (False: nothing to do, cancelled or failed)"""
+    while True:
+        sm = st["state"]["menus"]
+        if not (checks["cw"] or checks["ccw"] or sm["cw"]["installed"] or sm["ccw"]["installed"]):
+            page(scr, "Install", [("No menu is selected.", S.WARN), {"gap": .5}, "- turn on the CW or CCW menu", "- then Install"], ["OK"]); return False
+        t = ticks_of(checks)
+        gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
+        busy(scr, "Reading...")             # at once (reading the settings files takes a moment): a second press waits for the question
+        opts = []
+        for q, menus in ((ask_settings, gone), (ask_back, new)):
+            o = q(scr, menus) if menus else []
+            if o is None: return False
+            opts += o
+        out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
+        ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
+        version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
+        newdata = version is not None      # data_first: this menu still holds the old groups and fixes
+        recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
+        if ok:
+            s = V.settings(); s.update(t)
+            if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
+            else: s.pop("tally_at_install", None)
+            save_settings(scr, s); _cache.pop("at_install", None)
+            page(scr, "Install finished", install_rows(checks, report, kept_report("Install", report)), ["OK"])
+        again = not ok and install_failed(scr, report, ["OK"] if newdata else ["Try again", "Back"]) == 0
+        if newdata:     # counted again with the new game data, as after Check for updates
+            if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps(checks)      # a failed Install: the choices not installed yet stay
+            restart(scr)
+        if ok: return True
+        forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
+        if not again: return False
 
 def save_settings(scr, s):
     """settings.json written; on full, read-only or failing storage a note instead of a crash. True once saved"""
     try: V.save_settings(s); return True
     except OSError as e:
-        ask(scr, "Settings not saved", f"settings.json could not be written ({e.strerror or e}). The storage may be full or read-only.", ["OK"])
+        why, todo = storage_error(str(e)) or ([str(e.strerror or e)], ["- try again"])
+        trouble(scr, "Settings", ["The settings could not be saved.", *why], ["- the change counts until Exit", "- the saved settings stay as they were"], todo)
         return False
 
 def flush_keys():
@@ -1085,7 +1116,7 @@ def ini_block_ok():
     except (OSError, AttributeError): return False
     return text.count(V.MARK_A) == 1 and text.count(V.MARK_B) == 1 and text.index(V.MARK_A) < text.index(V.MARK_B)
 
-def status_text(rows, w=29):
+def status_text(rows, w):
     out = []
     for k, val, _ in rows:
         if k == "#": out.append(("" if not out else "\n") + val); continue
@@ -1103,92 +1134,173 @@ def save_report(st, checks, rows):
 
 def show_status(scr, st, checks):
     busy(scr, "Reading the status...")
-    rows = status_rows(st, checks)
-    while True:
-        b = ask(scr, "Status", status_text(rows, scr.cols - 4 if not isinstance(scr, Plain) else 40), ["Back", "Save report"])      # dialog() wraps at cols - 4
-        if b != 1: return
+    rows = status_rows(st, checks); col = {"ok": S.OK, "warn": S.WARN, "bad": S.BAD}; shown = []
+    for k, v, c in rows: shown += ([{"gap": .5}, {"h": v}] if k == "#" else [{"k": k, "v": v, "c": col.get(c)}])
+    while page(scr, "Status", shown, ["Back", "Save report"]) == 1:
         try:
             busy(scr, "Saving the report...")
             p = save_report(st, checks, rows)
-            ask(scr, "Report saved", f"Saved as\nScripts/vertical_menus/\n{os.path.basename(p)}\n\nThis page, the settings\nand the last Install log.\n\nReport a problem at:\ngithub.com/rtype-cpu/\nMiSTer-TATE/issues", ["OK"])
-        except OSError as e: ask(scr, "Report", f"Could not write the report: {e}", ["OK"])
+            page(scr, "Report saved", [("\u221a Report saved", S.OK), {"gap": .5}, {"h": "FILE"}, "Scripts/vertical_menus/", os.path.basename(p), {"gap": .5}, {"h": "WHAT'S IN IT"},
+                                       "- this page and the settings", "- the last Install log", {"gap": .5}, {"h": "REPORT A PROBLEM"}, ISSUES], ["OK"])
+        except OSError as e:
+            why, todo = storage_error(str(e)) or ([str(e)], ["- try again"])
+            trouble(scr, "Report", ["The report could not be saved.", *why], ["- nothing"], todo)
 
 def vline(v=None):
     v = v or V.versions()
     return f"Script {v.get('script') or '?'} / Games {v.get('data') or '?'} / Cores {v.get('cores') or 'none yet'}"
 
-def ver_table(have, lt, unknown="?"):
-    """each part the updates know: what this MiSTer has and the latest published (proof it is the latest). Fits the turned screen"""
-    rows = [("Script", "script"), ("Game data (game list,\nMRAs, fixes, saves)", "data"), ("Modified cores", "cores")]
-    out = []
-    for name, k in rows:       # green when installed is the latest; otherwise the latest line is yellow
-        h, l = have.get(k) or "", (lt.get(k) or {}).get("version") or ""
-        same = bool(h) and h == l; a, b = ("\x01", "\x01") if same else ("", "\x02")      # (Python 3.9: no backslash inside f-string {})
-        out.append(f"{name}:\n{a}installed {h or ('not yet' if k == 'cores' else '?')}\n{b}latest {l or unknown}")
-    return "\n\n".join(out)
+# ---------------------------------------------------------------- updates
+PARTS = {"script": "Script", "data": "Game data", "cores": "Modified cores"}
+_notes = [None]         # the published script's version and notes, from the last check
 
-def data_note(u):
-    n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
-    off = f" Official core flips {u['to_official']} games." if u.get("to_official") else ""
-    return f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else "") + "." + off + " Press Install to apply."
+def vm_wait(tick, *a):
+    """vm.py's answer (a dict, {} for none); tick(n) draws the waiting page meanwhile"""
+    p = subprocess.Popen(VM + list(a), cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True); n = 0
+    while True:
+        try: out = p.communicate(timeout=0.3)[0]; break
+        except subprocess.TimeoutExpired: n += 1; tick(n)
+    try: r = json.loads(out)
+    except ValueError: return {}
+    if r.get("ok") and "latest" in r: _notes[0] = r["latest"]["script"]
+    return r
+
+def ver_rows(have, lt):
+    """each part: what is installed and, when it is newer, the published version"""
+    rows = []
+    for k, name in PARTS.items():
+        h, l = have.get(k) or "", (lt.get(k) or {}).get("version") or ""
+        if h == l or k == "cores": rows += [{"k": name, "v": "none yet" if not h else "up to date" if h == l else "at Install", "c": None if not h else S.OK if h == l else S.WARN}, (f"  {h or 'Install gets them'}", S.SOFT)]
+        else:
+            rows += [{"k": name, "v": "new", "c": S.WARN}, f"  {h or 'none'} \u25ba {l}"]
+            n = [f"{lt[k][x]} {w}" for x, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "gone")) if lt[k].get(x)]
+            if n: rows.append(("  " + ", ".join(n), S.SOFT))
+    return rows
 
 def check_updates(scr):
-    """Check for updates (also what Auto-update at start does, without asking). True = the script changed: restart"""
-    busy(scr, "Checking for updates...")
-    try: r = json.loads(vm("checkupdate"))
-    except ValueError: r = {"ok": False, "why": "offline"}
-    if not r.get("ok"):
-        nr = r.get("why") == "norelease"
-        msg = ("No update is published yet. Try again later." if nr else
-               "Can't check for updates (offline?). Check the MiSTer's network connection and try again.")
-        msg += "\n\n" + ver_table(r.get("have") or V.versions(), {}, "none published" if nr else "can't check")
-        ask(scr, "Check for updates", msg, ["OK"]); return False
-    have, lt = r["have"], r["latest"]
-    if not (r["script"] or r["data"]):
-        msg = "Everything is up to date.\n\n" + ver_table(have, lt)
-        if r.get("data_blocked"): msg += f"\n\nGame data {lt['data']['version']} needs script {lt['data']['min_script']}."
-        if r.get("cores"): msg += f"\n\nA newer cores pack ({lt['cores']['version']}) is downloaded at Install when a menu needs it."
-        ask(scr, "Check for updates", msg, ["OK"]); return False
-    body = []
-    if r["script"]: body.append(f"Script: {have['script']} installed, {lt['script']['version']} available."
-                                + (f" {lt['script']['notes']}" if lt["script"].get("notes") else ""))
-    if r["data"]:
-        d = lt["data"]; n = [f"{d[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if d.get(k)]
-        body.append(f"Game data: {have['data'] or 'none'} installed, {d['version']} available" + (": " + ", ".join(n) + " games." if n else "."))
-    if ask(scr, "Check for updates", "\n".join(body) + "\n\nDownload now?", ["Yes", "No"]) != 0: return False
+    """Check for updates. True: something was updated, the menu starts again"""
+    while True:
+        have = V.versions(); inst = [{"k": n, "v": have.get(k) or "none yet"} for k, n in PARTS.items()]
+        tick = lambda n: progress(scr, "Updates", [{"chk": "run", "t": "Asking GitHub"}, {"gap": .5}, {"h": "INSTALLED"}] + inst, n)
+        if isinstance(scr, Plain): print("Checking for updates...", flush=True)
+        tick(0); r = vm_wait(tick, "checkupdate"); flush_keys()
+        if r.get("why") == "norelease":
+            trouble(scr, "Updates", ["No update is published yet."], ["- nothing"], ["- try again later"]); return False
+        if r.get("ok"): break
+        if trouble(scr, "Updates", ["GitHub didn't answer.", "The MiSTer may be offline."], ["- nothing", "- the menus keep working"],
+                   ["- check the network cable or Wi-Fi", "- then try again"], ["Try again", "Skip"]) != 0: return False
+    have, lt = r["have"], r["latest"]; parts = [p for p in ("script", "data") if r[p]]; notes = lt["script"].get("notes") if r["script"] else ""
+    wait = ([("- game data " + lt["data"]["version"] + " needs script " + str(lt["data"]["min_script"]), S.WARN)] if r.get("data_blocked") else []) \
+        + (["- Install gets the newer cores when a menu needs them"] if r.get("cores") and have.get("cores") else [])
+    if not parts:
+        page(scr, "Updates", [("\u221a Everything is up to date", S.OK), {"gap": .5}, {"h": "INSTALLED"}] + ver_rows(have, lt) + wait, ["OK"]); return False
+    size = sum(lt[p].get("size") or 0 for p in parts); rows = [("An update is available", S.WARN), {"gap": .5}, {"h": "INSTALLED \u25ba LATEST"}] + ver_rows(have, lt) + wait
+    if size: rows += [{"gap": .5}, f"- download {size / 1048576:.2f} MB"]
+    buttons = ["Download"] + (["Notes"] if notes else []) + ["Later"]
+    while True:
+        b = page(scr, "Updates", rows, buttons, back="later")
+        if b is None or buttons[b] == "Later": return False
+        if buttons[b] == "Notes": page(scr, "What's new", [{"h": "SCRIPT " + lt["script"]["version"]}, notes], ["Back"]); continue
+        return bool(download_parts(scr, parts, lt))
+
+def updating(scr, parts, lt, i):
+    """the progress page of part i, for vm_live"""
+    names = [f"{PARTS[p]} {lt[p]['version']}" if p == "script" else PARTS[p] for p in parts]
+    def draw(st):
+        if isinstance(scr, Plain): return plain_step(st)
+        key = st["items"][st["cur"]][0] if st["items"] and 0 <= st["cur"] < len(st["items"]) else ""
+        what = "done" if st["done"] else {"dl": "downloading", "sha": "checking", "unpack": "unpacking"}.get(key, "starting"); mb = re.search(r"[\d.]+ of [\d.]+ MB", st["step"] or "")
+        S.draw(scr, "Updating", [{"chk": "done" if j < i or st["done"] and j == i else "run" if j == i else "todo", "t": n, "v": "done" if j < i else what if j == i else "waiting"} for j, n in enumerate(names)]
+               + [{"gap": .5}, {"h": what.upper()}, {"bar": st["f"]}, mb.group(0) if mb else {"gap": 1}, {"gap": .5}, ("Don't turn off the MiSTer", S.WARN)], spin=st["spin"])
+    return draw
+
+def note_update(u, was):
+    """what this update brought, for the page the restarted menu shows (the script's own part: vm.py's rollback marker)"""
+    try: rec = json.loads(os.environ.get("VM_UPDATED") or "{}")
+    except ValueError: rec = {}
+    if u["part"] == "data": rec.update(data=[was, u["version"]], backup=u.get("backup"), counts=[u.get(k) or 0 for k in ("new_games", "changed_games", "removed_games")], official=u.get("to_official") or 0)
+    os.environ["VM_UPDATED"] = json.dumps(rec)
+
+def download_parts(scr, parts, lt):
+    """download and put in place these parts, the script first. A failed one can be tried again. The parts that are in"""
     done = []
-    for part in ("script", "data") if r["script"] else ("data",):
-        if part == "data" and not r["data"]: continue
-        out = vm_live(scr, "Updating " + ("script" if part == "script" else "games"), "update", part)
-        u = result_of(out) or {"ok": False, "error": out[-300:]}
-        if not u.get("ok"):
-            ask(scr, "Check for updates", f"The {part} update failed; nothing was changed.\n" + str(u.get("error", "")), ["OK"]); break
-        done.append(u)
-    for u in done:
-        if u["part"] == "data": ask(scr, "Check for updates", data_note(u), ["OK"])
-    if any(u["part"] == "script" for u in done):
-        ask(scr, "Check for updates", f"The script restarts now with {lt['script']['version']}.", ["OK"]); return True
-    if done: return "\x00shown"      # new game data: the menu starts again, so every count uses it
-    return False
+    for i, part in enumerate(parts):
+        while True:
+            was = V.versions().get(part) or ""
+            out = vm_live(scr, "Updating", "update", part, draw=updating(scr, parts, lt, i)); u = result_of(out) or {"error": out[-300:]}
+            if u.get("ok"): note_update(u, was); done.append(part); break
+            if update_failed(scr, part, str(u.get("error") or ""), done, lt) != 0: return done
+    return done
 
-def auto_update(scr):
-    """at start: a short check (a few seconds at most); an update it finds is downloaded with the progress screen (a time limit
-    at start: Check for updates has none). The script restarts the menu; new game data too, so every count uses it"""
-    if not V.settings().get("auto_update", True): return None
-    busy(scr, "Checking for updates...")
-    try: r = json.loads(vm("autoupdate", "--check"))
-    except ValueError: return None
-    if not r.get("ok"): return None
+def update_failed(scr, part, err, done, lt):
+    """why a download failed, which parts are in, what to do. 0 = try again"""
+    import glob
+    try: got = max(os.path.getsize(p) for p in glob.glob(glob.escape(os.path.join(HERE, f".{part}.zip")) + ".*.part"))
+    except (ValueError, OSError): got = None
+    full = storage_error(err)
+    if full: why, todo = full[0] + [f"The {PARTS[part].lower()} update isn't in."], full[1] + ["- then try again"]
+    elif "damaged" in err: why, todo = ["The download is damaged.", "Its checksum is wrong."], ["- try again: it starts over"]
+    elif got is not None:
+        size = lt[part].get("size") or 0; why = ["The download stopped."] + ([f"{got / 1048576:.2f} of {size / 1048576:.2f} MB came in."] if size else [])
+        todo = ["- check the network", "- try again: it goes on from there"]
+    elif re.match(r"https?:", err): why, todo = ["GitHub doesn't have the file."], ["- try again later"]
+    else: why, todo = ["The download failed."] + ([err] if err else []), ["- check the network", "- then try again"]
+    return trouble(scr, "Updates", why, [f"- {PARTS[p].lower()}: " + (f"now {lt[p]['version']}" if p in done else "not changed") for p in ("script", "data")], todo, ["Try again", "Skip"])
+
+def auto_update(scr, tick):
+    """at start: a short check (a few seconds at most); an update it finds is downloaded with the progress page (a time limit
+    at start: Check for updates has none) and the menu starts again, so every count uses it. The word for the start page, and its colour"""
+    if not V.settings().get("auto_update", True): return "off", None
+    r = vm_wait(tick, "autoupdate", "--check")
+    if not r.get("ok"): return ("none published", None) if r.get("why") == "norelease" else ("offline", S.WARN)
     part = "script" if r.get("script") else "data" if r.get("data") else None
-    if not part: return None
-    out = vm_live(scr, "Updating script" if part == "script" else "Updating games", "update", part, "--start")
+    if not part: return "up to date", None
+    was = V.versions().get(part) or ""; lt = r["latest"]; parts = [p for p in ("script", "data") if r.get(p)]
+    u = result_of(vm_live(scr, "Updating", "update", part, "--start", draw=updating(scr, parts, lt, 0))) or {}
     working(False)      # nothing is asked when the download fails: a second copy must not be told that an Install runs
-    u = result_of(out) or {"ok": False}
-    if not u.get("ok"): return None          # offline or too slow: starts as before (Check for updates tries again)
-    if part == "script": busy(scr, f"Updated to {u['version']}. Restarting..."); return "restart"
-    return "restart:" + data_note(u)
+    if not u.get("ok"): return "failed", S.WARN          # offline or too slow: starts as before (Check for updates tries again)
+    note_update(u, was); restart(scr, u["version"] if part == "script" else None)
 
-LF_ = chr(10)
+# games.csv columns that decide how a game is turned: a game is "changed" when one of them is (as the release notes count)
+FIXCOLS = ("kind", "cw", "fix", "osd_bits", "cfg_suffix", "dip_default", "scaler_bits", "ccw", "modcore", "rbf", "fallback")
+def changed_games(backup):
+    """the new, changed and removed games of a game data update, by name: the game list against the one it replaced (None: no copy of it)"""
+    import csv
+    def read(d):
+        with open(os.path.join(d, "games.csv"), encoding="utf-8", newline="") as f: return {r["mra"]: r for r in csv.DictReader(f) if r.get("mra")}
+    try: old, now = read(os.path.join(backup or "", "vertical_menus")), read(HERE)
+    except (OSError, KeyError, UnicodeDecodeError, csv.Error): return None
+    names = lambda ms: sorted(os.path.basename(m)[:-4] for m in ms)
+    return (names(m for m in now if m not in old), names(m for m in now if m in old and any(now[m].get(c) != old[m].get(c) for c in FIXCOLS)),
+            names(m for m in old if m not in now))
+
+def update_record():
+    """what the update before this start brought: {} after an ordinary start"""
+    try: rec = json.loads(os.environ.pop("VM_UPDATED", None) or "{}")
+    except ValueError: rec = {}
+    try:
+        with open(V.UPDATED) as f: u = json.load(f)
+        rec["script"] = [u.get("from") or "?", u.get("to") or "?"]
+    except (OSError, ValueError): pass
+    return rec
+
+def updated_page(scr, rec):
+    """after an update: the versions, the games it added, changed and removed, the notes. True = Install now"""
+    v = V.versions(); lists = changed_games(rec.get("backup")) if rec.get("data") else None
+    counts = [len(x) for x in lists] if lists else rec.get("counts") or [0, 0, 0]; news = _notes[0] or {}; notes = []
+    if rec.get("script") and news.get("version") == v.get("script") and news.get("notes"): notes += [{"h": "SCRIPT " + v["script"]}, news["notes"], {"gap": .5}]
+    for name, x in zip(("NEW", "CHANGED", "REMOVED"), lists or ()):
+        if x: notes += [{"h": f"{name} GAMES ({len(x)})"}] + ["- " + n for n in x] + [{"gap": .5}]
+    rows = [("\u221a Update finished", S.OK), {"gap": .5}] + [{"k": PARTS[p], "v": v.get(p) or "?", "c": S.OK if rec.get(p) else None} for p in ("script", "data")]
+    if rec.get("data"):
+        rows += [{"gap": .5}, {"h": "GAMES IN THE LIST"}, {"k": "New", "v": f"+{counts[0]}", "c": S.OK}, {"k": "Changed", "v": counts[1]}, {"k": "Removed", "v": f"-{counts[2]}" if counts[2] else "0", "c": S.BAD if counts[2] else None}]
+        if rec.get("official"): rows.append(f"- {rec['official']} games move to an official core")
+    rows += [{"gap": .5}, "- Install applies it to the menus"]; buttons = ["Install now"] + (["Notes"] if notes else []) + ["Later"]
+    while True:
+        b = page(scr, "Updated", rows, buttons, back="later")
+        if b is None or buttons[b] == "Later": return False
+        if buttons[b] == "Install now": return True
+        page(scr, "What's new", notes, ["Back"])
 
 def load_state(st, start=False):
     """what is installed (vm.py state). What update_all changed (vm.py check: seconds on a full card, ~20 s cold) comes after,
@@ -1266,7 +1378,7 @@ def group_note(group, st, checks):
 
 def group_act(scr, st, checks, cnt, it):
     """A on a line of a group"""
-    if it == "romscan": scan_roms(scr, checks, fresh=True)
+    if it == "romscan": scan_roms(scr, checks, fresh=True); scan_done(scr, checks)
     elif it == "romlist":
         if scanned(checks) is None: scan_roms(scr, checks)
     elif it in ("name_cw", "name_ccw"): name_screen(scr, st, checks, cnt, it[5:])
@@ -1275,8 +1387,7 @@ def group_act(scr, st, checks, cnt, it):
     elif it == "autoupd": s = V.settings(); s["auto_update"] = not s.get("auto_update", True); save_settings(scr, s)      # saved at once, not at Install
     elif it == "authors": authors_screen(scr, st, checks, cnt)
     elif it == "checkupd":
-        r = check_updates(scr)
-        if r: restart(scr, r if isinstance(r, str) and r != "\x00shown" else None)      # the data note was shown already
+        if check_updates(scr): restart(scr, V.versions().get("script"))
     elif it == "status": show_status(scr, st, checks)
     elif not greyed(it, "", st, checks):
         checks[it] = not checks[it]
@@ -1311,7 +1422,7 @@ def set_name(scr, checks, menu, raw):
     ours = {x.lower() for x in (V.DIRS[menu], checks["names"][menu], V.load_manifest().get("dirs", {}).get(menu)) if x}
     if not bad and os.path.isdir(os.path.join(V.ROOT, n)) and n.lower() not in ours:     # the card ignores capitals: "_[ Tate CW ]" is this menu's own folder
         bad = f"{n} is already a folder on this MiSTer. Pick another name."
-    if bad: ask(scr, "Folder name", bad, ["OK"]); return False
+    if bad: trouble(scr, "Folder name", [bad], ["- nothing", "- the old name stays"], ["- pick another name"]); return False
     checks["names"][menu] = n; return True
 
 NEW_DIR = "_New since last Install"     # inside each TATE menu folder
@@ -1453,68 +1564,132 @@ def name_editor(scr, checks, menu):
         elif e["word"] == "Cancel": return False
         elif set_name(scr, checks, menu, name): return True
 
-# Remove: a window of selectable parts, "Remove everything" on top. The menus take their scaler lines,
+# Remove: a list of parts with ON / OFF buttons, "Everything" on top, in red. The menus take their scaler lines,
 # modified cores and SAM list with them (a menu without them would show games that don't start); changed settings and
 # saves go only with the menus (they are the menus' copies); the script itself goes last and takes everything with it.
+def in_red(scr, fn):
+    """fn() with the pages in Remove's red"""
+    if isinstance(scr, Plain): return fn()
+    import fbmenu as F
+    style = F.STYLE; F.use_style(S.red(style))
+    try: return fn()
+    finally: F.use_style(style)
+
 def remove_screen(scr, st, checks):
-    s = st["state"]; sm = s["menus"]; inst = [m for m in ("cw", "ccw") if sm[m]["installed"]]
-    busy(scr, "Reading...")             # at once: keys pressed while it reads are dropped, not taken by the window below
-    c = json.loads(vm("cfgcheck")); ncfg = sum(c[m]["changed"] for m in c)      # also those an earlier Remove kept: removable later
-    flush_keys()
-    nauth = sum(1 for v in V.authors_state().values() if v == "ours")
-    parts = [k for k, on in (("rm_menus", inst), ("rm_cfg", ncfg), ("rm_auth", nauth), ("rm_script", True)) if on]
-    sel = {"rm_menus": bool(inst), "rm_cfg": False, "rm_auth": False, "rm_script": False}
-    def fix(k):        # keep the choices consistent
-        if k == "rm_script" and sel["rm_script"]:
-            for p in parts: sel[p] = True        # no script left to remove the rest later
-        if k == "rm_cfg" and sel["rm_cfg"]: sel["rm_menus"] = True       # the saves are the menus' own copies
-        if k == "rm_menus" and not sel["rm_menus"]: sel["rm_cfg"] = sel["rm_script"] = False
-        if k == "rm_auth" and not sel["rm_auth"]: sel["rm_script"] = False
-    if isinstance(scr, Plain):
-        names = {"rm_menus": "TATE menus", "rm_cfg": "Changed settings, saves", "rm_auth": f"Core author .inis ({nauth})", "rm_script": "The script itself"}
-        print("\n== Remove ==\n" + "\n".join(f" {i + 1}  {names[p]}" for i, p in enumerate(parts)) + "\n a  Remove everything")
-        k = input("Remove which (numbers, a = all, Enter = cancel): ").strip().lower()
-        if not k: return None
-        for p in (parts if k == "a" else [parts[int(x) - 1] for x in k.replace(",", " ").split() if x.isdecimal() and 0 < int(x) <= len(parts)]):
-            sel[p] = True; fix(p)
-        sel["rm_menus"] = sel["rm_menus"] and bool(inst)
-    else:
-        mark = lambda k: "[X] " if sel[k] else "[ ] "
-        xl = {"rm_all": lambda: ("[X] " if all(sel[p] for p in parts) else "[-] " if any(sel[p] for p in parts) else "[ ] ") + "Remove everything",
-              "rm_menus": lambda: mark("rm_menus") + "TATE menus (" + " + ".join(m.upper() for m in inst) + ")",
-              "rm_cfg": lambda: mark("rm_cfg") + "Changed settings, saves",
-              "rm_auth": lambda: mark("rm_auth") + f"Core author .inis ({nauth})", "rm_script": lambda: mark("rm_script") + "The script itself",
-              "_stat": lambda: "Select what to remove"}
-        xd = {"rm_all": "- a complete uninstall",
-              "rm_menus": "- " + "\n- ".join(f"{s['names'][m]} {sm[m]['games']}" for m in inst) + " games\n- with their scaler lines,\n  modified cores, SAM list",
-              "rm_cfg": (f"- {ncfg} changed since Install\n- not selected: they stay\n  for a reinstall\n- selected: deleted, with\n  a backup" if inst else
-                         f"- {ncfg} kept by a Remove\n- selected: deleted, with\n  a backup"),
-              "rm_auth": f"- {nauth} rt-tate_*.ini files\n  in the downloader folder\n- the cores they brought\n  stay on the MiSTer\n- other .ini files stay",
-              "rm_script": "\x02- remove rt-tate-setup\n\x02- and its folder",
-              "Remove": "- remove what is selected", "Cancel": "- close, remove nothing"}
-        XS.update(rm_all="", rm_menus="Folders, links, copies", rm_cfg="Options and high scores", rm_auth="Only rt-tate_*.ini files", rm_script="")
-        def act(it, b):
-            if b: return b
-            if it == "rm_all":
+    """"gone" once the script itself was removed, "done" after a Remove, None when cancelled"""
+    return in_red(scr, lambda: remove_parts(scr, st, checks))
+
+def remove_parts(scr, st, checks):
+    while True:
+        s = st["state"]; sm = s["menus"]; inst = [m for m in ("cw", "ccw") if sm[m]["installed"]]
+        busy(scr, "Reading...")             # at once: keys pressed while it reads are dropped, not taken by the window below
+        c = json.loads(vm("cfgcheck")); ncfg = sum(c[m]["changed"] for m in c)      # also those an earlier Remove kept: removable later
+        flush_keys()
+        nauth = sum(1 for v in V.authors_state().values() if v == "ours")
+        parts = [k for k, on in (("rm_menus", inst), ("rm_cfg", ncfg), ("rm_auth", nauth), ("rm_script", True)) if on]
+        sel = {"rm_menus": bool(inst), "rm_cfg": False, "rm_auth": False, "rm_script": False}
+        names = {"rm_all": "Everything", "rm_menus": "TATE menus (" + " + ".join(m.upper() for m in inst) + ")", "rm_cfg": "Settings and saves",
+                 "rm_auth": f"Core author files ({nauth})", "rm_script": "The script"}
+        def flip(k):
+            if k == "rm_all":
                 full = all(sel[p] for p in parts)
                 for p in parts: sel[p] = not full
-            else: sel[it] = not sel[it]; fix(it)
-            return None
-        try: r = list_screen(scr, st, checks, lambda: tally(checks), ["rm_all"] + parts, ["Remove", "Cancel"], "Remove", act, xl, xd,
-                             lambda: "Removes rt-tate-setup too" if sel["rm_script"] else "", focus0=1)      # on the first part, not on Remove everything
-        finally:
-            for k in ("rm_all", "rm_menus", "rm_cfg", "rm_auth", "rm_script"): XS.pop(k, None)
-        if r != "Remove": return None
-    if not any(sel[p] for p in parts): ask(scr, "Remove", "Select something to remove first.", ["OK"]); return None
-    if sel["rm_script"] and ask(scr, "Remove everything", "This removes the menus and the script itself.\n\nRemove everything?", ["Yes", "No"]) != 0: return None
-    args = (["menus"] if sel["rm_menus"] or sel["rm_cfg"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
-    out = vm_live(scr, "Removing", "uninstall", *args)
-    if not sel["rm_script"]: load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
-    ask(scr, "Removed", outcome("Remove", out) if out else "Nothing was installed.", ["OK"])
-    return "gone" if sel["rm_script"] and _last_rc[0] == 0 else "done"
+                return
+            sel[k] = not sel[k]
+            if k == "rm_script" and sel[k]:
+                for p in parts: sel[p] = True        # no script left to remove the rest later
+            if k == "rm_cfg" and sel[k]: sel["rm_menus"] = bool(inst)       # the saves are the menus' own copies
+            if k == "rm_menus" and not sel[k]: sel["rm_cfg"] = False
+            if not sel[k]: sel["rm_script"] = False
+        def goes():
+            return ([f"{m.upper()} menu, {sm[m]['games']} games" for m in inst] + ([f"{s['modcores_added']} modified cores"] if s.get("modcores_added") else [])
+                    + (["the SAM game list"] if s.get("sam") else []) if sel["rm_menus"] else []) + ([f"{ncfg} changed settings, saves"] if sel["rm_cfg"] else []) \
+                + ([f"{nauth} core author files"] if sel["rm_auth"] else []) + (["the script itself"] if sel["rm_script"] else [])
+        def stays():
+            return ["original games and ROMs", "official cores"] + (["the TATE menus"] if inst and not sel["rm_menus"] else []) \
+                + ([("a backup of the settings" if sel["rm_cfg"] else f"{ncfg} changed settings, saves")] if ncfg else []) \
+                + (["core author files"] if nauth and not sel["rm_auth"] else []) + ([] if sel["rm_script"] else ["the script"])
+        if not (remove_plain if isinstance(scr, Plain) else remove_pick)(scr, parts, names, sel, flip, goes, stays): return None
+        g, k = goes(), stays()
+        args = (["menus"] if sel["rm_menus"] or sel["rm_cfg"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
+        out = vm_live(scr, "Removing", "uninstall", *args); there = os.path.isfile(os.path.join(HERE, "vm.py"))
+        if there: load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
+        lines = [l.strip() for l in out.splitlines() if l.strip()]
+        if _last_rc[0]:
+            why, todo = storage_error(out) or (report_errors(lines) or lines[-3:] or [f"Exit code {_last_rc[0]}"], [])
+            again = trouble(scr, "Remove", why + ["Remove stopped partway."], ["- part of the TATE menus may be gone", "- original games are untouched"],
+                            todo + (["- then Remove again"] if there else []) + (kept_report("Remove", out) if there else []) + ([] if todo else ["- report it at " + ISSUES]),
+                            ["Try again", "Back"] if there else ["OK"])
+            if there and again == 0: continue
+            return "done" if there else "gone"
+        page(scr, "Removed", removed_rows(lines, g, k, sel["rm_cfg"], sel["rm_script"]), ["OK"])
+        return "done" if there else "gone"
 
-def restart(scr, note=None):
-    if note: os.environ["VM_DATA_NOTE"] = note       # shown by the new process (the game data note)
+ROUTINE = re.compile(r"(_.+: removed \d+ files$|\d+ settings and save files changed|Remove took |downloader: removed|Scripts: removed|Save backups kept|_Arcade/cores: removed"
+                     r"|MiSTer SAM: |MiSTer\.ini: this script's|linux/user-startup\.sh)")
+def removed_rows(lines, gone, kept, cfg, script):
+    """Remove finished: what went, what stayed, where the backup is; what vm.py said beyond that comes first"""
+    more = [l for l in lines if not ROUTINE.match(l)]
+    return ([("! Removed, see NOTES", S.WARN) if more else ("\u221a Removed, no errors", S.OK)] + ([{"k": "Time", "v": took(lines)}] if took(lines) else [])
+            + ([{"gap": .5}, {"h": "NOTES"}] + [("- " + l, S.WARN) for l in more] if more else [])
+            + [{"gap": .5}, {"h": "REMOVED"}] + ["- " + l for l in gone] + [{"gap": .5}, {"h": "KEPT"}] + [("+ " + l, S.OK) for l in kept]
+            + ([{"gap": .5}, {"h": "BACKUP"}, "- config/ vertical_menus-backups" if script else "- Scripts/ vertical_menus/ backups", "- the next Install can put it back"] if cfg else [])
+            + ([{"gap": .5}, {"h": "TO GET IT BACK"}, "- github.com/rtype-cpu/ MiSTer-TATE"] if script else []))
+
+def remove_ask(scr, gone, script):
+    """the last question, starting on No"""
+    return page(scr, "Remove everything?" if script else "Remove?", [("This removes:", S.WARN)] + [("- " + l, S.BAD) for l in gone]
+                + [{"gap": .5}, "- the script closes after this" if script else "- Install makes the menus again"], ["Yes, remove", "No"], sel=1, back="no") == 0
+
+def remove_plain(scr, parts, names, sel, flip, goes, stays):
+    print("\n== Remove ==\n" + "\n".join(f" {i + 1}  {names[p]}" for i, p in enumerate(parts)) + "\n a  Everything")
+    k = input("Remove which (numbers, a = all, Enter = cancel): ").strip().lower()
+    if not k: return False
+    for p in parts: sel[p] = False
+    for p in (parts if k == "a" else [parts[int(x) - 1] for x in k.replace(",", " ").split() if x.isdecimal() and 0 < int(x) <= len(parts)]):
+        if not sel[p]: flip(p)
+    return bool(goes()) and remove_ask(scr, goes(), sel["rm_script"])
+
+def remove_pick(scr, parts, names, sel, flip, goes, stays):
+    """the parts with ON / OFF buttons; under them what goes and what stays, live. True = Remove them"""
+    import fbmenu as F
+    items = ["rm_all"] + parts; n = len(items); focus, btn = 1, 0      # on the first part, not on Everything
+    W, R = scr.cols, scr.rows; tall = R > 20; by = R - 2.25 if tall else R - 2
+    def line(i):
+        k = items[i]; y = (1.5 if tall else 1.25) + i; on = i == focus; face = F.STYLE["face"]
+        some = k == "rm_all" and any(sel[p] for p in parts); full = all(sel[p] for p in parts) if k == "rm_all" else sel[k]
+        word, colour = ("ON", face["on"]) if full else ("SOME", 0xA86400) if some else ("OFF", face["off"])
+        if on: scr.box(0, y, W, y + 1, F.shaded(F.SEL, PULSE[_pulse["n"] % len(PULSE)]) if _pulse["on"] else F.SEL)
+        scr.text(2, y, names[k], F.SELFG if on else F.FG); F.face(scr, W - 1, y, f" {word} ", face["lit"] if on else colour, 0x000000 if on else 0xFFFFFF)
+    def listed(y, head, ls, c, x, w):
+        if tall: F.head(scr, y, head); y += 1.1
+        else: scr.text(x, y, head, c); y += 1
+        for l in ls:
+            for j, part in enumerate(F.wrap(l, w - 2)): scr.text(x, y, ("  " if j else "- " if c == S.BAD else "+ ") + part, c); y += 1
+        return y
+    while True:
+        if not F.pending():
+            F.panel(scr, "Remove", "Select what goes", F.WHITE)
+            for i in range(n): line(i)
+            y = (1.9 if tall else 1.65) + n; g = goes() or ["nothing selected"]
+            if tall: listed(listed(y, "GOES", g, S.BAD if goes() else S.SOFT, 1, W - 2) + .3, "STAYS", stays(), S.OK, 1, W - 2)
+            else: listed(y, "GOES", g, S.BAD, 1, W // 2 - 2); listed(y, "STAYS", stays(), S.OK, W // 2, W - W // 2 - 1)
+            F.draw_buttons(scr, by, ["Remove", "Cancel"], btn, active=focus == n)
+            F.hint_bar(scr, [("A", "on/off" if focus < n else "press"), ("B", "cancel")] + ([("<>", "choose")] if focus == n else [])); scr.flush()
+            _pulse["draw"] = (lambda: line(focus)) if focus < n else lambda: None
+        raw = next_key(scr)
+        if raw in F.KEY_UP: focus = (focus - 1) % (n + 1)
+        elif raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (n + 1)
+        elif raw in F.KEY_LEFT + F.KEY_RIGHT and focus == n: btn = 1 - btn
+        elif raw in F.KEY_BACK: return False
+        elif raw not in F.KEY_OK: continue
+        elif focus < n: flip(items[focus])
+        elif btn: return False
+        elif not goes(): page(scr, "Remove", [("Nothing is selected.", S.WARN), {"gap": .5}, "- turn on what should go"], ["OK"])
+        elif remove_ask(scr, goes(), sel["rm_script"]): return True
+
+def restart(scr, version=None):
+    if version: busy(scr, f"Restarting with {version}")
     scr.close(); os.execv(sys.executable, [sys.executable, os.path.join(HERE, "ui.py")] + sys.argv[1:])
 
 # ---------------------------------------------------------------- plain text (no framebuffer)
@@ -1617,31 +1792,41 @@ def one_copy():
     try: V.put_atomic(PIDF, f"{os.getpid()} {pick_style(last)}")
     except OSError: pass
 
+def loading(scr, found, n):
+    """the start page: the logo, what has been read so far (each line is work the start does anyway) and the versions"""
+    names = ("Settings", "Update check", "Installed menus", "Game count"); k = len(found)
+    if isinstance(scr, Plain):
+        if not n: print(f"  [{25 * k:>3}%] {names[k]}", flush=True)
+        return
+    v = V.versions()
+    S.draw(scr, "Starting", [{"chk": "skip" if c else "done", "t": t, "v": w, "c": c} for t, w, c in found] + [{"chk": "run" if i == k else "todo", "t": t} for i, t in enumerate(names) if i >= k]
+           + [{"gap": .5}, {"h": "VERSIONS"}] + [{"k": t, "v": v.get(p) or "none yet"} for p, t in PARTS.items()], logo=True, spin=n)
+
 def main():
     one_copy()
     stopped = []
     def stop(sig, frame): stopped.append(sig); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
     import signal
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, stop)
-    s = V.settings(); scr = open_screen(s["menu_rot"])
+    s = V.settings(); scr = open_screen(s["menu_rot"]); dropped = False
     try:
-        busy(scr, "Starting...", 0, 2, step="Reading what is installed")       # something on screen at once
-        note = os.environ.pop("VM_DATA_NOTE", None) or auto_update(scr)
-        if note == "restart": restart(scr)
-        if note and note.startswith("restart:"): restart(scr, note[len("restart:"):])
-        if note == "\x00shown": note = None        # Check for updates showed it before the restart
+        found = [("Settings", ROT_NAME.get(s["menu_rot"], "CW"), None)]
+        tick = lambda n=0: loading(scr, found, n)
+        tick(); found.append(("Update check", *auto_update(scr, tick)))      # restarts the menu when it updated something
+        rec = update_record(); tick()
         st = {"rot": s["menu_rot"]}; load_state(st, start=True)
         checks = init_checks(st); st["checks"] = checks
         kept = os.environ.pop("VM_KEEP_CHECKS", None)      # restarted after a failed Install that updated the game data
         if kept:
             try: checks.update({k: v for k, v in json.loads(kept).items() if k in checks})
             except ValueError: pass
-        busy(scr, "Starting...", 1, 2, step="Counting games"); tally(checks)
+        found.append(("Installed menus", " + ".join(m.upper() for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]) or "none yet", None)); tick(); tally(checks)
         cnt = lambda: tally(checks); focus, btn = 0, 0     # the Screen line starts highlighted
         vm("started")       # the menu came up: a script update needs no rollback
         warm = [not isinstance(scr, Plain)]
         if not warm[0]: check_later(st)
-        if note: ask(scr, "Game data", note, ["OK"])
+        flush_keys()
+        if rec and updated_page(scr, rec) and do_install(scr, checks, st): installed_now(st, checks)
         o = st["state"].get("other_tool")
         if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
             ask(scr, "Warning", V.OTHER_WARN + (f"\n\n{o['games']} TATE games share its settings files." if o["games"] else ""), ["OK"])
@@ -1667,7 +1852,7 @@ def main():
                 if raw in F.KEY_LEFT and focus == len(ITEMS): btn = (btn - 1) % len(BUTTONS); continue
                 if raw in F.KEY_RIGHT and focus == len(ITEMS): btn = (btn + 1) % len(BUTTONS); continue
                 if raw in (b"r", b"R"): focus = 0; raw = b"\r"
-                if raw in F.KEY_BACK: break      # leaves at once, never installs: ticks not installed are dropped
+                if raw in F.KEY_BACK: dropped = pending(st, checks); break      # leaves at once, never installs: ticks not installed are dropped
                 if raw not in F.KEY_OK: continue
             it = ITEMS[focus] if focus < len(ITEMS) else None
             if it == "rotate":
@@ -1681,7 +1866,7 @@ def main():
                 checks[it] = not checks[it]
                 if not st.get("hand_menus"):      # the Screen line leaves the menu ticks alone from now on, also next time
                     st["hand_menus"] = True; s = V.settings(); s["menus_by_hand"] = True; save_settings(scr, s)
-            elif BUTTONS[btn] == "Exit": break
+            elif BUTTONS[btn] == "Exit": dropped = pending(st, checks); break
             elif BUTTONS[btn] == "Install":
                 if do_install(scr, checks, st):
                     installed_now(st, checks)
@@ -1690,7 +1875,8 @@ def main():
     except (KeyboardInterrupt, EOFError): pass       # text menu: Ctrl-C or the end of the input
     finally:
         w = None if isinstance(scr, Plain) or stopped else launcher()
-        scr.close(BYE if w else None)
+        if w: goodbye(scr, dropped)
+        scr.close(keep=bool(w))
         if w: back_to_menu(w)
 
 if __name__ == "__main__":

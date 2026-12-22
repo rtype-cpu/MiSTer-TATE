@@ -94,16 +94,12 @@ class FBScreen:
         if rot in ("cw", "ccw"): self.rows -= 2
         self.clear(BG)
 
-    def close(self, goodbye=None):
-        """goodbye: a last message left on the screen. The MiSTer then prints its own "Press any key to continue" on the
+    def close(self, keep=False):
+        """keep: the page stays on the screen. The MiSTer then prints its own "Press any key to continue" on the
         Linux console, which can't turn: the cursor goes to the console's last line but one, so that line stays small
         at the edge (on the last line its newline would scroll the whole screen up)"""
         try:
-            self.clear(BG)
-            if goodbye:
-                lines = wrap(goodbye, self.cols - 4); r0 = (self.rows - len(lines)) // 2
-                for i, l in enumerate(lines): self.text(max(1, (self.cols - len(l)) // 2), r0 + i, l, FG)
-            self.flush()
+            if not keep: self.clear(BG); self.flush()
         finally:
             os.close(self.fd); raw_off()
             if self.restore:      # back to the full-size page, and wait until the MiSTer has applied it
@@ -115,7 +111,7 @@ class FBScreen:
                         if open(SYS + "/virtual_size").read().strip() == want: break
                         time.sleep(0.05)
                 except OSError: pass
-            sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if goodbye else "\033[2J\033[H")); sys.stdout.flush()
+            sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if keep else "\033[2J\033[H")); sys.stdout.flush()
 
     # ---- drawing in logical (upright) pixels ----
     def clear(self, colour):
@@ -395,7 +391,7 @@ def panel(scr, title, right="", colour=None):
     page(scr); strip(scr, 0, 1); scr.text(1, 0, title.strip(), WHITE)
     if right: scr.text(W - 1 - len(right), 0, right, YEL if colour is None else colour)
 
-BUTTON = {"Install": 0x006800, "Yes": 0x006800, "OK": 0x006800, "Remove": 0x900000}      # the others dark grey
+BUTTON = {**dict.fromkeys(("Install", "Install now", "Download", "Try again", "OK"), 0x006800), "Remove": 0x900000, "Yes, remove": 0x900000}      # the others dark grey
 def draw_buttons(scr, row, buttons, sel, active=True):
     c = max(1, (scr.cols - sum(len(b) + 2 for b in buttons) - len(buttons) + 1) // 2)
     for i, b in enumerate(buttons):
@@ -423,30 +419,3 @@ def pick_box(scr, c, r, picked, on):
 def rule(scr, r, c0=1):
     """a thin line at row r (may be a fraction) from column c0 to the right edge"""
     x0, y0 = scr.cell(c0, r); x1, _ = scr.cell(scr.cols - 1, r); scr.fill(x0, y0, x1, y0 + scr.sy, RULE)
-
-TEXTCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}
-
-def dialog(scr, title, body, buttons=("OK",), sel=0, key=None):
-    """message box: wrapped text and a button row. Returns the button index, or None.
-    key: a function returning the next key (tests); default reads the terminal."""
-    key = key or read_key; top = 0
-    while True:
-        W = scr.cols; lines = wrap(body, W - 4); page = max(1, scr.rows - 5)
-        panel(scr, title)
-        for i, l in enumerate(lines[top:top + page]):
-            if l[:1] in TEXTCOL: scr.text(2, 1 + i, l[1:], TEXTCOL[l[0]])     # a coloured line (\x01 green, \x02 yellow, \x03 red)
-            else: scr.text(2, 1 + i, l, FG)
-        if top + page < len(lines): scr.text(W - 8, 1 + page, "more v", YEL)
-        draw_buttons(scr, scr.rows - 2, buttons, sel)
-        hint_bar(scr, [("A", "press"), ("B", "back")] + ([("<>", "choose")] if len(buttons) > 1 else []) + ([("^v", "scroll")] if len(lines) > page else []))
-        scr.flush()
-        k = key()
-        if k is None: return sel
-        if k in KEY_DOWN + KEY_PGDN and top + page < len(lines): top += page
-        elif k in KEY_UP + KEY_PGUP and top: top -= page
-        elif k in KEY_LEFT: sel = (sel - 1) % len(buttons)
-        elif k in KEY_RIGHT + (b"\t",): sel = (sel + 1) % len(buttons)
-        elif k in KEY_OK: return sel
-        elif k in KEY_BACK: return None
-        elif len(buttons) == 2 and k in (b"y", b"Y"): return 0
-        elif len(buttons) == 2 and k in (b"n", b"N"): return 1

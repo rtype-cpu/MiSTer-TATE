@@ -18,7 +18,7 @@ the newer one and is kept.
 this MiSTer go to Other / Missing ROMs (missing_roms_<menu>.txt says what each lacks); zip lists cached in
 romcheck_cache.json. Entries with a zip in games.csv column need_zip are checked at every Install, with or without the tick.
 
-"Modified core files" (tick modcores, on unless unticked; in the "Modified cores and fixes" screen): some games only turn with cores we modified to
+"Modified core files" (tick modcores, on unless unticked; in Options, Cores and fixes): some games only turn with cores we modified to
 add a screen flip, each flipping the picture as close as possible to how the original game hardware did it.
 Where a board never had a flip, a core can only add one: such cores are marked "additional functionality over
 the original hardware" (listed in cores/EXTRA.txt and the README; none in this version).
@@ -3720,7 +3720,7 @@ def download(part, dst, what=None, inside=False):
         if old != tmp:
             try: os.remove(old)
             except OSError: pass
-    mb = lambda got: f"{got / 1048576:.1f} of {size / 1048576:.1f} MB"
+    dp = 1 if size > 10 << 20 else 2; mb = lambda got: f"{got / 1048576:.{dp}f} of {size / 1048576:.{dp}f} MB"
     bar = PROG.on and size and what and not inside      # only on its own (Check for updates); inside Install the bar counts games
     def watch():
         while not stop.wait(0.25):
@@ -3982,14 +3982,14 @@ def get_cores(need):
     try: up = latest()
     except Exception as e:
         raise SystemExit(f"Could not download {len(need)} modified cores (offline?) ({str(e)[:120]}). Nothing was changed. "
-                         "Check the network, or turn off Modified core files (in Modified cores and fixes).")
+                         "Check the network, or turn off Modified core files (Options, Cores and fixes).")
     part = up["cores"]; mb = f" ({part['size'] / 1048576:.0f} MB)" if part.get("size") else ""
     older = vkey(up["data"]["version"]) > vkey(versions()["data"])
     def lacking(left):      # the pack doesn't have them: game data older than the cores pack (it names cores of an older pack)
         if older: return (f"The game data is older than the modified cores ({', '.join(sorted(left)[:3])} not in the pack). Nothing was "
                           "changed. Use Check for updates, then Install again.")
         return (f"The cores pack has no {', '.join(sorted(left))}. Nothing was changed. "
-                "Turn off Modified core files (in Modified cores and fixes).")
+                "Turn off Modified core files (Options, Cores and fixes).")
     if part.get("files") and set(need) - set(part["files"]): raise SystemExit(lacking(set(need) - set(part["files"])))     # updates.json lists the pack: no download for nothing
     say(f"Modified cores: downloading {len(need)}{mb}...")
     tmp = os.path.join(HERE, ".cores.zip")

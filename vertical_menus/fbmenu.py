@@ -1,8 +1,8 @@
 """Draw the menu straight onto the MiSTer framebuffer, rotated for a sideways CRT.
 
 The Linux console on MiSTer can't rotate (the kernel has no FRAMEBUFFER_CONSOLE_ROTATION),
-so this draws its own text with a small bitmap font: a black page with a title bar, a cyan
-cursor bar, drawn tick boxes, a button row and a line of key hints:
+so this draws its own text with a small bitmap font: a black page with a title bar, a
+cursor bar, buttons and a line of key hints, in the colours and with the art of a style (fbart.py):
   rot "cw"  for a monitor turned clockwise (checked with the webcam on a CW cabinet)
   rot "ccw" for a monitor turned anticlockwise
   rot "0"   normal, unrotated
@@ -41,11 +41,20 @@ def fb_small():
     except (OSError, ValueError, IndexError): pass
     return None
 
-# the "Night" colours: black page, cyan cursor bar and headings
+# the page's colours (a style changes some of them, see use_style)
 BG, FG, WHITE, YEL = 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFF55
-BAR, SEL, SELFG = 0x0000A8, 0x55FFFF, 0x000000             # title bar; the line the cursor is on
+SEL, SELFG = 0x55FFFF, 0x000000                            # the line the cursor is on
 HEAD, RULE, HELP, DIM, DOTS, GREYED = 0x55FFFF, 0x0090A8, 0xC8C8C8, 0xA8A8A8, 0x606060, 0x808080
-TICK, PART = 0x00A800, 0xC87800                            # tick boxes: on, only some on
+TICK = 0x00A800                                            # the box of a list to pick one from: picked
+SUM, KEYS, HINT = 0x55FFFF, 0x55FFFF, 0xC8C8C8              # the help's first line; the bottom line's buttons and what they do
+INST, BTN = 0x55FF55, None                                 # "Installed"; the button row, None = a colour per button (BUTTON)
+STYLE = {}                                                 # the style in use (fbart.STYLES)
+
+_PLAIN = {k: v for k, v in list(globals().items()) if k in ("FG", "WHITE", "YEL", "SEL", "HEAD", "RULE", "HELP", "DIM", "DOTS", "TICK", "SUM", "KEYS", "HINT", "INST", "BTN")}
+def use_style(style):
+    """draw with this fbart style from now on"""
+    g = globals(); c = style["colours"]; g.update(_PLAIN); g.update({"SUM": c["HEAD"], "KEYS": c["HEAD"]}); g.update(c)
+    g["STYLE"] = style; g["METER"] = c.get("KEYS", c["SEL"]); _DECO.clear()
 
 class FBScreen:
     def __init__(self, rot="cw", scale=None, fbpath=FB, size=None):
@@ -120,16 +129,16 @@ class FBScreen:
             o = y * self.lw; self.px[o + x0:o + x1] = row
             if rec is not None: rec.append((o + x0, row))
 
-    def deco(self, key, draw):
-        """a decoration made of many fills (strips, the shaded edge, the logo): drawn once, then put back as a few long pixel runs
-        (one per pixel row where the fills touch), so the ACiD look costs a redraw almost nothing"""
+    def deco(self, key, draw, gap=0):
+        """a decoration made of many fills and letters (strips, the shaded edge, the art): drawn once, then put back as a few long pixel
+        runs, so it costs a redraw almost nothing. gap: runs this many pixels apart become one, with the empty page between them"""
         k = (key, self.lw, self.lh, self.cw, self.ch, self.ox, self.oy)
         runs = _DECO.get(k)
         if runs is None:
             self._frec = rec = []; draw(); self._frec = None
             spans = []          # the pixels the fills covered, joined where they touch or overlap; their final colours read back
             for a, b in sorted((off, off + len(seg)) for off, seg in rec):
-                if spans and a <= spans[-1][1]: spans[-1][1] = max(spans[-1][1], b)
+                if spans and a <= spans[-1][1] + gap: spans[-1][1] = max(spans[-1][1], b)
                 else: spans.append([a, b])
             runs = [(a, self.px[a:b]) for a, b in spans]
             if len(_DECO) > 200: _DECO.clear()
@@ -139,8 +148,8 @@ class FBScreen:
 
     # ---- drawing in character cells ----
     def cell(self, c, r):
-        """top left pixel of a cell; r may be a fraction of a row (rounded to a whole font pixel)"""
-        return self.ox + c * self.cw, self.oy + int(r * self.ch / self.sy + 0.5) * self.sy
+        """top left pixel of a cell; c and r may be fractions (r is rounded to a whole font pixel)"""
+        return self.ox + int(c * self.cw + 0.5), self.oy + int(r * self.ch / self.sy + 0.5) * self.sy
 
     def box(self, c0, r0, c1, r1, colour):
         """fill cells c0..c1-1, r0..r1-1"""
@@ -155,10 +164,11 @@ class FBScreen:
         hit = _LINE.get(lk)
         if hit is not None:       # the same text at the same place as a screen ago (most of a redraw): its pixel slices, made once
             for off, seg in hit: px[off:off + len(seg)] = seg
-            return
-        mark = []; self._rec = mark; self._text(c, r, s, fg, bg); self._rec = None
-        if len(_LINE) > 4000: _LINE.clear()
-        _LINE[lk] = mark
+        else:
+            hit = self._rec = []; self._text(c, r, s, fg, bg); self._rec = None
+            if len(_LINE) > 4000: _LINE.clear()
+            _LINE[lk] = hit
+        if getattr(self, "_frec", None) is not None: self._frec.extend(hit)
 
     def _text(self, c, r, s, fg, bg):
         sx, sy, lw, px = self.sx, self.sy, self.lw, self.px; top = sy if self.ch >= (GH + 2) * sy else 0; rec = self._rec
@@ -276,10 +286,12 @@ def _wake_fd():
     if not _wake: _wake.extend(os.pipe())
     return _wake[0]
 
-def read_key(wake=False):
+def read_key(wake=False, timeout=None):
+    """the next key; WAKE when another thread asks for a redraw (wake=True); None when none came in timeout seconds"""
     fd = sys.stdin.fileno(); own = _raw is None
     wfd = _wake_fd() if wake else None
     if own: old = termios.tcgetattr(fd); tty.setraw(fd)
+    came = True
     try:
         while True:
             if _buf:
@@ -287,17 +299,19 @@ def read_key(wake=False):
                 if k is not None and not (k == b"\x1b" and len(_buf) == 0 and select.select([fd], [], [], 0.05)[0]): return k
                 if k == b"\x1b": _buf[:0] = k                                       # more of the sequence came: read it first
                 elif k is not None: return k
-            ready = select.select([fd] + ([wfd] if wfd is not None else []), [], [], 0.05 if _buf else None)[0]
+            ready = select.select([fd] + ([wfd] if wfd is not None else []), [], [], 0.05 if _buf else timeout)[0]
             if wfd is not None and wfd in ready:
                 os.read(wfd, 64)
                 if not _buf and fd not in ready: return WAKE
             if fd not in ready:
                 if _buf: k = bytes(_buf); _buf.clear(); return k                      # an unfinished sequence: give it as it is
+                if timeout is not None: came = False; return None
                 continue
             _buf.extend(os.read(fd, 64))
     finally:
-        last_key[0] = time.time()
-        if KEYLOG: _klog("k")
+        if came:
+            last_key[0] = time.time()
+            if KEYLOG: _klog("k")
         if own: termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 COLOURS = "\x01\x02\x03"
@@ -338,64 +352,47 @@ KEY_LEFT, KEY_RIGHT = (b"\x1b[D",), (b"\x1b[C",)
 KEY_OK, KEY_BACK = (b"\r", b"\n", b" "), (b"\x1b", b"\x7f", b"\x08")
 KEY_PGUP, KEY_PGDN = (b"\x1b[5~",), (b"\x1b[6~",)
 
-# the ACiD-style look: shaded blue strips, a shaded left edge, a half-block logo
-STRIP = (0x000040, 0x000080, 0x0000A8, 0x0000C0, 0x1030E0, 0x2050FF, 0x2050FF, 0x1030E0)    # half of a strip, dark end to the middle
-RIM, METER = 0x40A0FF, 0x40A0FF
-HEADRAMP = (0x0000A8, 0x0000C0, 0x2050FF, 0x0000C0, 0x000080, 0x000040)
-BLUES = (0xFFFFFF, 0x55FFFF, 0x40A0FF, 0x2050FF, 0x0000C0, 0x000080)                     # the logo, light at the top
-LOGO = {"T": ("#####", "#####", "..#..", "..#..", "..#..", "..#.."), "A": (".###.", "##.##", "##.##", "#####", "##.##", "##.##"),
-        "E": ("#####", "##...", "####.", "##...", "##...", "#####")}
-
-def _ramp(cols, f): return cols[min(len(cols) - 1, int(f * len(cols)))]
-
-def strip(scr, r0, r1, edge=True):
-    """a shaded strip across the page over rows r0..r1: dark blue at both ends, bright in the middle, a light rim below"""
-    scr.deco(("strip", r0, r1, edge), lambda: _strip(scr, r0, r1, edge))
-
-def _strip(scr, r0, r1, edge):
-    x0, y0 = scr.cell(0, r0); x1, y1 = scr.cell(scr.cols, r1); n = 16
-    for k in range(n): scr.fill(x0 + (x1 - x0) * k // n, y0, x0 + (x1 - x0) * (k + 1) // n, y1, STRIP[k if k < n // 2 else n - 1 - k])
-    if edge: scr.fill(x0, y1 - scr.sy, x1, y1, RIM)
+METER = 0x40A0FF
+def strip(scr, r0, r1):
+    """a title bar across the page over rows r0..r1: dark at both ends, bright in the middle, a light rim below"""
+    def draw():
+        x0, y0 = scr.cell(0, r0); x1, y1 = scr.cell(scr.cols, r1); n = 16; S = STYLE["strip"]
+        for k in range(n): scr.fill(x0 + (x1 - x0) * k // n, y0, x0 + (x1 - x0) * (k + 1) // n, y1, S[k if k < n // 2 else n - 1 - k])
+        scr.fill(x0, y1 - scr.sy, x1, y1, STYLE["rim"])
+    scr.deco(("strip", r0, r1), draw)
 
 def border(scr, r0):
-    """three shades of blue down the left edge from row r0, inside the first column (a right one would cover the counts)"""
-    scr.deco(("border", r0), lambda: _border(scr, r0))
+    """three shades down the left edge from row r0, inside the first column (a right one would cover the counts)"""
+    if not STYLE["edge"]: return
+    def draw():
+        R = scr.rows; w = max(1, scr.cw // 3)
+        for r in range(int(r0), R - 1):
+            x, y = scr.cell(0, r)
+            for k, c in enumerate(STYLE["edge"][(r - r0) / max(1, R - 1 - r0) >= .5]): scr.fill(x + k * w, y, x + (k + 1) * w, y + scr.ch, c)
+    scr.deco(("border", r0), draw)
 
-def _border(scr, r0):
-    R = scr.rows; w = max(1, scr.cw // 3)
-    for r in range(int(r0), R - 1):
-        x, y = scr.cell(0, r); f = (r - r0) / max(1, R - 1 - r0)
-        for k, c in enumerate((0x40A0FF, 0x0000C0, 0x000060) if f < .5 else (0x2050FF, 0x000090, 0x000040)):
-            scr.fill(x + k * w, y, x + (k + 1) * w, y + scr.ch, c)
+def head(scr, y, text): scr.deco(("head", y, text), lambda: STYLE["head"](scr, y, scr.cols, text), gap=24)
+def logo(scr, r0): scr.deco(("logo", r0), lambda: STYLE["logo"](scr, r0, scr.cols), gap=24)       # 4 rows
+def foot(scr, r0): scr.deco(("foot", r0), lambda: STYLE["foot"](scr, r0, scr.cols), gap=24)       # 3.5 rows
 
-def head(scr, y, text):
-    """a section title on a shaded strip"""
-    scr.deco(("head", y), lambda: _head(scr, y)); scr.text(1, y, " " + text, WHITE)
+FACE_GREY = 0x303030
+def face(scr, c, r, word, colour, fg):
+    """the button at the end of a line, ending at column c: raised, with a light top and left edge and a dark bottom and right one"""
+    c0 = c - len(word); x0, y0 = scr.cell(c0, r); x1, y1 = scr.cell(c, r + 1); u, v = scr.sx, scr.sy; grey = colour == FACE_GREY
+    hi, lo = (0x484848, 0x181818) if grey else (0xFFFFFF, 0x202020)
+    scr.fill(x0, y0, x1, y1, colour); scr.fill(x0, y0, x1, y0 + v, hi); scr.fill(x0, y0, x0 + u, y1, hi)
+    scr.fill(x0, y1 - v, x1, y1, lo); scr.fill(x1 - u, y0, x1, y1, lo); scr.text(c0, r, word, fg)
 
-def _head(scr, y):
-    x0, y0 = scr.cell(1, y); x1, _ = scr.cell(scr.cols - 1, y); n = 12
-    for k in range(n): scr.fill(x0 + (x1 - x0) * k // n, y0 + scr.sy, x0 + (x1 - x0) * (k + 1) // n, y0 + scr.ch - scr.sy, _ramp(HEADRAMP, k / n))
+def shaded(colour, f): return sum(int((colour >> b & 255) * f + .5) << b for b in (16, 8, 0))
 
-def logo(scr, c0, r0, word="TATE"):
-    """big letters, each "#" one cell wide and half a line tall, filled (no gaps), with a dark drop shadow"""
-    scr.deco(("logo", c0, r0, word), lambda: _logo(scr, c0, r0, word))
-
-def _logo(scr, c0, r0, word):
-    hw, hh = scr.cw, scr.ch // 2; X, Y = scr.cell(c0, r0)
-    for sh in (1, 0):
-        cx = 0
-        for ch in word:
-            for ry, row in enumerate(LOGO[ch]):
-                for rx, b in enumerate(row):
-                    if b == "#":
-                        dx, dy = cx + rx + sh, ry + sh
-                        scr.fill(X + dx * hw, Y + dy * hh, X + (dx + 1) * hw, Y + (dy + 1) * hh, 0x303030 if sh else _ramp(BLUES, ry / 6))
-            cx += 6
+def page(scr, top=1):
+    """an empty page with the shaded left edge from row top"""
+    scr.clear(BG); border(scr, top)
 
 def panel(scr, title, right="", colour=None):
-    """a fresh page: the title on a shaded strip, the shaded left edge; right: a short notice at its right end (yellow, or this colour)"""
+    """a fresh page with a title bar; right: a short notice at its right end (yellow, or this colour)"""
     W = scr.cols
-    scr.clear(BG); strip(scr, 0, 1); border(scr, 1); scr.text(1, 0, title.strip(), WHITE)
+    page(scr); strip(scr, 0, 1); scr.text(1, 0, title.strip(), WHITE)
     if right: scr.text(W - 1 - len(right), 0, right, YEL if colour is None else colour)
 
 BUTTON = {"Install": 0x006800, "Yes": 0x006800, "OK": 0x006800, "Remove": 0x900000}      # the others dark grey
@@ -403,8 +400,8 @@ def draw_buttons(scr, row, buttons, sel, active=True):
     c = max(1, (scr.cols - sum(len(b) + 2 for b in buttons) - len(buttons) + 1) // 2)
     for i, b in enumerate(buttons):
         on = active and i == sel; n = len(b) + 2
-        scr.box(c, row, c + n, row + 1, SEL if on else BUTTON.get(b, 0x484848))
-        scr.text(c, row, f">{b}<" if on else f" {b} ", SELFG if on else WHITE)
+        scr.box(c, row, c + n, row + 1, SEL if on else BTN or BUTTON.get(b, 0x484848))
+        scr.text(c, row, f">{b}<" if on else f" {b} ", SELFG if on else 0xFFFFFF)
         c += n + 1
 
 def hint_bar(scr, hints):
@@ -414,23 +411,14 @@ def hint_bar(scr, hints):
     for k, word in hints:
         if wide: k = {"A": "A/Enter", "B": "B/Esc"}.get(k, k)
         if c + len(k) + 1 + len(word) > W: break
-        scr.text(c, R - 1, k, HEAD); scr.text(c + len(k) + 1, R - 1, word, HELP); c += len(k) + len(word) + (4 if wide else 3)
+        scr.text(c, R - 1, k, KEYS); scr.text(c + len(k) + 1, R - 1, word, HINT); c += len(k) + len(word) + (4 if wide else 3)
 
-CHECK = ("......##", ".....##.", "#...##..", "##.##...", ".###....", "..#.....")
-def tick_box(scr, c, r, state, on):
-    """a drawn box: X = green with a tick, # = grey with a tick (on, set elsewhere: can't change here), - = orange with a bar
-    (only some are on), * = green with a dot (one of a list), space = empty"""
+def pick_box(scr, c, r, picked, on):
+    """the box of a list to pick one from: green with a dot when picked, else empty; on = the cursor is on its line"""
     x0, y0 = scr.cell(c, r); u, v = scr.sx, scr.sy
     def f(x, y, w, h, colour): scr.fill(x0 + x * u, y0 + y * v, x0 + (x + w) * u, y0 + (y + h) * v, colour)
-    f(0, 1, 12, 10, SELFG if on else FG)
-    if state == " ": f(1, 2, 10, 8, SEL if on else BG); return
-    f(1, 2, 10, 8, PART if state == "-" else GREYED if state == "#" else TICK)
-    if state == "-": f(3, 5, 6, 2, WHITE)
-    elif state == "*": f(4, 4, 4, 4, WHITE)
-    else:
-        for y, row in enumerate(CHECK):
-            for x, ch in enumerate(row):
-                if ch == "#": f(2 + x, 3 + y, 1, 1, WHITE)
+    f(0, 1, 12, 10, SELFG if on else FG); f(1, 2, 10, 8, TICK if picked else SEL if on else BG)
+    if picked: f(4, 4, 4, 4, 0xFFFFFF)
 
 def rule(scr, r, c0=1):
     """a thin line at row r (may be a fraction) from column c0 to the right edge"""

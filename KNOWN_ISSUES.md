@@ -7,6 +7,6 @@
   the saved game settings. In tests it returned 1 or 2 fewer than expected in a few runs (for example
   339 of 340). The cause is not found yet.
 - **Menu folders moved by hand.** A TATE menu folder that was moved or renamed outside this script may
-  not be recognised at the next Install. Change the folder names in this script (*Advanced options*).
+  not be recognised at the next Install. Change the folder names in this script (*Options*, *Folders*).
 
 Found something else? [Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues).

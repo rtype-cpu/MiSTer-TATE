@@ -8,21 +8,27 @@ sorted by reason (at the menu's top level when Hide organized folders is selecte
 Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.
 
 Menu
-  Rotate this menu        draws this menu CW, CCW or normal (saved at once)
+  Screen                  draws this menu CW, CCW or normal (saved at once)
   Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW selected
-  (Advanced options) Hide organized folders: no _Organized folder (A-Z, year, decade, maker, genre, core, players, fix)
-  Modified cores and fixes opens a screen with five options (below): Modified core files, Frame-buffer
-                          flip cores, Modified MRAs, Game fixes, Scaler games. Its box on the main menu:
-                          selected = all on, orange bar ([-]) = some on, empty = none
-  Only games with ROMs    games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs
-  Advanced options        the CW / CCW folder names, Hide adult games, auto-update, Extra core authors
-  Check for updates       asks GitHub for a newer script and game data; asks before downloading
+  Options                 opens five groups:
+    Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
+                          ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
+    Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
+                          Fix Coin and Start buttons (all below)
+    Folders               the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
+                          decade, maker, genre, core, players, fix), New games folder
+    Extras                Super Attract Mode, Extra core authors
+    Updates and status    Check for updates (asks GitHub for a newer script and game data; asks before
+                          downloading), Auto-update at start (saved at once), Show status
   Install                 applies the selections at once (they are saved only here)
+  Remove                  takes out what Install added
   Exit                    leaves at once without installing; changes not installed are dropped
+The button at the end of a line says what it is set to (ON, OFF) or what A does there. The menu is drawn in one of
+eight art styles (fbart.py), picked at random at each start and never the last one again.
 
 Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
 
-Modified cores and fixes: Modified core files
+Modified core files
   Methods used, in order: 1. implement or fix the original DIP settings; 2. connect the board's
   own flip circuit (used for cocktail mode) to a core setting; 3. use the game's own test-menu
   flip, with the core modified so the setting is saved; 4. fix core bugs that stopped a game
@@ -53,6 +59,14 @@ Modified MRAs (selected unless turned off)
   changed lines each, listed in mra/made.json) into vertical_menus/.mra_made; the made file's md5 must
   match the copy tested on a CRT. Without the official MRA, or with a changed one, the entry is left out.
   Settings from before this option existed: it starts like the old "Install modified cores" option.
+
+Fix Coin and Start buttons (selected unless turned off)
+  The MiSTer starts a game with the buttons its MRA or core lists, and most lists put Coin on R. With this on, the
+  TATE copies list Coin = Select and Start = Start. These are the buttons set up in the MiSTer's own main menu
+  (Define joystick buttons), so they follow that setup on any pad or panel. An input that was on Select or Start moves to
+  a free button. A button map saved for a game is never read or changed, and still comes first. A game shown by a link to
+  the official MRA gets a copy with the same name instead when its list changes; the official MRA stays as it is.
+  Games whose inputs aren't known, or whose Coin or Start has no line of its own, stay as they are.
 
 Game fixes
   Fixes for games that don't load or run right with their MiSTer files (not flips), from
@@ -269,7 +283,7 @@ Remove
   button maps the MiSTer saved for the TATE copies, and this script with its downloaded cores, log and
   backups (unless The script itself is selected: its save backups then move to config/vertical_menus-backups).
 
-Extra core authors (Advanced options)
+Extra core authors (Options, Extras)
   Arcade cores outside the official list. Install writes one file per selected author,
   /media/fat/downloader/rt-tate_<author>.ini (the folder is made if it isn't there); Downloader and
   update_all read every .ini in that folder. Then run update_all, and Install again for their games.
@@ -293,11 +307,11 @@ After update_all (no boot check and no option: Install does these each time)
   Everything is logged in vertical_menus/update.log (Log button). Older versions added a line to
   linux/user-startup.sh; Install takes it out.
 
-Folder names (Advanced options)
+Folder names (Options, Folders)
   Start with _, up to 24 characters, none of / \ : * ? " < > |, not a MiSTer folder name.
   Install renames an installed folder; the name is recorded, so Remove still finds it.
 
-Hide adult games (Advanced options, off unless selected)
+Hide adult games (Options, Games; off unless selected)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder
   skip them; the MRAs stay on the MiSTer. The tags are the games.csv column adult, from the
   "* Mature *" tag of catver.ini (MAME 0.289, by setname or parent set), the Mature category of

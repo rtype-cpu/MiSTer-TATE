@@ -30,7 +30,7 @@ After update_all, run it again and press **Install** to pick up new games.
   for them: its *Only games with ROMs* option moves games with missing ROMs out of the menus into
   *Other vertical games / Missing ROMs*, and its *Show missing games* report lists each game and what it lacks.
 - This script can also set up more core authors for update_all. Its *Extra core authors* option, under
-  *Advanced options*, adds a downloader .ini file for each author selected.
+  *Options*, *Extras*, adds a downloader .ini file for each author selected.
 - The MiSTer needs a network connection for the first run, and for Install when *Modified core files*
   is selected (about 90 MB, once).
 - The first Install takes about 6 minutes.
@@ -64,7 +64,7 @@ list (`vertical_menus/games.csv`) holds 1,999 vertical MRAs.
 
 Some games only turn the right way with a modified core. These are installed next to the official
 cores and never replace them, are used only by the TATE menus, and can be turned off under
-*Modified cores and fixes*. Details, credits and source: [CORES.md](CORES.md)
+*Options*, *Cores and fixes*. Details, credits and source: [CORES.md](CORES.md)
 
 ## Licence
 

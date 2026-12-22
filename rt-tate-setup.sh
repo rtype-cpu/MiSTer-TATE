@@ -4,7 +4,7 @@
 # downloads the script and the game data from GitHub (updates.json on the main branch names the
 # latest of each, with its sha256) into Scripts/vertical_menus/, then opens the menu. The modified
 # cores are downloaded at Install, only when "Modified core files" is ticked. Later runs check
-# for a newer script or game data at start (a few seconds at most; More settings turns it off).
+# for a newer script or game data at start (a few seconds at most; Options, Updates and status turns it off).
 # If an updated script fails to start, the previous one is put back.
 # Text-only menu: VM_PLAIN=1. Command line: python3 vertical_menus/vm.py help
 REPO="rtype-cpu/MiSTer-TATE"

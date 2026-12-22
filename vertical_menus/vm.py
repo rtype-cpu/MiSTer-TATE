@@ -1336,6 +1336,11 @@ def newdir_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("newdir", True))
 
+def coinstart_on(t=None):
+    """"Fix Coin and Start buttons" (on unless unticked)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("coinstart", True))
+
 def sam_on(t=None):
     """"Super Attract Mode" (off unless ticked)"""
     t = settings()["ticks"] if t is None else t
@@ -1790,6 +1795,92 @@ def fix_buttons(text, g):
     if not b: return text
     return sub1(r'<buttons\b[^>]*\bnames="' + re.escape(b[0]) + r'"[^>]*>', f'<buttons default="{b[2]}" names="{b[1]}">', text)[0]
 
+# "Fix Coin and Start buttons": which of the player's buttons an input starts on comes from the core's or the MRA's default list, and
+# most lists put Coin on R. A menu copy lists Coin = Select and Start = Start instead. The words in that list stand for the buttons the
+# player set up in the MiSTer's main menu, and a map the player saved for the game still comes first.
+# The inputs of the cores whose MRAs have no such list, from the cores' own menus: core: (inputs, defaults); no defaults: the inputs' names
+CORE_BUTTONS = {
+    "pacman": ("Fire,Start 1P,Start 2P,Coin,Cheat,Pause", "A,Start,Select,R,L,X"),
+    "galaxian": ("Fire,Start 1P,Start 2P,Coin,Test,Pause", "A,Start,Select,R,L,C"),
+    "phoenix": ("Fire,Barrier,Start 1P,Start 2P,Coin,Pause", "A,B,Start,Select,R,C"),
+    "pleiads": ("Fire,Barrier,Start 1P,Start 2P,Coin", "A,B,Start,Select,R"),
+    "donkeykong": ("Jump,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "galaga": ("Fire,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "bagman": ("Fire 1,Fire 2,Start 1P,Start 2P,Coin,Pause", "A,B,Start,Select,R,L"),
+    "arkanoid": ("Fire,Fast,Start P1,Coin,Start P2,Pause", "A,B,Start,R,Select,L"),
+    "centipede": ("Fire,Start 1P,Start 2P,Coin,Pause", ""),
+    "Vastar": ("Button 1,Button 2,Button 3,Button 4,Coin,Start 1P,Start 2P,Pause", ""),
+    "Kyugo": ("Fire,Fire2,Start P1,Start P2,Coin,Pause", "A,B,Start,R,Select,L"),
+    "xevious": ("Fire,Bomb,Start 1P,Start 2P,Coin,Pause", "A,B,Start,Select,R,L"),
+    "crazykong": ("Jump,Start 1P,Start 2p,Coin", "A,Start,Select,R"),
+    "gaplus": ("Fire,Start 1P,Start 2P,Coin,Pause", ""),
+    "pengo": ("Kick,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "timepilot": ("Fire,Start P1,Coin,Start P2,Pause", "B,Start,R,Select,L"),
+    "burningrubber": ("Fire,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R"),
+    "bombjack": ("Jump,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "digdug": ("Pump,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "pooyan": ("Fire,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "SlapFight": ("Fire,Weapon Select,Start 1P,Start 2P,Coin,Pause", ""),
+    "traverseusa": ("Gas,Brake,Start 1P,Start 2P,Coin", "A,B,Start,Select,R"),
+    "burgertime": ("Fire,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "Performan": ("Button 1,Button 2,Start 1P,Start 2P,Coin,Pause", ""),
+    "superbreakout": ("Serve,Start 1P,Start 2P,Coin", "A,Start,Select,R"),
+    "ataritetris": ("Rotate,Start 1P,Start 2P,Coin,Pause", "A,Start,Select,R,L"),
+    "exerion": ("Fire,Fast Fire,Start 1P,Start 2P,Coin,Pause", ""),
+    "naughtyboy": ("Fire,Start 1P,Start 2P,Coin,Pause", "A,B,Start,Select,R,C"),
+    "SpaceFirebird": ("Fire 1,Fire 2,Start 1P,Start 2P,Coin", ""),
+    "mcr1": ("Fire A,Fire B,Fire C,Fire D,Fire E,Fire F,Start 1P,Start 2P,Coin,Pause", "A,B,X,Y,,,Start,Select,R,L"),
+    "Tank": ("Fire,Start 1P,Start 2P,Coin", ""),
+    "crazyballoon": ("Start 1P,Start 2P,Coin", "Start,Select,R"),
+    "druaga": ("Trig1,Trig2,Start 1P,Start 2P,Coin", ""),
+    "PsikyoSH2": ("B1,B2,B3,Start,Coin,Test,Service", ""),
+    "astrocade": ("Fire", ""),
+    "Daikaiju": ("Fire,Secondary,Start 1,Start 2,Coin 1,Coin 2,Service Mode,Pause", ""),
+}
+CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
+COIN_NAMES = {"coin", "coin1", "coin1p", "coina", "coinl", "coinleft"}      # as written in the lists, without spaces and brackets
+START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "1pstart"}
+NOT_PLAY = re.compile(r"start|coin|credit|pause|service|test|select|mode|save|\bSS\b", re.I)      # inputs that aren't pressed in play
+PAD = {"a": "A", "jump": "A", "b": "B", "x": "X", "c": "X", "y": "Y", "d": "Y", "r": "R", "rt": "R", "coin": "R", "l": "L", "lt": "L", "l2": "L2", "r2": "R2",
+       "l3": "L3", "r3": "R3", "select": "Select", "mode": "Select", "game select": "Select", "start 2p": "Select",
+       "start": "Start", "run": "Start", "pause": "Start", "start 1p": "Start"}      # the words the MiSTer knows in a default list, and their button
+def pad_button(word):
+    """the button a word of a default list stands for ("" = none), by the MiSTer's own rules"""
+    w = word.split("|")[0].split("(")[0].strip().lower(); f = re.match(r"(?:fire|button)(.*)", w)
+    if f: return "A" if not f.group(1) else next((b for n, b in zip("1234", "ABXY") if n in f.group(1)), "")
+    return PAD.get(w, "")
+
+def coin_start(text):
+    """the MRA text with Coin on Select and Start on Start in its default buttons; the text itself when they are there already, or
+    when its inputs aren't known. An input that was on Select or Start moves to a free button"""
+    tag = re.search(r"<buttons\b[^>]*>", nocom(text)); own = tag.group() if tag else ""
+    def attr(k):
+        m = re.search(rf"\b{k}\s*=\s*(\"[^\"]*\"|'[^']*')", own); return m.group(1)[1:-1] if m else ""
+    core = re.sub(r"^RT-|(-[A-Za-z]*Flip|-Shade)$", "", mra_tag(text, "rbf")); known = CORE_NAMED.get(core.lower())
+    names, words = attr("names") or (known or ("", ""))[0], attr("default")
+    if not names or (not words and not known): return text
+    inputs = [n.strip() for n in names.split(",") if n.strip() != "-"]       # "-" has no place in the default list
+    words = words or known[1]; words = [w.strip() for w in words.split(",")] if words else list(inputs)
+    words = (words + ["-"] * len(inputs))[:max(len(inputs), len(words))]; was = list(words)
+    places = []
+    for want, called in (("Select", COIN_NAMES), ("Start", START_NAMES)):
+        at = [i for i, n in enumerate(inputs) if re.sub(r"[\s()]", "", n).lower() in called]
+        if at: places.append((next((i for i in at if pad_button(words[i]) == want), at[0]), want))      # named twice: the one that is right already
+    for i, want in places:
+        old = words[i]
+        if pad_button(old) != want: words[i] = want
+        for j, w in enumerate(words):
+            if j == i or pad_button(w) != want: continue
+            used = {pad_button(x) for x in words}; play = j < len(inputs) and not NOT_PLAY.search(inputs[j])
+            spare = ["A", "B", "X", "Y"] if play else [pad_button(old)] if pad_button(old) not in ("A", "B", "X", "Y") else []
+            words[j] = next((b for b in spare + ["R", "L", "R2", "L2", "R3", "L3"] if b and b not in used), "-")
+    if words == was: return text
+    new = ",".join(words)
+    if attr("default"): tag_new = re.sub(r"\bdefault\s*=\s*(\"[^\"]*\"|'[^']*')", lambda m: f'default="{new}"', own, count=1)
+    elif own: tag_new = re.sub(r"^<buttons\b", lambda m: f'<buttons default="{new}"', own)
+    else: return sub1(r"\s*</misterromdescription>", lambda m: f'\n\t<buttons default="{new}"></buttons>\n</misterromdescription>', text)[0]
+    return text[:tag.start()] + tag_new + text[tag.end():]
+
 def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
     if rbf:     # the MRA names the wrong core (meathax's _Meatcores Meta Fox / Arbalester say jtarblst)
         text, n = sub1(r"<rbf>.*?</rbf>", f"<rbf>{rbf}</rbf>", text, re.S)
@@ -2091,7 +2182,7 @@ def moved_menus(m):
         ulog("the CW and CCW menu folders look swapped by hand: left as they are")
     _names.clear(); _made.clear()
 
-def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None):
+def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None, coinstart=None):
     m = load_manifest(); name = dir_name(menu); d = os.path.join(ROOT, name)
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
     if old and old != name and installed(m, menu): say(f"{old}: rename -> {name}")
@@ -2129,6 +2220,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if no50 is None: no50 = no50_on()
     if noalt is None: noalt = noalt_on()
     if newdir is None: newdir = newdir_on()
+    if coinstart is None: coinstart = coinstart_on()
     store = os.path.join(d, ALT_STORE); seen_now = set()
     astore = store if noalt else os.path.join(d, "_Alternatives")      # where the alternates go: hidden (Hide alternate versions) or the folder
     _defer.clear(); _defer_root[0] = astore
@@ -2226,53 +2318,33 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             other_link(m, menu, d, cat, src, base_name); continue
         home = d if g["kind"] in ("main", "main-" + menu) else store if noalt else os.path.join(d, alts)
         st = start_save(g, menu) if fix == "link" and not fixed else None
+        text = fix_buttons(read_text(src), g) if fix != "link" or coinstart else read_text(src)
+        if coinstart:
+            new = coin_start(text)
+            if new != text: text = new; cnt["coinstart"] = cnt.get("coinstart", 0) + 1
         if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
-            new = edit_mra(read_text(src), setname=gen_setname(g, menu))
+            new = edit_mra(text, setname=gen_setname(g, menu))
             put_save(g, dst, st)
             write_text(dst, new)
             m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1; cnt["startsave"] = cnt.get("startsave", 0) + 1
             entries.append((dst, g, "as-is")); continue
-        if fix == "link" and (g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)):   # ours (script folder): copy it in
-            text = read_text(src)
-            why = own_choice(m, menu, g, saved_setting(g, text, base_name))        # the same saves as the original (same name / setname)?
-            new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu)) if "cfg:" in why else text
-            if new is not None and "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
-            if new is None: new, why = text, ""
+        if fix == "link":
+            local = g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)       # from the script folder: copied in
+            # a copy that names another core: the MRA names the wrong one, which hangs (meathax's _Meatcores Arbalester / Meta Fox say
+            # jtarblst), or a core that fixes the game itself
+            rbf = g["rbf"] if not local and g.get("rbf") and (g["rbf"] == g["core"] or loadfix(g)) and edit_mra(text, rbf=g["rbf"]) is not None else None
+            why = own_choice(m, menu, g, saved_setting(g, text, base_name))       # the original's saves reach this entry too (same name and setname)
+            if not (local or rbf or why or text != read_text(src)):
+                dst = link(m, menu, src, os.path.join(home, base_name)); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
+            new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=rbf)
+            if new is None: new, why = edit_mra(text, rbf=rbf), ""
+            if "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
             write_text(dst, new)
             m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
             if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
             entries.append((dst, g, "as-is")); continue
-        if fix == "link" and g.get("rbf") and g["rbf"] == g["core"]:   # the MRA names the wrong core (meathax's
-            text = read_text(src)   # _Meatcores Arbalester / Meta Fox say jtarblst,
-            new = edit_mra(text, rbf=g["rbf"])                             # which hangs on Jotego's core): a copy, not a link
-            why = own_choice(m, menu, g, saved_setting(g, text, base_name)) if new is not None else ""      # the original's saves would reach it too
-            if new is not None and "cfg:" in why:
-                own = edit_mra(new, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu))
-                if own is not None: new = own; drop_cfg(m, mra_tag(new, "setname"))
-            if new is not None:
-                dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
-                write_text(dst, new)
-                m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
-                if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
-                entries.append((dst, g, "as-is")); continue
-        if fix == "link":
-            text = read_text(src)
-            why = own_choice(m, menu, g, saved_setting(g, text, base_name))
-            lf = loadfix(g)         # a core that fixes the game itself: a copy that names it
-            if why or lf:      # the original's saved settings would turn it: its own copy, starting from the MRA's defaults
-                new = edit_mra(text, setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=g["rbf"] if lf else None)
-                if new is not None:
-                    if "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
-                    dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
-                    write_text(dst, new)
-                    m["files"][dst] = menu; m["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt["link"] += 1
-                    if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
-                    entries.append((dst, g, "as-is")); continue
-            dst = os.path.join(home, base_name)
-            dst = link(m, menu, src, dst); cnt["link"] += 1; entries.append((dst, g, "as-is")); continue
-        text = fix_buttons(read_text(src), g)
         dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if g.get("posonly") else copy_name(os.path.basename(g["mra"]), menu)))
         bits = ""
         if fix == "nvram":     # a plain copy: the core names the game's EEPROM file after the MRA file,
@@ -2439,6 +2511,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if cnt.get("nvnew"): say(f"  {cnt['nvnew']} test-menu saves updated to the newer game data (never played)")
     if cnt.get("isolated"): say(f"  {cnt['isolated']} games start from the defaults: the original's saved settings or ini section would change them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
+    if cnt.get("coinstart"): say(f"  {cnt['coinstart']} games have Coin and Start put on Select and Start (Fix Coin and Start buttons)")
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
     if cnt.get("not15"): say(f"  {cnt['not15']} games in Other / {CAT['not15'][1:]}: their core doesn't send a 15 kHz picture, don't load them on a 15 kHz CRT")
     risk_warn(menu)
@@ -2969,7 +3042,7 @@ def revert():
         if os.path.exists(f): os.remove(f)
     PROG.done = PROG.total; PROG.step("Done"); say(PROG.report("Remove"))
 
-# ---------------------------------------------------------------- Extra core authors (Advanced options)
+# ---------------------------------------------------------------- Extra core authors (Options, Extras)
 # Downloader (and update_all) read every *.ini in /media/fat/downloader/ and every /media/fat/downloader_*.ini as drop-in
 # databases besides downloader.ini (Downloader config_reader._discover_fs_drop_in_files). Install writes one file of its own
 # per selected author, downloader/rt-tate_<owner>.ini; a database already set up anywhere else (same db_id or db_url) is
@@ -3412,7 +3485,7 @@ def apply(jobs=True):
     if t.get("scaler") and not scaler_on(t): say("No MiSTer.ini found: the Scaler games stay in Other (they need its scaler sections)")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), roms=romcheck_on(t),
-                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t))      # Organized hidden too: alternates stay in _Alternatives
+                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t), coinstart=coinstart_on(t))      # Organized hidden too: alternates stay in _Alternatives
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
@@ -3530,7 +3603,7 @@ def state(changes=True):
     out["modcores_added"] = len(m["rbfs"])
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
-    out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
+    out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
     out["installed_at"] = m.get("installed_at", "")
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()

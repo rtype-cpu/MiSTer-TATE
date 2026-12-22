@@ -2,12 +2,12 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.1.0",
-  "content": "50e985ca3c92b720d2cb7323c9d76a52344ec3e1c3e0f2f328a24bbff1d7f858",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.22-114033/MiSTer-TATE-script-1.1.0.zip",
-  "size": 142360,
-  "sha256": "dd3e2485d1482dc26e453662a73957468c03f976ce0aeaffded4f6128105acab",
-  "notes": "Extra core authors: Rodimus added. Rodimus puts its games in a folder of its own (_RodimusCores); Install now links the cores those games need into _Arcade/cores, and Remove takes the links out. Only the Rodimus games in the game list go into the menus. The Rodimus downloader file downloads all of its files, also when downloader.ini has a filter."
+  "version": "1.2.0",
+  "content": "062b798a9223cc25b5855d777c52cf0eb2c64a8bac3280ad4c2aa3981d2208e9",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-033714/MiSTer-TATE-script-1.2.0.zip",
+  "size": 151298,
+  "sha256": "f2cb81402142a637474ecfbb1db996c01f5023c41a1db25680a7f93dcfa0b9cd",
+  "notes": "New look: a shorter main menu, with everything else under Options. Every line has a button that shows its setting. The menu is drawn in one of eight art styles, picked at random at each start. New option, on by default: Fix Coin and Start buttons puts Coin on Select and Start on Start in the TATE menus; saved button maps are not changed. Press Install once after the update to apply it."
  },
  "data": {
   "version": "2026.12.22.2",

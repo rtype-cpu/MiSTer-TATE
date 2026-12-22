@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.2.0 (2026-12-23)
+
+New look: a shorter main menu, with everything else under Options. Every line has a button that shows its setting. The menu is drawn in one of eight art styles, picked at random at each start. New option, on by default: Fix Coin and Start buttons puts Coin on Select and Start on Start in the TATE menus; saved button maps are not changed. Press Install once after the update to apply it.
+
 ## Game data 2026.12.22.2 (2026-12-22)
 
 FixEight, Batsugun, Dogyuun, Ghox, Grind Stormer, V-Five and Truxton II now run on the official ToaplanV25 and Toaplan2 cores, in both menus. Run update_all, then Install. Until the new cores are on the MiSTer, FixEight stays on the modified core. The older versions of these games leave the menus where the new one is there. FixEight high scores saved on the older core don't carry over. The Dogyuun location test isn't in the new core.

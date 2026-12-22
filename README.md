@@ -13,6 +13,10 @@ own Flip Screen DIP switch, the core's flip option, the game's test-menu screen 
 core, or MiSTer.ini scaler lines as a last resort. Official MRAs and cores are never changed: the
 menus use their own links and copies.
 
+The menus also put Coin on Select and Start on Start in most games, so the buttons set up in the MiSTer's
+main menu work without mapping each game. A button map you saved for a game still comes first. This is
+*Fix Coin and Start buttons* under *Options*, *Cores and fixes*, and it can be turned off.
+
 ## Install
 
 1. Download [`rt-tate-setup.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/rt-tate-setup.sh)
@@ -58,7 +62,7 @@ the correct way, a huge task across more than 1,700 games. This script handles i
 Every game was checked on a real cabinet: a MiSTer driving a CRT turned clockwise, with a webcam
 photographing the screen. Each entry of both menus was loaded and photographed, CW and CCW: 3,732
 loads covering 1,732 different games on 307 cores. With clones and other versions of those games, the
-list (`vertical_menus/games.csv`) holds 1,999 vertical MRAs.
+list (`vertical_menus/games.csv`) holds 2,041 vertical MRAs.
 
 ## Modified cores
 

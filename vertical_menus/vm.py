@@ -400,7 +400,7 @@ JSYNC = 64
 _jmenu = [None]; _jfd = [None]; _jn = [0]
 def journal(kind, path, extra=None):
     """kinds: links, files, corelinks (path); cfg (extra = the bytes written, hex), nvm and nvshared (md5 of the template),
-    rbf (md5 of the core copied to _Arcade/cores). The path is the last field (a name may hold a tab)"""
+    rbf (md5 of the core copied to _Arcade/cores), rbflink (the target of a link to an author's core). The path is the last field (a name may hold a tab)"""
     if not _jmenu[0]: return
     line = f"{kind}\t{_jmenu[0]}\t{path}\n" if extra is None else f"{kind}\t{_jmenu[0]}\t{extra}\t{path}\n"
     try:
@@ -559,8 +559,8 @@ def finish_pending(m, menu=None):
     return len(left)
 
 # what each part of the record is: a dict of anything, of lists, of text; or a list
-_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam")
-_MAN_LISTS = ("ini", "src", "missing", "nocore", "corewant", "modused", "nvshared", "seen_mras", "newgames")
+_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam")
+_MAN_LISTS = ("ini", "src", "missing", "nocore", "corewant", "modused", "linkused", "nvshared", "seen_mras", "newgames")
 _MAN_NEED = ("ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata", "files", "links", "corelinks", "cfgs")
 def man_bad(m):
     """the parts of a record that have the wrong type (a file saved by hand, or damaged)"""
@@ -611,6 +611,9 @@ def journal_merge(m):
                 try: os.remove(p + ".tmp")      # a copy cut off (only under the lock: a check beside a running Install leaves its files)
                 except OSError: pass
             if os.path.isfile(p) and p not in m["rbfs"]: m["rbfs"][p] = extra; n += 1
+            continue
+        if kind == "rbflink":
+            if os.path.islink(p) and os.readlink(p) == extra and p not in m.setdefault("rbflinks", {}): m["rbflinks"][p] = extra; n += 1
             continue
         if LOCKED[0]:
             try: os.remove(p + ".tmp")          # put_atomic cut off: the file itself was not touched
@@ -680,6 +683,12 @@ def recover_outside(m):
         src, dst = os.path.join(MODC, f), os.path.join(ac, f)
         if f.endswith(".rbf") and dst not in m["rbfs"] and os.path.isfile(dst) and os.path.getsize(dst) == os.path.getsize(src) and md5(dst) == md5(src):
             m["rbfs"][dst] = md5(src); n += 1
+    tops = {a + os.sep for a in author_tops()}
+    for f in sorted(os.listdir(ac)) if os.path.isdir(ac) else []:
+        p = os.path.join(ac, f)
+        if f.lower().endswith(".rbf") and os.path.islink(p) and p not in m.setdefault("rbflinks", {}):
+            t = os.readlink(p)
+            if any(t.startswith(os.path.join("..", "..", x)) for x in tops): m["rbflinks"][p] = t; n += 1
     want = {}
     for menu in DIRS:
         for g in rows(True, pack=True):
@@ -877,9 +886,10 @@ def mra_tag(text, tag):
 def watched_dirs():
     """the folders (relative to _Arcade) update_all's new MRAs can land in: those games.csv has games in, and every folder inside a
     top folder it knows (_alternatives, an author's), so a game in a folder of its own is found too. Not inside Arcade (Arcade Offset's
-    copies of the same games) beyond the listed ones; linked folders aren't followed"""
+    copies of the same games) beyond the listed ones; linked folders aren't followed. Not an author's own top folder either
+    (Rodimus: 1,500 vertical MRAs, most of them other versions of listed games): there only the games.csv rows count"""
     dirs = {os.path.dirname(g["mra"]) for g in csv.DictReader(open(os.path.join(HERE, "games.csv"), encoding="utf-8"))
-            if not g["mra"].startswith("@own/")}
+            if not g["mra"].startswith("@own/") and not author_root(g["mra"])}
     for top in {d.split("/")[0] for d in dirs} - {"", "Arcade"}:
         for base in (ARC, HID):
             for d, subs, _ in os.walk(os.path.join(base, top)):
@@ -1658,7 +1668,7 @@ def src_path(rel):
     """the game's MRA where it is now: in _Arcade, or in the hidden folder; one of ours: shipped, or made here"""
     if rel.startswith("@own/"):
         p = os.path.join(OWN, rel[5:]); return p if os.path.isfile(p) else made_mra(rel[5:])
-    for base in (ARC, HID):
+    for base in (ARC,) if author_root(rel) else (ARC, HID):
         p = os.path.join(base, rel)
         if os.path.isfile(p): return p
     return None
@@ -1905,6 +1915,56 @@ def remove_cores(m, keep=()):
         del m["rbfs"][p]
     if n: say(f"_Arcade/cores: removed {n} modified cores Install added")
 
+# ---------------------------------------------------------------- cores in an author's own top folder
+# Some authors install into a top folder of their own (Rodimus: /media/fat/_RodimusCores/_Arcade/*.mra, its cores in
+# _RodimusCores/cores). games.csv names such an MRA from _Arcade: ../_RodimusCores/_Arcade/<file>. The MiSTer looks for
+# an MRA's core in <its top folder>/cores, and a menu's cores folder is a link to _Arcade/cores, so Install puts a link to
+# each core these games need into _Arcade/cores (only where no core there answers to the <rbf>), made again at each Install
+# so it follows the author's newest file, and taken out with the menus.
+def author_root(rel):
+    """"../_Top/_Arcade" for an MRA path (or folder) in an author's own top folder, else None"""
+    x = rel.replace(os.sep, "/").split("/")
+    return "/".join(x[:3]) if len(x) >= 3 and x[0] == ".." and x[1].startswith("_") and x[2] == "_Arcade" else None
+
+def author_tops():
+    """the author top folders games.csv names (_RodimusCores)"""
+    return sorted({author_root(g["mra"]).split("/")[1] for g in games() if author_root(g["mra"])})
+
+def author_core(top, rbf):
+    """the file in <top>/cores the MiSTer would load for this <rbf> (its rule: name, then . or _; the last by name), or None"""
+    want = rbf.lower(); best = None
+    for f in _dir(os.path.join(ROOT, top, "cores")):
+        k = f.lower()
+        if k.endswith(".rbf") and k.startswith(want) and k[len(want):len(want) + 1] in (".", "_") and (best is None or f > best): best = f
+    return best
+
+def author_links(m, menu):
+    """the links in _Arcade/cores to the author cores this menu's games need; drops ours no menu needs, or that point at an older file"""
+    ac = os.path.join(ARC, "cores"); links = m.setdefault("rbflinks", {}); want = {}
+    ourl = {os.path.basename(p).lower() for p in links}; others = [f for f in (core_files() or []) if f not in ourl]
+    for g in games():
+        root = author_root(g["mra"])
+        if not root: continue
+        src = src_path(g["mra"]); rbf = g.get("rbf") or (mra_tag(read_text(src), "rbf") if src else "") or g["core"]
+        if not rbf or (others and have_core(rbf, others)): continue      # a core in _Arcade/cores answers to it: the MiSTer takes that one
+        f = author_core(root.split("/")[1], rbf)
+        if f: want[os.path.join(ac, f)] = os.path.join("..", "..", root.split("/")[1], "cores", f)
+    m.setdefault("linkused", {})[menu] = sorted(want)
+    author_links_settle(m, want)
+
+def author_links_settle(m, want=None):
+    """make the wanted links, take out ours that no installed menu needs (want: this menu's, with the others' records)"""
+    links = m.setdefault("rbflinks", {}); used = {p for v in m.get("linkused", {}).values() for p in v}; want = want or {}
+    for p, t in list(links.items()):
+        if p in used and (p not in want or want[p] == t): continue
+        if os.path.islink(p) and os.readlink(p) == t: os.remove(p)
+        del links[p]
+    n = 0
+    for p, t in sorted(want.items()):
+        if p in links or os.path.lexists(p): continue        # a file of the user's with that name: theirs, and the MiSTer finds it
+        journal("rbflink", p, t); os.symlink(t, p); links[p] = t; n += 1
+    if n: say(f"_Arcade/cores: linked {n} cores from other top folders")
+
 # ---------------------------------------------------------------- saved settings of the original game
 # An as-is entry is a link: it shares the original MRA's config/dips/<MRA name>.dip and config/nvram/<MRA name>.nvm, and the
 # <setname>.CFG (or <setname>_v<N>.CFG). A save that turns the picture (Batrider USA's 2023 .dip with Flip on) turns our entry too. Such an entry
@@ -2055,6 +2115,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if cores not in m.get("corelinks", {}) and not os.path.lexists(cores):      # none (the folder or the link deleted by hand): made again
         journal("corelinks", cores); os.symlink(os.path.relpath(os.path.join(ARC, "cores"), d), cores); _added(cores); m.setdefault("corelinks", {})[cores] = menu
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
+    author_links(m, menu)        # cores in an author's own top folder (Rodimus), before the check below
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
     if roms is None: roms = romcheck_on()
@@ -2875,6 +2936,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     if not keep_cores:       # a rebuild (install) settles the cores after it, so they aren't deleted and copied again
         m["nocore"].pop(menu, None); m["corewant"].pop(menu, None)
         m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
+        m.get("linkused", {}).pop(menu, None); author_links_settle(m)
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
     if not rebuild:
         PROG.step("Removing empty folders")
@@ -2927,7 +2989,13 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("asturur/Mister-cores", "asturur", "Andrea Bogazzi", 17, 12, 9, "https://raw.githubusercontent.com/asturur/Mister-cores/db/db.json.zip"),
     ("Gm0rk/Gm0rkCores", "Gm0rkCores", "Gm0rk", 13, 13, 6, "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"),
     ("jlrh/jlrh-misterfpga-db", "jlrh", "jlrh", 3, 11, 47, "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"),
-    ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip")]
+    ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip"),
+    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 5, 5, 52, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
+AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
+
+def auth_text(a):
+    return (f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n"
+            + ("filter = all\n" if a[0] in AUTH_UNTAGGED else ""))
 
 def _dir(d):
     try: return sorted(os.listdir(d))
@@ -2969,8 +3037,9 @@ def authors_apply(m, want):
             if not os.path.isdir(DL_DIR):
                 m["dl_dir_made"] = True; record_first(m)
                 os.makedirs(DL_DIR)
-            put_atomic(f, f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n")      # not write_text: that one records an MRA copy of a menu
+            put_atomic(f, auth_text(a))      # not write_text: that one records an MRA copy of a menu
             added.append(a[1])
+        elif a[0] in want and st[a[0]] == "ours" and read_text(f) != auth_text(a): put_atomic(f, auth_text(a))     # written by an older script
         elif mine and (a[0] not in want or st[a[0]] == "theirs"):      # set up elsewhere since: no second copy
             os.remove(f)
             gone.append(a[1])

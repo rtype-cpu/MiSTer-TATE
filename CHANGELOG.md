@@ -1,5 +1,40 @@
 # Changelog
 
+## Game data 2026.12.22.2 (2026-12-22)
+
+FixEight, Batsugun, Dogyuun, Ghox, Grind Stormer, V-Five and Truxton II now run on the official ToaplanV25 and Toaplan2 cores, in both menus. Run update_all, then Install. Until the new cores are on the MiSTer, FixEight stays on the modified core. The older versions of these games leave the menus where the new one is there. FixEight high scores saved on the older core don't carry over. The Dogyuun location test isn't in the new core.
+
+Added (29):
+- Batsugun [MD]
+- Dogyuun [MD]
+- FixEight [MD]
+- Ghox (spinner) [MD]
+- Grind Stormer [MD]
+- Truxton II - Tatsujin Oh [MD]
+- Batsugun (Korean PCB) [MD]
+- Batsugun (Special Version) [MD]
+- Batsugun (older, set 1) [MD]
+- Batsugun (older, set 2) [MD]
+- Dogyuun (older set) [MD]
+- Dogyuun (oldest set) [MD]
+- FixEight (Europe, Taito license) [MD]
+- FixEight (Hong Kong) [MD]
+- FixEight (Hong Kong, Taito license) [MD]
+- FixEight (Japan) [MD]
+- FixEight (Japan, Taito license) [MD]
+- FixEight (Korea) [MD]
+- FixEight (Korea, Taito license) [MD]
+- FixEight (Southeast Asia) [MD]
+- FixEight (Southeast Asia, Taito license) [MD]
+- FixEight (Taiwan) [MD]
+- FixEight (Taiwan, Taito license) [MD]
+- FixEight (USA) [MD]
+- FixEight (USA, Taito license) [MD]
+- Ghox (joystick) [MD]
+- Ghox (joystick, older) [MD]
+- Grind Stormer (older set) [MD]
+- V-Five [MD]
+
 ## Script 1.1.0 (2026-12-22)
 
 Extra core authors: Rodimus added. Rodimus puts its games in a folder of its own (_RodimusCores); Install now links the cores those games need into _Arcade/cores, and Remove takes the links out. Only the Rodimus games in the game list go into the menus. The Rodimus downloader file downloads all of its files, also when downloader.ini has a filter.

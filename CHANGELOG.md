@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.3.0 (2026-12-23)
+
+All the other screens now match the menu: start, updates, Install, Remove, ROM scan, status and problems. Each result says what was done, and each problem says what happened, what changed and what to do, with Try again. Remove shows what goes and what stays before it asks. Updating shows each part and its progress.
+
 ## Script 1.2.0 (2026-12-23)
 
 New look: a shorter main menu, with everything else under Options. Every line has a button that shows its setting. The menu is drawn in one of eight art styles, picked at random at each start. New option, on by default: Fix Coin and Start buttons puts Coin on Select and Start on Start in the TATE menus; saved button maps are not changed. Press Install once after the update to apply it.

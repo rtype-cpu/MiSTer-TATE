@@ -224,9 +224,9 @@ def arcade_rows(on):
             "- press Esc on a keyboard", "- answer Y: MiSTer's menu", "- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
 
 def arcade_restart(on):
-    """a restart is still needed: it is on and not open (or its program was replaced), or it is off and still running"""
+    """a restart is still needed: it is on and not open (or its program was replaced, or the list gave up), or it is off and still running"""
     run = A.running()
-    return run != "yes" if on else bool(run)
+    return run != "yes" or not A.listing() if on else bool(run)
 
 NOTHING = "Nothing was changed."       # vm.py says so when it stopped before the first change; what to do follows
 def install_failed(scr, report, buttons):

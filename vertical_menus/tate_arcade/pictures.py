@@ -8,6 +8,7 @@ a color) followed by 120x160 pixels, one byte each, column by column.
 import json
 import os
 import zipfile
+import zlib
 
 WIDTH, HEIGHT = 120, 160
 DETAILS = "games.json"
@@ -23,6 +24,14 @@ def open_pictures(folder):
     except (OSError, zipfile.BadZipFile):
         return None
     return None if DETAILS in packed.NameToInfo else packed
+
+
+def read_picture(packed, name):
+    """One picture's data, or None when it is damaged."""
+    try:
+        return packed.read(name)
+    except (OSError, EOFError, zipfile.BadZipFile, zlib.error):
+        return None
 
 
 class Pictures:
@@ -61,10 +70,12 @@ class Pictures:
         return bool(self.zip) and name in self.zip.NameToInfo
 
     def load(self, name):
-        """(palette, columns), or None without that picture. The palette is a list of 0xRRGGBB colors."""
+        """(palette, columns), or None without that picture or when it is damaged. The palette is a list of 0xRRGGBB colors."""
         if not self.has(name):
             return None
-        data = self.zip.read(name)
+        data = read_picture(self.zip, name)
+        if not data:
+            return None
         end = 1 + data[0] * 3
         palette = [int.from_bytes(data[i:i + 3], "big") for i in range(1, end, 3)]
         return palette, [data[i:i + HEIGHT] for i in range(end, end + WIDTH * HEIGHT, HEIGHT)]

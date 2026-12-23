@@ -32,7 +32,9 @@ def ini_without(text): return _LOST.sub("", _INI.sub("", text))
 
 # ---------------------------------------------------------------- user-startup.sh
 NEW_STARTUP = "#!/bin/sh\n"
-_START = re.compile(r"\n# >>> TATE Arcade[^\n]*\n.*?# <<< TATE Arcade[^\n]*(?:\n|$)", re.S)
+_LINE = r'\[ "\$1" = start \][^\n]*/tate_arcade/start\.sh[^\n]*'
+_START = re.compile(rf"\n# >>> TATE Arcade[^\n]*(?:\n{_LINE})?(?:\n# <<< TATE Arcade[^\n]*)?(?:\n|$)")
+_START_LOST = re.compile(rf"^(?:{_LINE}|# <<< TATE Arcade[^\n]*)(?:\n|$)", re.M)      # a marker was deleted by hand
 _EXIT = re.compile(r"^exit\b", re.M)            # nothing after such a line runs
 _SAM = re.compile(r"^(?=[^#\n]*MiSTer_SAM_init)", re.M)
 PAUSED = "# paused by TATE Arcade: "
@@ -43,7 +45,9 @@ def startup_block():
 
 def startup_without(text):
     """the file without TATE Arcade: SAM's start line counts again. One that SAM wrote again meanwhile takes the paused one's place"""
-    out = []; lines = _START.sub("", text).splitlines(True); live = {l.strip() for l in lines}
+    def gap(hit):       # the file had no line end before the block and got lines after it since: they stay on lines of their own
+        return "\n" if hit.start() and text[hit.start() - 1] != "\n" and hit.end() < len(text) else ""
+    out = []; lines = _START_LOST.sub("", _START.sub(gap, text)).splitlines(True); live = {l.strip() for l in lines}
     for l in lines:
         if l.startswith(PAUSED):
             l = l[len(PAUSED):]
@@ -57,8 +61,22 @@ def startup_with(text, pause):
     stop = _EXIT.search(text); i = stop.start() if stop else len(text)
     return text[:i] + startup_block() + text[i:]
 
+def startup_ok(text, pause):
+    """the block is there and runs, and SAM is as wanted. Lines that other programs added around it don't matter"""
+    before, block, _ = text.partition(startup_block())
+    return bool(block) and not _EXIT.search(before) and not (_SAM.search(text) if pause else PAUSED in text)
+
 # ---------------------------------------------------------------- what is there
-def here(): return all(os.path.isfile(os.path.join(DIR, *f.split("/"))) for f in FILES)
+def programs():
+    """the files it runs from: FILES, and what a newer version adds"""
+    return [os.path.join(DIR, *f.split("/")) for f in FILES] + [os.path.join(DIR, f) for f in sorted(os.listdir(DIR)) if f.endswith(".py") and f not in FILES]
+
+def here():
+    """every file is there, none is empty and the main program isn't zero-filled (a power cut can leave them so): MiSTer can't start from such a program"""
+    try:
+        with open(MAIN, "rb") as f: whole = f.read(4) == b"\x7fELF"
+        return whole and all(os.path.getsize(p) for p in programs())
+    except OSError: return False
 
 def running():
     """"yes" while MiSTer runs as TATE Arcade's program, "old" when that file was replaced or removed since, else "" """
@@ -68,6 +86,17 @@ def running():
         except OSError: continue
         if os.path.basename(exe).startswith("MiSTer_kiosk"): return "old" if exe.endswith(" (deleted)") else "yes"
     return ""
+
+def listing():
+    """the list's own program runs. It stops when the list failed three times in a row"""
+    start = os.path.join(DIR, "start.sh").encode()
+    for pid in os.listdir("/proc") if os.path.isdir("/proc") else ():
+        if not pid.isdigit(): continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f: words = f.read().split(b"\0")
+        except OSError: continue
+        if start in words: return True
+    return False
 
 # ---------------------------------------------------------------- preview pictures (tate_arcade/fetch_pictures.py gets them)
 PICTURES_LOCK = "/tmp/tate_pictures.lock"        # holds the process number of the program that gets them

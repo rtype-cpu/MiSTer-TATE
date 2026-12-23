@@ -166,16 +166,19 @@ class Menu:
         self.browser = Browser(games, self.look, paths.index(last) if last in paths else 0)
 
     def run(self):
-        while True:
-            unlocked = os.path.exists(UNLOCK)
-            console_keyboard(unlocked)
-            if at_menu():
-                self.camera.finish()
-                if not unlocked:
-                    self.visit()
-            else:
-                self.camera.look()
-            time.sleep(0.3)
+        try:
+            while True:
+                unlocked = os.path.exists(UNLOCK)
+                console_keyboard(unlocked)
+                if at_menu():
+                    self.camera.finish()
+                    if not unlocked:
+                        self.visit()
+                else:
+                    self.camera.look()
+                time.sleep(0.3)
+        finally:
+            console_keyboard(True)
 
     def visit(self):
         """One stay in the menu, until a game starts or the operator unlocks MiSTer."""
@@ -263,6 +266,6 @@ class Menu:
 
 
 if __name__ == "__main__":
-    settings = configparser.ConfigParser()
+    settings = configparser.ConfigParser(interpolation=None)
     settings.read(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "menu.ini"))
     Menu(settings["menu"]).run()

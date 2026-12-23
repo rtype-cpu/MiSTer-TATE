@@ -22,7 +22,7 @@ import urllib.parse
 import zipfile
 import zlib
 
-from pictures import DETAILS, HEIGHT, OWN, PICTURES, WIDTH, open_pictures
+from pictures import DETAILS, HEIGHT, OWN, PICTURES, WIDTH, open_pictures, read_picture
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The pictures belong to the libretro-thumbnails project. A fixed version: names in the newest one can change.
@@ -36,6 +36,9 @@ WAITS = (5, 15, 30, 60, 120)        # seconds, after a batch that brought nothin
 COLORS = 255
 FEWER = bytes(value & 0xF8 for value in range(256))
 ROUGHER = (0xF0F0F0, 0xE0E0E0, 0xC0C0C0, 0x808080, 0)
+
+
+downloads = []       # every curl started
 
 
 class Stopped(Exception):
@@ -120,7 +123,16 @@ def download(names, number):
     command = ["curl", "-fsS", "-Z", "--parallel-max", str(PARALLEL), "--connect-timeout", "10", "--max-time", "60"]
     if os.path.isfile(CERTIFICATES):
         command += ["--cacert", CERTIFICATES]
-    return subprocess.Popen(command + ["-K", config], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), files
+    downloads.append(subprocess.Popen(command + ["-K", config], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    return downloads[-1], files
+
+
+def stop_downloads():
+    """One that went on would write its pictures over those of the next run, which uses the same file names."""
+    for process in downloads:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
 
 
 def fetch(names, made):
@@ -162,22 +174,30 @@ def fetch(names, made):
 
 
 def pack(wanted, old, made):
-    """games.zip with the pictures it had and the new ones. The old file stays until the new one is complete."""
+    """games.zip with the pictures it had and the new ones, without damaged ones: those are fetched again at the next start.
+    The old file stays until the new one is complete."""
     path = os.path.join(HERE, PICTURES)
     have = set(old.namelist()) if old else set()
-    if have and have <= wanted:         # nothing to leave out: a plain copy is much faster
-        shutil.copyfile(path, path + ".new")
-        mode, kept = "a", set()
-    else:
-        mode, kept = "w", have & wanted
-    with zipfile.ZipFile(path + ".new", mode, zipfile.ZIP_DEFLATED, compresslevel=6) as new:
-        for name in sorted(kept):
-            new.writestr(name, old.read(name))
-        for name in sorted(made.keys() - have):
-            new.writestr(name, zlib.decompress(made[name]))
-    with open(path + ".new", "rb") as f:
-        os.fsync(f.fileno())
-    os.replace(path + ".new", path)
+    try:
+        if have and have <= wanted and all(read_picture(old, name) for name in have):     # nothing to leave out: a plain copy is faster
+            shutil.copyfile(path, path + ".new")
+            mode, kept = "a", set()
+        else:
+            mode, kept = "w", have & wanted
+        with zipfile.ZipFile(path + ".new", mode, zipfile.ZIP_DEFLATED, compresslevel=6) as new:
+            for name in sorted(kept):
+                data = read_picture(old, name)
+                if data:
+                    new.writestr(name, data)
+            for name in sorted(made.keys() - have):
+                new.writestr(name, zlib.decompress(made[name]))
+        with open(path + ".new", "rb") as f:
+            os.fsync(f.fileno())
+        os.replace(path + ".new", path)
+    except OSError:         # storage full: nothing half-written stays
+        if os.path.exists(path + ".new"):
+            os.remove(path + ".new")
+        raise
 
 
 def add(name, pixels):
@@ -194,7 +214,7 @@ def add(name, pixels):
 
 
 def main():
-    settings = configparser.ConfigParser()
+    settings = configparser.ConfigParser(interpolation=None)
     settings.read(os.path.join(HERE, "menu.ini"))
     if not settings.getboolean("menu", "pictures", fallback=False):
         return
@@ -215,6 +235,7 @@ def main():
     except Stopped:
         pass
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    stop_downloads()
     if made or have - wanted:
         pack(wanted, old, made)
     shutil.rmtree(WORK, ignore_errors=True)

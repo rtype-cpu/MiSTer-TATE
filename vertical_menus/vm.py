@@ -3169,7 +3169,8 @@ def uninstall(parts):
     if "menus" in parts: revert(); m = load_manifest()
     if "arcade" in parts:
         PROG.item("arcade"); arcade_remove(m); save_manifest(m)
-        s = settings(); s["ticks"]["arcade"] = False; save_settings(s)
+        s = settings()
+        if s["ticks"]: s["ticks"]["arcade"] = False; save_settings(s)
     if "authors" in parts: PROG.item("auth"); authors_remove(m); save_manifest(m)
     if "script" in parts:
         PROG.item("script")
@@ -3371,6 +3372,8 @@ def arcade_part(up):
         unpack(tmp, only=lambda f: f.startswith("vertical_menus/tate_arcade/"))
         os.chmod(arcade.MAIN, 0o755)
         if not arcade.here(): raise ValueError("a file is missing")
+        for p in arcade.programs():       # on the storage before the record and MiSTer.ini name them: MiSTer can't start from a damaged program
+            with open(p, "rb") as o: os.fsync(o.fileno())
     except (Exception, SystemExit) as e: return str(e)[:120] or type(e).__name__
     finally:
         if os.path.exists(tmp): os.remove(tmp)
@@ -3397,7 +3400,7 @@ def arcade_details(m, t, menu):
     types = read("types.json"); pics = read("pictures.json") if arcade_pics_on(t) else {}
     top = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu)); out = {}; n = 0
     by = {os.path.basename(g["mra"]).lower(): g for g in games()}
-    for p in main_list(m, menu):
+    for p in sorted(main_list(m, menu), key=lambda p: os.path.dirname(p) == top):      # the main list last: its game counts when an alternate has the same title
         if not p.lower().endswith(".mra"): continue
         main = os.path.dirname(p) == top; n += main
         src = m["src"][p][0] if p in m["src"] else _LINKTO.get(p) or p; g = by.get(os.path.basename(src).lower())
@@ -3466,7 +3469,7 @@ def arcade_gone(m, t):
     """its lines aren't as Install wrote them any more (a reset MiSTer.ini or startup file, SAM's start line written again)"""
     if not m.get("arcade", {}).get("on"): return False
     text = startup_read() or ""
-    return text != arcade.startup_with(text, arcade_sam_on(t)) or not os.path.exists(INI) or arcade.ini_without(ini_read()) == ini_read()
+    return not arcade.startup_ok(text, arcade_sam_on(t)) or not os.path.exists(INI) or arcade.ini_without(ini_read()) == ini_read()
 
 def arcade_switch(on):
     """the command line's "arcade on|off": the tick and the lines at once, for a MiSTer with no keyboard"""
@@ -3476,11 +3479,12 @@ def arcade_switch(on):
         if why: raise SystemExit(f"TATE Arcade can't be turned on: {why}. Nothing was changed.")
         arcade_get(t)
         if not arcade.here(): raise SystemExit(1)
-    s["ticks"]["arcade"] = on; save_settings(s)
+    if on or s["ticks"]: s["ticks"]["arcade"] = on; save_settings(s)      # no ticks: never installed, and it stays a first Install
     arcade_apply(m, t); save_manifest(m); run = arcade.running()
     if on:
-        if run and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)
-        say("It is open again." if run == "yes" else "It opens after a restart: reboot"); return
+        again = run == "yes" and arcade.listing()       # else MiSTer's own menu stays open until the restart
+        if again and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)
+        say("It is open again." if again else "It opens after a restart: reboot"); return
     if run: open(arcade.UNLOCK, "w").close()
     say("MiSTer's own menu is back." + (" Restart to finish: reboot" if run else ""))
 

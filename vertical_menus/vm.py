@@ -1849,10 +1849,11 @@ CORE_BUTTONS = {
 CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
 COIN_NAMES = {"coin", "coin1", "coin1p", "coina", "coinl", "coinleft"}      # as written in the lists, without spaces and brackets
 START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "p1starta", "1pstart"}
-OPERATOR = re.compile(r"pause|core credits|service|^(rack )?test\b|^advance$|^auto up$|high score reset|cheat|kill player|fast scroll|^ss$|save ?states?|save/load", re.I)
-NOT_PLAY = re.compile(r"(?<!can/)(?<!ball )start|coin|credit|\bplayer\b|^p\d$|^unused$|^tilt$", re.I)      # with OPERATOR: the inputs that aren't pressed in play
+OPERATOR = re.compile(r"pause|core credits|service|^(rack )?test\b|^advance$|^auto up$|high score reset|cheat|kill player|(fast|slow) scroll|^tilt$|^ss$|save ?states?|save/load", re.I)
+NOT_PLAY = re.compile(r"(?<!can/)(?<!ball )start|coin|credit|\bplayer\b|^p\d$|^unused$", re.I)      # with OPERATOR: the inputs that aren't pressed in play
 FACE = ["A", "B", "X", "Y"]; SHOULDER = ["R", "L", "R2", "L2", "R3", "L3"]
 DIAMOND = {"up": "X", "down": "B", "bottom": "B", "left": "Y", "right": "A"}      # where the four buttons are on a pad
+AIM = {"up": "X", "down": "B", "bottom": "B", "left": "L", "right": "R"}      # the same with the fire button on A
 TURN = {"left": "L", "ccw": "L", "right": "R", "cw": "R"}
 PAD = {"a": "A", "jump": "A", "b": "B", "x": "X", "c": "X", "y": "Y", "d": "Y", "r": "R", "rt": "R", "coin": "R", "l": "L", "lt": "L", "l2": "L2", "r2": "R2",
        "l3": "L3", "r3": "R3", "select": "Select", "mode": "Select", "game select": "Select", "start 2p": "Select",
@@ -1873,7 +1874,7 @@ def by_side(inputs, sides):
 
 def game_buttons(text, setname=""):
     """the MRA text with these default buttons; the text itself when it has them already, or when its inputs aren't known:
-    Coin on Select, Start on Start. Pause, Service, Test, cheats and save states: no button. The first game button on A, the others
+    Coin on Select, Start on Start. Pause, Service, Test, Tilt, cheats and save states: no button. The first game button on A, the others
     after it. A game button that has none gets a free one"""
     tag = re.search(r"<buttons\b[^>]*>", nocom(text)); own = tag.group() if tag else ""
     def attr(k):
@@ -1899,9 +1900,12 @@ def game_buttons(text, setname=""):
         at = [i for i, n in enumerate(inputs) if re.sub(r"[\s()]", "", n).lower() in called]
         if at: put(next((i for i in at if on(i) == want), at[0]), want)      # named twice: the one that is right already
     if play and PARENT.get(setname, setname) not in LAYOUT:
-        aims = {i for s in by_side(inputs, DIAMOND) if len(s) == 4 for i in s.values()}      # one button per direction
+        ways = [s for s in by_side(inputs, DIAMOND) if len(s) == 4]; aims = {i for s in ways for i in s.values()}      # one button per direction
         fire = [i for i in play if i not in aims]; face = [i for i in fire if on(i) in FACE or i == fire[0]]
-        if fire and on(fire[0]) in ["", *FACE[1:]]:
+        if ways and fire[:1] == play[:1] and on(fire[0]) != "A":
+            put(fire[0], "A")
+            for k, i in ways[0].items(): put(i, AIM[k])
+        elif fire and on(fire[0]) in ["", *FACE[1:]]:
             for i in face: words[i] = "-"
             for i, b in zip(face, FACE): put(i, b)
         elif len(play) == 1: put(play[0], "A")

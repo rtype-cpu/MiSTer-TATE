@@ -90,14 +90,14 @@ Fix game buttons (selected unless turned off)
   easily hit, or the main button on B or Y. With this on, the TATE copies list:
     Coin = Select, Start = Start
     the game's main button = A, the others after it (B, X, Y)
-    Pause, Service, Test, cheats and save states = no button
+    Pause, Service, Test, Tilt, cheats and save states = no button
     a game button that had none = a free one; turning left and right = L and R
   These are the buttons set up in the MiSTer's own main menu (Define joystick buttons), so they follow that setup on any pad
   or panel. An input that was in the way moves to a free button. Pause and the others can still be set by hand: Define
   joystick buttons in the game's own menu. A button map saved for a game is never read or changed, and still comes first.
   A game shown by a link to the official MRA gets a copy with the same name instead when its list changes; the official MRA
-  stays as it is. Gun.Smoke, Turbo, Turbo Tag, Tutankham and Tank Cocktail keep their own layout (groups.json, "layout");
-  only Coin, Start, Pause and the like are changed there. Games whose inputs aren't known stay as they are.
+  stays as it is. Combat Hawk, Gun.Smoke, Turbo, Turbo Tag, Tutankham and Tank Cocktail keep their own layout
+  (groups.json, "layout"); only Coin, Start, Pause and the like are changed there. Games whose inputs aren't known stay as they are.
 
 Game fixes
   Fixes for games that don't load or run right with their MiSTer files (not flips), from

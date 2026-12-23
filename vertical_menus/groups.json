@@ -3031,6 +3031,7 @@
 "zzyzzyxx": "Cinematronics boards"
 },
 "layout": {
+"combh": "left, centre and right shot",
 "gunsmoke": "left, centre and right shot",
 "tankc": "the stick drives both treads",
 "turbo": "gear lever and pedal",

@@ -3356,10 +3356,14 @@ def arcade_menu(m, t):
     have = [x for x in DIRS if t.get(x) and installed(m, x)]; rot = settings().get("menu_rot", "cw")
     return rot if rot in have else have[0] if have else None
 
+def arcade_newer(up):
+    """a newer program than the one here is out"""
+    part = (up or {}).get("arcade"); return bool(part) and vkey(part["version"]) > vkey(versions().get("arcade"))
+
 def arcade_part(up):
     """download the program when it isn't here or a newer one is out. Returns "" or what went wrong; what is here stays in use"""
-    part = (up or {}).get("arcade"); have = versions().get("arcade") if arcade.here() else ""
-    if arcade.here() and (not part or vkey(part["version"]) <= vkey(have)): return ""
+    part = (up or {}).get("arcade")
+    if arcade.here() and not arcade_newer(up): return ""
     tmp = os.path.join(HERE, ".arcade.zip")
     if not part: return "offline?" if up is None else "not published yet"
     try:
@@ -3899,7 +3903,7 @@ def latest(timeout=20, connect=10):
     return json.loads(fetch(UPDATES, timeout=timeout, connect=connect))
 
 def check_update(timeout=20, connect=10):
-    """what's newer on GitHub: {"ok", "why", "have", "latest", "script", "data", "data_blocked", "cores"}"""
+    """what's newer on GitHub: {"ok", "why", "have", "latest", "script", "data", "data_blocked", "cores", "arcade"}: arcade only while it is on"""
     have = versions()
     try: up = latest(timeout, connect)
     except FileNotFoundError: return {"ok": False, "why": "norelease", "have": have}
@@ -3915,7 +3919,8 @@ def check_update(timeout=20, connect=10):
                                                                               "changed_games", "removed_games", "notes")}
                                                  for k in ("script", "data", "cores")},
             "script": sc, "data": da and not blocked, "data_blocked": blocked,
-            "cores": vkey(up["cores"]["version"]) > vkey(have["cores"])}
+            "cores": vkey(up["cores"]["version"]) > vkey(have["cores"]),
+            "arcade": arcade_newer(up) and bool(load_manifest().get("arcade", {}).get("on"))}
 
 def download(part, dst, what=None, inside=False):
     """one part's zip into dst, checked against its sha256 (ValueError: damaged). The bar follows the file's size as it

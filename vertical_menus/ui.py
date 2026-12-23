@@ -1233,6 +1233,7 @@ def vline(v=None):
 # ---------------------------------------------------------------- updates
 PARTS = {"script": "Script", "data": "Game data", "cores": "Modified cores"}
 _notes = [None]         # the published script's version and notes, from the last check
+_arcade_new = [False]   # TATE Arcade is on and a newer one is out, from the last check: only Install gets it
 
 def vm_wait(tick, *a):
     """vm.py's answer (a dict, {} for none); tick(n) draws the waiting page meanwhile"""
@@ -1242,7 +1243,7 @@ def vm_wait(tick, *a):
         except subprocess.TimeoutExpired: n += 1; tick(n)
     try: r = json.loads(out)
     except ValueError: return {}
-    if r.get("ok") and "latest" in r: _notes[0] = r["latest"]["script"]
+    if r.get("ok") and "latest" in r: _notes[0] = r["latest"]["script"]; _arcade_new[0] = bool(r.get("arcade"))
     return r
 
 def ver_rows(have, lt):
@@ -1299,7 +1300,7 @@ def note_update(u, was):
     try: rec = json.loads(os.environ.get("VM_UPDATED") or "{}")
     except ValueError: rec = {}
     if u["part"] == "data": rec.update(data=[was, u["version"]], backup=u.get("backup"), counts=[u.get(k) or 0 for k in ("new_games", "changed_games", "removed_games")], official=u.get("to_official") or 0)
-    os.environ["VM_UPDATED"] = json.dumps(rec)
+    rec["arcade"] = _arcade_new[0]; os.environ["VM_UPDATED"] = json.dumps(rec)
 
 def download_parts(scr, parts, lt):
     """download and put in place these parts, the script first. A failed one can be tried again. The parts that are in"""
@@ -1366,7 +1367,7 @@ def update_record():
 
 def updated_page(scr, rec, st):
     """after an update: the versions, the games it added, changed and removed, the notes. True = Install now, which is only
-    there when Install has something to do: new game data, or menus written by a script whose entries differ"""
+    there when Install has something to do: new game data, a newer TATE Arcade, or menus written by a script whose entries differ"""
     v = V.versions(); lists = changed_games(rec.get("backup")) if rec.get("data") else None
     counts = [len(x) for x in lists] if lists else rec.get("counts") or [0, 0, 0]; news = _notes[0] or {}; notes = []
     if rec.get("script") and news.get("version") == v.get("script") and news.get("notes"): notes += [{"h": "SCRIPT " + v["script"]}, news["notes"], {"gap": .5}]
@@ -1376,8 +1377,8 @@ def updated_page(scr, rec, st):
     if rec.get("data"):
         rows += [{"gap": .5}, {"h": "GAMES IN THE LIST"}, {"k": "New", "v": f"+{counts[0]}", "c": S.OK}, {"k": "Changed", "v": counts[1]}, {"k": "Removed", "v": f"-{counts[2]}" if counts[2] else "0", "c": S.BAD if counts[2] else None}]
         if rec.get("official"): rows.append(f"- {rec['official']} games move to an official core")
-    install = bool(rec.get("data")) or st["state"]["old_menus"]; close = "Later" if install else "OK"
-    rows += [{"gap": .5}, "- Install applies it to the menus" if install else "- it works at once: no Install needed"]
+    menus = bool(rec.get("data")) or st["state"]["old_menus"]; install = menus or bool(rec.get("arcade")); close = "Later" if install else "OK"
+    rows += [{"gap": .5}, "- Install applies it to the menus" if menus else "- Install gets the new TATE Arcade" if install else "- it works at once: no Install needed"]
     buttons = ["Install now"] * install + ["Notes"] * bool(notes) + [close]
     while True:
         b = page(scr, "Updated", rows, buttons, back="later")

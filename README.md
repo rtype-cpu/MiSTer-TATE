@@ -1,88 +1,114 @@
 # MiSTer-TATE
 
-TATE (Japanese for vertical) game menus for MiSTer arcade cabinets with a rotated CRT.
+**Turn a MiSTer and a rotated CRT into a vertical arcade cabinet.**
 
-This script adds a **CW** and/or **CCW** folder to the main menu (default `_[ TATE CW ]` /
-`_[ TATE CCW ]`) with every vertical game known to show the right way up on that cabinet, each one
-set up to start in that rotation with no OSD changes. Games that can't be shown the right way up go
-to an *Other vertical games* folder, sorted by reason. The menu itself can be drawn CW, CCW or normal, so it
-reads right on a rotated screen.
+![TATE Arcade: the game list with a preview, the shooter tab and the letter page](docs/tate-arcade.png)
 
-The menus do more than list the games: each one is set up to start the right way up, through the game's
-own Flip Screen DIP switch, the core's flip option, the game's test-menu screen setting, a modified
-core, or MiSTer.ini scaler lines as a last resort. Official MRAs and cores are never changed: the
-menus use their own links and copies.
+- **Every vertical game the right way up.** CW and CCW menus with each game already set up. No OSD changes.
+- **TATE Arcade**, a front end for the cabinet: pick a game with the stick, press Start to play, hold
+  Start to come back. No keyboard needed, and players can't reach MiSTer's menu or settings.
+- **Coin and Start work** in most games without mapping each one.
+- **One script** to install, update and remove it all. Official cores and MRAs are never changed.
 
-The menus also put Coin on Select and Start on Start in most games, so the buttons set up in the MiSTer's
-main menu work without mapping each game. A button map you saved for a game still comes first. This is
-*Fix Coin and Start buttons* under *Options*, *Cores and fixes*, and it can be turned off.
+![The setup script in three of its eight art styles](docs/setup.png)
 
 ## Install
 
-1. Download [`rt-tate-setup.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/rt-tate-setup.sh)
+1. Run update_all. This script works from the cores and MRAs already on the MiSTer.
+2. Download [`rt-tate-setup.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/rt-tate-setup.sh)
    and copy it to `/media/fat/Scripts/`.
-2. Run **rt-tate-setup** from the Scripts menu.
-3. Select what you want and press **Install**.
+3. Run **rt-tate-setup** from the Scripts menu, with the MiSTer online.
+4. Set **Screen** to match the monitor, CW or CCW, and press **Install**.
 
-After update_all, run it again and press **Install** to pick up new games.
-**Remove** takes everything out again.
+The first Install takes about 7 minutes and downloads about 90 MB, most of it modified cores. After
+update_all, run this script again and press **Install** to pick up new games. **Remove** takes everything out again.
 
-### Before the first run
+ROM files are not included, and games without them don't start. *Show missing games*, under *Options*,
+*Games*, lists what each game lacks.
 
-- Run update_all first. This script works from the cores and MRAs already on the MiSTer.
-- ROM files are not part of this script, and games without their ROM files don't start. This script can check
-  for them: its *Only games with ROMs* option moves games with missing ROMs out of the menus into
-  *Other vertical games / Missing ROMs*, and its *Show missing games* report lists each game and what it lacks.
-- This script can also set up more core authors for update_all. Its *Extra core authors* option, under
-  *Options*, *Extras*, adds a downloader .ini file for each author selected.
-- The MiSTer needs a network connection for the first run, and for Install when *Modified core files*
-  is selected (about 90 MB, once).
-- The first Install takes about 6 minutes.
+## TATE Arcade
 
-### 15 kHz CRT
+TATE Arcade is a front end that replaces MiSTer's menu. The MiSTer starts straight into a list of the
+vertical games.
 
-All tests were done on a 15 kHz CRT. Games that won't output at 15 kHz are in
-*Other vertical games / Not 15 kHz*.
+| Control | In the list | In a game |
+| --- | --- | --- |
+| Stick up / down | Pick a game | |
+| Stick left / right | All games, shooters, action, puzzle | |
+| Button | Jump to a letter | |
+| Start | Play | Hold 5 seconds to leave |
 
-## Why this exists
+A new Install turns it on when the MiSTer's menu picture is 15 kHz and *Screen* is CW, the setup it was
+tested on. Anywhere else it stays off, and its page under *Options*, *TATE Arcade* says why. Updating
+this script never turns it on by itself.
 
-update_all's Arcade Organizer sorts vertical games into its `_Organized` rotation folders,
-*Vertical (CW)* and *Vertical (CCW)*, with rotation data that follows MAME (ROT90 / ROT270). That data
-describes the original boards as MAME emulates them, not what each MiSTer core puts out, so on a real
-rotated CRT many games in those folders come up upside down or sit in the wrong list. MiSTer's own
-screen rotation needs the HDMI scaler, so it does nothing on an analogue CRT.
+The preview pictures come after Install, in the background: up to 15 MB from the public
+[libretro thumbnails](https://github.com/libretro-thumbnails/MAME) collection. The list works without them.
 
-Those folders are also incomplete. With the default settings they list only about a quarter of the
-vertical games: alternative versions are left out, and many games on newer cores and on cores from
-other authors are not in the Organizer's database, so it files them as horizontal.
+**Set up the controls first.** An arcade stick or control board has to be set up in MiSTer's own menu
+(*Define joystick buttons*) before TATE Arcade can use it. Standard gamepads work without that.
 
-Putting this right by hand means going through every game and changing its settings until it rotates
-the correct way, a huge task across more than 1,700 games. This script handles it for you.
+### Getting back to MiSTer's menu
 
-Every game was checked on a real cabinet: a MiSTer driving a CRT turned clockwise, with a webcam
-photographing the screen. Each entry of both menus was loaded and photographed, CW and CCW: 3,732
-loads covering 1,732 different games on 307 cores. With clones and other versions of those games, the
-list (`vertical_menus/games.csv`) holds 2,041 vertical MRAs.
+Press **Esc** on a keyboard while the list is showing, then **Y**. MiSTer's menu stays until the next restart.
+
+To take TATE Arcade out for good, open MiSTer's menu that way, run **rt-tate-setup** from Scripts and press
+**Remove**. Without a keyboard, use SSH:
+
+```
+/media/fat/Scripts/rt-tate-setup.sh arcade off
+```
+
+Then restart the MiSTer.
+
+### While it is on
+
+- MiSTer runs a modified copy of its main program, because the official one can't lock its menu. The
+  official file stays in place. *Show status*, under *Options*, *Updates and status*, says when MiSTer has
+  a newer version than the copy.
+- Super Attract Mode is paused, and comes back when TATE Arcade is turned off.
+
+## The CW and CCW menus
+
+This script adds a folder to MiSTer's main menu, `_[ TATE CW ]` or `_[ TATE CCW ]`, with every vertical game
+known to show the right way up on that cabinet. *Both CW and CCW*, under *Options*, adds both.
+
+Each game is turned with its own Flip Screen DIP switch, the core's flip option, the game's test-menu
+setting, a modified core, or MiSTer.ini scaler lines as a last resort. Games that can't be shown the right
+way up are in *Other vertical games*, sorted by reason. Adult games are hidden on a new Install: *Options*, *Games*.
+
+A button map saved for a game still comes first. *Fix Coin and Start buttons*, under *Options*,
+*Cores and fixes*, can be turned off.
+
+### Tested on a real cabinet
+
+Every entry of both menus was loaded on a MiSTer driving a 15 kHz CRT, and a webcam photographed the screen:
+3,732 loads covering 1,732 different games on 307 cores. Games that don't output 15 kHz are in
+*Other vertical games*, *Not 15 kHz*.
+
+### Why not update_all's rotation folders?
+
+Their rotation data follows MAME, not what each MiSTer core puts out, so many games come up upside down on a
+rotated CRT. With the default settings they also list only about a quarter of the vertical games. MiSTer's
+own screen rotation needs the HDMI scaler, so it does nothing on an analogue CRT.
 
 ## Modified cores
 
-Some games only turn the right way with a modified core. These are installed next to the official
-cores and never replace them, are used only by the TATE menus, and can be turned off under
-*Options*, *Cores and fixes*. Details, credits and source: [CORES.md](CORES.md)
+Some games only turn the right way with a modified core. These are installed next to the official cores,
+never replace them, and are used only by the TATE menus. Turn them off under *Options*, *Cores and fixes*.
+Details, credits and source: [CORES.md](CORES.md)
+
+## Known issues and problems
+
+See [KNOWN_ISSUES.md](KNOWN_ISSUES.md), or [open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues).
 
 ## Licence
 
 This script and its game data: MIT, see [LICENSE](LICENSE). Copyright (c) 2026 rtype-cpu.
 
-Each modified core is a separate work under the licence of the core it is built from. [CORES.md](CORES.md)
-lists the author, licence and source of each one; the changes can be read at
-https://github.com/rtype-cpu/MiSTer-TATE-cores. The MRA files and saved settings keep their authors' terms,
-and the menu font comes from Pillow: see [THIRD-PARTY.md](THIRD-PARTY.md). ROM files are not included.
+Each modified core keeps the licence of the core it is built from: [CORES.md](CORES.md). The modified MiSTer
+program is GPL-3.0, like the original. The source of both is at
+https://github.com/rtype-cpu/MiSTer-TATE-cores.
 
-## Known issues
-
-[KNOWN_ISSUES.md](KNOWN_ISSUES.md)
-
-## Report a problem
-
-[Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues) on GitHub.
+MRA files, saved settings, the fonts and the preview pictures keep their authors' terms:
+[THIRD-PARTY.md](THIRD-PARTY.md).

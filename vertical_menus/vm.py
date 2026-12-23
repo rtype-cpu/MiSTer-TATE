@@ -574,6 +574,7 @@ def man_bad(m):
         return True
     return [k for k, v in m.items() if not okv(k, v)]
 
+MENUS_REV = 2       # raise it when Install writes the same games' menu entries in another way: the menu then asks for an Install after a script update
 def load_manifest():
     m = None; spare = None
     for f in (MAN, MAN + ".bak"):        # damaged or missing (a write cut off): the copy from the save before
@@ -1800,7 +1801,7 @@ def fix_buttons(text, g):
 # "Fix Coin and Start buttons": which of the player's buttons an input starts on comes from the core's or the MRA's default list, and
 # most lists put Coin on R. A menu copy lists Coin = Select and Start = Start instead. The words in that list stand for the buttons the
 # player set up in the MiSTer's main menu, and a map the player saved for the game still comes first.
-# The inputs of the cores whose MRAs have no such list, from the cores' own menus: core: (inputs, defaults); no defaults: the inputs' names
+# The inputs of the cores whose MRAs have no such list, in the order the core reads them: core: (inputs, defaults); no defaults: the inputs' names
 CORE_BUTTONS = {
     "pacman": ("Fire,Start 1P,Start 2P,Coin,Cheat,Pause", "A,Start,Select,R,L,X"),
     "galaxian": ("Fire,Start 1P,Start 2P,Coin,Test,Pause", "A,Start,Select,R,L,C"),
@@ -1832,11 +1833,12 @@ CORE_BUTTONS = {
     "naughtyboy": ("Fire,Start 1P,Start 2P,Coin,Pause", "A,B,Start,Select,R,C"),
     "SpaceFirebird": ("Fire 1,Fire 2,Start 1P,Start 2P,Coin", ""),
     "mcr1": ("Fire A,Fire B,Fire C,Fire D,Fire E,Fire F,Start 1P,Start 2P,Coin,Pause", "A,B,X,Y,,,Start,Select,R,L"),
-    "Tank": ("Fire,Start 1P,Start 2P,Coin", ""),
+    "Tank": ("R_FWD,R_REV,L_FWD,L_REV,Fire,Start,Coin", ""),
     "crazyballoon": ("Start 1P,Start 2P,Coin", "Start,Select,R"),
     "druaga": ("Trig1,Trig2,Start 1P,Start 2P,Coin", ""),
     "PsikyoSH2": ("B1,B2,B3,Start,Coin,Test,Service", ""),
-    "astrocade": ("Fire", ""),
+    "astrocade": ("Fire 1,Fire 2,Start 1P,Start 2P,Coin,Pause", ""),
+    "JunoFirst": ("Fire,Warp,Start 1P,Start 2P,Coin,Pause", "B,A,Select,Start,R,L"),      # as wired: the core's own names are in another order
     "Daikaiju": ("Fire,Secondary,Start 1,Start 2,Coin 1,Coin 2,Service Mode,Pause", ""),
 }
 CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
@@ -3700,7 +3702,7 @@ def apply(jobs=True):
         del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)     # gone, and no entry uses it now: not "missing"
     if auth: PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
-    m["installed_at"] = time.strftime("%Y-%m-%d %H:%M")
+    m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
     save_manifest(m)
     save_mra_cache()
     PROG.tick(PROG.tail // 3); PROG.item("seen"); PROG.step("Saving the game list")
@@ -3810,6 +3812,7 @@ def state(changes=True):
     out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
     out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu")
     out["installed_at"] = m.get("installed_at", "")
+    out["old_menus"] = any(x["installed"] for x in out["menus"].values()) and m.get("menus_rev") != MENUS_REV      # written by another version of the script, whose entries differ
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()
     out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}

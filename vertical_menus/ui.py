@@ -857,6 +857,7 @@ def waiting(st, checks):
     c = st["state"].get("changes", {}); n, off = c.get("todo", 0), c.get("to_official", 0)
     if n and n == off: return f"Official core flips {n} games"
     if n: return f"update_all changed {n} games"
+    if st["state"]["old_menus"]: return "Install updates the menus"
     return "Changes not installed yet" if pending(st, checks) else ""
 
 def rename_pending(st, checks):
@@ -1363,8 +1364,9 @@ def update_record():
     except (OSError, ValueError): pass
     return rec
 
-def updated_page(scr, rec):
-    """after an update: the versions, the games it added, changed and removed, the notes. True = Install now"""
+def updated_page(scr, rec, st):
+    """after an update: the versions, the games it added, changed and removed, the notes. True = Install now, which is only
+    there when Install has something to do: new game data, or menus written by a script whose entries differ"""
     v = V.versions(); lists = changed_games(rec.get("backup")) if rec.get("data") else None
     counts = [len(x) for x in lists] if lists else rec.get("counts") or [0, 0, 0]; news = _notes[0] or {}; notes = []
     if rec.get("script") and news.get("version") == v.get("script") and news.get("notes"): notes += [{"h": "SCRIPT " + v["script"]}, news["notes"], {"gap": .5}]
@@ -1374,10 +1376,12 @@ def updated_page(scr, rec):
     if rec.get("data"):
         rows += [{"gap": .5}, {"h": "GAMES IN THE LIST"}, {"k": "New", "v": f"+{counts[0]}", "c": S.OK}, {"k": "Changed", "v": counts[1]}, {"k": "Removed", "v": f"-{counts[2]}" if counts[2] else "0", "c": S.BAD if counts[2] else None}]
         if rec.get("official"): rows.append(f"- {rec['official']} games move to an official core")
-    rows += [{"gap": .5}, "- Install applies it to the menus"]; buttons = ["Install now"] + (["Notes"] if notes else []) + ["Later"]
+    install = bool(rec.get("data")) or st["state"]["old_menus"]; close = "Later" if install else "OK"
+    rows += [{"gap": .5}, "- Install applies it to the menus" if install else "- it works at once: no Install needed"]
+    buttons = ["Install now"] * install + ["Notes"] * bool(notes) + [close]
     while True:
         b = page(scr, "Updated", rows, buttons, back="later")
-        if b is None or buttons[b] == "Later": return False
+        if b is None or buttons[b] == close: return False
         if buttons[b] == "Install now": return True
         page(scr, "What's new", notes, ["Back"])
 
@@ -1929,7 +1933,7 @@ def main():
         warm = [not isinstance(scr, Plain)]
         if not warm[0]: check_later(st)
         flush_keys()
-        if rec and updated_page(scr, rec) and do_install(scr, checks, st): installed_now(st, checks)
+        if rec and updated_page(scr, rec, st) and do_install(scr, checks, st): installed_now(st, checks)
         o = st["state"].get("other_tool")
         if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
             ask(scr, "Warning", V.OTHER_WARN + (f"\n\n{o['games']} TATE games share its settings files." if o["games"] else ""), ["OK"])

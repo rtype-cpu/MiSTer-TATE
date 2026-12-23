@@ -10,14 +10,14 @@
   "notes": "All the other screens now match the menu: start, updates, Install, Remove, ROM scan, status and problems. Each result says what was done, and each problem says what happened, what changed and what to do, with Try again. Remove shows what goes and what stays before it asks. Updating shows each part and its progress."
  },
  "data": {
-  "version": "2026.12.22.2",
-  "content": "6575707067b5ad361e6111348759079eb02bf32a8299a3085667b0e7920f063b",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.22-234806/MiSTer-TATE-data-2026.12.22.2.zip",
-  "size": 409643,
-  "sha256": "ef2dcf939a52a209745d5051390c5207da9f44b576dba2f3ba983d7918d5ae19",
+  "version": "2026.12.23.1",
+  "content": "d85dd5c362f1c2c8bb89ccd7413bd5a3cc620d5dd47238c09f43ed985bc48240",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-131321/MiSTer-TATE-data-2026.12.23.1.zip",
+  "size": 410993,
+  "sha256": "5534343ea236e3ea0b71734cc04e1ec84a62dc33d1636a33782070ca23367bbe",
   "min_script": "1.1.0",
-  "rows": 2041,
-  "new_games": 29,
+  "rows": 2060,
+  "new_games": 19,
   "changed_games": 0,
   "removed_games": 0
  },

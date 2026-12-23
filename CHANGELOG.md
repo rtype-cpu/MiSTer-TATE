@@ -1,5 +1,30 @@
 # Changelog
 
+## Game data 2026.12.23.1 (2026-12-23)
+
+Fire Shark, Out Zone, Rally Bike, Truxton and Vimana now run on the official Toaplan1 core, in both menus. Run update_all, then Install. Without the new core on the MiSTer nothing changes. The older versions of these games leave the menus where the new one is there. The older cores never saved high scores; the new core can: turn on Autosave Scores in its menu.
+
+Added (19):
+- Fire Shark [MD]
+- Out Zone [MD]
+- Rally Bike - Dash Yarou [MD]
+- Truxton - Tatsujin [MD]
+- Vimana (World, Set 1) [MD]
+- Fire Shark (Earlier) [MD]
+- Fire Shark (Korea, Set 1, Easier) [MD]
+- Fire Shark (Korea, Set 2, Harder) [MD]
+- Jiao! Jiao! Jiao! (Hong Kong, 2P set) [MD]
+- Same! Same! Same! (1P Set) [MD]
+- Same! Same! Same! (1P Set, New Ver.) [MD]
+- Same! Same! Same! (2P Set) [MD]
+- Out Zone (Harder) [MD]
+- Out Zone (Old Set) [MD]
+- Out Zone (Older Set) [MD]
+- Out Zone (Oldest Set) [MD]
+- Out Zone (Zero Wing TP-015 PCB Conversion) [MD]
+- Vimana (Japan) [MD]
+- Vimana (World, Set 2) [MD]
+
 ## Script 1.3.0 (2026-12-23)
 
 All the other screens now match the menu: start, updates, Install, Remove, ROM scan, status and problems. Each result says what was done, and each problem says what happened, what changed and what to do, with Try again. Remove shows what goes and what stays before it asks. Updating shows each part and its progress.

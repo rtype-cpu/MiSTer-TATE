@@ -135,7 +135,9 @@ Game notes
   Without it Desert Breaker uses the scaler (select Scaler games) and Hammer Away has no CCW flip.
   Other / Not 15 kHz: the core doesn't send a 15 kHz picture, so don't load these on a 15 kHz CRT.
   Toobin' (25 kHz; its CW entries go through the scaler at 15 kHz, select Scaler games),
-  Keyboardmania (31 kHz), Barrier (vector core, no safe signal known).
+  Keyboardmania (31 kHz), Barrier (vector core, no safe signal known), and in CCW Tempest and
+  Tac/Scan: these two cores follow the video_mode in MiSTer.ini, which is 31 kHz or more on most
+  setups. Their CW entries go through the scaler at 15 kHz, select Scaler games.
   If MiSTer.ini has another section (a game, a core, or a name with *) that turns the scaler on
   with no 15 kHz video_mode, Install names it, the games it reaches and the line to add.
   Scaler games, CW: their copies set the core's Aspect ratio so the picture fills the tube: Toobin',

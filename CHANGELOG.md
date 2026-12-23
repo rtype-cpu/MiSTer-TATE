@@ -1,15 +1,19 @@
 # Changelog
 
-## Script 1.4.1 (2026-12-23)
+## Script 1.4.1 (2026-12-24)
 
-Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. After an update the script asks for Install only when there is something to install.
+Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. Tempest in CCW and Tac/Scan in both menus could send more than 15 kHz to a CRT: in CW both now go through the scaler at 15 kHz (select Scaler games), in CCW they are under Other, Not 15 kHz. After an update the script asks for Install only when there is something to install.
 
-## Game data 2026.12.23.3 (2026-12-23)
+## Game data 2026.12.24.1 (2026-12-24)
 
-The Amazing Adventures of Mr. F. Lea is now in both menus. It comes with Rodimus, one of the *Extra core authors*.
+The Amazing Adventures of Mr. F. Lea is now in both menus. It comes with Rodimus, one of the *Extra core authors*. Tempest and Tac/Scan follow the video mode in MiSTer.ini, so on many setups they sent 31 kHz or more: in CW they now need *Scaler games*, which gives them 15 kHz, and in CCW they are in *Other vertical games*, *Not 15 kHz*.
 
 Added (1):
 - The Amazing Adventures Of Mr. F. Lea
+
+Changed (2):
+- Tac/Scan
+- Tempest
 
 ## Script 1.4.0 (2026-12-23)
 

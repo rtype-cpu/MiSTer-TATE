@@ -3,22 +3,22 @@
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
   "version": "1.4.1",
-  "content": "f231d4f1d20c2d0aee5da9309e71fa92b647c94fca031bf0d36626e5bb3d9dc9",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-235758/MiSTer-TATE-script-1.4.1.zip",
-  "size": 171036,
-  "sha256": "4bd031160259461e2e8c7ab6c28e05b5337d50194cbe268e47f3a9c5ad01dead",
-  "notes": "Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. After an update the script asks for Install only when there is something to install."
+  "content": "bbbc3034a1ee51e0c9c3f84af3298fb454e6e817dd701f8865cd557f9ddcb0c9",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-094728/MiSTer-TATE-script-1.4.1.zip",
+  "size": 171094,
+  "sha256": "0ff5a854a33fe75a2097006b77617fda2619b9d35b878ab2655e9ae7bc9b77cf",
+  "notes": "Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. Tempest in CCW and Tac/Scan in both menus could send more than 15 kHz to a CRT: in CW both now go through the scaler at 15 kHz (select Scaler games), in CCW they are under Other, Not 15 kHz. After an update the script asks for Install only when there is something to install."
  },
  "data": {
-  "version": "2026.12.23.3",
-  "content": "376e493f3941a30f641195769f6b6ff42deade6c0351e4fbb029bdc1d2a06467",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-235758/MiSTer-TATE-data-2026.12.23.3.zip",
-  "size": 411094,
-  "sha256": "59faab8ab1dd41a1658d1d9a49892c8ba3b708b581c4be691bde923459b5584d",
+  "version": "2026.12.24.1",
+  "content": "00107b6ae4cd41069393fb21d5ea5c99d1e4cf0098a7dd2dc25a1a78b127d1ae",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-094728/MiSTer-TATE-data-2026.12.24.1.zip",
+  "size": 411074,
+  "sha256": "c31304fa6b156e8c44a8311ff629263860fe2281a7b78c05a342c52d34084f51",
   "min_script": "1.4.1",
   "rows": 2061,
   "new_games": 1,
-  "changed_games": 0,
+  "changed_games": 2,
   "removed_games": 0
  },
  "cores": {
@@ -101,7 +101,7 @@
  "arcade": {
   "version": "2026.12.23.4",
   "content": "1babc1f0d68d9eae696adc8140f8bd21b05dea57f8ae3230322fd86e1836d013",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-235758/MiSTer-TATE-arcade-2026.12.23.4.zip",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-094728/MiSTer-TATE-arcade-2026.12.23.4.zip",
   "size": 1045340,
   "sha256": "aabee3121cdccc9a6f52de7fab1268cf513d922e73a54c56142d790962c4de30"
  }

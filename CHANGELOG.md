@@ -1,5 +1,16 @@
 # Changelog
 
+## Script 1.4.1 (2026-12-23)
+
+Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. After an update the script asks for Install only when there is something to install.
+
+## Game data 2026.12.23.3 (2026-12-23)
+
+The Amazing Adventures of Mr. F. Lea is now in both menus. It comes with Rodimus, one of the *Extra core authors*.
+
+Added (1):
+- The Amazing Adventures Of Mr. F. Lea
+
 ## Script 1.4.0 (2026-12-23)
 
 Install adds TATE Arcade, a front end that replaces MiSTer's menu: it lists the vertical games at power-on, and players can only pick and play. Hold Start for 5 seconds to leave a game. A new install turns it on where the MiSTer menu is on a 15 kHz CRT turned CW; an update leaves it off until it is turned on under Options, TATE Arcade. The main menu is shorter: Screen and Options. Hide adult games is on for a new install.

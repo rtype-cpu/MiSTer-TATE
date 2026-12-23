@@ -2,22 +2,22 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.4.0",
-  "content": "661b98648563baee50558be322b90570189740e2c9059f4eff908fe96615efb4",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-212642/MiSTer-TATE-script-1.4.0.zip",
-  "size": 168702,
-  "sha256": "9b5b3172712756d701120b24afec556352cb23f62076822389676624a2dc94eb",
-  "notes": "Install adds TATE Arcade, a front end that replaces MiSTer's menu: it lists the vertical games at power-on, and players can only pick and play. Hold Start for 5 seconds to leave a game. A new install turns it on where the MiSTer menu is on a 15 kHz CRT turned CW; an update leaves it off until it is turned on under Options, TATE Arcade. The main menu is shorter: Screen and Options. Hide adult games is on for a new install."
+  "version": "1.4.1",
+  "content": "f231d4f1d20c2d0aee5da9309e71fa92b647c94fca031bf0d36626e5bb3d9dc9",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-235758/MiSTer-TATE-script-1.4.1.zip",
+  "size": 171036,
+  "sha256": "4bd031160259461e2e8c7ab6c28e05b5337d50194cbe268e47f3a9c5ad01dead",
+  "notes": "Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. After an update the script asks for Install only when there is something to install."
  },
  "data": {
-  "version": "2026.12.23.2",
-  "content": "d15d701dce96c7fbfeef8f6b5e462924a3edbb9c9a85ada2bfbbfedc643dcae3",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-212642/MiSTer-TATE-data-2026.12.23.2.zip",
-  "size": 410995,
-  "sha256": "9106bf8f6fc6650c3e7db0b326bcccdd16bebbf030e0659a930423227f4ba59c",
-  "min_script": "1.4.0",
-  "rows": 2060,
-  "new_games": 0,
+  "version": "2026.12.23.3",
+  "content": "376e493f3941a30f641195769f6b6ff42deade6c0351e4fbb029bdc1d2a06467",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-235758/MiSTer-TATE-data-2026.12.23.3.zip",
+  "size": 411094,
+  "sha256": "59faab8ab1dd41a1658d1d9a49892c8ba3b708b581c4be691bde923459b5584d",
+  "min_script": "1.4.1",
+  "rows": 2061,
+  "new_games": 1,
   "changed_games": 0,
   "removed_games": 0
  },
@@ -99,10 +99,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.23.3",
-  "content": "7d33c024de7b73583f3b4e17873a3d314cb2d9fb3751d2089fd7515ab424712c",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-212642/MiSTer-TATE-arcade-2026.12.23.3.zip",
-  "size": 1040721,
-  "sha256": "a6d149bc7e01502d393afbb3c8ff6d022a83746b137a046adf4464cb69a7b43b"
+  "version": "2026.12.23.4",
+  "content": "1babc1f0d68d9eae696adc8140f8bd21b05dea57f8ae3230322fd86e1836d013",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-235758/MiSTer-TATE-arcade-2026.12.23.4.zip",
+  "size": 1045340,
+  "sha256": "aabee3121cdccc9a6f52de7fab1268cf513d922e73a54c56142d790962c4de30"
  }
 }

@@ -2436,15 +2436,17 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         ulog(f"{menu}: start-up save put in (there was none): {nvp}")
     nvshared_drop(m, menu, keep=shared)
     if flipset: say(f"  {len(flipset)} settings files from before: flip bits set"); ulog(f"{menu}: flip bits set in settings files that were there before", *[f"  {x}" for x in flipset])
-    if cfgback: say(f"  {len(cfgback)} changed settings files put back"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
+    if cfgback: say(f"  changed settings put back: {len(cfgback)}"); ulog(f"{menu}: changed settings put back: {len(cfgback)}", *[f"  {p}" for p in cfgback])
     asked = [p for p, mm in m["cfguser"].items() if mm == menu]
     if asked and not CFG_BACK:      # Fresh: also for the files still waiting
         for p in [p for p, mm in m.get("cfgauto", {}).items() if mm == menu]: del m["cfgauto"][p]; m.get("cfgwas", {}).pop(p, None)
     for p in asked:      # asked once, at the first Install after
         del m["cfguser"][p]
-        if CFG_BACK and p not in cfgback and not os.path.lexists(p): m.setdefault("cfgauto", {})[p] = menu    # Put back, but its game isn't in the menu now: put back when it returns
+        if CFG_BACK and p not in cfgback and not os.path.lexists(p) and nv_saved(p) is not None: m.setdefault("cfgauto", {})[p] = menu    # Put back, but its game isn't in the menu now: put back when it returns
         else: m.get("cfgwas", {}).pop(p, None)
     for p in cfgback: m.get("cfgwas", {}).pop(p, None)
+    wait = [p for p in asked if m.get("cfgauto", {}).get(p) == menu]
+    if wait: say(f"  changed settings kept until their games return: {len(wait)}"); ulog(f"{menu}: changed settings kept until their games return: {len(wait)}", *[f"  {p}" for p in wait])
     m["missing"][menu] = missing
     was = {x[0]: x[1] for x in m["nocore"].get(menu, [])}; now_ = dict(nocore)
     m["nocore"][menu] = nocore; m["corewant"][menu] = sorted(corewant)

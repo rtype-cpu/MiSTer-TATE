@@ -184,7 +184,7 @@ def install_rows(checks, report, saved):
     warns = [l[len("WARNING:"):].strip() for l in dict.fromkeys(lines) if l.startswith("WARNING")]; bad = len(errs) + len(warns)
     rows = [(f"! Installed, {bad} problem{'s' * (bad > 1)}", S.WARN) if bad else ("\u221a Installed, no errors", S.OK)]
     if took(lines): rows.append({"k": "Time", "v": took(lines)})
-    miss = []; on = []; M = ""
+    miss = []; on = []; M = ""; back = wait = 0
     for l in lines:
         m = re.match(r"(.+): (\d+) already (CW|CCW), (\d+) by settings, (\d+) via modified cores$", l)
         if m:
@@ -197,8 +197,13 @@ def install_rows(checks, report, saved):
         if m: rows += [{"gap": .5}, (f"{shown_dir(m.group(1))} removed", S.BAD)]
         m = re.match(r"(\d+) settings and save files changed since Install: deleted", l)
         if m: rows.append(f"- {m.group(1)} changed settings and saves deleted, a backup is kept")
+        m = re.match(r"changed settings (put back|kept until their games return): (\d+)$", l)
+        if m and m.group(1) == "put back": back += int(m.group(2))
+        elif m: wait += int(m.group(2))
         m = re.match(r"Game data updated to (\S+?):? ?", l + " ")
         if m: rows += [{"gap": .5}, f"- game data {m.group(1)} came first: the newer modified cores need it"]
+    if back or wait: rows += [{"gap": .5}, {"h": "CHANGED SETTINGS"}, {"k": "Put back", "v": f"{back:,}"}]
+    if wait: rows += [{"k": "Waiting for their games", "v": f"{wait:,}"}, "- put back when Install lists them again"]
     rows += [{"gap": .5}, {"h": "PROBLEMS"}] + [("- " + w, S.WARN) for w in warns] + [("- " + e, S.BAD) for e in errs]
     rows += [{"k": f"{M}: missing ROMs", "v": n, "c": S.WARN} for M, n in miss] + (["- those games are in Other"] if miss else [])
     if not bad and not miss: rows.append("- none")

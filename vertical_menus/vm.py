@@ -41,6 +41,7 @@ touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before chan
 Set VM_ROOT to test against another folder than /media/fat.
 """
 import csv, hashlib, json, os, re, shutil, sys, time
+import arcade
 
 ROOT = os.environ.get("VM_ROOT", "/media/fat")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -233,7 +234,7 @@ def strip_blocks(text, end=None):
     the first other line (a section of the user's stays, whatever the markers say, with the comments just before it).
     The line end before a block goes with it; the file's own last line end stays (end: what the file ended with before
     Install, when the record knows it; else the line end after the block)."""
-    lines = text.splitlines(True); out = []; i = 0
+    lines = arcade.ini_without(text).splitlines(True); out = []; i = 0
     while i < len(lines):
         if lines[i].lstrip().startswith(MARK_B):     # an end marker with no start marker before it: our sections just above it go
             k = top = len(out)
@@ -706,6 +707,7 @@ def recover_outside(m):
     if not m.get("sam"):            # our SAM list (its first lines): Remove takes it out and puts the user's own list and systems back
         ours, was = sam_list_was()
         if ours: m["sam"] = {"recovered": True, "corelist": was}; n += 1
+    if not m.get("arcade") and os.path.exists(INI) and arcade.ini_has(ini_read()): m["arcade"] = {"on": True, "menu": settings().get("menu_rot", "cw")}; n += 1
     for p, (menu, h) in want.items():
         if p in m["cfgs"] or not os.path.isfile(p): continue
         m["cfgs"][p] = menu; n += 1
@@ -1122,7 +1124,7 @@ def romdirs():
 ROM_OPTIONAL = {"jtbeta.zip"}      # jotego's beta key: only needed by beta cores, released cores run without it
 
 def adult_on(t=None):
-    """More settings "Hide adult games" (tick noadult, off unless ticked): games.csv column adult (where the tag came from)"""
+    """"Hide adult games" (tick noadult: a first Install ticks it, ticks saved without it mean off): games.csv column adult (where the tag came from)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("noadult", False))
 
@@ -2862,7 +2864,7 @@ def ini_sections(m, menu, setnames):
         say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so the scaler sections use {mode[0]}")
 
 def ini_update(m):
-    """one marked block at the end of MiSTer.ini with both menus' sections; none when there are none.
+    """the marked blocks at the end of MiSTer.ini: TATE Arcade's lines, then both menus' scaler sections; each only when needed.
     Takes out exactly what it added last time, so the file goes back byte for byte."""
     if not os.path.exists(INI): return
     text = ini_read(); ia = m.get("ini_added")
@@ -2872,24 +2874,25 @@ def ini_update(m):
         # the file had no line end at its end (tail ""), and the user added lines after our block: keep them on lines of their own
         sep = (CRLF if CRLF in added else LF) if not tail and rest and not rest.startswith((CR, LF)) and text[:i] else ""
         text = text[:i] + tail + sep + rest
-        if MARK_B in text: text = strip_blocks(text)      # an older block whose start marker was deleted by hand
+        if MARK_B in text or arcade.ini_has(text): text = strip_blocks(text)      # an older block whose start marker was deleted by hand
     else:   # edited since (or an older version's blocks): take out our marked blocks, never a section of the user's
         text = strip_blocks(text, tail if added else None)
     own = text          # the user's file without our block: what Remove gives back, so what the backup holds
-    names = m["ini"].get("cw", []) + m["ini"].get("ccw", [])
-    m["ini_added"] = ["", ""]
+    names = m["ini"].get("cw", []) + m["ini"].get("ccw", []); blocks = []
+    m["ini_added"] = ["", ""]; eol = CRLF if CRLF in text else LF
+    if m.get("arcade", {}).get("on"): blocks.append(arcade.ini_block(eol))
     if names:
-        eol = CRLF if CRLF in text else LF
         mode = "".join(eol + l for l in scaler_mode(text)[0])
         used_mode = scaler_mode(text)[0][0].split("=", 1)[1]
         lying = {new_setname(g["setname"], "cw") for g in games() if g["setname"] in AR_LYING and "+" in g["scaler_bits"]}
         ar = f"{eol}custom_aspect_ratio_1={lying_ar(used_mode)}"
-        block = eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1{mode}{ar if s in lying else ''}" for s in dict.fromkeys(names)] + [MARK_B])
+        blocks.append(eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1{mode}{ar if s in lying else ''}" for s in dict.fromkeys(names)] + [MARK_B]))
+    if blocks:
         body = text.rstrip(CRLF); tail = text[len(body):]
-        added = eol + eol + block + (tail if tail else eol)
+        added = "".join(eol + eol + b for b in blocks) + (tail if tail else eol)
         text = body + added; m["ini_added"] = [added, tail]
     bks = [b for b in m.get("ini_backups", []) if os.path.exists(b)]      # one copy of the user's own file, kept up to date:
-    if names:
+    if blocks:
         bk = bks[0] if bks else INI + ".vertical_menus." + time.strftime("%Y%m%d-%H%M%S") + ".bak"     # edited since the last Install: the edits too
         try: old = open(bk, "rb").read()
         except OSError: old = None
@@ -2903,7 +2906,7 @@ def ini_update(m):
     if text != ini_read():
         record_first(m)     # the record lists the block before the file has it
         ini_write(text)
-    if not names: drop_ini_backups(m)       # no block left: the file is all the user's own, the backup is out of date from now on
+    if not blocks: drop_ini_backups(m)       # no block left: the file is all the user's own, the backup is out of date from now on
 
 def ini_damaged(cur, old):
     """MiSTer.ini (bytes) looks damaged next to its backup: empty, zero-filled, its [MiSTer] section gone, or much smaller and
@@ -2920,7 +2923,7 @@ def drop_ini_backups(m):
     if not bks: m["ini_backups"] = []; return []
     try: cur = ini_read() if os.path.exists(INI) else ""
     except OSError: cur = ""
-    if MARK_A in cur or MARK_B in cur: return bks
+    if MARK_A in cur or MARK_B in cur or arcade.ini_has(cur): return bks
     try: same = open(bks[0], "rb").read() == cur.encode("latin-1")
     except OSError: same = False
     try: old = open(bks[0], "rb").read()
@@ -3024,7 +3027,7 @@ def revert():
     had = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
     PROG.add(len(m["links"]) + len(m["files"]))       # both menus counted at the start: the bar doesn't jump back
     for menu in DIRS: remove_menu(m, menu, planned=True)
-    sam_off(m)
+    sam_off(m); arcade_remove(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
     if boot_hook(m): say("linux/user-startup.sh: the script's old boot-check line taken out")
@@ -3035,7 +3038,7 @@ def revert():
             try: os.remove(p)
             except OSError: pass
     save_manifest(m)
-    if had and not bks: say("MiSTer.ini: this script's scaler sections taken out, the rest is as it was; its backup was removed")
+    if had and not bks: say("MiSTer.ini: this script's lines taken out, the rest is as it was; its backup was removed")
     elif bks: say("MiSTer.ini looks damaged (empty, or its [MiSTer] section is gone): its backup is kept: " + ", ".join(bks))
     s = settings(); s["ticks"] = {}; save_settings(s)
     for f in (LEARN, SEEN):
@@ -3136,16 +3139,21 @@ def authors_remove(m):
     if n: say(f"downloader: removed {n} rt-tate_*.ini" + (" and the folder Install made" if had and not os.path.isdir(DL_DIR) else ""))
 
 def uninstall(parts):
-    """the Remove window: any of menus, authors, script (--delete-cfg: the changed settings and saves go with the menus)"""
+    """the Remove window: any of arcade, menus, authors, script (--delete-cfg: the changed settings and saves go with the menus)"""
     if "script" in parts: parts = set(parts) | {"menus", "authors"}      # no script left to remove them later
+    if "menus" in parts: parts = set(parts) - {"arcade"}                 # goes with the menus: its list is theirs
     m = load_manifest()
     if "menus" in parts: moved_menus(m)
     items = [(f"rm:{menu}", "Remove " + (m.get("dirs", {}).get(menu) or DIRS[menu]) if installed(m, menu) else f"Remove kept {menu.upper()} settings")
              for menu in DIRS if "menus" in parts and (installed(m, menu) or DEL_CFG and menu in m["cfgs"].values())]
+    if "arcade" in parts: items.append(("arcade", "Remove TATE Arcade"))
     if "authors" in parts and any(v == "ours" for v in authors_state().values()): items.append(("auth", "Remove core author .inis"))
     if "script" in parts: items.append(("script", "Remove the script"))
     PROG.plan(items)
     if "menus" in parts: revert(); m = load_manifest()
+    if "arcade" in parts:
+        PROG.item("arcade"); arcade_remove(m); save_manifest(m)
+        s = settings(); s["ticks"]["arcade"] = False; save_settings(s)
     if "authors" in parts: PROG.item("auth"); authors_remove(m); save_manifest(m)
     if "script" in parts:
         PROG.item("script")
@@ -3167,6 +3175,7 @@ def uninstall(parts):
 def remove(menu):
     m = load_manifest(); moved_menus(m); remove_menu(m, menu)
     if m.get("sam", {}).get("menu") == menu: sam_off(m)
+    if m.get("arcade", {}).get("menu") == menu: arcade_off(m)
     save_manifest(m)
 
 # ---------------------------------------------------------------- Super Attract Mode: its systems and its arcade game list
@@ -3280,6 +3289,174 @@ def sam_off(m):
     import glob
     for p in sorted(glob.glob(glob.escape(SAM_BAK) + "-*")):       # older kept lists (two Installs with different lists): left as they are
         say(f"MiSTer SAM: an older list is still kept as SAM_Gamelists/{os.path.basename(p)}")
+
+# ---------------------------------------------------------------- TATE Arcade (arcade.py: its lines; tate_arcade/: the front end itself)
+# A front end that starts at power-on in place of MiSTer's own menu and lists the games of the menu the Screen line names. Its
+# program is a release part of its own, downloaded at Install; the preview pictures come after it, in the background
+# (tate_arcade/fetch_pictures.py: from a public collection, never from a release). MiSTer.ini gets its lines through
+# ini_update and the record keeps the rest, so Remove and a cut-off Install are handled as for everything else here.
+def arcade_on(t=None):
+    """"TATE Arcade" (off unless ticked: a first Install ticks it)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade", False))
+
+def arcade_pics_on(t=None):
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade_pics", True))
+
+def arcade_sam_on(t=None):
+    """"Pause SAM": Super Attract Mode doesn't start at power-on while TATE Arcade does"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade_sam", True))
+
+def arcade_setup():
+    """MiSTer.ini's settings as the menu core ends up with them, TATE Arcade's own lines left out"""
+    return ini_values(ini_read(), "mister", "menu") if os.path.exists(INI) else None
+
+def arcade_cant():
+    """why TATE Arcade can't show its picture on this MiSTer, in a few words ("": it can)"""
+    v = arcade_setup()
+    if v is None: return "No MiSTer.ini found"
+    if arcade.old_menu_core(): return "Run update_all first"
+    if ini_int(v.get("direct_video")): return "Not with direct_video=1"
+    if ini_int(v.get("forced_scandoubler")): return "Not with a scandoubler"
+    if ini_int(v.get("vga_scaler")) and not is15(v.get("video_mode")): return "MiSTer.ini isn't 15 kHz"
+    return ""
+
+def arcade_doubt(rot):
+    """why a first Install leaves it off although it can run: it was tested on a 15 kHz CRT turned CW only ("": as tested)"""
+    v = arcade_setup() or {}
+    if rot != "cw": return "Only tested on a CW screen"
+    if not ini_int(v.get("vga_scaler")): return "No 15 kHz screen is set up"
+    return ""
+
+def arcade_menu(m, t):
+    """the menu it lists: the one Screen names when it is installed, else the CW one, else the CCW one (None: neither)"""
+    have = [x for x in DIRS if t.get(x) and installed(m, x)]; rot = settings().get("menu_rot", "cw")
+    return rot if rot in have else have[0] if have else None
+
+def arcade_part(up):
+    """download the program when it isn't here or a newer one is out. Returns "" or what went wrong; what is here stays in use"""
+    part = (up or {}).get("arcade"); have = versions().get("arcade") if arcade.here() else ""
+    if arcade.here() and (not part or vkey(part["version"]) <= vkey(have)): return ""
+    tmp = os.path.join(HERE, ".arcade.zip")
+    if not part: return "offline?" if up is None else "not published yet"
+    try:
+        PROG.step("Downloading TATE Arcade"); download(part, tmp, "Downloading TATE Arcade", inside=True)
+        unpack(tmp, only=lambda f: f.startswith("vertical_menus/tate_arcade/"))
+        os.chmod(arcade.MAIN, 0o755)
+        if not arcade.here(): raise ValueError("a file is missing")
+    except (Exception, SystemExit) as e: return str(e)[:120] or type(e).__name__
+    finally:
+        if os.path.exists(tmp): os.remove(tmp)
+    v = versions(); v["arcade"] = part["version"]; save_versions(v); ulog(f"TATE Arcade {part['version']} downloaded")
+    return ""
+
+def arcade_get(t):
+    """what TATE Arcade needs, before Install changes anything. A failed download never stops Install: the menus work without it"""
+    if not arcade_on(t) or arcade_cant() or not (t.get("cw") or t.get("ccw")): return
+    PROG.item("arcadeget"); PROG.step("Checking TATE Arcade")
+    try: up = latest(timeout=8, connect=5)
+    except Exception: up = None
+    why = arcade_part(up)
+    if why: say(f"WARNING: TATE Arcade could not be downloaded ({why})." + ("" if arcade.here() else " It stays off: try Install again"))
+
+def arcade_details(m, t, menu):
+    """(folder, {title: [year, maker, players, type, picture]}, games in the main list), the titles as the list shows them.
+    Two lists come with the program: types.json, the types that games.csv's category doesn't give, and pictures.json, the name
+    of each game's picture in the public collection. Only a listed game gets one: none for hidden adult games"""
+    def read(name):
+        try: return json.load(open(os.path.join(arcade.DIR, name), encoding="utf-8"))
+        except (OSError, ValueError): return {}
+    types = read("types.json"); pics = read("pictures.json") if arcade_pics_on(t) else {}
+    top = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu)); out = {}; n = 0
+    by = {os.path.basename(g["mra"]).lower(): g for g in games()}
+    for p in main_list(m, menu):
+        if not p.lower().endswith(".mra"): continue
+        main = os.path.dirname(p) == top; n += main
+        src = m["src"][p][0] if p in m["src"] else _LINKTO.get(p) or p; g = by.get(os.path.basename(src).lower())
+        if not g: continue
+        name = os.path.splitext(os.path.basename(p))[0]; title = re.sub(r"\s*\[[^\]]*\]", "", name).strip() or name; c = g["category"].lower()
+        kind = types.get(title) or ("shoot" if re.search(r"shoo|shmup|run (and|&) gun", c) else "puzzle" if "puzzle" in c else "act")
+        out[title] = [g["year"], g["manufacturer"].split("|")[0].strip(), (re.match(r"\d+", g["players"]) or [""])[0], kind,
+                      pics.get(title) if main or t.get("arcade_all") else None]
+    return top, out, n
+
+def put_changed(p, text):
+    """write a file only when its content changes"""
+    new = text.encode("utf-8")
+    try: same = open(p, "rb").read() == new
+    except OSError: same = False
+    if not same: put_atomic(p, new)
+
+def startup_read(): return open(STARTUP, "rb").read().decode("latin-1") if os.path.exists(STARTUP) else None
+
+def arcade_apply(m, t):
+    """TATE Arcade as ticked. The startup file comes first: with only its line in place MiSTer still starts as before"""
+    menu = arcade_menu(m, t); why = arcade_cant()
+    if not arcade_on(t) or why or not menu or not arcade.here():
+        if arcade_on(t) and why: say(f"WARNING: TATE Arcade can't show its picture on this MiSTer, so it is off: {why}")
+        return arcade_off(m)
+    top, det, n = arcade_details(m, t, menu); yes = lambda b: "yes" if b else "no"
+    arcade.pictures_stop()
+    put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
+    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlook = neon\n"
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n")
+    was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old, arcade_sam_on(t))
+    m["arcade"] = {"on": True, "menu": menu, "made_startup": was.get("made_startup", old is None),
+                   "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
+    if new != old:
+        record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
+    ini_update(m)
+    if not was.get("on"): ulog("TATE Arcade on: MiSTer.ini and linux/user-startup.sh have its lines")
+    if arcade_pics_on(t): arcade.pictures_start()
+    say(f"TATE Arcade: on, {n} {menu.upper()} games")
+
+def arcade_off(m):
+    """MiSTer.ini and user-startup.sh without TATE Arcade's lines, SAM's start line back. MiSTer.ini first, for the same reason"""
+    was = m.get("arcade") or {}; arcade.pictures_stop()
+    if was: m["arcade"] = dict(was, on=False)
+    if was or os.path.exists(INI) and arcade.ini_has(ini_read()): ini_update(m)
+    old = startup_read(); new = None if old is None else arcade.startup_without(old)
+    if new != old:
+        if new == arcade.NEW_STARTUP and was.get("made_startup"):
+            os.remove(STARTUP)
+            if was.get("made_dir") and not os.listdir(os.path.dirname(STARTUP)): os.rmdir(os.path.dirname(STARTUP))
+        else: put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
+    m.pop("arcade", None)
+    if was or new != old: ulog("TATE Arcade off: its lines are out of MiSTer.ini and linux/user-startup.sh"); say("TATE Arcade: off")
+
+def arcade_remove(m):
+    """off, and its program and pictures deleted"""
+    import glob
+    arcade_off(m); shutil.rmtree(arcade.DIR, ignore_errors=True)
+    for p in glob.glob(glob.escape(os.path.join(HERE, ".arcade")) + "*"):       # an unfinished download
+        try: os.remove(p)
+        except OSError: pass
+    v = versions()
+    if v.pop("arcade", None): save_versions(v)
+
+def arcade_gone(m, t):
+    """its lines aren't as Install wrote them any more (a reset MiSTer.ini or startup file, SAM's start line written again)"""
+    if not m.get("arcade", {}).get("on"): return False
+    text = startup_read() or ""
+    return text != arcade.startup_with(text, arcade_sam_on(t)) or not os.path.exists(INI) or arcade.ini_without(ini_read()) == ini_read()
+
+def arcade_switch(on):
+    """the command line's "arcade on|off": the tick and the lines at once, for a MiSTer with no keyboard"""
+    s = settings(); m = load_manifest(); t = dict(s["ticks"], arcade=on)
+    if on:
+        why = arcade_cant() or ("" if arcade_menu(m, t) else "No TATE menu is installed: run rt-tate-setup.sh and press Install")
+        if why: raise SystemExit(f"TATE Arcade can't be turned on: {why}. Nothing was changed.")
+        arcade_get(t)
+        if not arcade.here(): raise SystemExit(1)
+    s["ticks"]["arcade"] = on; save_settings(s)
+    arcade_apply(m, t); save_manifest(m); run = arcade.running()
+    if on:
+        if run and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)
+        say("It is open again." if run == "yes" else "It opens after a restart: reboot"); return
+    if run: open(arcade.UNLOCK, "w").close()
+    say("MiSTer's own menu is back." + (" Restart to finish: reboot" if run else ""))
 
 # ---------------------------------------------------------------- apply / check / refresh
 def installed(m, menu):
@@ -3460,6 +3637,7 @@ def apply(jobs=True):
     auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
     auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
     items = [("cores", "Download modified cores" if need else "Check cores"), ("other", "Check other games")]
+    if arcade_on(t): items.insert(1, ("arcadeget", "TATE Arcade's files"))
     for menu in DIRS:
         if t.get(menu):
             items.append((f"build:{menu}", "Build " + dir_name(menu))); items.append((f"cfg:{menu}", "Save per-game settings"))
@@ -3469,11 +3647,13 @@ def apply(jobs=True):
             if PROG.clean.get(menu): items.append((f"clean:{menu}", "Clean up old entries"))
         elif installed(m0, menu): items.append((f"rm:{menu}", "Remove " + (m0.get("dirs", {}).get(menu) or DIRS[menu])))
     if t.get("sam"): items.append(("sam", "SAM game list"))
+    if arcade_on(t) or m0.get("arcade"): items.append(("arcade", "TATE Arcade"))
     if auth: items.append(("auth", "Core author .inis"))
     items.append(("seen", "Save the game list")); PROG.plan(items)
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
     if not modcores_on(t): drop_core_parts()
+    arcade_get(t)
     if jobs: update_jobs()
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
@@ -3489,6 +3669,8 @@ def apply(jobs=True):
         elif installed(m, menu): m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
+    if arcade_on(t) or m.get("arcade"): PROG.item("arcade")
+    arcade_apply(m, t)
     for menu in [x for x in DIRS if t.get(x)]:       # each menu has its cores link (one menu's folder name given to the other
         d = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu)); cl = os.path.join(d, "cores")     # and back: the other's
         if os.path.isdir(d) and not os.path.lexists(cl):                                                         # old link was cleaned up)
@@ -3543,7 +3725,7 @@ def check(links=True):
     out["restore"] = 0
     ia = m.get("ini_added") or ["", ""]
     if ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): out["restore"] += 1
-    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p))
+    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p)) + arcade_gone(m, t)
     out["clean"] = out["games"]
     out["todo"] = out["clean"] + len(out["new"]) + out["retire"] + out["restore"]
     return out
@@ -3585,6 +3767,8 @@ def status():
     ex = sorted(os.path.basename(p) for p in m["rbfs"] if os.path.basename(p).split("_")[0] in extra_cores())
     if ex: say("  additional functionality over the original hardware (adds a flip the board never had): " + ", ".join(ex))
     if m["hidden"]: say(f"_Arcade: {len(m['hidden'])} files/folders hidden")
+    if m.get("arcade", {}).get("on"): say("TATE Arcade: on, opens at power-on")
+    if m.get("arcade", {}).get("on") and arcade.newer_mister(): say("  MiSTer {} is installed, TATE Arcade runs its own {}".format(*arcade.newer_mister()))
     tested = sum(1 for x in g if x["cw_source"] == "tested")
     say(f"data: {len(g)} vertical MRAs, {tested} photo-tested, {sum(1 for x in g if x['cw'] == 'unknown')} unknown")
 
@@ -3604,12 +3788,14 @@ def state(changes=True):
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
     out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
+    out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu")
     out["installed_at"] = m.get("installed_at", "")
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()
     out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}
     out["names"] = {k: (m.get("dirs", {}).get(k) or DIRS[k]) if installed(m, k) else dir_name(k) for k in DIRS}
     out["first_run"] = not settings().get("ticks") and not any(out["menus"][k]["installed"] for k in DIRS)
+    if out["first_run"]: out["noadult"] = True      # a first Install hides them; an install keeps what it has
     out["changes"] = (check() if changes else {"games": 0, "later": True}) if (out["menus"]["cw"]["installed"] or out["menus"]["ccw"]["installed"]) else {"games": 0}
     try: out["last_refresh"] = open(LAST).readline().strip()
     except Exception: out["last_refresh"] = ""
@@ -4067,8 +4253,9 @@ COMMANDS = {
                     "the same, with per-game MiSTer.ini scaler entries"),
     "remove":      ("cw|ccw", MENUS, True, lambda a: remove(a[0]), "remove one menu (and its ini lines)"),
     "revert":      ("", None, True, lambda a: revert(), "remove everything this script made, show hidden games again"),
-    "uninstall":   ("[menus] [authors] [script] [--delete-cfg]", None, True, lambda a: uninstall(a),
-                    "the Remove window: the menus, the core author .inis, the script itself"),
+    "uninstall":   ("[arcade] [menus] [authors] [script] [--delete-cfg]", None, True, lambda a: uninstall(a),
+                    "the Remove window: TATE Arcade, the menus, the core author .inis, the script itself"),
+    "arcade":      ("on|off", ("on", "off"), True, lambda a: arcade_switch(a[0] == "on"), "TATE Arcade at power-on, or MiSTer's own menu"),
     "status":      ("", None, False, lambda a: status(), "what is installed (the default)"),
     "state":       ("[--quick]", None, False, lambda a: show(state("--quick" not in sys.argv)), "JSON: what is installed (for the menu)"),
     "check":       ("", None, False, lambda a: show(check()), "JSON: what update_all changed since the last Install"),

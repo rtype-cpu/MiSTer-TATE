@@ -1,0 +1,261 @@
+"""TATE Arcade: the game list. MiSTer, as the locked-down MiSTer_kiosk, starts the games; this only picks them."""
+import configparser
+import errno
+import fcntl
+import importlib
+import os
+import sys
+import time
+
+import games as game_list
+from controls import Controls
+from pictures import Pictures
+from screen import Screen, ScreenError
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+COMMANDS = "/dev/MiSTer_cmd"
+CORE_NAME = "/tmp/CORENAME"
+UNLOCK = "/tmp/kiosk_unlock"
+LAST_GAME = "/tmp/kiosk_last_game"
+KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
+KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
+LOAD_TIMEOUT = 8
+QUESTION_TIMEOUT = 20
+SETTLE = 0.12
+SCREEN_TRIES = 20
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def send(command):
+    """Gives MiSTer a command. Returns False while MiSTer is starting and nobody listens yet."""
+    try:
+        fd = os.open(COMMANDS, os.O_WRONLY | os.O_NONBLOCK)
+    except OSError as error:
+        if error.errno in (errno.ENXIO, errno.ENOENT):
+            return False
+        raise
+    try:
+        os.write(fd, (command + "\n").encode())
+    finally:
+        os.close(fd)
+    return True
+
+
+def at_menu():
+    return read(CORE_NAME) == "MENU"
+
+
+def set_console(request, value):
+    with open("/dev/tty1", "rb+", buffering=0) as tty:
+        fcntl.ioctl(tty, request, value)
+
+
+def console_mode(mode):
+    """Graphics mode stops the text console drawing over the menu."""
+    set_console(KDSETMODE, mode)
+
+
+def console_keyboard(on):
+    """Off keeps typed keys from the Linux login prompt behind the menu and the games."""
+    set_console(KDSKBMODE, K_UNICODE if on else K_OFF)
+
+
+class Browser:
+    """What is selected, and how the stick and buttons change it."""
+
+    def __init__(self, games, look, selected=0):
+        self.look = look
+        self.tabs = [(name, chosen) for name, chosen in (
+            (name, [game for game in games if type in (None, game.type)]) for name, type in look.tabs) if chosen]
+        if len(self.tabs) < 2:
+            self.tabs = [("ALL", games)]
+        self.places = [0] * len(self.tabs)
+        self.places[0] = selected
+        self.letter = None
+        self._open_tab(0)
+
+    def _open_tab(self, tab):
+        self.tab = tab
+        self.games = self.tabs[tab][1]
+        self.first = game_list.first_of_each_letter(self.games)
+        self.selected = self.places[tab]
+
+    def draw(self):
+        if self.letter is None:
+            self.look.list_page(self.games, self.selected, [name for name, _ in self.tabs], self.tab)
+        else:
+            self.look.letter_page(self.first, self.letter)
+
+    def press(self, action):
+        """Returns the game to start, if any."""
+        if self.letter is not None:
+            self._press_letters(action)
+        elif action == "start":
+            return self.games[self.selected]
+        elif action == "button":
+            self.letter = game_list.LETTERS.index(self.games[self.selected].letter)
+            self.draw()
+        elif action in ("left", "right") and len(self.tabs) > 1:
+            self.places[self.tab] = self.selected
+            self._open_tab((self.tab + (1 if action == "right" else -1)) % len(self.tabs))
+            self.draw()
+        else:
+            step = {"up": -1, "down": 1, "left": -self.look.page_size, "right": self.look.page_size}.get(action)
+            if step:
+                self._select(step)
+        return None
+
+    def settled(self):
+        """The stick has been still for a moment."""
+        if self.letter is None:
+            self.look.settled(self.games[self.selected])
+
+    def _select(self, step):
+        old, last = self.selected, len(self.games) - 1
+        new = old + step
+        if not 0 <= new <= last:
+            at_end = old == (last if step > 0 else 0)
+            new = (0 if step > 0 else last) if at_end else (last if step > 0 else 0)
+        self.selected = new
+        if new // self.look.page_size == old // self.look.page_size:
+            self.look.list_row(self.games, old, False)
+            self.look.list_row(self.games, new, True)
+        else:
+            self.draw()
+
+    def _press_letters(self, action):
+        count, columns = len(game_list.LETTERS), self.look.letter_columns
+        if action in ("start", "button"):
+            self.selected = self.first.get(game_list.LETTERS[self.letter], self.selected)
+            self.letter = None
+            self.draw()
+            return
+        step = {"up": -columns, "down": columns, "left": -1, "right": 1}.get(action)
+        if not step:
+            return
+        old = self.letter
+        if abs(step) == 1:
+            self.letter = (old + step) % count
+        elif 0 <= old + step < count:
+            self.letter = old + step
+        self.look.letter_tile(self.first, old, False)
+        self.look.letter_tile(self.first, self.letter, True)
+
+
+class Menu:
+    def __init__(self, config):
+        pictures = Pictures(HERE, config.getboolean("pictures", True))
+        self.screen = Screen(config.get("rotate", "cw"))
+        self.look = importlib.import_module("looks." + config.get("look", "neon")).Look(self.screen, pictures)
+        self.controls = Controls()
+        self.no_screen = 0
+        games = game_list.load(config["games"], pictures.details(), config.getboolean("alternates", False))
+        if not games:
+            raise SystemExit("No games in " + config["games"])
+        paths = [game.path for game in games]
+        last = read(LAST_GAME)
+        self.browser = Browser(games, self.look, paths.index(last) if last in paths else 0)
+
+    def run(self):
+        while True:
+            unlocked = os.path.exists(UNLOCK)
+            console_keyboard(unlocked)
+            if at_menu() and not unlocked:
+                self.visit()
+            time.sleep(0.3)
+
+    def visit(self):
+        """One stay in the menu, until a game starts or the operator unlocks MiSTer."""
+        if not self.take_screen():
+            return
+        self.controls.open()
+        try:
+            self.browser.draw()
+            self.browser.settled()
+            self.screen.show()
+            moved = False
+            while at_menu() and not os.path.exists(UNLOCK):
+                actions = self.controls.wait(SETTLE if moved else 0.3)
+                if moved and not actions:
+                    self.browser.settled()
+                elif not actions and self.look.pictures.renew():
+                    self.browser.draw()
+                moved = bool(actions)
+                for action in actions:
+                    if action == "operator":
+                        self.offer_stock_menu()
+                        break
+                    game = self.browser.press(action)
+                    if game:
+                        self.start(game)
+                        break
+                self.screen.show()
+        finally:
+            self.controls.close()
+            self.screen.close()
+            console_mode(KD_TEXT)
+        if at_menu():
+            send("kiosk_fb 0")
+
+    def offer_stock_menu(self):
+        """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's own menu; anything else goes back."""
+        self.look.question("OPEN THE MISTER MENU?", (
+            "TATE ARCADE COMES BACK", "WHEN YOU RESTART.", "",
+            "TO REMOVE IT: SCRIPTS,", "RT-TATE-SETUP, REMOVE.", "", "Y:YES    N:NO"))
+        self.screen.show()
+        deadline = time.monotonic() + QUESTION_TIMEOUT
+        actions = []
+        while not actions and at_menu() and time.monotonic() < deadline:
+            actions = self.controls.wait(0.3)
+        if actions[:1] == ["yes"]:
+            open(UNLOCK, "w").close()
+        else:
+            self.browser.draw()
+
+    def take_screen(self):
+        if not send("kiosk_fb 1"):
+            return False
+        time.sleep(0.3)
+        try:
+            self.screen.open()
+        except (ScreenError, OSError) as error:
+            print(error, flush=True)
+            self.no_screen += 1
+            if self.no_screen >= SCREEN_TRIES:
+                send("kiosk_fb 0")
+                open(UNLOCK, "w").close()
+            return False
+        self.no_screen = 0
+        console_mode(KD_GRAPHICS)
+        return True
+
+    def start(self, game):
+        self.look.message("LOADING", game.title)
+        self.screen.show()
+        with open(LAST_GAME, "w") as f:
+            f.write(game.path)
+        self.controls.close()
+        sent = send("load_core " + game.path)
+        deadline = time.monotonic() + (LOAD_TIMEOUT if sent else 0)
+        while at_menu():
+            if time.monotonic() > deadline:
+                self.look.message("COULD NOT START", game.title)
+                self.screen.show()
+                time.sleep(3)
+                self.controls.open()
+                self.browser.draw()
+                return
+            time.sleep(0.2)
+
+
+if __name__ == "__main__":
+    settings = configparser.ConfigParser()
+    settings.read(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "menu.ini"))
+    Menu(settings["menu"]).run()

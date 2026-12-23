@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Menu for rt-tate-setup.sh: a short main menu (the screen's turn, the two menus, Options), a button at the end of every line,
+"""Menu for rt-tate-setup.sh: a short main menu (the screen's turn, Options), a button at the end of every line,
 what the highlighted line does under it, Install / Remove / Exit and a line of key hints, in one of the art styles of fbart.py.
 Drawn on the framebuffer, turned as chosen with "Screen" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1)."""
@@ -9,6 +9,7 @@ import json, os, random, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import vm as V
+import arcade as A
 import fbsheet as S
 
 VM = [sys.executable, "-m", "vm"]      # run in HERE: as a module Python keeps it compiled (as a file it compiles it at every call, ~1 s on the MiSTer)
@@ -61,8 +62,8 @@ def vm_live(scr, title, *a, ticks=None, draw=None):
             out.append(line)
             if ERR.search(line): st["probs"] += 1
         if not q.empty() and time.time() - drawn < 0.2: continue      # lines waiting: draw at most 5 times a second
-        drawn = time.time(); st["spin"] += 1
-        show(st)
+        st["spin"] += 1; show(st)
+        drawn = time.time()      # counted from the end of a draw: a big screen takes longer than the pause itself
     p.wait(); _last_rc[0] = p.returncode
     if st["items"] and p.returncode == 0 and not isinstance(scr, Plain): st["cur"] = len(st["items"]); st["done"] = True; st["f"] = 1.0; show(st)
     flush_keys()        # keys pressed while it ran: dropped, not acted on in the next window
@@ -86,7 +87,7 @@ def plain_step(st):
     if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{int(100 * st['f']):>3}%] {items[cur][1]}", flush=True)
 
 METER = {"cores": "CORES", "other": "CHECK", "build": "", "cfg": "CFG", "clean": "CLEAN", "ini": "INI", "org": "ORG", "rm": "-",
-         "sam": "SAM", "auth": "AUTH", "seen": "LIST", "script": "SCRIPT", "dl": "GET", "sha": "CHECK", "unpack": "UNPACK"}
+         "sam": "SAM", "arcadeget": "ARCADE", "auth": "AUTH", "seen": "LIST", "script": "SCRIPT", "dl": "GET", "sha": "CHECK", "unpack": "UNPACK"}
 LOGCOL = {"add": (0x55FF55, "+ "), "old": (0xA8A8A8, "- "), "del": (0xFF5555, "- "), "org": (0x00A800, "+ "), "core": (0x55FF55, "\u221a "),
           "ok": (0x55FF55, "\u221a ")}
 def meter_of(key):
@@ -209,6 +210,18 @@ def install_rows(checks, report, saved):
     if any(re.match(r"downloader: added \d+ core author", l) for l in lines):
         rows += [{"gap": .5}, {"h": "NEXT"}, "- run update_all for the new core authors", "- then Install again for their games"]
     return rows
+
+def arcade_rows(on):
+    """Install finished, when TATE Arcade starts or stops at the next restart"""
+    have, want = A.pictures_count() if on and V.arcade_pics_on() else (0, 0); later = have < want
+    if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off after a restart", "- MiSTer's own menu is back", {"gap": .5}]
+    return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + (["- pictures come a bit later"] if later else []) + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
+            "- press Esc on a keyboard", "- answer Y: MiSTer's menu", "- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
+
+def arcade_restart(on):
+    """a restart is still needed: it is on and not open (or its program was replaced), or it is off and still running"""
+    run = A.running()
+    return run != "yes" if on else bool(run)
 
 NOTHING = "Nothing was changed."       # vm.py says so when it stopped before the first change; what to do follows
 def install_failed(scr, report, buttons):
@@ -362,16 +375,18 @@ def rom_missing(g, fix=None):
     _cache[ck] = r = bool(src and os.path.isfile(src) and V.rom_problem(src))
     return r
 
-ITEMS = ["rotate", "cw", "ccw", "options"]
-OPTIONS = ["o_games", "o_cores", "o_folders", "o_extras", "o_updates"]      # the Options screen: each line opens a group
+ITEMS = ["rotate", "options"]
+OPTIONS = ["o_games", "o_cores", "o_folders", "both", "o_arcade", "o_extras", "o_updates"]      # the Options screen: each line but "both" opens a group
 GROUPS = {"o_games": ["romcheck", "romscan", "romlist", "noadult", "no50", "noalt"],
           "o_cores": ["modcores", "fbflips", "mras", "gamefixes", "scaler", "coinstart"],
           "o_folders": ["name_cw", "name_ccw", "names_reset", "noorg", "newdir"],
+          "o_arcade": ["arcade", "arcade_sam", "arcade_all", "arcade_pics", "arcade_back"],
           "o_extras": ["sam", "authors"],
           "o_updates": ["checkupd", "autoupd", "status"]}
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the ticks counted per game
 BUTTONS = ["Install", "Remove", "Exit"]
-NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "options": "Options",
+NAMES = {"options": "Options", "both": "Both CW and CCW", "o_arcade": "TATE Arcade",
+         "arcade": "Start at power-on", "arcade_sam": "Pause SAM", "arcade_all": "Games to show", "arcade_pics": "Preview pictures", "arcade_back": "Get MiSTer back",
          "o_games": "Games", "o_cores": "Cores and fixes", "o_folders": "Folders", "o_extras": "Extras", "o_updates": "Updates and status",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes", "scaler": "Scaler games",
          "coinstart": "Fix Coin and Start buttons",
@@ -379,11 +394,13 @@ NAMES = {"cw": "Vertical CW menu", "ccw": "Vertical CCW menu", "options": "Optio
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
          "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status"}
 SHORTER = {"coinstart": "Fix Coin and Start", "noalt": "Hide alternates", "fbflips": "Frame-buffer flips"}      # names with no room beside the line's button
-OPENS = ("options", *OPTIONS, "name_cw", "name_ccw", "custom", "authors")       # lines that open a screen
+OPENS = ("options", *OPTIONS, "name_cw", "name_ccw", "custom", "authors", "arcade_back")       # lines that open a screen
 RUNS = ("romscan", "romlist", "names_reset", "checkupd", "status")              # lines that do something at once
-HEADS = {"cw": "MENUS", "options": "SETTINGS", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
+HEADS = {"arcade": "POWER-ON", "arcade_all": "LIST", "arcade_back": "HELP", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH MENU"}     # a section starts at this line
-SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", "ccw": "Add a CCW monitor folder", "options": "Change what Install does",
+SHORT = {"rotate": "Turn this menu's picture", "options": "Change what Install does", "both": "Add the other menu too", "o_arcade": "Front end for MiSTer",
+         "arcade": "Open in place of MiSTer", "arcade_sam": "SAM won't start by itself", "arcade_all": "Pick what the list shows", "arcade_pics": "A picture of each game",
+         "arcade_back": "How to leave or remove it",
          "o_games": "Choose which games to list", "o_cores": "Add cores, MRAs, game fixes", "o_folders": "Name and arrange folders",
          "o_extras": "Add SAM and core authors", "o_updates": "Check updates, see status",
          "romcheck": "Move ROM-less games to Other", "romscan": "Check every game's ROMs", "romlist": "List games missing ROMs",
@@ -394,7 +411,7 @@ SHORT = {"rotate": "Turn this menu's picture", "cw": "Add a CW monitor folder", 
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
          "sam": "Play only TATE games in SAM", "authors": "Pick core authors",
          "checkupd": "Check for updates now", "autoupd": "Check updates at start", "status": "See versions and counts",
-         "Install": "Install selected options", "Remove": "Remove all installed options", "Exit": "Leave without installing", "Back": "Back to the main menu",
+         "Install": "Install selected options", "Remove": "Remove what Install added", "Exit": "Leave without installing", "Back": "Back to the main menu",
          "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type a name"}
 XS = {}         # one screen's own short lines, over SHORT
@@ -580,9 +597,16 @@ def group_help(group, st, checks, cnt):
     if group == "o_folders":
         return (f"- CW: {checks['names']['cw']}\n- CCW: {checks['names']['ccw']}\n- organized folders: {'shown' if checks['organize'] else 'hidden'}"
                 f"\n- new games folder: {onoff('newdir')}")
+    if group == "o_arcade": return "- replaces MiSTer's menu\n- opens at power-on\n- hold Start 5 s: leave game" + ESC_NOTE
     if group == "o_extras": return f"- Super Attract Mode: {onoff('sam')}\n- core authors: {authors_added(checks)} of {len(V.AUTHORS)}"
     v = V.versions()
     return f"- auto-update at start: {'on' if V.settings().get('auto_update', True) else 'off'}\n- script {v.get('script') or '?'}\n- game data {v.get('data') or '?'}"
+
+ESC_NOTE = "\n\nOnce installed and running,\npress Esc on a keyboard to\nget back to MiSTer's menu."
+def install_help(st, checks):
+    """the Install button's help before the first Install: what it brings"""
+    menus = " and ".join(m.upper() for m in ("cw", "ccw") if checks[m])
+    return f"- the {menus} games" + ("\n- TATE Arcade, a front end\n- it replaces MiSTer's menu" + ESC_NOTE if checks["arcade"] else "")
 
 def authors_added(checks): return len(set(checks["authors"]) | {k for k, v in V.authors_state().items() if v == "theirs"})
 
@@ -643,9 +667,14 @@ def describe(key, st, checks, cnt):
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
                 "the script switches back to it and removes the modified one.\f" + table)
     return {
-        "rotate": f"- now: {ROT_LONG[st['rot']].replace(' (C', ', c').replace(' (n', ', n').rstrip(')')}\n- A steps CW, CCW, normal\n- select the matching menu",
-        "cw": f"- named {name('cw')}\n- {games('cw')} games\n- off: Install removes it",
-        "ccw": f"- named {name('ccw')}\n- {games('ccw')} games\n- off: Install removes it",
+        "rotate": "- upside down? press A\n- A steps CW, CCW, normal\n" + "\n".join(f"- {m.upper()} menu: {games(m)} games" for m in ("cw", "ccw") if checks[m])
+                  + ("\n- the menus stay as they are" if st.get("hand_menus") else ""),
+        "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
+        "arcade": ("- it can't show its picture\n- MiSTer's own menu stays" if st["cant"] else (f"\x02- {arcade_doubt(st)}\n" if arcade_doubt(st) else "")
+                   + "- off: MiSTer's own menu\n- needs a 15 kHz CRT\n- Install applies it"),
+        "arcade_sam": "- SAM: Super Attract Mode\n- on: only TATE Arcade opens\n- off: SAM starts as before",
+        "arcade_all": "- main: one version of each\n- all: the alternates too\n- hidden games stay out",
+        "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "scaler": (f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
         "romcheck": "- off: they stay in the list\n- scan them when turned on",
@@ -659,9 +688,9 @@ def describe(key, st, checks, cnt):
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "Back": "- Install on the main menu\n  applies the changes",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens
-        "Install": (f"- official core flips {off} games\n" if off else "") + (f"- update_all changed {ch - off} games\n" if ch > off else "")
+        "Install": install_help(st, checks) if not any(st["state"]["menus"][m]["installed"] for m in ("cw", "ccw")) else (f"- official core flips {off} games\n" if off else "") + (f"- update_all changed {ch - off} games\n" if ch > off else "")
                    + "- remove unselected options\n- tidy up after update_all\n- saved options kept",
-        "Remove": "- remove both menus\n- other files stay",
+        "Remove": "- pick what goes\n- original games stay",
         "Exit": "- nothing is installed\n- changes are dropped",
         "Cancel": "- close, remove nothing",
     }.get(key, "")      # a line or button with no help here: none
@@ -756,7 +785,7 @@ def missing_list(checks):
 
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart")}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "arcade", "arcade_sam", "arcade_all", "arcade_pics")}
     t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     return {"ticks": t, "organize": list(ORDER) if checks["organize"] else [], "names": dict(checks["names"]), "authors": sorted(checks["authors"])}
 
@@ -767,26 +796,59 @@ def init_checks(st):
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "names": dict(s.get("names") or V.DIRS),
-              "sam": s.get("sam", False), "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
+              "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_sam": V.arcade_sam_on(), "arcade_pics": V.arcade_pics_on(),
+              "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
-    if s.get("first_run"):     # never installed: Organized folders on (an install keeps its own)
-        checks.update(organize=True)
-    # the menu ticks follow the saved Screen line (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless the user picked them before:
-    # the saved "menus_by_hand" setting, or installed menus that differ from what Screen would give
-    want = {"cw": st["rot"] != "ccw", "ccw": st["rot"] == "ccw"}
+    st["cant"] = V.arcade_cant(); st["arcade_auto"] = bool(s.get("first_run"))
+    if st["arcade_auto"]:      # never installed: Organized folders on (an install keeps its own), TATE Arcade where it is known to work
+        checks.update(organize=True, arcade=arcade_default(st))
+    elif V.arcade_on(): checks["arcade"] = True      # picked, but Install couldn't get it: still to install
+    # the menus follow the saved Screen line (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless both are on or they were picked
+    # by hand in an earlier version: the saved "menus_by_hand" setting, or installed menus that differ from what Screen would give
+    want = follow(st["rot"])
     inst = sm["cw"]["installed"] or sm["ccw"]["installed"]
-    st["hand_menus"] = bool(V.settings().get("menus_by_hand")) or (inst and any(sm[m]["installed"] != want[m] for m in want))
-    if not st["hand_menus"] or not inst: checks.update(want)      # nothing installed: no earlier pick to keep
+    st["hand_menus"] = inst and (bool(V.settings().get("menus_by_hand")) or any(sm[m]["installed"] != want[m] for m in want))
+    if not st["hand_menus"]: checks.update(want)      # nothing installed: no earlier pick to keep
     return checks
+
+def follow(rot):
+    """the menu that belongs to this Screen line"""
+    return {"cw": rot != "ccw", "ccw": rot == "ccw"}
+
+def arcade_doubt(st): return V.arcade_doubt(st["rot"])
+def arcade_default(st): return not st["cant"] and not arcade_doubt(st)
+
+def set_both(scr, st, checks):
+    """"Both CW and CCW": on adds the other menu, off leaves the one for this screen"""
+    on = checks["cw"] and checks["ccw"]; st["hand_menus"] = not on
+    checks.update(follow(st["rot"]) if on else {"cw": True, "ccw": True})
+    s = V.settings()
+    if s.pop("menus_by_hand", None): save_settings(scr, s)      # an earlier version's pick: the Screen line counts again
 
 def pending(st, checks):
     if json.dumps(ticks_of(checks), sort_keys=True) != st["saved"]: return True
+    if arcade_moved(st, checks): return True
     sm = st["state"].get("sam_menu")      # SAM on: Screen picked the other menu since Install (its list is that menu's after Install)
     return bool(checks.get("sam") and sm and sam_menu(st) and sm != sam_menu(st))
 
+def arcade_menu(st, checks):
+    """the menu TATE Arcade lists after Install (as vm.arcade_menu)"""
+    return st["rot"] if checks.get(st["rot"]) else "cw" if checks["cw"] else "ccw"
+
+ARCADE_TICKS = ("arcade", "arcade_sam", "arcade_all", "arcade_pics")
+def arcade_pending(st, checks):
+    was = json.loads(st["saved"])["ticks"]
+    return any(checks[k] != was[k] for k in ARCADE_TICKS) or arcade_moved(st, checks)
+
+def arcade_moved(st, checks):
+    """it lists the other menu after Install: Screen was turned"""
+    return bool(checks["arcade"] and st["state"].get("arcade") and st["state"].get("arcade_menu") != arcade_menu(st, checks))
+
 def waiting(st, checks):
-    """the reminder to press Install: what update_all or new game data left to do, else ticks that aren't installed yet"""
+    """the reminder to press Install: what update_all or new game data left to do, else ticks that aren't installed yet.
+    None before the first Install: the menu says "Not installed" then"""
+    if not any(m["installed"] for m in st["state"]["menus"].values()): return ""
     c = st["state"].get("changes", {}); n, off = c.get("todo", 0), c.get("to_official", 0)
     if n and n == off: return f"Official core flips {n} games"
     if n: return f"update_all changed {n} games"
@@ -820,17 +882,19 @@ HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}     # a help li
 
 def line_value(it, st, checks, g):
     """the number (or word) in front of a line's button"""
-    if it in ("cw", "ccw"): return str(g[it][0]) if g[it] else ""
+    if it == "rotate": m = arcade_menu(st, checks); return str(g[m][0]) if g[m] else ""
+    if it == "o_arcade": return "on" if checks["arcade"] else "off"
+    if it == "arcade_all": return "all" if checks[it] else "main"
     if it == "sam": return "Missing" if sam_ver() == "none" else "Found"      # green when it reads a game list, red when too old
     return ""
 
 def greyed(it, text, st, checks):
     """the line can't be changed now: it needs another one, or was set up elsewhere"""
-    return (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) or text.startswith("[#]")
+    return (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) or (it == "arcade" and bool(st["cant"]) and not checks[it]) or text.startswith("[#]")
 
 def verb(it, text):
     """what A does on this line"""
-    return "turn" if it == "rotate" else "select" if text.startswith("[") else "open" if it in OPENS else "pick" if text.startswith("(") else "run"
+    return "turn" if it == "rotate" else "change" if it == "arcade_all" else "select" if text.startswith("[") else "open" if it in OPENS else "pick" if text.startswith("(") else "run"
 
 # ---------------------------------------------------------------- drawing
 DESC = {"key": None, "pg": 0, "n": 1}       # the help box: which text, which page, how many pages
@@ -898,6 +962,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     gap = 0.25 if tall else 0.1; bot = by - (1 if banner else 0) - (0.25 if tall else 0)
     y += gap; F.rule(scr, y); y += gap
     line = ("Needs Modified core files" if key == "fbflips" and not checks["modcores"] else sam_why(st) if key == "sam" and not sam_menu(st)
+            else st["cant"] if key == "arcade" and st["cant"]
             else xl["_back"] if key == "Back" and "_back" in xl else XS.get(key, SHORT.get(key)))
     if line: scr.text(1, y, line, F.SUM); y += 1
     room = max(1, int(bot - y + 0.01)); lines = []
@@ -1019,8 +1084,6 @@ def do_install(scr, checks, st):
     """True once installed (False: nothing to do, cancelled or failed)"""
     while True:
         sm = st["state"]["menus"]
-        if not (checks["cw"] or checks["ccw"] or sm["cw"]["installed"] or sm["ccw"]["installed"]):
-            page(scr, "Install", [("No menu is selected.", S.WARN), {"gap": .5}, "- turn on the CW or CCW menu", "- then Install"], ["OK"]); return False
         t = ticks_of(checks)
         gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
         busy(scr, "Reading...")             # at once (reading the settings files takes a moment): a second press waits for the question
@@ -1032,6 +1095,7 @@ def do_install(scr, checks, st):
         out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
         ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
+        now_on = bool(ok and V.load_manifest().get("arcade", {}).get("on")); again_on = ok and (now_on or st["state"].get("arcade")) and arcade_restart(now_on)
         newdata = version is not None      # data_first: this menu still holds the old groups and fixes
         recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
         if ok:
@@ -1039,7 +1103,9 @@ def do_install(scr, checks, st):
             if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
             else: s.pop("tally_at_install", None)
             save_settings(scr, s); _cache.pop("at_install", None)
-            page(scr, "Install finished", install_rows(checks, report, kept_report("Install", report)), ["OK"])
+            rows = install_rows(checks, report, kept_report("Install", report)); st["arcade_auto"] = False
+            if again_on and page(scr, "Install finished", rows[:1] + arcade_rows(now_on) + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
+            if not again_on: page(scr, "Install finished", rows, ["OK"])
         again = not ok and install_failed(scr, report, ["OK"] if newdata else ["Try again", "Back"]) == 0
         if newdata:     # counted again with the new game data, as after Check for updates
             if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps(checks)      # a failed Install: the choices not installed yet stay
@@ -1100,6 +1166,14 @@ def status_rows(st, checks):
     sc = [sm[x]["scaler"] for x in inst]
     rows.append(("Scaler games", " / ".join(map(str, sc)) or "-", None))
     if any(sc): rows.append(("MiSTer.ini block", "OK" if ini_block_ok() else "check", OKC if ini_block_ok() else BADC))
+    on = bool(s.get("arcade")); rows += [("#", "TATE ARCADE", None), ("Front end", "on" if on else "off", OKC if on else None)]
+    if on:
+        new = A.newer_mister(); why = V.arcade_cant()
+        rows.append(("Its MiSTer program", "older" if new else "OK", WARNC if new else OKC))
+        if new: rows += [("- MiSTer is now", new[0], None), ("- TATE Arcade runs", new[1], None)]
+        if why: rows.append(("- " + why, "", BADC))
+        have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0)
+        rows.append(("Preview pictures", f"{have} of {want}" if want else "none", WARNC if have < want else OKC if want else None))
     rows.append(("#", "OTHER", None))
     rows.append(("Screen", {"cw": "CW", "ccw": "CCW"}.get(st["rot"], "Normal"), None))
     sv = sam_ver()
@@ -1356,12 +1430,22 @@ def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=No
         if r is not None: return r
 
 def options_screen(scr, st, checks, cnt):
-    """Options: five groups"""
-    list_screen(scr, st, checks, cnt, OPTIONS, ["Back"], "Options", lambda it, b: True if b else group_screen(scr, st, checks, cnt, it))
+    """Options: the groups, and Both CW and CCW"""
+    list_screen(scr, st, checks, cnt, OPTIONS, ["Back"], "Options", lambda it, b: True if b else options_act(scr, st, checks, cnt, it), group_text(checks))
+
+def options_act(scr, st, checks, cnt, it):
+    if it == "both": set_both(scr, st, checks)
+    else: (plain_group if isinstance(scr, Plain) else group_screen)(scr, st, checks, cnt, it)
+
+def arcade_back(scr):
+    """TATE Arcade's help page: how to leave it for now and for good"""
+    page(scr, "Get MiSTer back", [{"h": "FOR NOW"}, "- press Esc on a keyboard", "- answer Y: MiSTer's menu", "- the next restart undoes it", {"gap": .5}, {"h": "FOR GOOD"}, "- open MiSTer's menu as above",
+                                  "- open Scripts", "- run rt-tate-setup.sh", "- press Remove", {"gap": .5}, {"h": "NO KEYBOARD"}, "- over SSH, run Scripts/ rt-tate-setup.sh arcade off"], ["Back"])
 
 def group_text(checks):
     """the group lines that say more than their name"""
     return {"name_cw": lambda: f"CW: {checks['names']['cw']}", "name_ccw": lambda: f"CCW: {checks['names']['ccw']}",
+            "both": lambda: ("[X] " if checks["cw"] and checks["ccw"] else "[ ] ") + NAMES["both"], "arcade_all": lambda: NAMES["arcade_all"],
             "noorg": lambda: ("[ ] " if checks["organize"] else "[X] ") + NAMES["noorg"],
             "autoupd": lambda: ("[X] " if V.settings().get("auto_update", True) else "[ ] ") + NAMES["autoupd"]}
 
@@ -1371,6 +1455,7 @@ def group_note(group, st, checks):
     if group == "o_games":
         return ("Install applies Hide adult" if checks["noadult"] != s.get("noadult", False) else "Install applies Hide 50 Hz" if checks["no50"] != s.get("no50", True)
                 else "Install applies alternates" if checks["noalt"] != s.get("noalt", False) else "")
+    if group == "o_arcade": return "Install applies TATE Arcade" if arcade_pending(st, checks) else ""
     if group == "o_folders":
         return ("Run Install to rename folders" if rename_pending(st, checks) else "Install applies organized" if bool(checks["organize"]) != bool(s.get("organize"))
                 else "Install applies New folder" if checks["newdir"] != s.get("newdir", True) else "")
@@ -1389,8 +1474,10 @@ def group_act(scr, st, checks, cnt, it):
     elif it == "checkupd":
         if check_updates(scr): restart(scr, V.versions().get("script"))
     elif it == "status": show_status(scr, st, checks)
+    elif it == "arcade_back": arcade_back(scr)
     elif not greyed(it, "", st, checks):
         checks[it] = not checks[it]
+        if it == "arcade": st["arcade_auto"] = False       # picked by hand: Screen leaves it alone
         if it == "romcheck" and checks[it] and scanned(checks) is None: scan_roms(scr, checks)
 
 def group_screen(scr, st, checks, cnt, group):
@@ -1405,7 +1492,8 @@ def group_screen(scr, st, checks, cnt, group):
           "noalt": lambda: noalt_help(tally(dict(checks, noalt=True)), checks),
           "noorg": lambda: noorg_help(checks),
           "newdir": lambda: newdir_help(new_games()),
-          "authors": lambda: f"- {authors_added(checks)} of {len(V.AUTHORS)} added\n- more cores, more games"}
+          "authors": lambda: f"- {authors_added(checks)} of {len(V.AUTHORS)} added\n- more cores, more games", "arcade_back": "- for now, for good\n- with no keyboard"}
+    if group == "o_arcade": xl["_stat"] = lambda: f"Front end: {'on' if checks['arcade'] else 'off'}"
     list_screen(scr, st, checks, cnt, GROUPS[group], ["Back"], NAMES[group], lambda it, b: True if b else group_act(scr, st, checks, cnt, it), xl, xd,
                 lambda: group_note(group, st, checks))
 
@@ -1586,9 +1674,10 @@ def remove_parts(scr, st, checks):
         c = json.loads(vm("cfgcheck")); ncfg = sum(c[m]["changed"] for m in c)      # also those an earlier Remove kept: removable later
         flush_keys()
         nauth = sum(1 for v in V.authors_state().values() if v == "ours")
-        parts = [k for k, on in (("rm_menus", inst), ("rm_cfg", ncfg), ("rm_auth", nauth), ("rm_script", True)) if on]
-        sel = {"rm_menus": bool(inst), "rm_cfg": False, "rm_auth": False, "rm_script": False}
-        names = {"rm_all": "Everything", "rm_menus": "TATE menus (" + " + ".join(m.upper() for m in inst) + ")", "rm_cfg": "Settings and saves",
+        arc = s.get("arcade") or os.path.isdir(A.DIR); paused = A.PAUSED in (V.startup_read() or "")
+        parts = [k for k, on in (("rm_arcade", arc), ("rm_menus", inst), ("rm_cfg", ncfg), ("rm_auth", nauth), ("rm_script", True)) if on]
+        sel = {"rm_arcade": bool(arc), "rm_menus": bool(inst) and not arc, "rm_cfg": False, "rm_auth": False, "rm_script": False}
+        names = {"rm_all": "Everything", "rm_arcade": "TATE Arcade", "rm_menus": "TATE menus (" + " + ".join(m.upper() for m in inst) + ")", "rm_cfg": "Settings and saves",
                  "rm_auth": f"Core author files ({nauth})", "rm_script": "The script"}
         def flip(k):
             if k == "rm_all":
@@ -1599,19 +1688,21 @@ def remove_parts(scr, st, checks):
             if k == "rm_script" and sel[k]:
                 for p in parts: sel[p] = True        # no script left to remove the rest later
             if k == "rm_cfg" and sel[k]: sel["rm_menus"] = bool(inst)       # the saves are the menus' own copies
-            if k == "rm_menus" and not sel[k]: sel["rm_cfg"] = False
+            if k == "rm_menus" and not sel[k] or k == "rm_arcade" and not sel[k]: sel["rm_cfg"] = sel["rm_menus"] = False
+            if sel["rm_menus"]: sel["rm_arcade"] = bool(arc)        # its list is the menus' games
             if not sel[k]: sel["rm_script"] = False
         def goes():
-            return ([f"{m.upper()} menu, {sm[m]['games']} games" for m in inst] + ([f"{s['modcores_added']} modified cores"] if s.get("modcores_added") else [])
+            return (["TATE Arcade, its pictures"] if sel["rm_arcade"] else []) + ([f"{m.upper()} menu, {sm[m]['games']} games" for m in inst] + ([f"{s['modcores_added']} modified cores"] if s.get("modcores_added") else [])
                     + (["the SAM game list"] if s.get("sam") else []) if sel["rm_menus"] else []) + ([f"{ncfg} changed settings, saves"] if sel["rm_cfg"] else []) \
                 + ([f"{nauth} core author files"] if sel["rm_auth"] else []) + (["the script itself"] if sel["rm_script"] else [])
         def stays():
-            return ["original games and ROMs", "official cores"] + (["the TATE menus"] if inst and not sel["rm_menus"] else []) \
+            return (["MiSTer's own menu, back on"] + ["SAM, on again as before"] * paused if sel["rm_arcade"] else []) \
+                + ["original games and ROMs"] + ([] if sel["rm_arcade"] and not sel["rm_menus"] else ["official cores"]) + (["TATE Arcade"] if arc and not sel["rm_arcade"] else []) + (["the TATE menus"] if inst and not sel["rm_menus"] else []) \
                 + ([("a backup of the settings" if sel["rm_cfg"] else f"{ncfg} changed settings, saves")] if ncfg else []) \
                 + (["core author files"] if nauth and not sel["rm_auth"] else []) + ([] if sel["rm_script"] else ["the script"])
         if not (remove_plain if isinstance(scr, Plain) else remove_pick)(scr, parts, names, sel, flip, goes, stays): return None
         g, k = goes(), stays()
-        args = (["menus"] if sel["rm_menus"] or sel["rm_cfg"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
+        args = (["arcade"] if sel["rm_arcade"] else []) + (["menus"] if sel["rm_menus"] or sel["rm_cfg"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
         out = vm_live(scr, "Removing", "uninstall", *args); there = os.path.isfile(os.path.join(HERE, "vm.py"))
         if there: load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
         lines = [l.strip() for l in out.splitlines() if l.strip()]
@@ -1622,12 +1713,15 @@ def remove_parts(scr, st, checks):
                             ["Try again", "Back"] if there else ["OK"])
             if there and again == 0: continue
             return "done" if there else "gone"
-        page(scr, "Removed", removed_rows(lines, g, k, sel["rm_cfg"], sel["rm_script"]), ["OK"])
+        rows = removed_rows(lines, g, k, sel["rm_cfg"], sel["rm_script"], sel["rm_menus"])
+        if sel["rm_arcade"] and A.running():
+            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- restart: MiSTer's own menu comes back"] + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
+        else: page(scr, "Removed", rows, ["OK"])
         return "done" if there else "gone"
 
 ROUTINE = re.compile(r"(_.+: removed \d+ files$|\d+ settings and save files changed|Remove took |downloader: removed|Scripts: removed|Save backups kept|_Arcade/cores: removed"
-                     r"|MiSTer SAM: |MiSTer\.ini: this script's|linux/user-startup\.sh)")
-def removed_rows(lines, gone, kept, cfg, script):
+                     r"|MiSTer SAM: |TATE Arcade: |MiSTer\.ini: this script's|linux/user-startup\.sh)")
+def removed_rows(lines, gone, kept, cfg, script, menus):
     """Remove finished: what went, what stayed, where the backup is; what vm.py said beyond that comes first"""
     more = [l for l in lines if not ROUTINE.match(l)]
     return ([("! Removed, see NOTES", S.WARN) if more else ("\u221a Removed, no errors", S.OK)] + ([{"k": "Time", "v": took(lines)}] if took(lines) else [])
@@ -1636,10 +1730,10 @@ def removed_rows(lines, gone, kept, cfg, script):
             + ([{"gap": .5}, {"h": "BACKUP"}, "- config/ vertical_menus-backups" if script else "- Scripts/ vertical_menus/ backups", "- the next Install can put it back"] if cfg else [])
             + ([{"gap": .5}, {"h": "TO GET IT BACK"}, "- github.com/rtype-cpu/ MiSTer-TATE"] if script else []))
 
-def remove_ask(scr, gone, script):
+def remove_ask(scr, gone, script, menus):
     """the last question, starting on No"""
     return page(scr, "Remove everything?" if script else "Remove?", [("This removes:", S.WARN)] + [("- " + l, S.BAD) for l in gone]
-                + [{"gap": .5}, "- the script closes after this" if script else "- Install makes the menus again"], ["Yes, remove", "No"], sel=1, back="no") == 0
+                + [{"gap": .5}, "- the script closes after this" if script else "- Install makes the menus again" if menus else "- the TATE menus stay"], ["Yes, remove", "No"], sel=1, back="no") == 0
 
 def remove_plain(scr, parts, names, sel, flip, goes, stays):
     print("\n== Remove ==\n" + "\n".join(f" {i + 1}  {names[p]}" for i, p in enumerate(parts)) + "\n a  Everything")
@@ -1648,7 +1742,7 @@ def remove_plain(scr, parts, names, sel, flip, goes, stays):
     for p in parts: sel[p] = False
     for p in (parts if k == "a" else [parts[int(x) - 1] for x in k.replace(",", " ").split() if x.isdecimal() and 0 < int(x) <= len(parts)]):
         if not sel[p]: flip(p)
-    return bool(goes()) and remove_ask(scr, goes(), sel["rm_script"])
+    return bool(goes()) and remove_ask(scr, goes(), sel["rm_script"], sel["rm_menus"])
 
 def remove_pick(scr, parts, names, sel, flip, goes, stays):
     """the parts with ON / OFF buttons; under them what goes and what stays, live. True = Remove them"""
@@ -1686,7 +1780,11 @@ def remove_pick(scr, parts, names, sel, flip, goes, stays):
         elif focus < n: flip(items[focus])
         elif btn: return False
         elif not goes(): page(scr, "Remove", [("Nothing is selected.", S.WARN), {"gap": .5}, "- turn on what should go"], ["OK"])
-        elif remove_ask(scr, goes(), sel["rm_script"]): return True
+        elif remove_ask(scr, goes(), sel["rm_script"], sel["rm_menus"]): return True
+
+def reboot(scr):
+    """the MiSTer starts again"""
+    busy(scr, "Restarting the MiSTer"); scr.close(); os.system("sync; reboot"); time.sleep(60); sys.exit(0)
 
 def restart(scr, version=None):
     if version: busy(scr, f"Restarting with {version}")
@@ -1695,15 +1793,15 @@ def restart(scr, version=None):
 # ---------------------------------------------------------------- plain text (no framebuffer)
 def plain_list(title, items, checks, st, extra):
     xl = group_text(checks); print(f"\n== {title} ==")
-    for i, it in enumerate(items): print(f" {i}  {xl[it]() if it in xl else label(it, checks, st)}")
+    for i, it in enumerate(items): print(f" {i}  {xl[it]() if it in xl else label(it, checks, st)}" + (f": {line_value(it, st, checks, None)}" if it in ("o_arcade", "arcade_all") else ""))
     print(extra)
     return input("Choice: ").strip().lower()
 
 def plain_options(scr, st, checks, cnt):
     while True:
-        k = plain_list("Options", OPTIONS, checks, st, " b  Back")
+        k = plain_list("Options", OPTIONS, checks, st, " (Install applies the changes)\n b  Back")
         if k in ("b", "x", ""): return
-        if k.isdecimal() and int(k) < len(OPTIONS): plain_group(scr, st, checks, cnt, OPTIONS[int(k)])
+        if k.isdecimal() and int(k) < len(OPTIONS): options_act(scr, st, checks, cnt, OPTIONS[int(k)])
 
 def plain_group(scr, st, checks, cnt, group):
     items = GROUPS[group]
@@ -1716,7 +1814,7 @@ def plain_group(scr, st, checks, cnt, group):
         it = items[int(k)]
         if it in ("name_cw", "name_ccw"): set_name(scr, checks, it[5:], input(f"New {it[5:].upper()} folder name ({NAME_RULES}): "))
         elif it == "authors": plain_authors(checks)
-        elif greyed(it, "", st, checks): print(sam_why(st) if it == "sam" else "Needs Modified core files")      # as on the screen
+        elif greyed(it, "", st, checks): print(sam_why(st) if it == "sam" else st["cant"] if it == "arcade" else "Needs Modified core files")      # as on the screen
         else:
             group_act(scr, st, checks, cnt, it)
             if it == "romlist": print(missing_list(checks).replace("\f", "\n"))
@@ -1857,15 +1955,11 @@ def main():
             it = ITEMS[focus] if focus < len(ITEMS) else None
             if it == "rotate":
                 s = V.settings(); s["menu_rot"] = st["rot"] = ROT_NEXT.get(st["rot"], "cw"); save_settings(scr, s)
-                if st["rot"] in ("cw", "ccw") and not st.get("hand_menus"):      # the menu for this turn ticked, the other not, until the user ticks one by hand
-                    checks["cw"], checks["ccw"] = st["rot"] == "cw", st["rot"] == "ccw"
+                if not st["hand_menus"]: checks.update(follow(st["rot"]))      # the menu for this turn, not the other (Both CW and CCW: they stay)
+                if st["arcade_auto"]: checks["arcade"] = arcade_default(st)
                 if hasattr(scr, "turn"): scr.turn(st["rot"])       # the same screen turned (HDMI: the page size stays as it is)
                 else: scr.close(); scr = open_screen(st["rot"])
             elif it == "options": (plain_options if isinstance(scr, Plain) else options_screen)(scr, st, checks, cnt)
-            elif it:
-                checks[it] = not checks[it]
-                if not st.get("hand_menus"):      # the Screen line leaves the menu ticks alone from now on, also next time
-                    st["hand_menus"] = True; s = V.settings(); s["menus_by_hand"] = True; save_settings(scr, s)
             elif BUTTONS[btn] == "Exit": dropped = pending(st, checks); break
             elif BUTTONS[btn] == "Install":
                 if do_install(scr, checks, st):

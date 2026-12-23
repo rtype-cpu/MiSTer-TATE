@@ -1,0 +1,193 @@
+"""Makes games.zip, the preview pictures: downloads each picture that games.json names, shrinks it and packs them all.
+
+Install starts this in the background and so does every power-on. It ends at once when nothing is missing. Pictures are
+downloaded to /tmp and written to storage in one go at the end, or when this program is told to stop; the next run gets
+the rest. Pictures that games.json no longer names are left out.
+"""
+import array
+import collections
+import configparser
+import ctypes
+import fcntl
+import json
+import os
+import shutil
+import signal
+import subprocess
+import time
+import urllib.parse
+import zipfile
+import zlib
+
+from pictures import DETAILS, HEIGHT, PICTURES, WIDTH, open_pictures
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# The pictures belong to the libretro-thumbnails project. A fixed version: names in the newest one can change.
+SOURCE = os.environ.get("TATE_PICTURES_URL", "https://raw.githubusercontent.com/libretro-thumbnails/MAME/"
+                        "98a416763471b2325914712aec42b9fe7cf5d37b/Named_Snaps/")
+CERTIFICATES = "/etc/ssl/certs/cacert.pem"
+WORK, LOCK = "/tmp/tate_pictures", "/tmp/tate_pictures.lock"
+BATCH, PARALLEL = 48, 8
+WAITS = (5, 15, 30, 60, 120)        # seconds, after a batch that brought nothing
+COLORS = 255
+FEWER = bytes(value & 0xF8 for value in range(256))
+ROUGHER = (0xF0F0F0, 0xE0E0E0, 0xC0C0C0, 0x808080, 0)
+
+
+class Stopped(Exception):
+    pass
+
+
+def stop(*_):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    raise Stopped
+
+
+class Imlib:
+    """Imlib2, the library MiSTer loads its wallpapers with."""
+    def __init__(self):
+        self.lib = ctypes.CDLL("libImlib2.so.1")
+        for name in ("imlib_load_image_immediately_without_cache", "imlib_create_cropped_scaled_image",
+                     "imlib_image_get_data_for_reading_only"):
+            getattr(self.lib, name).restype = ctypes.c_void_p
+        self.lib.imlib_context_set_image.argtypes = [ctypes.c_void_p]
+        self.lib.imlib_set_cache_size(0)
+        self.lib.imlib_context_set_anti_alias(1)
+
+    def pixels(self, path):
+        """The picture at the preview's size, row by row, as pictures come in memory. None: not a picture."""
+        picture = self.lib.imlib_load_image_immediately_without_cache(os.fsencode(path))
+        if not picture:
+            return None
+        self.lib.imlib_context_set_image(picture)
+        width, height = self.lib.imlib_image_get_width(), self.lib.imlib_image_get_height()
+        rows = HEIGHT if width * 10 <= height * 13 else WIDTH * 3 // 4      # a wide game keeps its shape
+        small = self.lib.imlib_create_cropped_scaled_image(0, 0, width, height, WIDTH, rows)
+        self.lib.imlib_free_image()
+        if not small:
+            return None
+        self.lib.imlib_context_set_image(small)
+        data = ctypes.string_at(self.lib.imlib_image_get_data_for_reading_only(), WIDTH * rows * 4)
+        self.lib.imlib_free_image()
+        above = (HEIGHT - rows) // 2
+        return bytes(WIDTH * above * 4) + data + bytes(WIDTH * (HEIGHT - rows - above) * 4)
+
+
+def entry(pixels):
+    """One picture as pictures.py reads it. pixels: four bytes each, blue first."""
+    pixels = bytearray(pixels.translate(FEWER))
+    pixels[3::4] = bytes(len(pixels) // 4)
+    pixels = array.array("I", bytes(pixels))
+    ranked = [color for color, _ in collections.Counter(pixels).most_common()]
+    palette = ranked[:COLORS]
+    numbers = {color: number for number, color in enumerate(palette)}
+    if len(ranked) > COLORS:        # the rare colors take the number of a common one close by
+        near = [(mask, {color & mask: numbers[color] for color in reversed(palette)}) for mask in ROUGHER]
+        for color in ranked[COLORS:]:
+            numbers[color] = next(like[color & mask] for mask, like in near if color & mask in like)
+    rows = bytes(map(numbers.__getitem__, pixels))
+    colors = b"".join([(color | color >> 5 & 0x070707).to_bytes(3, "big") for color in palette])
+    return bytes([len(palette)]) + colors + b"".join([rows[x::WIDTH] for x in range(WIDTH)])
+
+
+def download(names, number):
+    """Starts curl on these pictures. Returns (process, {name: file})."""
+    files = {name: os.path.join(WORK, "%d_%d.png" % (number, i)) for i, name in enumerate(names)}
+    config = os.path.join(WORK, "%d.txt" % number)
+    with open(config, "w", encoding="utf-8") as f:
+        for name, path in files.items():
+            f.write('url = "%s"\noutput = "%s"\n' % (SOURCE + urllib.parse.quote(name + ".png"), path))
+    command = ["curl", "-fsS", "-Z", "--parallel-max", str(PARALLEL), "--connect-timeout", "10", "--max-time", "60"]
+    if os.path.isfile(CERTIFICATES):
+        command += ["--cacert", CERTIFICATES]
+    return subprocess.Popen(command + ["-K", config], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), files
+
+
+def fetch(names, made):
+    """Fills made, {name: compressed picture}. Each batch is shrunk while the next one is on its way."""
+    imlib = Imlib()
+    waiting, number, failed = collections.deque(names), 0, 0
+    tries = collections.Counter()
+    batch = None
+    while waiting or batch:
+        if waiting:
+            chosen = [waiting.popleft() for _ in range(min(BATCH, len(waiting)))]
+            number += 1
+            coming = download(chosen, number)
+        else:
+            coming = None
+        got = 0
+        if batch:
+            process, files = batch
+            process.wait()
+            for name, path in files.items():
+                pixels = imlib.pixels(path) if os.path.isfile(path) else None
+                if os.path.exists(path):
+                    os.remove(path)
+                if pixels:
+                    made[name] = zlib.compress(entry(pixels), 6)
+                    got += 1
+                else:
+                    tries[name] += 1
+                    if tries[name] <= len(WAITS):
+                        waiting.append(name)
+            if not got:
+                if failed == len(WAITS):
+                    return
+                time.sleep(WAITS[failed])
+                failed += 1
+            else:
+                failed = 0
+        batch = coming
+
+
+def pack(wanted, old, made):
+    """games.zip with the pictures it had and the new ones. The old file stays until the new one is complete."""
+    path = os.path.join(HERE, PICTURES)
+    with zipfile.ZipFile(path + ".new", "w", zipfile.ZIP_DEFLATED, compresslevel=6) as new:
+        for name in sorted(wanted):
+            if name in made:
+                new.writestr(name, zlib.decompress(made[name]))
+            elif old and name in old.NameToInfo:
+                new.writestr(name, old.read(name))
+    with open(path + ".new", "rb") as f:
+        os.fsync(f.fileno())
+    os.replace(path + ".new", path)
+
+
+def main():
+    settings = configparser.ConfigParser()
+    settings.read(os.path.join(HERE, "menu.ini"))
+    if not settings.getboolean("menu", "pictures", fallback=False):
+        return
+    with open(os.path.join(HERE, DETAILS), encoding="utf-8") as f:
+        wanted = {details[4] for details in json.load(f).values() if details[4]}
+    old = open_pictures(HERE)
+    have = set(old.namelist()) if old else set()
+    if have == wanted:
+        return
+    signal.signal(signal.SIGTERM, stop)
+    shutil.rmtree(WORK, ignore_errors=True)
+    os.makedirs(WORK)
+    made = {}
+    try:
+        fetch(sorted(wanted - have), made)
+    except Stopped:
+        pass
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if made or have - wanted:
+        pack(wanted, old, made)
+    shutil.rmtree(WORK, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    os.nice(19)
+    with open(LOCK, "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SystemExit
+        lock.truncate(0)
+        lock.write(str(os.getpid()))        # arcade.py stops this program by it
+        lock.flush()
+        main()

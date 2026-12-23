@@ -1,0 +1,188 @@
+"""Reads every controller and keyboard, using the buttons defined in MiSTer's main menu, or a standard gamepad's own."""
+import errno
+import fcntl
+import glob
+import os
+import re
+import select
+import struct
+import time
+
+EVENT = struct.Struct("llHHi")
+EV_KEY, EV_ABS = 1, 3
+EVIOCGRAB = 0x40044590
+EVIOCGID = 0x80084502
+EVIOCGNAME = 0x81004506
+# MiSTer repeats controller presses as keys on this device while the framebuffer is shown.
+MISTER_KEYS = b"MiSTer virtual input"
+FIRST_BUTTON, LAST_BUTTON = 0x100, 0x2FF
+AXIS_CODES = 0x300
+
+REPEAT_DELAY, REPEAT_RATE, RESCAN = 0.35, 0.06, 2.0
+
+# Positions in MiSTer's main button map.
+MAP_NAMES = {0: "right", 1: "left", 2: "down", 3: "up", 10: "coin", 11: "start"}
+AXES = {0: ("left", "right"), 1: ("up", "down"), 16: ("left", "right"), 17: ("up", "down")}
+KEYS = {103: "up", 108: "down", 105: "left", 106: "right", 2: "start", 28: "start", 6: "coin",
+        29: "button", 56: "button", 57: "button",
+        1: "operator", 88: "operator", 21: "yes", 49: "no"}
+GAMEPAD = {0x13A: "coin", 0x13B: "start", 0x220: "up", 0x221: "down", 0x222: "left", 0x223: "right"}      # without a saved map
+DIRECTIONS = ("up", "down", "left", "right")
+
+
+def eviocgabs(axis):
+    return 0x80184540 + axis
+
+
+def load_map(folder, vendor, product):
+    """The newest saved main map for this device, as {event code: action}."""
+    if not os.path.isdir(folder):
+        return {}
+    name = re.compile(r"input_%04x_%04x_v(\d+)\.map$" % (vendor, product), re.I)
+    found = [(int(match.group(1)), match.string) for match in map(name.match, os.listdir(folder)) if match]
+    if not found:
+        return {}
+    with open(os.path.join(folder, max(found)[1]), "rb") as f:
+        data = f.read(12 * 4)
+    codes = struct.unpack("<%dI" % (len(data) // 4), data[:len(data) // 4 * 4])
+    return {codes[i] & 0xFFFF: action for i, action in MAP_NAMES.items() if i < len(codes) and codes[i]}
+
+
+class Device:
+    def __init__(self, path, map_folder):
+        self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        self.grabbed = False
+        try:
+            _, vendor, product, _ = struct.unpack("4H", fcntl.ioctl(self.fd, EVIOCGID, bytes(8)))
+            name = fcntl.ioctl(self.fd, EVIOCGNAME, bytes(256)).split(b"\0")[0]
+            self.ignored = name == MISTER_KEYS
+            self.actions = {**KEYS, **(load_map(map_folder, vendor, product) or GAMEPAD)}
+            self.held = {}
+            self.pressed = {}
+            self.ranges = {}
+        except OSError:
+            os.close(self.fd)
+            raise
+        for axis in AXES:
+            try:
+                info = fcntl.ioctl(self.fd, eviocgabs(axis), bytes(24))
+            except OSError:
+                continue
+            low, high = struct.unpack_from("2i", info, 4)
+            if high > low:
+                self.ranges[axis] = (low, high)
+
+    def grab(self):
+        """Keeps the device from MiSTer, which may need a moment to let go of it."""
+        try:
+            fcntl.ioctl(self.fd, EVIOCGRAB, 1)
+            self.grabbed = True
+        except OSError as error:
+            if error.errno not in (errno.EBUSY, errno.ENODEV):
+                raise
+
+    def read(self):
+        """Returns [(action, pressed)] for everything that changed."""
+        changes = []
+        data = os.read(self.fd, EVENT.size * 64)
+        if self.ignored:
+            return changes
+        for _, _, kind, code, value in EVENT.iter_unpack(data):
+            if kind == EV_KEY and value < 2:
+                default = "button" if FIRST_BUTTON <= code <= LAST_BUTTON else "other key"
+                changes += self._change(code, self.actions.get(code, default), bool(value))
+            elif kind == EV_ABS and code in self.ranges:
+                changes += self._axis(code, value)
+        return changes
+
+    def _axis(self, axis, value):
+        low, high = self.ranges[axis]
+        position = (value - low) / (high - low)
+        side = 0 if position < 0.25 else 1 if position > 0.75 else None
+        action = None
+        if side is not None:
+            action = self.actions.get(AXIS_CODES + axis * 2 + side, AXES[axis][side])
+        old, self.held[axis] = self.held.get(axis), action
+        changes = []
+        if old != action:
+            if old:
+                changes += self._change(AXIS_CODES + axis, old, False)
+            if action:
+                changes += self._change(AXIS_CODES + axis, action, True)
+        return changes
+
+    def _change(self, source, action, down):
+        """An action counts once, however many buttons or axes of the device report it."""
+        sources = self.pressed.setdefault(action, set())
+        before = bool(sources)
+        if down:
+            sources.add(source)
+        else:
+            sources.discard(source)
+        return [(action, down)] if bool(sources) != before else []
+
+
+class Controls:
+    def __init__(self, map_folder="/media/fat/config/inputs"):
+        self.map_folder = map_folder
+        self.devices = {}
+        self.next_scan = 0
+        self.direction = None
+        self.repeat_at = 0
+
+    def open(self):
+        self.next_scan = 0
+        self.direction = None
+        self._scan()
+
+    def close(self):
+        """Hands every device back to MiSTer."""
+        for path in list(self.devices):
+            self._drop(path)
+
+    def wait(self, timeout):
+        """The actions pressed within the timeout. A held stick repeats."""
+        now = time.monotonic()
+        if now >= self.next_scan:
+            self._scan()
+        for device in self.devices.values():
+            if not device.grabbed:
+                device.grab()
+        if self.direction:
+            timeout = min(timeout, max(0, self.repeat_at - now))
+        by_fd = {device.fd: path for path, device in self.devices.items()}
+        ready = select.select(list(by_fd), [], [], timeout)[0]
+
+        pressed = []
+        for fd in ready:
+            try:
+                changes = self.devices[by_fd[fd]].read()
+            except OSError:
+                self._drop(by_fd[fd])
+                self.direction = None
+                continue
+            for action, down in changes:
+                if down:
+                    pressed.append(action)
+                if action in DIRECTIONS:
+                    if down:
+                        self.direction = action
+                        self.repeat_at = time.monotonic() + REPEAT_DELAY
+                    elif action == self.direction:
+                        self.direction = None
+        if self.direction and time.monotonic() >= self.repeat_at:
+            pressed.append(self.direction)
+            self.repeat_at = time.monotonic() + REPEAT_RATE
+        return pressed
+
+    def _scan(self):
+        self.next_scan = time.monotonic() + RESCAN
+        for path in glob.glob("/dev/input/event*"):
+            if path not in self.devices:
+                try:
+                    self.devices[path] = Device(path, self.map_folder)
+                except OSError:
+                    continue
+
+    def _drop(self, path):
+        os.close(self.devices.pop(path).fd)

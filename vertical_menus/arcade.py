@@ -1,0 +1,127 @@
+"""TATE Arcade's lines in MiSTer.ini and linux/user-startup.sh, and what it needs from the MiSTer.
+
+The lines are text in, text out: vm.py reads and writes the files, inside its own record, backup and Remove. Taking the lines out
+gives each file back byte for byte."""
+import hashlib, json, os, re, signal, subprocess, sys, time, zipfile
+
+ROOT = os.environ.get("VM_ROOT", "/media/fat")
+DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
+MAIN = os.path.join(DIR, "MiSTer_kiosk")         # MiSTer's main program with its menu locked (source: see THIRD-PARTY.md)
+FILES = ("MiSTer_kiosk", "start.sh", "menu.py", "screen.py", "controls.py", "games.py", "pictures.py", "fetch_pictures.py",
+         "looks/neon.py", "font8x8.bin")
+UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's own menu
+MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
+
+# ---------------------------------------------------------------- MiSTer.ini
+INI_A, INI_B = "; >>> TATE Arcade (added by Scripts/rt-tate-setup.sh)", "; <<< TATE Arcade"
+INI_LINES = ("[MiSTer]", f"main={MAIN_PATH}", "fb_terminal=2", "[Menu]", "vga_scaler=0", "direct_video=0")
+_INI = re.compile(r"(?:\r?\n)*[ \t]*; >>> TATE Arcade[^\r\n]*(?:\r?\n(?:\[MiSTer\]|\[Menu\]|main=[^\r\n]*/MiSTer_kiosk|(?:fb_terminal|vga_scaler|direct_video)=\d))*"
+                  r"(?:\r?\n; <<< TATE Arcade[^\r\n]*)?")
+_LOST = re.compile(r"^main=[^\r\n]*/tate_arcade/MiSTer_kiosk(?:\r?\n|$)|^; <<< TATE Arcade[^\r\n]*(?:\r?\n|$)", re.M)      # a marker was deleted by hand
+
+def ini_block(eol): return eol.join((INI_A,) + INI_LINES + (INI_B,))
+def ini_has(text): return bool(_INI.search(text) or _LOST.search(text))
+def ini_without(text): return _LOST.sub("", _INI.sub("", text))
+
+# ---------------------------------------------------------------- user-startup.sh
+NEW_STARTUP = "#!/bin/sh\n"
+_START = re.compile(r"\n# >>> TATE Arcade[^\n]*\n.*?# <<< TATE Arcade[^\n]*(?:\n|$)", re.S)
+_EXIT = re.compile(r"^exit\b", re.M)            # nothing after such a line runs
+_SAM = re.compile(r"^(?=[^#\n]*MiSTer_SAM_init)", re.M)
+PAUSED = "# paused by TATE Arcade: "
+
+def startup_block():
+    return (f'\n# >>> TATE Arcade (added by Scripts/rt-tate-setup.sh)\n[ "$1" = start ] && [ -f "{DIR}/start.sh" ] && '
+            f'setsid sh "{DIR}/start.sh" < /dev/null > /dev/null 2>&1 &\n# <<< TATE Arcade\n')
+
+def startup_without(text):
+    """the file without TATE Arcade: SAM's start line counts again. One that SAM wrote again meanwhile takes the paused one's place"""
+    out = []; lines = _START.sub("", text).splitlines(True); live = {l.strip() for l in lines}
+    for l in lines:
+        if l.startswith(PAUSED):
+            l = l[len(PAUSED):]
+            if l.strip() in live: continue
+        out.append(l)
+    return "".join(out)
+
+def startup_with(text, pause):
+    text = startup_without(text)
+    if pause: text = _SAM.sub(PAUSED, text)
+    stop = _EXIT.search(text); i = stop.start() if stop else len(text)
+    return text[:i] + startup_block() + text[i:]
+
+# ---------------------------------------------------------------- what is there
+def here(): return all(os.path.isfile(os.path.join(DIR, *f.split("/"))) for f in FILES)
+
+def running():
+    """"yes" while MiSTer runs as TATE Arcade's program, "old" when that file was replaced or removed since, else "" """
+    for pid in os.listdir("/proc") if os.path.isdir("/proc") else ():
+        if not pid.isdigit(): continue
+        try: exe = os.readlink(f"/proc/{pid}/exe")
+        except OSError: continue
+        if os.path.basename(exe).startswith("MiSTer_kiosk"): return "old" if exe.endswith(" (deleted)") else "yes"
+    return ""
+
+# ---------------------------------------------------------------- preview pictures (tate_arcade/fetch_pictures.py gets them)
+PICTURES_LOCK = "/tmp/tate_pictures.lock"        # holds the process number of the program that gets them
+
+def pictures_stop():
+    """stop getting pictures. That program first saves the ones it has, which takes a few seconds"""
+    try:
+        with open(PICTURES_LOCK) as f: pid = int(f.read())
+        def runs():
+            with open(f"/proc/{pid}/cmdline", "rb") as f: return b"fetch_pictures.py" in f.read()
+        if runs(): os.kill(pid, signal.SIGTERM)
+        end = time.monotonic() + 30
+        while runs() and time.monotonic() < end: time.sleep(.2)
+    except (OSError, ValueError): pass
+
+def pictures_start():
+    """get the missing pictures in the background. It goes on after Install, and after a restart (start.sh)"""
+    pictures_stop()
+    subprocess.Popen([sys.executable, "-B", os.path.join(DIR, "fetch_pictures.py")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+def pictures_count():
+    """(pictures here, pictures the list can show)"""
+    try:
+        with open(os.path.join(DIR, "games.json"), encoding="utf-8") as f: want = {d[4] for d in json.load(f).values()} - {None}
+    except (OSError, ValueError): return 0, 0
+    try:
+        with zipfile.ZipFile(os.path.join(DIR, "games.zip")) as z: return len(want & set(z.namelist())), len(want)
+    except (OSError, zipfile.BadZipFile): return 0, len(want)
+
+def main_version(path):
+    """the date in a MiSTer main program (YYMMDD), "" when it holds none"""
+    try:
+        with open(path, "rb") as f: hit = re.search(rb"\$VER:(\d{6})", f.read())
+    except OSError: return ""
+    return hit.group(1).decode() if hit else ""
+
+def newer_mister():
+    """(MiSTer's own version, TATE Arcade's) when update_all brought a MiSTer newer than the program TATE Arcade runs, else None"""
+    own, ours = main_version(os.path.join(ROOT, "MiSTer")), main_version(MAIN)
+    return (own, ours) if own and ours and own > ours else None
+
+# the menu core shows the list from its 2026-10-10 release on: the releases before it, as {size: start of the git blob hash}
+OLD_MENU_CORES = {
+    2433568: "c16d3975af", 2417476: "82762b76d5", 2422572: "7ef076194a", 2463972: "65518d636d", 2090688: "00909dcec1",
+    2194296: "3c881aed1f", 2117620: "21778d24ea", 2147248: "4158ea5f1d", 2119012: "6fa105fa1f", 2146812: "b50ce74720",
+    2166528: "09b8f9f540", 2140708: "2e154b9d5b", 2157900: "dc888bf720", 2348152: "e62acffa47", 2369236: "2696427a0a",
+    2391772: "204e1d5df4", 2354128: "dfca3d02c9", 2384348: "2624348307", 2370112: "a401dca635", 2357648: "8fd356469d",
+    2378840: "b175a42068", 2357744: "a6364cbba1", 2388280: "e14ded1ef6", 2391308: "253a9ae9d8", 2405916: "8105ef5680",
+    2387700: "b5e78d66b5", 2402336: "a7111ef143", 2404100: "42b4433646", 2405576: "58d4fba5d7", 2419164: "89c675adb9",
+    2426368: "0f315bd09f", 2399864: "49722d57f9", 2421792: "21eaf1ffb9", 2429916: "a53aac5388", 2398284: "8ddf71a7a3",
+    2467916: "9b40d2450e", 2438576: "324b7e629e", 2484588: "e8c6c559c9", 2453116: "dbf0391f2a", 2447412: "85885e4202",
+    2492464: "c8f1baf61b", 2463572: "75c4707082", 2462984: "a3be26578d", 2476748: "a2987d3b19", 2503988: "da852b5fff",
+    2452588: "a7e9199273", 2460792: "e978485ea8",
+}
+
+def old_menu_core():
+    """True when menu.rbf is missing or a release that can't show the list"""
+    path = os.path.join(ROOT, "menu.rbf")
+    try: size = os.path.getsize(path)
+    except OSError: return True
+    if size not in OLD_MENU_CORES: return False
+    with open(path, "rb") as f: data = f.read()
+    return hashlib.sha1(b"blob %d\0" % size + data).hexdigest().startswith(OLD_MENU_CORES[size])

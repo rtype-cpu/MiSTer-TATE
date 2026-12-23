@@ -48,6 +48,22 @@ Each modified core (`RT-*.rbf`) is a separate work under the licence of the core
 complete source is published with the cores pack. Where an author's repository states no licence, the table
 says so, and the author keeps all rights.
 
+## TATE Arcade
+
+`MiSTer_kiosk` is a modified build of the MiSTer main program
+([Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), GPL-3.0). It keeps MiSTer's menu closed, leaves a game
+when Start is held, and shows the game list. Its complete source, the changes
+and a note on how to build it are in
+[MiSTer-TATE-cores, Main_MiSTer](https://github.com/rtype-cpu/MiSTer-TATE-cores/tree/main/Main_MiSTer).
+
+The list's font is Press Start 2P by CodeMan38, under the SIL Open Font License 1.1. The licence is in
+`vertical_menus/tate_arcade/FONT_LICENSE.txt`.
+
+The preview pictures are screenshots from the
+[libretro-thumbnails MAME collection](https://github.com/libretro-thumbnails/MAME). They are not part of this repository
+or its releases: each MiSTer downloads the ones it shows from that collection. The rights to them stay with the
+owners of the games.
+
 ## MRA files and saved settings
 
 The files in `vertical_menus/mra` and `vertical_menus/fixes/files` are edited copies of MRA files from the

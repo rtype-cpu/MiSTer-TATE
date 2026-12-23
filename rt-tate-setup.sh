@@ -6,11 +6,17 @@
 # cores are downloaded at Install, only when "Modified core files" is ticked. Later runs check
 # for a newer script or game data at start (a few seconds at most; Options, Updates and status turns it off).
 # If an updated script fails to start, the previous one is put back.
+# "rt-tate-setup.sh arcade off" (or on) works over SSH, with no screen: MiSTer's own menu back, or TATE Arcade.
 # Text-only menu: VM_PLAIN=1. Command line: python3 vertical_menus/vm.py help
 REPO="rtype-cpu/MiSTer-TATE"
 UPDATES="${VM_UPDATES_URL:-https://raw.githubusercontent.com/$REPO/main/updates.json}"
 SCRIPTS="$(dirname "$(readlink -f "$0")")"
 DIR="$SCRIPTS/vertical_menus"
+
+if [ "$1" = arcade ]; then
+    [ -f "$DIR/vm.py" ] || { echo "MiSTer-TATE is not installed"; exit 1; }
+    exec python3 "$DIR/vm.py" "$@"
+fi
 
 if [ ! -f "$DIR/ui.py" ]; then
     echo "MiSTer-TATE setup: first run"

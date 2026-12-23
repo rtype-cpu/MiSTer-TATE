@@ -9,14 +9,16 @@ Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.
 
 Menu
   Screen                  draws this menu CW, CCW or normal (saved at once)
-  Vertical CW / CCW menu  the two menus (CW = monitor turned clockwise). First run: CW selected
-  Options                 opens five groups:
+                          and picks the menu for that screen (CW = monitor turned clockwise; not turned: CW)
+  Options                 opens these:
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
                           Fix Coin and Start buttons (all below)
     Folders               the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
                           decade, maker, genre, core, players, fix), New games folder
+    Both CW and CCW       adds the menu for the other direction too
+    TATE Arcade           a front end that replaces MiSTer's menu (below)
     Extras                Super Attract Mode, Extra core authors
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
                           download that was cut off goes on from there), Auto-update at start (saved at once),
@@ -28,6 +30,25 @@ The button at the end of a line says what it is set to (ON, OFF) or what A does 
 eight art styles (fbart.py), picked at random at each start and never the last one again.
 
 Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
+
+TATE Arcade
+  A list of the vertical games that opens at power-on in place of MiSTer's menu. Players can only pick and play;
+  holding Start for 5 seconds leaves a game. It uses the buttons set up in MiSTer's own menu (Define joystick
+  buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
+  where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
+  Screen is CW. Elsewhere, and on an update of an older version, it stays off until Start at power-on is turned on;
+  its page says why. It can't run with direct_video=1, forced_scandoubler=1, a scaler mode that isn't 15 kHz, or a
+  menu.rbf older than 2026-10-10.
+  Start at power-on       the front end, or MiSTer's own menu. Install applies it, the next restart shows it
+  Pause SAM               Super Attract Mode's start line in linux/user-startup.sh is turned off meanwhile
+  Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
+  Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public
+                          libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine)
+  MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
+  Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.
+  Its files are in vertical_menus/tate_arcade. It runs its own build of the MiSTer program, so a newer MiSTer from
+  update_all isn't used while it is on; Show status says when that is so. MiSTer.ini and linux/user-startup.sh get
+  marked lines, and Remove gives both files back as they were.
 
 Modified core files
   Methods used, in order: 1. implement or fix the original DIP settings; 2. connect the board's
@@ -313,7 +334,7 @@ Folder names (Options, Folders)
   Start with _, up to 24 characters, none of / \ : * ? " < > |, not a MiSTer folder name.
   Install renames an installed folder; the name is recorded, so Remove still finds it.
 
-Hide adult games (Options, Games; off unless selected)
+Hide adult games (Options, Games; a first Install selects it; an existing install keeps its setting)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder
   skip them; the MRAs stay on the MiSTer. The tags are the games.csv column adult, from the
   "* Mature *" tag of catver.ini (MAME 0.289, by setname or parent set), the Mature category of

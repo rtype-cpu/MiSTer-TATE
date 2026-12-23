@@ -1,0 +1,14 @@
+#!/bin/sh
+# Keeps TATE Arcade running. user-startup.sh starts this at power-on, when TATE Arcade is on.
+# A list that stops within 5 seconds three times in a row gives MiSTer's own menu back until the next restart.
+# Preview pictures that are still missing are fetched in the background.
+cd "$(dirname "$0")" || exit 1
+python3 -B fetch_pictures.py > /dev/null 2>&1 &
+fails=0
+while [ $fails -lt 3 ]; do
+	begun=$(cut -d. -f1 /proc/uptime)
+	python3 -B menu.py > /tmp/kiosk_menu.log 2>&1
+	if [ $(($(cut -d. -f1 /proc/uptime) - begun)) -lt 5 ]; then fails=$((fails + 1)); else fails=0; fi
+	sleep 1
+done
+touch /tmp/kiosk_unlock

@@ -1322,7 +1322,7 @@ def _groups():
         with open(GRP, encoding="utf-8") as f: g = json.load(f)
     except (OSError, ValueError): return {}
     return {k: v for k, v in g.items() if isinstance(v, dict)} if isinstance(g, dict) else {}       # a list saved by hand: none
-_G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {}); LAYOUT = _G.get("layout", {})
+_G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {}); LAYOUT = _G.get("layout", {}); MAIN_BUTTON = _G.get("main_button", {})
 
 def no50_on(t=None):
     """More settings "Hide 50 Hz games" (on unless unticked): the games whose core runs at ~50 Hz (groups.json "hz") stay out"""
@@ -1886,6 +1886,7 @@ def game_buttons(text, setname=""):
     words = words or known[1]; words = [w.strip() for w in words.split(",")] if words else []
     words += inputs[len(words):]; was = list(words)       # an input after the end of the list goes by its own name
     play = [i for i, n in enumerate(inputs) if n and not OPERATOR.search(n) and not NOT_PLAY.search(n)]
+    play.sort(key=lambda i: inputs[i] != MAIN_BUTTON.get(setname))      # where the first game input isn't the main one
     on = lambda i: pad_button(words[i])
     def free(order): used = {pad_button(w) for w in words}; return next((b for b in order if b not in used), "-")
     def put(i, want):

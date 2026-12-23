@@ -3037,5 +3037,8 @@
 "turbo": "gear lever and pedal",
 "turbotag": "two triggers and three buttons",
 "tutankhm": "left and right shot"
+},
+"main_button": {
+"tigerhb1": "Weapon Select"
 }
 }

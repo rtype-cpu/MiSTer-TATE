@@ -44,6 +44,7 @@ this script never turns it on by itself.
 
 The preview pictures come after Install, in the background: up to 15 MB from the public
 [libretro thumbnails](https://github.com/libretro-thumbnails/MAME) collection. The list works without them.
+For a game that has none there, the MiSTer takes a picture itself the first time it is played for longer than a minute.
 
 **Set up the controls first.** An arcade stick or control board has to be set up in MiSTer's own menu
 (*Define joystick buttons*) before TATE Arcade can use it. Standard gamepads work without that.

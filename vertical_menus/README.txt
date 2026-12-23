@@ -37,13 +37,16 @@ TATE Arcade
   buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
   where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
   Screen is CW. Elsewhere, and on an update of an older version, it stays off until Start at power-on is turned on;
-  its page says why. It can't run with direct_video=1, forced_scandoubler=1, a scaler mode that isn't 15 kHz, or a
-  menu.rbf older than 2026-10-10.
+  its page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
+  vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run with direct_video=1, a scaler mode that isn't
+  15 or 31 kHz, or a menu.rbf older than 2026-10-10.
   Start at power-on       the front end, or MiSTer's own menu. Install applies it, the next restart shows it
   Pause SAM               Super Attract Mode's start line in linux/user-startup.sh is turned off meanwhile
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
   Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public
-                          libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine)
+                          libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine).
+                          For a game it has none of, the MiSTer takes one while the game is played for the first time (from
+                          one minute after its start) and saves it when the game is left
   MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
   Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.
   Its files are in vertical_menus/tate_arcade. It runs its own build of the MiSTer program, so a newer MiSTer from

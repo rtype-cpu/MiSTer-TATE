@@ -2798,6 +2798,7 @@ def scaler_risk(text):
     for s in names:
         k = s.lower(); own = ini_values(text, k)
         if not any(x in own for x in VIDEO_KEYS): continue
+        if k == "menu" and arcade_picture(ini_values(text, "mister", k))[0] == "31": continue       # a menu on a 31 kHz screen; it reaches no game
         if k in GENERAL_SECTIONS:       # only the one that turns the scaler on or sets the wrong mode, not a 15 kHz [MiSTer]
             if gen_bad and (ini_int(own.get("vga_scaler")) or any(x in own and x in ini_bad_modes(gen) and not is15(own[x]) for x in ("video_mode",) + MODES_50_60)): out.append(s)
         elif ini_reach(s) and ini_risky(ini_values(text, *GENERAL_SECTIONS, k)): out.append(s)

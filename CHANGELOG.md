@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+Fix Coin and Start buttons is now *Fix game buttons* and does more in the TATE menus. The game's main button is on A and the others follow it. Pause, Service, Test, cheats and save states are on no button, so nobody stops a game by accident. Game buttons that had no button get one, for example the second button of Tiger Heli and Exerion, and turning left in Gondomania. Saved button maps are not changed. Press Install once after the update to apply it.
+
 ## Script 1.4.1 (2026-12-24)
 
 Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. Tempest in CCW and Tac/Scan in both menus could send more than 15 kHz to a CRT: in CW both now go through the scaler at 15 kHz (select Scaler games), in CCW they are under Other, Not 15 kHz. After an update the script asks for Install only when there is something to install.

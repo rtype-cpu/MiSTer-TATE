@@ -394,11 +394,11 @@ NAMES = {"options": "Options", "both": "Both CW and CCW", "o_arcade": "TATE Arca
          "arcade": "Start at power-on", "arcade_sam": "Pause SAM", "arcade_all": "Games to show", "arcade_pics": "Preview pictures", "arcade_back": "Get MiSTer back",
          "o_games": "Games", "o_cores": "Cores and fixes", "o_folders": "Folders", "o_extras": "Extras", "o_updates": "Updates and status",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes", "scaler": "Scaler games",
-         "coinstart": "Fix Coin and Start buttons",
+         "coinstart": "Fix game buttons",
          "romcheck": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "noadult": "Hide adult games", "no50": "Hide 50 Hz games",
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
          "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status"}
-SHORTER = {"coinstart": "Fix Coin and Start", "noalt": "Hide alternates", "fbflips": "Frame-buffer flips"}      # names with no room beside the line's button
+SHORTER = {"noalt": "Hide alternates", "fbflips": "Frame-buffer flips"}      # names with no room beside the line's button
 OPENS = ("options", *OPTIONS, "name_cw", "name_ccw", "custom", "authors", "arcade_back")       # lines that open a screen
 RUNS = ("romscan", "romlist", "names_reset", "checkupd", "status")              # lines that do something at once
 HEADS = {"arcade": "POWER-ON", "arcade_all": "LIST", "arcade_back": "HELP", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
@@ -411,7 +411,7 @@ SHORT = {"rotate": "Turn this menu's picture", "options": "Change what Install d
          "romcheck": "Move ROM-less games to Other", "romscan": "Check every game's ROMs", "romlist": "List games missing ROMs",
          "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game",
          "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer", "mras": "Flip games with MRA copies", "gamefixes": "Fix games",
-         "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Put Coin on Select",
+         "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Better default buttons",
          "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder", "names_reset": "Go back to the default names",
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
          "sam": "Play only TATE games in SAM", "authors": "Pick core authors",
@@ -598,7 +598,7 @@ def group_help(group, st, checks, cnt):
         on = [k for k in MODS if checks[k] and (k != "fbflips" or checks["modcores"])]
         out = "Selected: none" if not on else (f"Selected ({'/'.join(m.upper() for m in ms)} games):\n"
                + "\n".join(f"- {SHORTER.get(k, NAMES[k])} " + "/".join(str(cnt[m][k]) for m in ms) for k in on))
-        return out + f"\n- Coin and Start fix: {onoff('coinstart')}"
+        return out + f"\n- Fix game buttons: {onoff('coinstart')}"
     if group == "o_folders":
         return (f"- CW: {checks['names']['cw']}\n- CCW: {checks['names']['ccw']}\n- organized folders: {'shown' if checks['organize'] else 'hidden'}"
                 f"\n- new games folder: {onoff('newdir')}")
@@ -689,7 +689,7 @@ def describe(key, st, checks, cnt):
         "sam": sam_help(st, games),
         "status": "- versions, menus, counts",
         "options": "- games, cores and fixes\n- folders, extras\n- updates and status",
-        "coinstart": "- Coin: the Select button\n- Start: the Start button\n- follows the main mapping\n- TATE menu copies only\n- saved maps are kept",
+        "coinstart": "- main button on A\n- Coin: Select, Start: Start\n- Pause, Service, cheats: none\n- TATE menu copies only\n- saved maps are kept",
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "Back": "- Install on the main menu\n  applies the changes",
         # the buttons' help: one page (Left/Right picks a button there), the details are in the window that opens

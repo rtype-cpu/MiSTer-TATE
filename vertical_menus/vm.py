@@ -197,7 +197,7 @@ SET = os.path.join(HERE, "settings.json")
 LAST = os.path.join(HERE, "last_refresh.txt")
 ULOG = os.path.join(HERE, "update.log")         # what the update handling did (newest last)
 LEARN = os.path.join(HERE, "learned.csv")       # vertical MRAs update_all added since the install, with the fix we could tell
-GRP = os.path.join(HERE, "groups.json")        # setname -> measured ~50 Hz refresh / MAME parent / system (Install's Hide 50 Hz, Hide alternates, By System)
+GRP = os.path.join(HERE, "groups.json")        # setname -> measured ~50 Hz refresh / MAME parent / system / buttons that keep their places, why (Install's Hide 50 Hz, Hide alternates, By System, Fix game buttons)
 ORG_DIR = "_Organized"                         # in each menu: the By ... folders
 NEW_DIR = "_New since last Install"            # in each menu: links to the games that came since the Install before
 ALT_STORE = ".Alternates"                      # Hide alternate versions: the hidden ones live here (a dot folder: the MiSTer menu doesn't show it),
@@ -1322,7 +1322,7 @@ def _groups():
         with open(GRP, encoding="utf-8") as f: g = json.load(f)
     except (OSError, ValueError): return {}
     return {k: v for k, v in g.items() if isinstance(v, dict)} if isinstance(g, dict) else {}       # a list saved by hand: none
-_G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {})
+_G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {}); LAYOUT = _G.get("layout", {})
 
 def no50_on(t=None):
     """More settings "Hide 50 Hz games" (on unless unticked): the games whose core runs at ~50 Hz (groups.json "hz") stay out"""
@@ -1340,7 +1340,7 @@ def newdir_on(t=None):
     return bool(t.get("newdir", True))
 
 def coinstart_on(t=None):
-    """"Fix Coin and Start buttons" (on unless unticked)"""
+    """"Fix game buttons" (on unless unticked)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("coinstart", True))
 
@@ -1798,9 +1798,10 @@ def fix_buttons(text, g):
     if not b: return text
     return sub1(r'<buttons\b[^>]*\bnames="' + re.escape(b[0]) + r'"[^>]*>', f'<buttons default="{b[2]}" names="{b[1]}">', text)[0]
 
-# "Fix Coin and Start buttons": which of the player's buttons an input starts on comes from the core's or the MRA's default list, and
-# most lists put Coin on R. A menu copy lists Coin = Select and Start = Start instead. The words in that list stand for the buttons the
-# player set up in the MiSTer's main menu, and a map the player saved for the game still comes first.
+# "Fix game buttons": which of the player's buttons an input starts on comes from the core's or the MRA's default list, and most lists put
+# Coin on R, Pause and Service on buttons the player needs, or the main button on B or Y. A menu copy gets a list by game_buttons's rules
+# instead. The words in that list stand for the buttons the player set up in the MiSTer's main menu, and a map the player saved for the
+# game still comes first.
 # The inputs of the cores whose MRAs have no such list, in the order the core reads them: core: (inputs, defaults); no defaults: the inputs' names
 CORE_BUTTONS = {
     "pacman": ("Fire,Start 1P,Start 2P,Coin,Cheat,Pause", "A,Start,Select,R,L,X"),
@@ -1839,12 +1840,20 @@ CORE_BUTTONS = {
     "PsikyoSH2": ("B1,B2,B3,Start,Coin,Test,Service", ""),
     "astrocade": ("Fire 1,Fire 2,Start 1P,Start 2P,Coin,Pause", ""),
     "JunoFirst": ("Fire,Warp,Start 1P,Start 2P,Coin,Pause", "B,A,Select,Start,R,L"),      # as wired: the core's own names are in another order
+    "Tutankham": ("Fire Left,Fire Right,Flash Bomb,Coin,Start 1P,Start 2P,Pause", "B,A,X,Select,Start,R,L"),
+    "joust2": ("Flap,Transform(Start),Coin,Pause", "A,Start,Select,R,L,X"),
+    "BluePrint": ("Button 1,Button 2,Button 3,Button 4,Coin,Start 1P,Start 2P,Pause,Button 5,Button 6,Rack Test", "A,B,X,Y,Select,Start,R,L"),
+    "Leland": ("Gas,Nitro,Menu Enter,Coin,Start", ""),
     "Daikaiju": ("Fire,Secondary,Start 1,Start 2,Coin 1,Coin 2,Service Mode,Pause", ""),
 }
 CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
 COIN_NAMES = {"coin", "coin1", "coin1p", "coina", "coinl", "coinleft"}      # as written in the lists, without spaces and brackets
-START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "1pstart"}
-NOT_PLAY = re.compile(r"start|coin|credit|pause|service|test|select|mode|save|\bSS\b", re.I)      # inputs that aren't pressed in play
+START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "p1starta", "1pstart"}
+OPERATOR = re.compile(r"pause|core credits|service|^(rack )?test\b|^advance$|^auto up$|high score reset|cheat|kill player|fast scroll|^ss$|save ?states?|save/load", re.I)
+NOT_PLAY = re.compile(r"(?<!can/)(?<!ball )start|coin|credit|\bplayer\b|^p\d$|^unused$|^tilt$", re.I)      # with OPERATOR: the inputs that aren't pressed in play
+FACE = ["A", "B", "X", "Y"]; SHOULDER = ["R", "L", "R2", "L2", "R3", "L3"]
+DIAMOND = {"up": "X", "down": "B", "bottom": "B", "left": "Y", "right": "A"}      # where the four buttons are on a pad
+TURN = {"left": "L", "ccw": "L", "right": "R", "cw": "R"}
 PAD = {"a": "A", "jump": "A", "b": "B", "x": "X", "c": "X", "y": "Y", "d": "Y", "r": "R", "rt": "R", "coin": "R", "l": "L", "lt": "L", "l2": "L2", "r2": "R2",
        "l3": "L3", "r3": "R3", "select": "Select", "mode": "Select", "game select": "Select", "start 2p": "Select",
        "start": "Start", "run": "Start", "pause": "Start", "start 1p": "Start"}      # the words the MiSTer knows in a default list, and their button
@@ -1854,30 +1863,54 @@ def pad_button(word):
     if f: return "A" if not f.group(1) else next((b for n, b in zip("1234", "ABXY") if n in f.group(1)), "")
     return PAD.get(w, "")
 
-def coin_start(text):
-    """the MRA text with Coin on Select and Start on Start in its default buttons; the text itself when they are there already, or
-    when its inputs aren't known. An input that was on Select or Start moves to a free button"""
+def by_side(inputs, sides):
+    """the inputs that differ only in their last word, a side: [{side: place in the list}]"""
+    sets = {}
+    for i, n in enumerate(inputs):
+        w = n.split("(")[0].lower().split()
+        if w and w[-1] in sides: sets.setdefault(" ".join(w[:-1]), {})[w[-1]] = i
+    return list(sets.values())
+
+def game_buttons(text, setname=""):
+    """the MRA text with these default buttons; the text itself when it has them already, or when its inputs aren't known:
+    Coin on Select, Start on Start. Pause, Service, Test, cheats and save states: no button. The first game button on A, the others
+    after it. A game button that has none gets a free one"""
     tag = re.search(r"<buttons\b[^>]*>", nocom(text)); own = tag.group() if tag else ""
     def attr(k):
         m = re.search(rf"\b{k}\s*=\s*(\"[^\"]*\"|'[^']*')", own); return m.group(1)[1:-1] if m else ""
-    core = re.sub(r"^RT-|(-[A-Za-z]*Flip|-Shade)$", "", mra_tag(text, "rbf")); known = CORE_NAMED.get(core.lower())
+    core = re.sub(r"^(RT|Arcade)-|(-[A-Za-z]*Flip|-Shade)$", "", mra_tag(text, "rbf")); known = CORE_NAMED.get(core.lower())
     names, words = attr("names") or (known or ("", ""))[0], attr("default")
     if not names or (not words and not known): return text
     inputs = [n.strip() for n in names.split(",") if n.strip() != "-"]       # "-" has no place in the default list
-    words = words or known[1]; words = [w.strip() for w in words.split(",")] if words else list(inputs)
-    words = (words + ["-"] * len(inputs))[:max(len(inputs), len(words))]; was = list(words)
-    places = []
+    words = words or known[1]; words = [w.strip() for w in words.split(",")] if words else []
+    words += inputs[len(words):]; was = list(words)       # an input after the end of the list goes by its own name
+    play = [i for i, n in enumerate(inputs) if n and not OPERATOR.search(n) and not NOT_PLAY.search(n)]
+    on = lambda i: pad_button(words[i])
+    def free(order): used = {pad_button(w) for w in words}; return next((b for b in order if b not in used), "-")
+    def put(i, want):
+        """input i on this button; one that was there moves to a free button"""
+        old = on(i)
+        if old != want: words[i] = want
+        for j in range(len(words)):
+            if j != i and on(j) == want: words[j] = "-"; words[j] = free(FACE + SHOULDER if j in play else [old] * (old in SHOULDER) + SHOULDER)
+    for i, n in enumerate(inputs):
+        if OPERATOR.search(n) and on(i): words[i] = "-"
     for want, called in (("Select", COIN_NAMES), ("Start", START_NAMES)):
         at = [i for i, n in enumerate(inputs) if re.sub(r"[\s()]", "", n).lower() in called]
-        if at: places.append((next((i for i in at if pad_button(words[i]) == want), at[0]), want))      # named twice: the one that is right already
-    for i, want in places:
-        old = words[i]
-        if pad_button(old) != want: words[i] = want
-        for j, w in enumerate(words):
-            if j == i or pad_button(w) != want: continue
-            used = {pad_button(x) for x in words}; play = j < len(inputs) and not NOT_PLAY.search(inputs[j])
-            spare = ["A", "B", "X", "Y"] if play else [pad_button(old)] if pad_button(old) not in ("A", "B", "X", "Y") else []
-            words[j] = next((b for b in spare + ["R", "L", "R2", "L2", "R3", "L3"] if b and b not in used), "-")
+        if at: put(next((i for i in at if on(i) == want), at[0]), want)      # named twice: the one that is right already
+    if play and PARENT.get(setname, setname) not in LAYOUT:
+        aims = {i for s in by_side(inputs, DIAMOND) if len(s) == 4 for i in s.values()}      # one button per direction
+        fire = [i for i in play if i not in aims]; face = [i for i in fire if on(i) in FACE or i == fire[0]]
+        if fire and on(fire[0]) in ["", *FACE[1:]]:
+            for i in face: words[i] = "-"
+            for i, b in zip(face, FACE): put(i, b)
+        elif len(play) == 1: put(play[0], "A")
+        for sides, count in ((DIAMOND, 4), (TURN, 2)):
+            for s in by_side(inputs, sides):
+                if len(s) == count and not all(on(i) for i in s.values()) and not any(on(j) == sides[k] for k in s for j in play if j not in s.values()):
+                    for k, i in s.items(): put(i, sides[k])
+        for i in play:
+            if not on(i): words[i] = free(FACE + SHOULDER)
     if words == was: return text
     new = ",".join(words)
     if attr("default"): tag_new = re.sub(r"\bdefault\s*=\s*(\"[^\"]*\"|'[^']*')", lambda m: f'default="{new}"', own, count=1)
@@ -2324,7 +2357,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         st = start_save(g, menu) if fix == "link" and not fixed else None
         text = fix_buttons(read_text(src), g) if fix != "link" or coinstart else read_text(src)
         if coinstart:
-            new = coin_start(text)
+            new = game_buttons(text, g["setname"])
             if new != text: text = new; cnt["coinstart"] = cnt.get("coinstart", 0) + 1
         if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
             dst = uniq(m, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
@@ -2517,7 +2550,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if cnt.get("nvnew"): say(f"  {cnt['nvnew']} test-menu saves updated to the newer game data (never played)")
     if cnt.get("isolated"): say(f"  {cnt['isolated']} games start from the defaults: the original's saved settings or ini section would change them"
                                 f" (list: Scripts/vertical_menus/own_copies_{menu}.txt)")
-    if cnt.get("coinstart"): say(f"  {cnt['coinstart']} games have Coin and Start put on Select and Start (Fix Coin and Start buttons)")
+    if cnt.get("coinstart"): say(f"  {cnt['coinstart']} games have their buttons put right (Fix game buttons)")
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
     if cnt.get("not15"): say(f"  {cnt['not15']} games in Other / {CAT['not15'][1:]}: their core doesn't send a 15 kHz picture, don't load them on a 15 kHz CRT")
     risk_warn(menu)

@@ -14,7 +14,7 @@ Menu
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
-                          Fix Coin and Start buttons (all below)
+                          Fix game buttons (all below)
     Folders               the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
                           decade, maker, genre, core, players, fix), New games folder
     Both CW and CCW       adds the menu for the other direction too
@@ -85,13 +85,19 @@ Modified MRAs (selected unless turned off)
   match the copy tested on a CRT. Without the official MRA, or with a changed one, the entry is left out.
   Settings from before this option existed: it starts like the old "Install modified cores" option.
 
-Fix Coin and Start buttons (selected unless turned off)
-  The MiSTer starts a game with the buttons its MRA or core lists, and most lists put Coin on R. With this on, the
-  TATE copies list Coin = Select and Start = Start. These are the buttons set up in the MiSTer's own main menu
-  (Define joystick buttons), so they follow that setup on any pad or panel. An input that was on Select or Start moves to
-  a free button. A button map saved for a game is never read or changed, and still comes first. A game shown by a link to
-  the official MRA gets a copy with the same name instead when its list changes; the official MRA stays as it is.
-  Games whose inputs aren't known, or whose Coin or Start has no line of its own, stay as they are.
+Fix game buttons (selected unless turned off)
+  The MiSTer starts a game with the buttons its MRA or core lists. Many lists put Coin on R, Pause on a button that is
+  easily hit, or the main button on B or Y. With this on, the TATE copies list:
+    Coin = Select, Start = Start
+    the game's main button = A, the others after it (B, X, Y)
+    Pause, Service, Test, cheats and save states = no button
+    a game button that had none = a free one; turning left and right = L and R
+  These are the buttons set up in the MiSTer's own main menu (Define joystick buttons), so they follow that setup on any pad
+  or panel. An input that was in the way moves to a free button. Pause and the others can still be set by hand: Define
+  joystick buttons in the game's own menu. A button map saved for a game is never read or changed, and still comes first.
+  A game shown by a link to the official MRA gets a copy with the same name instead when its list changes; the official MRA
+  stays as it is. Gun.Smoke, Turbo, Turbo Tag, Tutankham and Tank Cocktail keep their own layout (groups.json, "layout");
+  only Coin, Start, Pause and the like are changed there. Games whose inputs aren't known stay as they are.
 
 Game fixes
   Fixes for games that don't load or run right with their MiSTer files (not flips), from

@@ -3029,5 +3029,12 @@
 "zipzapa": "Kaneko Expro-02",
 "zodiack": "Orca boards",
 "zzyzzyxx": "Cinematronics boards"
+},
+"layout": {
+"gunsmoke": "left, centre and right shot",
+"tankc": "the stick drives both treads",
+"turbo": "gear lever and pedal",
+"turbotag": "two triggers and three buttons",
+"tutankhm": "left and right shot"
 }
 }

@@ -2724,6 +2724,16 @@ def mode_khz(v):
 def is15(v):
     k = mode_khz(v); return k is not None and 14.5 <= k <= 16.5
 
+PRESET_31 = {2: (720, 480), 3: (720, 576), 6: (640, 480)}       # the 31 kHz ones: width, height
+def is31(v):
+    """a 31 kHz mode with room for 640x480 (31.47 kHz VGA and its near relatives), without pixel repetition"""
+    k = mode_khz(v)
+    if k is None or not 31 <= k <= 32: return False
+    tok = [x.strip().lower() for x in v.split(",") if x.strip()]; n = [ini_int(x) for x in tok]
+    if "pr" in tok or len(tok) == 3: return False                # w,h,Hz: MiSTer works out the rate, so it isn't known here
+    w, h = PRESET_31.get(n[0], (0, 0)) if len(tok) == 1 else (n[0], n[4])
+    return w >= 640 and h >= 480
+
 BOM = "\xef\xbb\xbf"       # how a byte order mark (Notepad's "UTF-8 with BOM") looks in the file as read here
 def ini_blocks(text):
     """MiSTer.ini's sections as Main_MiSTer reads them (cfg.cpp), our own block left out: [names] in file order, each with its
@@ -2882,7 +2892,8 @@ def ini_update(m):
     own = text          # the user's file without our block: what Remove gives back, so what the backup holds
     names = m["ini"].get("cw", []) + m["ini"].get("ccw", []); blocks = []
     m["ini_added"] = ["", ""]; eol = CRLF if CRLF in text else LF
-    if m.get("arcade", {}).get("on"): blocks.append(arcade.ini_block(eol))
+    picture = arcade_picture(ini_values(text, "mister", "menu"))[0] if m.get("arcade", {}).get("on") else ""
+    if picture: blocks.append(arcade.ini_block(eol, picture))
     if names:
         mode = "".join(eol + l for l in scaler_mode(text)[0])
         used_mode = scaler_mode(text)[0][0].split("=", 1)[1]
@@ -3315,21 +3326,26 @@ def arcade_setup():
     """MiSTer.ini's settings as the menu core ends up with them, TATE Arcade's own lines left out"""
     return ini_values(ini_read(), "mister", "menu") if os.path.exists(INI) else None
 
+def arcade_picture(v):
+    """(which picture of arcade.MENU_LINES the menu has with these settings, "") or ("", why TATE Arcade can't use it)"""
+    if ini_int(v.get("direct_video")): return "", "Not with direct_video=1"
+    if not ini_int(v.get("vga_scaler")): return "core", ""
+    if is15(v.get("video_mode")): return "15", ""
+    modes = [v.get("video_mode")] + [v[x] for x in MODES_50_60 if v.get(x) and ini_int(v.get("vsync_adjust"))]
+    return ("31", "") if all(map(is31, modes)) else ("", "Not 15 or 31 kHz")
+
 def arcade_cant():
     """why TATE Arcade can't show its picture on this MiSTer, in a few words ("": it can)"""
     v = arcade_setup()
     if v is None: return "No MiSTer.ini found"
     if arcade.old_menu_core(): return "Run update_all first"
-    if ini_int(v.get("direct_video")): return "Not with direct_video=1"
-    if ini_int(v.get("forced_scandoubler")): return "Not with a scandoubler"
-    if ini_int(v.get("vga_scaler")) and not is15(v.get("video_mode")): return "MiSTer.ini isn't 15 kHz"
-    return ""
+    return arcade_picture(v)[1]
 
 def arcade_doubt(rot):
     """why a first Install leaves it off although it can run: it was tested on a 15 kHz CRT turned CW only ("": as tested)"""
     v = arcade_setup() or {}
     if rot != "cw": return "Only tested on a CW screen"
-    if not ini_int(v.get("vga_scaler")): return "No 15 kHz screen is set up"
+    if arcade_picture(v)[0] != "15": return "No 15 kHz screen is set up"
     return ""
 
 def arcade_menu(m, t):

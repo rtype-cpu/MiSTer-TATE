@@ -676,7 +676,7 @@ def describe(key, st, checks, cnt):
                   + ("\n- the menus stay as they are" if st.get("hand_menus") else ""),
         "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
         "arcade": ("- it can't show its picture\n- MiSTer's own menu stays" if st["cant"] else (f"\x02- {arcade_doubt(st)}\n" if arcade_doubt(st) else "")
-                   + "- off: MiSTer's own menu\n- needs a 15 kHz CRT\n- Install applies it"),
+                   + "- off: MiSTer's own menu\n- for 15 and 31 kHz CRTs\n- Install applies it"),
         "arcade_sam": "- SAM: Super Attract Mode\n- on: only TATE Arcade opens\n- off: SAM starts as before",
         "arcade_all": "- main: one version of each\n- all: the alternates too\n- hidden games stay out",
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",

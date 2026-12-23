@@ -1,6 +1,7 @@
-"""A 240x320 portrait picture shown on MiSTer's 640x240 framebuffer, for a tube turned on its side.
+"""A 240x320 portrait picture shown on MiSTer's framebuffer, for a tube turned on its side.
 
-Each framebuffer line is one portrait column, with every pixel doubled along the line.
+Each portrait column is one framebuffer line, or two of them at 31 kHz, with every pixel doubled along the line.
+A framebuffer that is larger than 640x240 or 640x480 gets a black border.
 """
 import fcntl
 import mmap
@@ -27,6 +28,7 @@ class Screen:
         self.dirty = set()
         self.glyphs = {}
         self.map = None
+        self.repeat, self.top, self.left = 1, 0, 0
 
     def open(self, path="/dev/fb0"):
         self.close()
@@ -36,9 +38,13 @@ class Screen:
             fixed = fcntl.ioctl(f, FBIOGET_FSCREENINFO, bytes(80))
             pointer = struct.calcsize("L")
             self.stride = struct.unpack_from("I", fixed, 16 + pointer + 4 * 4 + 2 * 4)[0]
-            if (width, height, bits) != (HEIGHT * 2, WIDTH, 32):
+            self.repeat = height // WIDTH
+            if width < HEIGHT * 2 or not 1 <= self.repeat <= 2 or bits != 32:
                 raise ScreenError("framebuffer is %dx%d at %d bits" % (width, height, bits))
+            self.top = (height - WIDTH * self.repeat) // 2
+            self.left = (width - HEIGHT * 2) // 2 * 4
             self.map = mmap.mmap(f.fileno(), self.stride * height)
+        self.map[:] = bytes(self.stride * height)
         self.dirty = set(range(WIDTH))
 
     def close(self):
@@ -88,8 +94,9 @@ class Screen:
     def show(self):
         for x in self.dirty:
             line = WIDTH - 1 - x if self.clockwise else x
-            start = line * self.stride
-            self.map[start:start + LINE_BYTES] = self.columns[x]
+            for copy in range(self.repeat):
+                start = (self.top + line * self.repeat + copy) * self.stride + self.left
+                self.map[start:start + LINE_BYTES] = self.columns[x]
         self.dirty.clear()
 
     def _offset(self, y, height):

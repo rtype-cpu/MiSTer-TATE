@@ -1,7 +1,8 @@
 """Game details and preview pictures.
 
 The setup script writes the details, by title, to games.json; the last one is the name of the game's picture.
-fetch_pictures.py makes games.zip, which holds the pictures by that name. A picture is a palette (a count, then three bytes
+fetch_pictures.py makes games.zip, which holds the pictures by that name. A game without one there can get one that
+camera.py takes: it is in games.zip as OWN and the title. An empty name in games.json means it can't. A picture is a palette (a count, then three bytes
 a color) followed by 120x160 pixels, one byte each, column by column.
 """
 import json
@@ -11,6 +12,7 @@ import zipfile
 WIDTH, HEIGHT = 120, 160
 DETAILS = "games.json"
 PICTURES = "games.zip"
+OWN = "own/"
 NO_DETAILS = ("", "", "", "", None)
 
 
@@ -55,9 +57,12 @@ class Pictures:
         except (OSError, ValueError):
             return {}
 
+    def has(self, name):
+        return bool(self.zip) and name in self.zip.NameToInfo
+
     def load(self, name):
         """(palette, columns), or None without that picture. The palette is a list of 0xRRGGBB colors."""
-        if not self.zip or name not in self.zip.NameToInfo:
+        if not self.has(name):
             return None
         data = self.zip.read(name)
         end = 1 + data[0] * 3

@@ -2,7 +2,9 @@
 
 Install starts this in the background and so does every power-on. It ends at once when nothing is missing. Pictures are
 downloaded to /tmp and written to storage in one go at the end, or when this program is told to stop; the next run gets
-the rest. Pictures that games.json no longer names are left out.
+the rest. Pictures that games.json no longer names are left out, except the ones camera.py took.
+
+camera.py starts this with a picture's name and its pixels, to add that one. It is written when the menu is on the screen.
 """
 import array
 import collections
@@ -14,18 +16,20 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import urllib.parse
 import zipfile
 import zlib
 
-from pictures import DETAILS, HEIGHT, PICTURES, WIDTH, open_pictures
+from pictures import DETAILS, HEIGHT, OWN, PICTURES, WIDTH, open_pictures
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The pictures belong to the libretro-thumbnails project. A fixed version: names in the newest one can change.
 SOURCE = os.environ.get("TATE_PICTURES_URL", "https://raw.githubusercontent.com/libretro-thumbnails/MAME/"
                         "98a416763471b2325914712aec42b9fe7cf5d37b/Named_Snaps/")
 CERTIFICATES = "/etc/ssl/certs/cacert.pem"
+CORE_NAME = "/tmp/CORENAME"
 WORK, LOCK = "/tmp/tate_pictures", "/tmp/tate_pictures.lock"
 BATCH, PARALLEL = 48, 8
 WAITS = (5, 15, 30, 60, 120)        # seconds, after a batch that brought nothing
@@ -48,7 +52,7 @@ class Imlib:
     def __init__(self):
         self.lib = ctypes.CDLL("libImlib2.so.1")
         for name in ("imlib_load_image_immediately_without_cache", "imlib_create_cropped_scaled_image",
-                     "imlib_image_get_data_for_reading_only"):
+                     "imlib_create_image_using_copied_data", "imlib_image_get_data_for_reading_only"):
             getattr(self.lib, name).restype = ctypes.c_void_p
         self.lib.imlib_context_set_image.argtypes = [ctypes.c_void_p]
         self.lib.imlib_set_cache_size(0)
@@ -71,6 +75,22 @@ class Imlib:
         self.lib.imlib_free_image()
         above = (HEIGHT - rows) // 2
         return bytes(WIDTH * above * 4) + data + bytes(WIDTH * (HEIGHT - rows - above) * 4)
+
+    def upright(self, width, height, pixels, clockwise):
+        """The same from the pixels of a picture that lies on its side."""
+        picture = self.lib.imlib_create_image_using_copied_data(width, height, pixels)
+        if not picture:
+            return None
+        self.lib.imlib_context_set_image(picture)
+        small = self.lib.imlib_create_cropped_scaled_image(0, 0, width, height, HEIGHT, WIDTH)
+        self.lib.imlib_free_image()
+        if not small:
+            return None
+        self.lib.imlib_context_set_image(small)
+        self.lib.imlib_image_orientate(1 if clockwise else 3)
+        data = ctypes.string_at(self.lib.imlib_image_get_data_for_reading_only(), WIDTH * HEIGHT * 4)
+        self.lib.imlib_free_image()
+        return data
 
 
 def entry(pixels):
@@ -144,15 +164,33 @@ def fetch(names, made):
 def pack(wanted, old, made):
     """games.zip with the pictures it had and the new ones. The old file stays until the new one is complete."""
     path = os.path.join(HERE, PICTURES)
-    with zipfile.ZipFile(path + ".new", "w", zipfile.ZIP_DEFLATED, compresslevel=6) as new:
-        for name in sorted(wanted):
-            if name in made:
-                new.writestr(name, zlib.decompress(made[name]))
-            elif old and name in old.NameToInfo:
-                new.writestr(name, old.read(name))
+    have = set(old.namelist()) if old else set()
+    if have and have <= wanted:         # nothing to leave out: a plain copy is much faster
+        shutil.copyfile(path, path + ".new")
+        mode, kept = "a", set()
+    else:
+        mode, kept = "w", have & wanted
+    with zipfile.ZipFile(path + ".new", mode, zipfile.ZIP_DEFLATED, compresslevel=6) as new:
+        for name in sorted(kept):
+            new.writestr(name, old.read(name))
+        for name in sorted(made.keys() - have):
+            new.writestr(name, zlib.decompress(made[name]))
     with open(path + ".new", "rb") as f:
         os.fsync(f.fileno())
     os.replace(path + ".new", path)
+
+
+def add(name, pixels):
+    """One picture from camera.py."""
+    while True:
+        with open(CORE_NAME) as f:
+            if f.read().strip() == "MENU":
+                break
+        time.sleep(1)
+    old = open_pictures(HERE)
+    have = set(old.namelist()) if old else set()
+    if name not in have:
+        pack(have | {name}, old, {name: zlib.compress(entry(pixels), 6)})
 
 
 def main():
@@ -161,9 +199,11 @@ def main():
     if not settings.getboolean("menu", "pictures", fallback=False):
         return
     with open(os.path.join(HERE, DETAILS), encoding="utf-8") as f:
-        wanted = {details[4] for details in json.load(f).values() if details[4]}
+        names = {title: details[4] for title, details in json.load(f).items()}
+    wanted = {name for name in names.values() if name}
     old = open_pictures(HERE)
     have = set(old.namelist()) if old else set()
+    wanted |= {name for name in have if name.startswith(OWN) and not names.get(name[len(OWN):])}
     if have == wanted:
         return
     signal.signal(signal.SIGTERM, stop)
@@ -182,12 +222,17 @@ def main():
 
 if __name__ == "__main__":
     os.nice(19)
+    own = sys.argv[1:]
+    pixels = sys.stdin.buffer.read() if own else None
     with open(LOCK, "a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(lock, fcntl.LOCK_EX | (0 if own else fcntl.LOCK_NB))
         except OSError:
             raise SystemExit
         lock.truncate(0)
         lock.write(str(os.getpid()))        # arcade.py stops this program by it
         lock.flush()
-        main()
+        if own:
+            add(own[0], pixels)
+        else:
+            main()

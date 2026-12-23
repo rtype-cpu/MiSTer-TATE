@@ -2,7 +2,7 @@
 import os
 import re
 
-from pictures import NO_DETAILS
+from pictures import NO_DETAILS, OWN
 
 TAG = re.compile(r"\s*\[[^\]]*\]")
 ALTERNATES = "_Alternatives"
@@ -15,6 +15,8 @@ class Game:
         name = os.path.splitext(os.path.basename(path))[0]
         self.title = TAG.sub("", name).strip() or name
         self.year, self.maker, self.players, self.type, self.picture = details.get(self.title, NO_DETAILS)
+        if self.picture is None:
+            self.picture = OWN + self.title
 
     @property
     def letter(self):

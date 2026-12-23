@@ -3382,7 +3382,8 @@ def arcade_get(t):
 def arcade_details(m, t, menu):
     """(folder, {title: [year, maker, players, type, picture]}, games in the main list), the titles as the list shows them.
     Two lists come with the program: types.json, the types that games.csv's category doesn't give, and pictures.json, the name
-    of each game's picture in the public collection. Only a listed game gets one: none for hidden adult games"""
+    of each game's picture in the public collection. Only a listed game gets one: none for hidden adult games. null: the
+    MiSTer takes one itself when the game is played (camera.py). "": it can't, the core's picture in memory isn't what it shows"""
     def read(name):
         try: return json.load(open(os.path.join(arcade.DIR, name), encoding="utf-8"))
         except (OSError, ValueError): return {}
@@ -3397,7 +3398,7 @@ def arcade_details(m, t, menu):
         name = os.path.splitext(os.path.basename(p))[0]; title = re.sub(r"\s*\[[^\]]*\]", "", name).strip() or name; c = g["category"].lower()
         kind = types.get(title) or ("shoot" if re.search(r"shoo|shmup|run (and|&) gun", c) else "puzzle" if "puzzle" in c else "act")
         out[title] = [g["year"], g["manufacturer"].split("|")[0].strip(), (re.match(r"\d+", g["players"]) or [""])[0], kind,
-                      pics.get(title) if main or t.get("arcade_all") else None]
+                      pics.get(title, "" if "atomiswave" in g["rbf"].lower() else None) if main or t.get("arcade_all") else None]
     return top, out, n
 
 def put_changed(p, text):

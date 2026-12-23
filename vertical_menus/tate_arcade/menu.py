@@ -8,6 +8,7 @@ import sys
 import time
 
 import games as game_list
+from camera import Camera
 from controls import Controls
 from pictures import Pictures
 from screen import Screen, ScreenError
@@ -155,6 +156,7 @@ class Menu:
         self.screen = Screen(config.get("rotate", "cw"))
         self.look = importlib.import_module("looks." + config.get("look", "neon")).Look(self.screen, pictures)
         self.controls = Controls()
+        self.camera = Camera(pictures, self.screen.clockwise)
         self.no_screen = 0
         games = game_list.load(config["games"], pictures.details(), config.getboolean("alternates", False))
         if not games:
@@ -167,8 +169,12 @@ class Menu:
         while True:
             unlocked = os.path.exists(UNLOCK)
             console_keyboard(unlocked)
-            if at_menu() and not unlocked:
-                self.visit()
+            if at_menu():
+                self.camera.finish()
+                if not unlocked:
+                    self.visit()
+            else:
+                self.camera.look()
             time.sleep(0.3)
 
     def visit(self):
@@ -242,6 +248,7 @@ class Menu:
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
         self.controls.close()
+        self.camera.start(game)
         sent = send("load_core " + game.path)
         deadline = time.monotonic() + (LOAD_TIMEOUT if sent else 0)
         while at_menu():

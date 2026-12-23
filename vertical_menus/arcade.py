@@ -92,7 +92,7 @@ def pictures_start():
 def pictures_count():
     """(pictures here, pictures the list can show)"""
     try:
-        with open(os.path.join(DIR, "games.json"), encoding="utf-8") as f: want = {d[4] for d in json.load(f).values()} - {None}
+        with open(os.path.join(DIR, "games.json"), encoding="utf-8") as f: want = {d[4] for d in json.load(f).values()} - {None, ""}
     except (OSError, ValueError): return 0, 0
     try:
         with zipfile.ZipFile(os.path.join(DIR, "games.zip")) as z: return len(want & set(z.namelist())), len(want)

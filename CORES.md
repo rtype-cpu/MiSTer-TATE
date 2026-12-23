@@ -67,12 +67,12 @@ credit to their authors, who keep all rights; anyone who wants to reuse them sho
 
 | Core file | Based on | Author | Licence | Change |
 |---|---|---|---|---|
-| RT-Argus_20261213b | [meathax/meatsauce](https://github.com/meathax/meatsauce) @ 00383ea | meathax | none stated upstream | 15.23 kHz retime, terrain right while flipped, added 30 pixel sync adjust |
+| RT-Argus_20261213b | [meathax/meatsauce](https://github.com/meathax/meatsauce) @ 00383ea | meathax | none stated for the repository; some file headers: GPL-3.0-or-later | 15.23 kHz retime, terrain right while flipped, added 30 pixel sync adjust |
 | RT-AtariTetris-AddFlip_20261210 | [MiSTer-devel/Arcade-ATetris_MiSTer](https://github.com/MiSTer-devel/Arcade-ATetris_MiSTer) @ e40df87 | see the repository | GPL-3.0 | added flip (OSD Flip 180, mirrored playfield fetch counters) |
 | RT-AtomiswaveDV1-AddFlip_20261210 | [decoryah/Arcade-Atomiswave_MiSTer](https://github.com/decoryah/Arcade-Atomiswave_MiSTer) @ 94df16f | decoryah | GPL-3.0 | added flip (OSD Flip 180, reads the core's own scan-out frame buffer in reverse) |
 | RT-CaveBanpresto_20261210 | [MiSTer-devel/Arcade-CaveBanpresto_MiSTer](https://github.com/MiSTer-devel/Arcade-CaveBanpresto_MiSTer) @ e0a4762 | TheJesusFish | GPL-3.0 | power-on second CPU reset for the older Air Gallet sets |
 | RT-CrazyKong_20261211 | [MiSTer-devel/Arcade-CrazyKong_MiSTer](https://github.com/MiSTer-devel/Arcade-CrazyKong_MiSTer) @ cb5ebe4 | see the repository | GPL-2.0-or-later | board flip latches wired, XOR new OSD Flip Screen; Cabinet DIP polarity fix |
-| RT-Daikaiju_20261211 | [meathax/meatsauce](https://github.com/meathax/meatsauce) @ 00383ea | meathax | none stated upstream | retime to 15.625 kHz + fix of the board-flip background row order |
+| RT-Daikaiju_20261211 | [meathax/meatsauce](https://github.com/meathax/meatsauce) @ 00383ea | meathax | none stated for the repository; some file headers: GPL-3.0-or-later | retime to 15.625 kHz + fix of the board-flip background row order |
 | RT-DataEastLiberation-BW_20261211 | [meathax/meatsauce](https://github.com/meathax/meatsauce) @ 00383ea | meathax | none stated for the repository; file headers: GPL-2.0-or-later | B-Wings cocktail flip bit XOR the OSD Flip Screen (board); includes the Liberation changes |
 | RT-DataEastLiberation_20261210 | [meathax/meatsauce](https://github.com/meathax/meatsauce) @ 00383ea | meathax | none stated for the repository; file headers: GPL-2.0-or-later | OSD Flip Screen (board) XOR the board flip latch + text-layer double-flip fix |
 | RT-Deco156Simple_20261211 | [MiSTer-devel/Arcade-Deco156Simple_Mister](https://github.com/MiSTer-devel/Arcade-Deco156Simple_Mister) @ 2a5bdc7 | see the repository | GPL-3.0 | the game's own test-menu flip bit honoured (tile counters and sprites reversed) |

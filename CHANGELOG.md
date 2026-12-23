@@ -1,5 +1,13 @@
 # Changelog
 
+## Script 1.4.0 (2026-12-23)
+
+Install adds TATE Arcade, a front end that replaces MiSTer's menu: it lists the vertical games at power-on, and players can only pick and play. Hold Start for 5 seconds to leave a game. A new install turns it on where the MiSTer menu is on a 15 kHz CRT turned CW; an update leaves it off until it is turned on under Options, TATE Arcade. The main menu is shorter: Screen and Options. Hide adult games is on for a new install.
+
+## Game data 2026.12.23.2 (2026-12-23)
+
+Bombjack Twin (prototype) now counts as an adult game: *Hide adult games* takes it out of the menus.
+
 ## Game data 2026.12.23.1 (2026-12-23)
 
 Fire Shark, Out Zone, Rally Bike, Truxton and Vimana now run on the official Toaplan1 core, in both menus. Run update_all, then Install. Without the new core on the MiSTer nothing changes. The older versions of these games leave the menus where the new one is there. The older cores never saved high scores; the new core can: turn on Autosave Scores in its menu.

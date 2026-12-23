@@ -12,3 +12,7 @@ vertical_menus/other_tool_games.txt
 vertical_menus/backup/
 release/
 vertical_menus/cores/cores.txt
+vertical_menus/tate_arcade/MiSTer_kiosk
+vertical_menus/tate_arcade/games.zip
+vertical_menus/tate_arcade/games.json
+vertical_menus/tate_arcade/menu.ini

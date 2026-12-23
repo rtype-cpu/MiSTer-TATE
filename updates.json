@@ -2,22 +2,22 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.3.0",
-  "content": "35dda2b282ab1e576e25b5275aab6f558f4e83252a8cbc431ce4d7d8c79c1b84",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-041715/MiSTer-TATE-script-1.3.0.zip",
-  "size": 158526,
-  "sha256": "8bb1e18fc00ea3e54e156aa4444bba27029db19f43e54929f9f8ba8a1b7cdc1c",
-  "notes": "All the other screens now match the menu: start, updates, Install, Remove, ROM scan, status and problems. Each result says what was done, and each problem says what happened, what changed and what to do, with Try again. Remove shows what goes and what stays before it asks. Updating shows each part and its progress."
+  "version": "1.4.0",
+  "content": "661b98648563baee50558be322b90570189740e2c9059f4eff908fe96615efb4",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-212642/MiSTer-TATE-script-1.4.0.zip",
+  "size": 168702,
+  "sha256": "9b5b3172712756d701120b24afec556352cb23f62076822389676624a2dc94eb",
+  "notes": "Install adds TATE Arcade, a front end that replaces MiSTer's menu: it lists the vertical games at power-on, and players can only pick and play. Hold Start for 5 seconds to leave a game. A new install turns it on where the MiSTer menu is on a 15 kHz CRT turned CW; an update leaves it off until it is turned on under Options, TATE Arcade. The main menu is shorter: Screen and Options. Hide adult games is on for a new install."
  },
  "data": {
-  "version": "2026.12.23.1",
-  "content": "d85dd5c362f1c2c8bb89ccd7413bd5a3cc620d5dd47238c09f43ed985bc48240",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-131321/MiSTer-TATE-data-2026.12.23.1.zip",
-  "size": 410993,
-  "sha256": "5534343ea236e3ea0b71734cc04e1ec84a62dc33d1636a33782070ca23367bbe",
-  "min_script": "1.1.0",
+  "version": "2026.12.23.2",
+  "content": "d15d701dce96c7fbfeef8f6b5e462924a3edbb9c9a85ada2bfbbfedc643dcae3",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-212642/MiSTer-TATE-data-2026.12.23.2.zip",
+  "size": 410995,
+  "sha256": "9106bf8f6fc6650c3e7db0b326bcccdd16bebbf030e0659a930423227f4ba59c",
+  "min_script": "1.4.0",
   "rows": 2060,
-  "new_games": 19,
+  "new_games": 0,
   "changed_games": 0,
   "removed_games": 0
  },
@@ -97,5 +97,12 @@
    "RT-rmGalivan_20261213.rbf",
    "RT-rmTaitoAsuka_20261213.rbf"
   ]
+ },
+ "arcade": {
+  "version": "2026.12.23.3",
+  "content": "7d33c024de7b73583f3b4e17873a3d314cb2d9fb3751d2089fd7515ab424712c",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.23-212642/MiSTer-TATE-arcade-2026.12.23.3.zip",
+  "size": 1040721,
+  "sha256": "a6d149bc7e01502d393afbb3c8ff6d022a83746b137a046adf4464cb69a7b43b"
  }
 }

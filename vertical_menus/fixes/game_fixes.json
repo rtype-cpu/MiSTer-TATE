@@ -3560,6 +3560,384 @@
       "upstream_ref": "",
       "second_mister_verified": "",
       "crt_verified": "2026-12-22"
+    },
+    {
+      "id": "fireshrk_old_md",
+      "group": "toaplan1_older",
+      "games": "Fire Shark [fireshrk]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Fire Shark.mra",
+      "entry": "_alternatives/_Fire Shark/Fire Shark.mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/Fire Shark [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: Fire Shark [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "outzone_old_md",
+      "group": "toaplan1_older",
+      "games": "Out Zone [outzone]",
+      "file": "_Arcade/Out Zone.mra",
+      "entry": "Out Zone.mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/Out Zone [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: Out Zone [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "rallybik_old_md",
+      "group": "toaplan1_older",
+      "games": "Rally Bike / Dash Yarou [rallybik]",
+      "file": "_Arcade/Rally Bike - Dash Yarou.mra",
+      "entry": "Rally Bike - Dash Yarou.mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/Rally Bike - Dash Yarou [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: Rally Bike - Dash Yarou [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "truxton_old_md",
+      "group": "toaplan1_older",
+      "games": "Truxton / Tatsujin [truxton]",
+      "file": "_Arcade/Truxton - Tatsujin.mra",
+      "entry": "Truxton - Tatsujin.mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/Truxton - Tatsujin [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: Truxton - Tatsujin [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "vimana_old_md",
+      "group": "toaplan1_older",
+      "games": "Vimana (World, Set 1) [vimana]",
+      "file": "_Arcade/_alternatives/_Vimana/Vimana (World, Set 1).mra",
+      "entry": "_alternatives/_Vimana/Vimana (World, Set 1).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/Vimana (World, Set 1) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: Vimana (World, Set 1) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "fireshrka_old_md",
+      "group": "toaplan1_older",
+      "games": "Fire Shark (Earlier) [fireshrka]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Fire Shark (Earlier).mra",
+      "entry": "_alternatives/_Fire Shark/Fire Shark (Earlier).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Fire Shark (Earlier) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Fire Shark (Earlier) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "fireshrkd_old_md",
+      "group": "toaplan1_older",
+      "games": "Fire Shark (Korea, Set 1, Easier) [fireshrkd]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Fire Shark (Korea, Set 1, Easier).mra",
+      "entry": "_alternatives/_Fire Shark/Fire Shark (Korea, Set 1, Easier).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Fire Shark (Korea, Set 1, Easier) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Fire Shark (Korea, Set 1, Easier) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "fireshrkdh_old_md",
+      "group": "toaplan1_older",
+      "games": "Fire Shark (Korea, Set 2, Harder) [fireshrkdh]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Fire Shark (Korea, Set 2, Harder).mra",
+      "entry": "_alternatives/_Fire Shark/Fire Shark (Korea, Set 2, Harder).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Fire Shark (Korea, Set 2, Harder) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Fire Shark (Korea, Set 2, Harder) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "samesamecn_old_md",
+      "group": "toaplan1_older",
+      "games": "Jiao! Jiao! Jiao! (Hong Kong, 2P Set) [samesamecn]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Jiao! Jiao! Jiao! (Hong Kong, 2P set).mra",
+      "entry": "_alternatives/_Fire Shark/Jiao! Jiao! Jiao! (Hong Kong, 2P set).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Jiao! Jiao! Jiao! (Hong Kong, 2P set) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Jiao! Jiao! Jiao! (Hong Kong, 2P set) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "samesame_old_md",
+      "group": "toaplan1_older",
+      "games": "Same! Same! Same! (1P Set) [samesame]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Same! Same! Same! (1P Set).mra",
+      "entry": "_alternatives/_Fire Shark/Same! Same! Same! (1P Set).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Same! Same! Same! (1P Set) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Same! Same! Same! (1P Set) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "samesamenh_old_md",
+      "group": "toaplan1_older",
+      "games": "Same! Same! Same! (1P set, New Ver.) [samesamenh]",
+      "file": "_Arcade/_alternatives/_Fire Shark/Same! Same! Same! (1P Set, New Ver.).mra",
+      "entry": "_alternatives/_Fire Shark/Same! Same! Same! (1P Set, New Ver.).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Same! Same! Same! (1P Set, New Ver.) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Same! Same! Same! (1P Set, New Ver.) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "samesame2_old_md",
+      "group": "toaplan1_older",
+      "games": "Same! Same! Same! (2P Set) [samesame2]",
+      "file": "_Arcade/Same! Same! Same! (2P Set).mra",
+      "entry": "Same! Same! Same! (2P Set).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Fire Shark/Same! Same! Same! (2P Set) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Fire Shark/Same! Same! Same! (2P Set) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "outzoneh_old_md",
+      "group": "toaplan1_older",
+      "games": "Out Zone (Harder) [outzoneh]",
+      "file": "_Arcade/_alternatives/_Out Zone/Out Zone (Harder).mra",
+      "entry": "_alternatives/_Out Zone/Out Zone (Harder).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Out Zone/Out Zone (Harder) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Out Zone/Out Zone (Harder) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "outzonea_old_md",
+      "group": "toaplan1_older",
+      "games": "Out Zone (Old Set) [outzonea]",
+      "file": "_Arcade/_alternatives/_Out Zone/Out Zone (Old Set).mra",
+      "entry": "_alternatives/_Out Zone/Out Zone (Old Set).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Out Zone/Out Zone (Old Set) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Out Zone/Out Zone (Old Set) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "outzoneb_old_md",
+      "group": "toaplan1_older",
+      "games": "Out Zone (Older Set) [outzoneb]",
+      "file": "_Arcade/_alternatives/_Out Zone/Out Zone (Older set).mra",
+      "entry": "_alternatives/_Out Zone/Out Zone (Older set).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Out Zone/Out Zone (Older Set) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Out Zone/Out Zone (Older Set) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "outzonecv_old_md",
+      "group": "toaplan1_older",
+      "games": "Out Zone (Zero Wing TP-015 PCB Conversion) [outzonecv]",
+      "file": "_Arcade/_alternatives/_Out Zone/Out Zone (Zero Wing TP-015 PCB Conversion).mra",
+      "entry": "_alternatives/_Out Zone/Out Zone (Zero Wing TP-015 PCB Conversion).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Out Zone/Out Zone (Zero Wing TP-015 PCB Conversion) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Out Zone/Out Zone (Zero Wing TP-015 PCB Conversion) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "vimanaj_old_md",
+      "group": "toaplan1_older",
+      "games": "Vimana (Japan) [vimanaj]",
+      "file": "_Arcade/Vimana (Japan).mra",
+      "entry": "Vimana (Japan).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Vimana/Vimana (Japan) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Vimana/Vimana (Japan) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "vimanan_old_md",
+      "group": "toaplan1_older",
+      "games": "Vimana (World, Set 2) [vimanan]",
+      "file": "_Arcade/_alternatives/_Vimana/Vimana (World, Set 2).mra",
+      "entry": "_alternatives/_Vimana/Vimana (World, Set 2).mra",
+      "type": "drop_from_menus",
+      "broken_md5": [],
+      "fixed_md5": "",
+      "requires": [
+        "_Arcade/cores/Toaplan1_*.rbf",
+        "_Arcade/_alternatives/_Vimana/Vimana (World, Set 2) [[]MD].mra"
+      ],
+      "source": "MiSTer distribution since 2026-12-21: _alternatives/_Vimana/Vimana (World, Set 2) [MD].mra on Toaplan1",
+      "problem": "The menus have the same game on the official Toaplan1 core",
+      "upstream_check": "The older entry stays in the menus until the official core and MRA are on the MiSTer",
+      "fixed_test": "",
+      "upstream_ref": "",
+      "second_mister_verified": "2026-12-23",
+      "crt_verified": "2026-12-23"
     }
   ]
 }

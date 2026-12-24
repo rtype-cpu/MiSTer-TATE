@@ -18,6 +18,7 @@ try: from fbfont import EXTRA
 except ImportError: EXTRA = {}
 
 FB = "/dev/fb0"
+CONSOLE = "/dev/tty0"      # the console the MiSTer shows, whichever it is
 SYS = "/sys/class/graphics/fb0"
 FBMODE, CMD = "/sys/module/MiSTer_fb/parameters/mode", "/dev/MiSTer_cmd"
 SMALL = (320, 240)      # the page on a big (HDMI) framebuffer: the MiSTer scales it up, like the 15 kHz screen
@@ -56,6 +57,12 @@ def use_style(style):
     g = globals(); c = style["colours"]; g.update(_PLAIN); g.update({"SUM": c["HEAD"], "KEYS": c["HEAD"]}); g.update(c)
     g["STYLE"] = style; g["METER"] = c.get("KEYS", c["SEL"]); _DECO.clear()
 
+def console_cursor(show):
+    """the text cursor of the MiSTer's own console, which blinks over the page. Over SSH that console isn't this terminal"""
+    try:
+        with open(CONSOLE, "w") as f: f.write("\033[?25h" if show else "\033[?25l")
+    except OSError: pass
+
 class FBScreen:
     def __init__(self, rot="cw", scale=None, fbpath=FB, size=None):
         self.rot = rot; self.scale = scale
@@ -67,7 +74,8 @@ class FBScreen:
             self.bpp = int(open(SYS + "/bits_per_pixel").read()) // 8
             self.stride = int(open(SYS + "/stride").read())
         self.fd = os.open(fbpath, os.O_RDWR | (os.O_CREAT if size else 0))
-        if not size: sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush(); raw_on()   # hide the console cursor; keys unbuffered, no echo
+        self.console = not size
+        if self.console: console_cursor(False); sys.stdout.write("\033[?25l\033[2J"); sys.stdout.flush(); raw_on()   # no cursor on this terminal either; keys unbuffered, no echo
         self.turn(rot)
 
     def turn(self, rot):
@@ -102,6 +110,7 @@ class FBScreen:
             if not keep: self.clear(BG); self.flush()
         finally:
             os.close(self.fd); raw_off()
+            if self.console: console_cursor(True)
             if self.restore:      # back to the full-size page, and wait until the MiSTer has applied it
                 try:
                     open(CMD, "w").write(self.restore)

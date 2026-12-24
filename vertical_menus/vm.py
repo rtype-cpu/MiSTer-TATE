@@ -1641,7 +1641,7 @@ def place(g, menu, scaler):
     if g["fix"] == "own": return "one-way"      # our own MRA on our core takes its place in both menus (the fallback brings it back)
     if g["fix"] == "hangs": return "hangs"      # its core froze the MiSTer while loading it
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
-    if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync: in no menu and no Other folder
+    if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync, or shows nothing: in no menu and no Other folder
     if g["fix"] == "horizontal": return "horizontal"    # the core puts out a landscape picture: in no menu and no Other folder
     if g.get("ccw") == ("only" if menu == "cw" else "never"): return "one-way"    # "only" = not in CW at all (our CCW copy of a game that is right as it is in CW), "never" = not in CCW at all
     nf = needs_flip(g, menu)
@@ -2569,7 +2569,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if cnt.get("startsave"): say(f"  {cnt['startsave']} games get a start-up save, so they don't wait for P1 Start")
     if cnt.get("not15"): say(f"  {cnt['not15']} games in Other / {CAT['not15'][1:]}: their core doesn't send a 15 kHz picture, don't load them on a 15 kHz CRT")
     risk_warn(menu)
-    if cnt.get("parked"): say(f"  {cnt['parked']} games left out (a 15 kHz CRT doesn't hold their picture)")
+    if cnt.get("parked"): say(f"  {cnt['parked']} left out (no steady picture on a 15 kHz CRT)")
     if cnt.get("horizontal"): say(f"  {cnt['horizontal']} game{'s' if cnt['horizontal'] > 1 else ''} left out (the core shows it in landscape)")
     if cnt.get("adult"): say(f"  {cnt['adult']} adult games left out (Hide adult games)")
     if mod == "nofb":

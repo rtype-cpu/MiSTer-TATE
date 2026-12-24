@@ -6,6 +6,8 @@ Fix Coin and Start buttons is now *Fix game buttons* and does more in the TATE m
 
 A new install lists only the games whose ROMs are on the MiSTer (*Only games with ROMs*). The others are in *Other vertical games*, *Missing ROMs*, and come back when their ROMs are there and Install is pressed. When no ROMs are found at all, every game stays in the list, TATE Arcade stays off on a new install, and Install says so. An update keeps the settings as they are.
 
+DECO Test Tape is out of the menus: it shows no picture, and it isn't a game.
+
 ## Script 1.4.1 (2026-12-24)
 
 Press Install once after this update. Coin and Start now work as they should in Tank Cocktail, Gorf (Program 1) and Juno First (Gottlieb); in Tank Cocktail they had been wrong since 1.2.0. TATE Arcade also runs on 31 kHz screens, when MiSTer.ini already sends 31 kHz to the menu; a 15 kHz setup stays at 15 kHz. 135 more games have a preview picture, and for a game that still has none the MiSTer takes one the first time it is played for longer than a minute. A power cut during Install no longer leaves TATE Arcade with a damaged program, and damaged pictures or a full storage no longer stop its list. After Remove, Install says how many changed settings were put back and how many wait for their games. Tempest in CCW and Tac/Scan in both menus could send more than 15 kHz to a CRT: in CW both now go through the scaler at 15 kHz (select Scaler games), in CCW they are under Other, Not 15 kHz. After an update the script asks for Install only when there is something to install.

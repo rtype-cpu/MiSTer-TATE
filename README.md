@@ -1,6 +1,6 @@
 # MiSTer-TATE
 
-**Turn a MiSTer and a rotated CRT into a vertical arcade cabinet.**
+**Turn a MiSTer and a rotated CRT into a plug-and-play vertical arcade.** Pick a game, press Start, play.
 
 ![TATE Arcade: the game list with a preview, the shooter tab and the letter page](docs/tate-arcade.png)
 
@@ -25,7 +25,7 @@
   - Add more core authors to update_all
 - **One script** to install, update and remove it all. Official cores and MRAs are never changed.
 
-![The setup script in three of its eight art styles](docs/setup.png)
+![The setup script's main page](docs/setup.png)
 
 ## Install
 

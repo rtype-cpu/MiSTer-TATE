@@ -65,6 +65,10 @@ line on the same page says CRT or HDMI. It follows `MiSTer.ini`, and A changes i
 both. On HDMI, TATE Arcade tells each core to leave its picture unrotated, and your saved core settings stay as they are.
 Turn it on by hand there: it was not seen on an HDMI screen yet.
 
+With `direct_video=1` in `MiSTer.ini`, as many setups with a RetroTINK 4K or an HDMI to VGA converter have it, the list is
+drawn as on a CRT, and the screen has to be turned on its side too. Turn it on by hand there as well: it was not tested on
+such a setup yet.
+
 The preview pictures come after Install, in the background: up to 15 MB from the public
 [libretro thumbnails](https://github.com/libretro-thumbnails) collection. The list works without them.
 For a game that has none there, the MiSTer takes a picture itself the first time it is played for longer than a minute.

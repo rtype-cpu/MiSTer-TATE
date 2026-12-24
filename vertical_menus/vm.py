@@ -2916,10 +2916,19 @@ def lying_ar(mode):
     while y: x, y = y, x % y
     return f"{a // x}:{b // x}"
 
+def direct_video(*sections):
+    """direct_video as MiSTer ends up with it for these sections of MiSTer.ini"""
+    return ini_int(ini_values(ini_read(), *sections).get("direct_video")) if os.path.exists(INI) else 0
+
+def scaler_cant():
+    """why the scaler can't turn a game here ("": it can). direct_video sends the picture past it"""
+    if not os.path.exists(INI): return "No MiSTer.ini found"
+    return "Not with direct_video=1" if direct_video(*GENERAL_SECTIONS) == 1 else ""
+
 def scaler_on(t):
-    """Scaler games selected and a MiSTer.ini to put their sections in: with no MiSTer.ini they would show upside down, so
-    they go to Other as with the option off"""
-    return bool(t.get("scaler")) and os.path.exists(INI)
+    """Scaler games selected and MiSTer can turn them: otherwise they would show upside down, so they go to Other as with the
+    option off"""
+    return bool(t.get("scaler")) and not scaler_cant()
 
 def ini_sections(m, menu, setnames):
     if not os.path.exists(INI): say("  no MiSTer.ini found, scaler entries not added"); return
@@ -3394,9 +3403,14 @@ def arcade_setup():
 def arcade_hdmi_ini():
     """MiSTer.ini is set up for an HDMI screen: it names a mode that no CRT of 15 or 31 kHz shows, and nothing in it is there for a CRT"""
     v = arcade_setup() or {}
+    if ini_int(v.get("direct_video")) == 1: return False
     crt = any(ini_int(v.get(x)) for x in ("forced_scandoubler", "vga_sog", "ypbpr", "menu_pal")) or v.get("vga_mode", "rgb").lower() not in ("", "rgb") or ini_int(v.get("fb_terminal")) == 2
     mode = v.get("video_mode")
     return bool(mode or ini_int(v.get("vga_scaler"))) and not is15(mode) and not is31(mode) and not crt
+
+def arcade_direct():
+    """MiSTer's menu goes out with direct_video=1"""
+    return direct_video("mister", "menu") == 1
 
 def arcade_on_hdmi(m):
     """TATE Arcade is on and its lines are those for an HDMI screen"""
@@ -3406,13 +3420,16 @@ def arcade_hdmi(t=None, m=None):
     """"Screen type": an HDMI screen turned on its side, or a CRT. As picked by hand; else as MiSTer.ini says, but one that is on for a CRT stays so,
     and Scaler games mean a CRT: for an HDMI screen their sections have no 15 kHz mode"""
     t = settings()["ticks"] if t is None else t
+    if arcade_direct(): return False        # drawn as on a CRT: the picture has the same size
     if "arcade_hdmi" in t: return bool(t["arcade_hdmi"])
     a = (load_manifest() if m is None else m).get("arcade") or {}
     return arcade_hdmi_ini() and bool(a.get("hdmi") if a.get("on") else not t.get("scaler"))
 
 def arcade_picture(v, hdmi=False):
     """(which picture of arcade.MENU_LINES the menu has with these settings, "") or ("", why TATE Arcade can't use it)"""
-    if ini_int(v.get("direct_video")): return "", "Not with direct_video=1"
+    direct = ini_int(v.get("direct_video"))
+    if direct == 1: return "direct", ""
+    if direct: return "", f"Not with direct_video={direct}"      # MiSTer turns it on or off by the HDMI device it finds
     if hdmi: return "hdmi", ""
     if not ini_int(v.get("vga_scaler")): return "core", ""
     if is15(v.get("video_mode")): return "15", ""
@@ -3428,6 +3445,7 @@ def arcade_cant(hdmi=None):
 
 def arcade_doubt(rot, hdmi=None):
     """why a first Install leaves it off although it can run: it was tested on a 15 kHz CRT turned CW only ("": as tested)"""
+    if arcade_direct(): return "Not tested on direct video"
     if arcade_hdmi() if hdmi is None else hdmi: return "Not tested on HDMI yet"
     v = arcade_setup() or {}
     if rot != "cw": return "Only tested on a CW screen"
@@ -3782,7 +3800,7 @@ def apply(jobs=True):
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: hid {moved} other games/folders")
     elif back: say(f"_Arcade: showed {back} hidden games/folders again")
-    if t.get("scaler") and not scaler_on(t): say("No MiSTer.ini found: the Scaler games stay in Other (they need its scaler sections)")
+    if t.get("scaler") and not scaler_on(t): say(f"{scaler_cant()}: the Scaler games stay in Other (they need MiSTer's scaler)")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t), coinstart=coinstart_on(t))      # Organized hidden too: alternates stay in _Alternatives
@@ -3887,7 +3905,7 @@ def status():
     ex = sorted(os.path.basename(p) for p in m["rbfs"] if os.path.basename(p).split("_")[0] in extra_cores())
     if ex: say("  additional functionality over the original hardware (adds a flip the board never had): " + ", ".join(ex))
     if m["hidden"]: say(f"_Arcade: {len(m['hidden'])} files/folders hidden")
-    if m.get("arcade", {}).get("on"): say(f"TATE Arcade: on, opens at power-on, for {'an HDMI screen' if arcade_on_hdmi(m) else 'a CRT'}")
+    if m.get("arcade", {}).get("on"): say(f"TATE Arcade: on, opens at power-on, for {'direct video' if arcade_direct() else 'an HDMI screen' if arcade_on_hdmi(m) else 'a CRT'}")
     if m.get("arcade", {}).get("on") and arcade.newer_mister(): say("  MiSTer {} is installed, TATE Arcade runs its own {}".format(*arcade.newer_mister()))
     tested = sum(1 for x in g if x["cw_source"] == "tested")
     say(f"data: {len(g)} vertical MRAs, {tested} photo-tested, {sum(1 for x in g if x['cw'] == 'unknown')} unknown")

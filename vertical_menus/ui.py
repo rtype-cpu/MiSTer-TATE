@@ -692,13 +692,14 @@ def describe(key, st, checks, cnt):
         "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
         "arcade": ("- it can't show its picture\n- MiSTer's own menu stays" if st["cant"] else (f"\x02- {arcade_doubt(st)}\n" if arcade_doubt(st) else "")
                    + "- off: MiSTer's own menu\n- for a CRT or HDMI screen\n- Install applies it"),
-        "arcade_hdmi": "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected",
+        "arcade_hdmi": "- direct_video=1 is on:\n  drawn as for a CRT" if V.arcade_direct() else "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected",
         "arcade_sam": "- SAM: Super Attract Mode\n- on: only TATE Arcade opens\n- off: SAM starts as before",
         "arcade_all": "- main: one version of each\n- all: the alternates too\n- hidden games stay out",
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one" + ("\n- a new one can load the\n  pictures again, larger" if checks["arcade_hdmi"] else ""),
         "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
-        "scaler": (f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
+        "scaler": ("- direct_video sends games\n  past MiSTer's scaler\n- those games are in Other\f" + scaler_list(checks) if V.direct_video(*V.GENERAL_SECTIONS) == 1 and not checks["scaler"] else
+                   f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
         "romcheck": "- Install puts them back once\n  their ROMs are here\n- off: they stay in the list",
         "romscan": (f"- last scan {_cache['scan_at']}\n" + scan_games(checks) if _cache.get("scan_at") and scanned(checks) is not None else ""),
@@ -908,19 +909,21 @@ def status_line(st, checks):
 SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
 HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}     # a help line starting with \x01 is green, \x02 yellow
 
+def screen_type(hdmi): return "Direct" if V.arcade_direct() else "HDMI" if hdmi else "CRT"
+
 def line_value(it, st, checks, g):
     """the number (or word) in front of a line's button"""
     if it == "rotate": m = arcade_menu(st, checks); return str(g[m][0]) if g[m] else ""
     if it == "o_arcade": return "on" if checks["arcade"] else "off"
     if it == "arcade_all": return "all" if checks[it] else "main"
     if it in A.PICKS: return A.PICKS[it][checks[it]]
-    if it == "arcade_hdmi": return "HDMI" if checks[it] else "CRT"
+    if it == "arcade_hdmi": return screen_type(checks[it])
     if it == "sam": return "Missing" if sam_ver() == "none" else "Found"      # green when it reads a game list, red when too old
     return ""
 
 def greyed(it, text, st, checks):
     """the line can't be changed now: it needs another one, or was set up elsewhere"""
-    return (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) or (it == "arcade" and bool(st["cant"]) and not checks[it]) or text.startswith("[#]")
+    return (it == "fbflips" and not checks["modcores"]) or (it == "sam" and not sam_menu(st)) or (it == "arcade" and bool(st["cant"]) and not checks[it]) or (it == "arcade_hdmi" and V.arcade_direct()) or (it == "scaler" and not checks[it] and bool(V.scaler_cant())) or text.startswith("[#]")
 
 def verb(it, text):
     """what A does on this line"""
@@ -992,7 +995,8 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=ITEMS, buttons=BUTTONS, ti
     gap = 0.25 if tall else 0.1; bot = by - (1 if banner else 0) - (0.25 if tall else 0)
     y += gap; F.rule(scr, y); y += gap
     line = ("Needs Modified core files" if key == "fbflips" and not checks["modcores"] else sam_why(st) if key == "sam" and not sam_menu(st)
-            else st["cant"] if key == "arcade" and st["cant"]
+            else st["cant"] if key == "arcade" and st["cant"] else V.scaler_cant() if key == "scaler" and V.scaler_cant()
+            else "Set in MiSTer.ini" if key == "arcade_hdmi" and V.arcade_direct()
             else xl["_back"] if key == "Back" and "_back" in xl else XS.get(key, SHORT.get(key)))
     if line: scr.text(1, y, line, F.SUM); y += 1
     room = max(1, int(bot - y + 0.01)); lines = []
@@ -1199,7 +1203,7 @@ def status_rows(st, checks):
     if any(sc): rows.append(("MiSTer.ini block", "OK" if ini_block_ok() else "check", OKC if ini_block_ok() else BADC))
     on = bool(s.get("arcade")); rows += [("#", "TATE ARCADE", None), ("Front end", "on" if on else "off", OKC if on else None)]
     if on:
-        new = A.newer_mister(); why = V.arcade_cant(); rows.append(("Screen type", "HDMI" if s.get("arcade_hdmi") else "CRT", None))
+        new = A.newer_mister(); why = V.arcade_cant(); rows.append(("Screen type", screen_type(s.get("arcade_hdmi")), None))
         rows.append(("Its MiSTer program", "older" if new else "OK", WARNC if new else OKC))
         if new: rows += [("- MiSTer is now", new[0], None), ("- TATE Arcade runs", new[1], None)]
         if why: rows.append(("- " + why, "", BADC))
@@ -1879,7 +1883,7 @@ def plain_group(scr, st, checks, cnt, group):
         if it in ("name_cw", "name_ccw"): set_name(scr, checks, it[5:], input(f"New {it[5:].upper()} folder name ({NAME_RULES}): "))
         elif it == "authors": plain_authors(checks)
         elif it in A.PICKS: plain_pick(checks, it)
-        elif greyed(it, "", st, checks): print(sam_why(st) if it == "sam" else st["cant"] if it == "arcade" else "Needs Modified core files")      # as on the screen
+        elif greyed(it, "", st, checks): print(sam_why(st) if it == "sam" else st["cant"] if it == "arcade" else V.scaler_cant() if it == "scaler" else "Set in MiSTer.ini: direct_video=1" if it == "arcade_hdmi" else "Needs Modified core files")      # as on the screen
         else:
             group_act(scr, st, checks, cnt, it)
             if it == "romlist": print(missing_list(checks).replace("\f", "\n"))

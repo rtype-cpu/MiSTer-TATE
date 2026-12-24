@@ -26,6 +26,7 @@ MENU_LINES = {
     "15": ("vga_scaler=0", "forced_scandoubler=0", "direct_video=0"),       # a 15 kHz scaler picture: the menu core's 15 kHz takes its place
     "31": ("fb_size=1", "direct_video=0"),                                  # a 31 kHz scaler picture: used as it is
     "hdmi": ("fb_size=1",),                                                 # an HDMI screen turned on its side: the user's own mode
+    "direct": ("fb_size=1",),                                               # direct_video=1: MiSTer sends the menu as a 15 or 31 kHz picture over HDMI
 }
 OSD_ROTATE = {"cw": 1, "ccw": 2}                 # MiSTer's own messages, also the bar while Start is held, upright on an HDMI screen turned that way
 _INI = re.compile(r"(?:\r?\n)*[ \t]*; >>> TATE Arcade[^\r\n]*(?:\r?\n(?:\[MiSTer\]|\[Menu\]|main=[^\r\n]*/MiSTer_kiosk|(?:fb_terminal|osd_rotate|fb_size|vga_scaler|forced_scandoubler|direct_video)=\d))*"
@@ -34,7 +35,7 @@ _LOST = re.compile(r"^main=[^\r\n]*/tate_arcade/MiSTer_kiosk(?:\r?\n|$)|^; <<< T
 
 def ini_block(eol, picture, osd=0):
     """osd: the osd_rotate line to add, 0 for none"""
-    main = (f"main={MAIN_PATH}", f"fb_terminal={1 if picture == 'hdmi' else 2}") + ((f"osd_rotate={osd}",) if osd else ())
+    main = (f"main={MAIN_PATH}", f"fb_terminal={1 if picture in ('hdmi', 'direct') else 2}") + ((f"osd_rotate={osd}",) if osd else ())
     return eol.join((INI_A, "[MiSTer]") + main + ("[Menu]",) + MENU_LINES[picture] + (INI_B,))
 def ini_has(text): return bool(_INI.search(text) or _LOST.search(text))
 def ini_without(text): return _LOST.sub("", _INI.sub("", text))

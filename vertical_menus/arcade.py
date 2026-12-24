@@ -9,6 +9,8 @@ DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
 MAIN = os.path.join(DIR, "MiSTer_kiosk")         # MiSTer's main program with its menu locked (source: see THIRD-PARTY.md)
 FILES = ("MiSTer_kiosk", "start.sh", "menu.py", "screen.py", "controls.py", "games.py", "pictures.py", "fetch_pictures.py",
          "looks/neon.py", "font8x8.bin")          # what every version has: an older one stays in use while the newest can't be downloaded
+THEMED = ("layouts.py", "theme.py", "looks/sunset.py", "looks/playtime.py", "looks/seventies.py", "looks/cellophane.py",
+          "looks/maze.py")                       # what a version with layouts and themes has besides
 # what menu.ini can name, the default first: layouts.LAYOUTS and the modules in looks/
 PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "Letters", "numbers": "Numbers", "marquee": "Marquee", "closeup": "Close-up"},
          "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"}}
@@ -75,13 +77,22 @@ def programs():
     more = [sub + f for sub in ("", "looks/") for f in sorted(os.listdir(os.path.join(DIR, sub))) if f.endswith(".py")]
     return [os.path.join(DIR, *f.split("/")) for f in dict.fromkeys(FILES + tuple(more))]
 
-def has_look(name): return os.path.isfile(os.path.join(DIR, "looks", name + ".py"))
+def imports(name, module):
+    try:
+        with open(os.path.join(DIR, *name.split("/")), "rb") as f: return re.search(rb"^(?:import|from) %s\b" % module, f.read(), re.M) is not None
+    except OSError: return False
+
+def themed():
+    """the program here knows layouts and themes. An older one has its one list in looks/neon.py"""
+    return imports("menu.py", b"layouts")
 
 def here():
-    """every file is there, none is empty and the main program isn't zero-filled (a power cut can leave them so): MiSTer can't start from such a program"""
+    """every file is there, none is empty, the list and its looks fit together and the main program isn't zero-filled (a power
+    cut can leave them otherwise): MiSTer can't start from such a program"""
     try:
         with open(MAIN, "rb") as f: whole = f.read(4) == b"\x7fELF"
-        return whole and all(os.path.getsize(p) for p in programs())
+        more = [os.path.join(DIR, *f.split("/")) for f in THEMED] if themed() else []
+        return whole and themed() == imports("looks/neon.py", b"theme") and all(os.path.getsize(p) for p in programs() + more)
     except OSError: return False
 
 def running():

@@ -3483,14 +3483,17 @@ def arcade_apply(m, t):
     if not arcade_on(t) or why or not menu or not arcade.here():
         if arcade_on(t) and why: say(f"WARNING: TATE Arcade can't show its picture on this MiSTer, so it is off: {why}")
         return arcade_off(m)
-    top, det, n = arcade_details(m, t, menu); look = arcade_pick("arcade_look", t)
-    if not arcade.has_look(look): look = "neon"      # an older program, kept because the newest couldn't be downloaded
+    top, det, n = arcade_details(m, t, menu); picks = {k: arcade_pick(k, t) for k in arcade.PICKS}
     if not n:
         say("WARNING: TATE Arcade has no game to list, so it is off. Add ROMs, then Install again."); return arcade_off(m)
+    if not arcade.themed():       # an older program, kept because the newest couldn't be downloaded
+        first = {k: arcade_pick(k, {}) for k in picks}
+        if picks != first: say("WARNING: The picked layout and theme wait for the new TATE Arcade: Install again later")
+        picks = first
     yes = lambda b: "yes" if b else "no"
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
-    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlayout = {arcade_pick('arcade_layout', t)}\nlook = {look}\n"
+    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n")
     was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old, arcade_sam_on(t))
     m["arcade"] = {"on": True, "menu": menu, "made_startup": was.get("made_startup", old is None),

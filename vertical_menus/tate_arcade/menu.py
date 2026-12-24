@@ -8,6 +8,7 @@ import sys
 import time
 
 import games as game_list
+import layouts
 from camera import Camera
 from controls import Controls
 from pictures import Pictures
@@ -73,14 +74,12 @@ class Browser:
 
     def __init__(self, games, look, selected=0):
         self.look = look
-        self.tabs = [(name, chosen) for name, chosen in (
-            (name, [game for game in games if type in (None, game.type)]) for name, type in look.tabs) if chosen]
-        if len(self.tabs) < 2:
-            self.tabs = [("ALL", games)]
+        self.tabs = look.groups(games)
         self.places = [0] * len(self.tabs)
-        self.places[0] = selected
         self.letter = None
-        self._open_tab(0)
+        start = next(tab for tab, (_, chosen) in enumerate(self.tabs) if games[selected] in chosen)
+        self.places[start] = self.tabs[start][1].index(games[selected])
+        self._open_tab(start)
 
     def _open_tab(self, tab):
         self.tab = tab
@@ -100,7 +99,7 @@ class Browser:
             self._press_letters(action)
         elif action == "start":
             return self.games[self.selected]
-        elif action == "button":
+        elif action == "button" and self.look.letter_columns:
             self.letter = game_list.LETTERS.index(self.games[self.selected].letter)
             self.draw()
         elif action in ("left", "right") and len(self.tabs) > 1:
@@ -125,11 +124,7 @@ class Browser:
             at_end = old == (last if step > 0 else 0)
             new = (0 if step > 0 else last) if at_end else (last if step > 0 else 0)
         self.selected = new
-        if new // self.look.page_size == old // self.look.page_size:
-            self.look.list_row(self.games, old, False)
-            self.look.list_row(self.games, new, True)
-        else:
-            self.draw()
+        self.look.move(new)
 
     def _press_letters(self, action):
         count, columns = len(game_list.LETTERS), self.look.letter_columns
@@ -154,7 +149,8 @@ class Menu:
     def __init__(self, config):
         pictures = Pictures(HERE, config.getboolean("pictures", True))
         self.screen = Screen(config.get("rotate", "cw"))
-        self.look = importlib.import_module("looks." + config.get("look", "neon")).Look(self.screen, pictures)
+        theme = importlib.import_module("looks." + config.get("look", "neon")).Look()
+        self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
         self.controls = Controls()
         self.camera = Camera(pictures, self.screen.clockwise)
         self.no_screen = 0

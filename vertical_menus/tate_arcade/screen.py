@@ -57,7 +57,7 @@ class Screen:
         start = self._offset(y, height)
         for column in range(x, x + width):
             self.columns[column][start:start + len(pixels)] = pixels
-            self.dirty.add(column)
+        self.dirty.update(range(x, x + width))
 
     def frame(self, x, y, width, height, color):
         self.fill(x, y, width, 2, color)
@@ -75,20 +75,49 @@ class Screen:
             self.dirty.add(x)
             x += 1
 
+    def double_image(self, palette, columns, shaded, top, bottom):
+        """Fills the screen with a 120x160 picture. Above top and from bottom on it has the shaded palette's colors."""
+        bright, dark = ([self._pixel(color) * 4 for color in colors] for colors in (palette, shaded))
+        rows = [bright if top <= row * 2 < bottom else dark for row in range(HEIGHT // 2)]
+        if not self.clockwise:
+            rows.reverse()
+        for x, column in enumerate(columns):
+            line = b"".join([pixels[number] for pixels, number in zip(rows, column if self.clockwise else reversed(column))])
+            self.columns[2 * x][:] = self.columns[2 * x + 1][:] = line
+        self.dirty.update(range(WIDTH))
+
     def clear(self, color):
         self.fill(0, 0, WIDTH, HEIGHT, color)
 
-    def text(self, x, y, text, color, background, scale=1):
-        size = 8 * scale
-        start = self._offset(y, size)
+    def copy(self):
+        """The picture as it is now, for restore."""
+        return [bytes(column) for column in self.columns]
+
+    def restore(self, picture, x=0, y=0, width=WIDTH, height=HEIGHT):
+        """Puts a part of a copied picture back."""
+        start = self._offset(y, height)
+        end = start + height * 8
+        for column in range(x, x + width):
+            self.columns[column][start:end] = picture[column][start:end]
+        self.dirty.update(range(x, x + width))
+
+    def text(self, x, y, text, color, background=None, scale=1):
+        """Without a background only the letters are drawn, which takes longer, and what is behind them stays."""
+        size = 64 * scale
+        start = self._offset(y, 8 * scale)
+        end = start + size
         for char in text:
             for strip in self._glyph(char, color, background, scale):
-                if 0 <= x < WIDTH:
-                    self.columns[x][start:start + len(strip)] = strip
+                if strip and 0 <= x < WIDTH:
+                    column = self.columns[x]
+                    if background is None:
+                        keep, ink = strip
+                        strip = (int.from_bytes(column[start:end], "little") & keep | ink).to_bytes(size, "little")
+                    column[start:end] = strip
                     self.dirty.add(x)
                 x += 1
 
-    def center(self, y, text, color, background, scale=1):
+    def center(self, y, text, color, background=None, scale=1):
         self.text((WIDTH - len(text) * 8 * scale) // 2, y, text, color, background, scale)
 
     def show(self):
@@ -107,13 +136,24 @@ class Screen:
         return bytes((color & 255, color >> 8 & 255, color >> 16 & 255, 0))
 
     def _glyph(self, char, color, background, scale):
+        """The columns of a letter. Without a background each is the bits of the picture that stay and the bits to add, or None
+        when it is empty."""
         key = (char, color, background, scale)
         if key not in self.glyphs:
             code = ord(char) if 32 <= ord(char) <= 126 else ord("?")
             rows = FONT[(code - 32) * 8:(code - 32) * 8 + 8]
             if not self.clockwise:
                 rows = rows[::-1]
-            ink, paper = self._pixel(color) * (2 * scale), self._pixel(background) * (2 * scale)
-            strips = [b"".join(ink if row << bit & 128 else paper for row in rows) for bit in range(8)]
-            self.glyphs[key] = [strip for strip in strips for _ in range(scale)]
+            columns = [[row << bit & 128 for row in rows] for bit in range(8)]
+
+            def strip(marks, ink, paper):
+                return b"".join((ink if mark else paper) * (2 * scale) for mark in marks)
+
+            ink, blank = self._pixel(color), bytes(4)
+            if background is None:
+                strips = [(int.from_bytes(strip(marks, blank, b"\xff" * 4), "little"),
+                           int.from_bytes(strip(marks, ink, blank), "little")) if any(marks) else None for marks in columns]
+            else:
+                strips = [strip(marks, ink, self._pixel(background)) for marks in columns]
+            self.glyphs[key] = [column for column in strips for _ in range(scale)]
         return self.glyphs[key]

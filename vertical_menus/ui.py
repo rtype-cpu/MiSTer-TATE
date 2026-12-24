@@ -398,13 +398,14 @@ OPTIONS = ["o_games", "o_cores", "o_folders", "both", "o_arcade", "o_extras", "o
 GROUPS = {"o_games": ["romcheck", "romscan", "romlist", "noadult", "no50", "noalt"],
           "o_cores": ["modcores", "fbflips", "mras", "gamefixes", "scaler", "coinstart"],
           "o_folders": ["name_cw", "name_ccw", "names_reset", "noorg", "newdir"],
-          "o_arcade": ["arcade", "arcade_sam", "arcade_all", "arcade_pics", "arcade_back"],
+          "o_arcade": ["arcade", "arcade_sam", "arcade_all", "arcade_pics", "arcade_layout", "arcade_look", "arcade_back"],
           "o_extras": ["sam", "authors"],
           "o_updates": ["checkupd", "autoupd", "status"]}
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the ticks counted per game
 BUTTONS = ["Install", "Remove", "Exit"]
 NAMES = {"options": "Options", "both": "Both CW and CCW", "o_arcade": "TATE Arcade",
-         "arcade": "Start at power-on", "arcade_sam": "Pause SAM", "arcade_all": "Games to show", "arcade_pics": "Preview pictures", "arcade_back": "Get MiSTer back",
+         "arcade": "Start at power-on", "arcade_sam": "Pause SAM", "arcade_all": "Games to show", "arcade_pics": "Preview pictures",
+         "arcade_layout": "Layout", "arcade_look": "Theme", "arcade_back": "Get MiSTer back",
          "o_games": "Games", "o_cores": "Cores and fixes", "o_folders": "Folders", "o_extras": "Extras", "o_updates": "Updates and status",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes", "scaler": "Scaler games",
          "coinstart": "Fix game buttons",
@@ -412,12 +413,13 @@ NAMES = {"options": "Options", "both": "Both CW and CCW", "o_arcade": "TATE Arca
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
          "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status"}
 SHORTER = {"noalt": "Hide alternates", "fbflips": "Frame-buffer flips"}      # names with no room beside the line's button
-OPENS = ("options", *OPTIONS, "name_cw", "name_ccw", "custom", "authors", "arcade_back")       # lines that open a screen
+OPENS = ("options", *OPTIONS, "name_cw", "name_ccw", "custom", "authors", *A.PICKS, "arcade_back")       # lines that open a screen
 RUNS = ("romscan", "romlist", "names_reset", "checkupd", "status")              # lines that do something at once
 HEADS = {"arcade": "POWER-ON", "arcade_all": "LIST", "arcade_back": "HELP", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH MENU"}     # a section starts at this line
 SHORT = {"rotate": "Turn this menu's picture", "options": "Change what Install does", "both": "Add the other menu too", "o_arcade": "Front end for MiSTer",
          "arcade": "Open in place of MiSTer", "arcade_sam": "SAM won't start by itself", "arcade_all": "Pick what the list shows", "arcade_pics": "A picture of each game",
+         "arcade_layout": "Where things go in the list", "arcade_look": "Colors and art of the list",
          "arcade_back": "How to leave or remove it",
          "o_games": "Choose which games to list", "o_cores": "Add cores, MRAs, game fixes", "o_folders": "Name and arrange folders",
          "o_extras": "Add SAM and core authors", "o_updates": "Check updates, see status",
@@ -693,6 +695,8 @@ def describe(key, st, checks, cnt):
         "arcade_sam": "- SAM: Super Attract Mode\n- on: only TATE Arcade opens\n- off: SAM starts as before",
         "arcade_all": "- main: one version of each\n- all: the alternates too\n- hidden games stay out",
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
+        "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one",
+        "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
         "scaler": (f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
         "romcheck": "- Install puts them back once\n  their ROMs are here\n- off: they stay in the list",
@@ -804,7 +808,7 @@ def missing_list(checks):
 # ---------------------------------------------------------------- ticks
 def ticks_of(checks):
     t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "arcade", "arcade_sam", "arcade_all", "arcade_pics")}
-    t.update(hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
+    t.update({k: checks[k] for k in A.PICKS}, hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     return {"ticks": t, "organize": list(ORDER) if checks["organize"] else [], "names": dict(checks["names"]), "authors": sorted(checks["authors"])}
 
 def init_checks(st):
@@ -815,7 +819,7 @@ def init_checks(st):
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "names": dict(s.get("names") or V.DIRS),
               "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_sam": V.arcade_sam_on(), "arcade_pics": V.arcade_pics_on(),
-              "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
+              "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), **{k: V.arcade_pick(k) for k in A.PICKS}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
     st["cant"] = V.arcade_cant(); st["arcade_auto"] = bool(s.get("first_run"))
@@ -854,7 +858,7 @@ def arcade_menu(st, checks):
     """the menu TATE Arcade lists after Install (as vm.arcade_menu)"""
     return st["rot"] if checks.get(st["rot"]) else "cw" if checks["cw"] else "ccw"
 
-ARCADE_TICKS = ("arcade", "arcade_sam", "arcade_all", "arcade_pics")
+ARCADE_TICKS = ("arcade", "arcade_sam", "arcade_all", "arcade_pics", *A.PICKS)
 def arcade_pending(st, checks):
     was = json.loads(st["saved"])["ticks"]
     return any(checks[k] != was[k] for k in ARCADE_TICKS) or arcade_moved(st, checks)
@@ -904,6 +908,7 @@ def line_value(it, st, checks, g):
     if it == "rotate": m = arcade_menu(st, checks); return str(g[m][0]) if g[m] else ""
     if it == "o_arcade": return "on" if checks["arcade"] else "off"
     if it == "arcade_all": return "all" if checks[it] else "main"
+    if it in A.PICKS: return A.PICKS[it][checks[it]]
     if it == "sam": return "Missing" if sam_ver() == "none" else "Found"      # green when it reads a game list, red when too old
     return ""
 
@@ -1466,6 +1471,31 @@ def arcade_back(scr):
     page(scr, "Get MiSTer back", [{"h": "FOR NOW"}, "- press Esc on a keyboard", "- answer Y: MiSTer's menu", "- the next restart undoes it", {"gap": .5}, {"h": "FOR GOOD"}, "- open MiSTer's menu as above",
                                   "- open Scripts", "- run rt-tate-setup.sh", "- press Remove", {"gap": .5}, {"h": "NO KEYBOARD"}, "- over SSH, run Scripts/ rt-tate-setup.sh arcade off"], ["Back"])
 
+PICK_HELP = {      # each layout and theme: its short line, then the help below it
+    "list": ("Names beside the picture", "- the default\n- a tab for each type"),
+    "showcase": ("The picture in the middle", "- full names\n- one game at a time"),
+    "letters": ("All letters on top", "- left, right: the letter\n- up, down: the game"),
+    "numbers": ("A numbered list", "- like an x-in-1 board\n- longer names, no pictures"),
+    "marquee": ("One name on a lit sign", "- no pictures\n- slow in a long list"),
+    "closeup": ("The picture fills the screen", "- full names below\n- pictures at twice the size"),
+    "neon": ("Violet, cyan and pink", "- the default"), "sunset": ("Purple sky, striped sun", ""), "playtime": ("Bright, for children", "- sky, clouds and hills"),
+    "seventies": ("Brown with three stripes", ""), "cellophane": ("White, red and green", "- like early space shooters"), "maze": ("Black with blue walls", "")}
+NEED_PICTURES = ("showcase", "closeup")
+
+def pick_screen(scr, st, checks, cnt, key):
+    """TATE Arcade's layout or theme"""
+    names = A.PICKS[key]
+    xl = {k: (lambda k=k: ("(*) " if checks[key] == k else "( ) ") + names[k]) for k in names}
+    xl.update(_back="Back to TATE Arcade", _stat=lambda: f"Now: {names[checks[key]]}")
+    xd = {k: PICK_HELP[k][1] + ("\n\x02- needs Preview pictures" if k in NEED_PICTURES and not checks["arcade_pics"] else "") for k in names}
+    def act(it, b):
+        if not b: checks[key] = it
+        return True
+    XS.update({k: PICK_HELP[k][0] for k in names})
+    try: list_screen(scr, st, checks, cnt, list(names), ["Back"], NAMES[key], act, xl, xd)
+    finally:
+        for k in names: XS.pop(k, None)
+
 def group_text(checks):
     """the group lines that say more than their name"""
     return {"name_cw": lambda: f"CW: {checks['names']['cw']}", "name_ccw": lambda: f"CCW: {checks['names']['ccw']}",
@@ -1499,6 +1529,7 @@ def group_act(scr, st, checks, cnt, it):
         if check_updates(scr): restart(scr, V.versions().get("script"))
     elif it == "status": show_status(scr, st, checks)
     elif it == "arcade_back": arcade_back(scr)
+    elif it in A.PICKS: pick_screen(scr, st, checks, cnt, it)
     elif not greyed(it, "", st, checks):
         checks[it] = not checks[it]
         if it == "arcade": st["arcade_auto"] = False       # picked by hand: Screen leaves it alone
@@ -1817,7 +1848,7 @@ def restart(scr, version=None):
 # ---------------------------------------------------------------- plain text (no framebuffer)
 def plain_list(title, items, checks, st, extra):
     xl = group_text(checks); print(f"\n== {title} ==")
-    for i, it in enumerate(items): print(f" {i}  {xl[it]() if it in xl else label(it, checks, st)}" + (f": {line_value(it, st, checks, None)}" if it in ("o_arcade", "arcade_all") else ""))
+    for i, it in enumerate(items): print(f" {i}  {xl[it]() if it in xl else label(it, checks, st)}" + (f": {line_value(it, st, checks, None)}" if it in ("o_arcade", "arcade_all", *A.PICKS) else ""))
     print(extra)
     return input("Choice: ").strip().lower()
 
@@ -1838,10 +1869,18 @@ def plain_group(scr, st, checks, cnt, group):
         it = items[int(k)]
         if it in ("name_cw", "name_ccw"): set_name(scr, checks, it[5:], input(f"New {it[5:].upper()} folder name ({NAME_RULES}): "))
         elif it == "authors": plain_authors(checks)
+        elif it in A.PICKS: plain_pick(checks, it)
         elif greyed(it, "", st, checks): print(sam_why(st) if it == "sam" else st["cant"] if it == "arcade" else "Needs Modified core files")      # as on the screen
         else:
             group_act(scr, st, checks, cnt, it)
             if it == "romlist": print(missing_list(checks).replace("\f", "\n"))
+
+def plain_pick(checks, key):
+    """TATE Arcade's layout or theme in the text menu, by number"""
+    names = A.PICKS[key]; print(f"\n== {NAMES[key]} ==")
+    for i, k in enumerate(names): print(f" {i + 1}  {'(*)' if checks[key] == k else '( )'} {names[k]}: {PICK_HELP[k][0]}")
+    n = input("Choice: ").strip()
+    if n.isdecimal() and 0 < int(n) <= len(names): checks[key] = list(names)[int(n) - 1]
 
 def plain_authors(checks):
     """Extra core authors in the text menu: as authors_screen, by number"""

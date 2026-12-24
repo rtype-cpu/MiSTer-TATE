@@ -47,6 +47,11 @@ TATE Arcade
                           libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine).
                           For a game it has none of, the MiSTer takes one while the game is played for the first time (from
                           one minute after its start) and saves it when the game is left
+  Layout                  where things go in the list: List (the default), Showcase, Letters, Numbers, Marquee or Close-up.
+                          In Letters, left and right change the letter; in the others, the type of game. Numbers and
+                          Marquee have no pictures; Showcase and Close-up need Preview pictures
+  Theme                   its colors and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
+                          theme works in every layout
   MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
   Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.
   Its files are in vertical_menus/tate_arcade. It runs its own build of the MiSTer program, so a newer MiSTer from

@@ -3376,6 +3376,11 @@ def arcade_sam_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("arcade_sam", True))
 
+def arcade_pick(key, t=None):
+    """the layout ("arcade_layout") or theme ("arcade_look") of its list"""
+    t = settings()["ticks"] if t is None else t; names = list(arcade.PICKS[key])
+    return t[key] if t.get(key) in names else names[0]
+
 def arcade_setup():
     """MiSTer.ini's settings as the menu core ends up with them, TATE Arcade's own lines left out"""
     return ini_values(ini_read(), "mister", "menu") if os.path.exists(INI) else None
@@ -3482,7 +3487,7 @@ def arcade_apply(m, t):
     yes = lambda b: "yes" if b else "no"
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
-    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlook = neon\n"
+    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlayout = {arcade_pick('arcade_layout', t)}\nlook = {arcade_pick('arcade_look', t)}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n")
     was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old, arcade_sam_on(t))
     m["arcade"] = {"on": True, "menu": menu, "made_startup": was.get("made_startup", old is None),

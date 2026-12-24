@@ -8,7 +8,11 @@ ROOT = os.environ.get("VM_ROOT", "/media/fat")
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
 MAIN = os.path.join(DIR, "MiSTer_kiosk")         # MiSTer's main program with its menu locked (source: see THIRD-PARTY.md)
 FILES = ("MiSTer_kiosk", "start.sh", "menu.py", "screen.py", "controls.py", "games.py", "pictures.py", "fetch_pictures.py",
-         "looks/neon.py", "font8x8.bin")
+         "theme.py", "layouts.py", "looks/neon.py", "looks/sunset.py", "looks/playtime.py", "looks/seventies.py", "looks/cellophane.py",
+         "looks/maze.py", "font8x8.bin")
+# what menu.ini can name, the default first: layouts.LAYOUTS and the modules in looks/
+PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "Letters", "numbers": "Numbers", "marquee": "Marquee", "closeup": "Close-up"},
+         "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"}}
 UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's own menu
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 

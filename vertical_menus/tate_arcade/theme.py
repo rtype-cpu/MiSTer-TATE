@@ -16,6 +16,11 @@ class Theme:
     chosen = chosen_text = tile = frame_color = faint = 0
     sign = 0, 0
 
+    @property
+    def count(self):
+        """The number of games, at the top right."""
+        return self.info
+
     def paint(self, screen):
         """The whole background, before any layout draws on it."""
         screen.clear(self.back)

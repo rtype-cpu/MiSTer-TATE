@@ -108,7 +108,7 @@ class Layout:
 
     def head_right(self, text):
         self.wipe(RIGHT - 72, HEAD_Y, 72, 8)
-        self.right(HEAD_Y, text, self.theme.info)
+        self.right(HEAD_Y, text, self.theme.count)
 
     def count(self):
         self.head_right("%d/%d" % (self.selected + 1, len(self.games)))
@@ -362,7 +362,7 @@ class Marquee(Centered):
     def around(self):
         s, t = self.screen, self.theme
         self.count()
-        for step, y, fade in ((-2, 46, 0.5), (-1, 62, 0.2), (1, 202, 0.2), (2, 218, 0.5)):
+        for step, y, fade in ((-2, 46, 0.35), (-1, 62, 0.2), (1, 202, 0.2), (2, 218, 0.35)):
             self.wipe(LEFT, y, INNER, 8)
             s.center(y, short(self.near(step), LINE_CHARS), mix(t.text, t.back, fade), self.behind)
         self.wipe(10, self.SIGN_Y + 6, 220, self.SIGN_HEIGHT - 12)

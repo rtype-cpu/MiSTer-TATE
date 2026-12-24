@@ -10,6 +10,7 @@ class Look(Theme):
     title = help = warning = 0xFFC850
     chosen = 0xFF7A48
     info = 0xE8A8D8
+    count = 0xFFFFFF
     frame_color = 0xFF4F9A
     tile = 0x34104C
     faint = 0x6C4488

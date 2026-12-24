@@ -26,8 +26,10 @@ from pictures import DETAILS, HEIGHT, OWN, PICTURES, WIDTH, open_pictures, read_
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The pictures belong to the libretro-thumbnails project. A fixed version: names in the newest one can change.
-SOURCE = os.environ.get("TATE_PICTURES_URL", "https://raw.githubusercontent.com/libretro-thumbnails/MAME/"
-                        "98a416763471b2325914712aec42b9fe7cf5d37b/Named_Snaps/")
+COLLECTIONS = "https://raw.githubusercontent.com/libretro-thumbnails/"
+SOURCE = os.environ.get("TATE_PICTURES_URL", COLLECTIONS + "MAME/98a416763471b2325914712aec42b9fe7cf5d37b/Named_Snaps/")
+# Its other collections, for the games that MAME's has no picture of. Their pictures' names start with the collection's.
+OTHERS = {"FBNeo_-_Arcade_Games": "701bce96b276cabee65970b57d8aa00926f692bc", "Atomiswave": "659628cc76bdd25c2c05ef604d922427814bea5c"}
 CERTIFICATES = "/etc/ssl/certs/cacert.pem"
 CORE_NAME = "/tmp/CORENAME"
 WORK, LOCK = "/tmp/tate_pictures", "/tmp/tate_pictures.lock"
@@ -113,13 +115,20 @@ def entry(pixels):
     return bytes([len(palette)]) + colors + b"".join([rows[x::WIDTH] for x in range(WIDTH)])
 
 
+def address(name):
+    collection, _, picture = name.partition("/")
+    if collection in OTHERS and "TATE_PICTURES_URL" not in os.environ:
+        return COLLECTIONS + collection + "/" + OTHERS[collection] + "/Named_Snaps/" + urllib.parse.quote(picture + ".png")
+    return SOURCE + urllib.parse.quote(name + ".png")
+
+
 def download(names, number):
     """Starts curl on these pictures. Returns (process, {name: file})."""
     files = {name: os.path.join(WORK, "%d_%d.png" % (number, i)) for i, name in enumerate(names)}
     config = os.path.join(WORK, "%d.txt" % number)
     with open(config, "w", encoding="utf-8") as f:
         for name, path in files.items():
-            f.write('url = "%s"\noutput = "%s"\n' % (SOURCE + urllib.parse.quote(name + ".png"), path))
+            f.write('url = "%s"\noutput = "%s"\n' % (address(name), path))
     command = ["curl", "-fsS", "-Z", "--parallel-max", str(PARALLEL), "--connect-timeout", "10", "--max-time", "60"]
     if os.path.isfile(CERTIFICATES):
         command += ["--cacert", CERTIFICATES]

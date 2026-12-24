@@ -60,8 +60,10 @@ The list's font is Press Start 2P by CodeMan38, under the SIL Open Font License 
 `vertical_menus/tate_arcade/FONT_LICENSE.txt`.
 
 The preview pictures are screenshots from the
-[libretro-thumbnails MAME collection](https://github.com/libretro-thumbnails/MAME). They are not part of this repository
-or its releases: each MiSTer downloads the ones it shows from that collection. The rights to them stay with the
+[libretro-thumbnails MAME collection](https://github.com/libretro-thumbnails/MAME), and for some games from its
+[FBNeo](https://github.com/libretro-thumbnails/FBNeo_-_Arcade_Games) and
+[Atomiswave](https://github.com/libretro-thumbnails/Atomiswave) collections. They are not part of this repository
+or its releases: each MiSTer downloads the ones it shows from there. The rights to them stay with the
 owners of the games.
 
 ## MRA files and saved settings

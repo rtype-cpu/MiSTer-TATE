@@ -61,7 +61,7 @@ A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer'
 *TATE Arcade*. A 15 kHz setup always stays at 15 kHz.
 
 The preview pictures come after Install, in the background: up to 15 MB from the public
-[libretro thumbnails](https://github.com/libretro-thumbnails/MAME) collection. The list works without them.
+[libretro thumbnails](https://github.com/libretro-thumbnails) collection. The list works without them.
 For a game that has none there, the MiSTer takes a picture itself the first time it is played for longer than a minute.
 
 *Layout* and *Theme*, under *Options*, *TATE Arcade*, change how the list looks. There are six of each, and every

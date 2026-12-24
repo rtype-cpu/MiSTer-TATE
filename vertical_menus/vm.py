@@ -1134,13 +1134,15 @@ def romcheck_on(t=None):
     return bool(t.get("romcheck", False))
 
 _rc = None; _rc_dirty = False; _zsets = {}
+RC_FORMAT = 2      # of _mra_needs' answers: another one = the MRAs are read again
 
 def _romcache():
-    """romcheck_cache.json: {"zips": {path: [size:mtime, crcs, names]}, "mras": {path: [size:mtime, needs]}}"""
+    """romcheck_cache.json: {"v": RC_FORMAT, "zips": {path: [size:mtime, crcs, names]}, "mras": {path: [size:mtime, needs]}}"""
     global _rc
     if _rc is None:
         try: _rc = json.load(open(ROMCACHE, encoding="utf-8")); _rc["zips"]; _rc["mras"]
         except Exception: _rc = {"zips": {}, "mras": {}}
+        if _rc.get("v") != RC_FORMAT: _rc.update(v=RC_FORMAT, mras={})
     return _rc
 
 def _stamp(p):
@@ -1173,7 +1175,7 @@ def _mra_needs(src):
         need = {"files": [os.path.join(f.get("root", "games"), f.get("path", "")) for f in root.iter("file")], "roms": []}
         for rom in root.iter("rom"):
             zips = [z for z in (rom.get("zip") or "").split("|") if z]
-            if not zips or all(z.lower() in ROM_OPTIONAL for z in zips): continue
+            if not zips or all(z.lower() in ROM_OPTIONAL or z.lower().startswith("/sound/") for z in zips): continue      # /sound/: samples (Carnival, Journey, Pulsar), the game plays without them
             parts = [[pt.get("name"), pt.get("crc") or ""] for pt in rom.iter("part") if pt.get("name") and not pt.get("zip")]
             need["roms"].append([zips, parts])
     _romcache()["mras"][src] = [key, need]; _rc_dirty = True

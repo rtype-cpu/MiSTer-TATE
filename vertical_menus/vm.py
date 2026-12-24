@@ -1467,11 +1467,13 @@ def gfix_waiting(g, r, src, menu, scaler):
     f = r or next((x for x in game_fixes(True) if not x.get("crt_verified") and x.get("type") not in GFIX_DROP and gfix_entry(x) == g["mra"]), None)
     return bool(f) and place(g, menu, scaler) in ("link", "osd", "dip", "nvram", "scaler") and gfix_dead(f, src, g, menu, scaler)
 
-def gfix_built(f, data):
+def put_made(out, data):
     """write an MRA made here. The menu's background checks come here too, so this never makes the script's own folder again once Remove took it"""
-    try: os.mkdir(GFIX_BUILT)
+    try: os.mkdir(os.path.dirname(out))
     except FileExistsError: pass
-    out = os.path.join(GFIX_BUILT, f["id"] + ".mra"); put_atomic(out, data); return out
+    put_atomic(out, data); return out
+
+def gfix_built(f, data): return put_made(os.path.join(GFIX_BUILT, f["id"] + ".mra"), data)
 
 def gfix_file(f, official):
     """our fixed MRA (an rbf_swap copy is written now), or None"""
@@ -1677,8 +1679,7 @@ def made_mra(name):
             if data.count(old.encode()) != 1: return None
             data = data.replace(old.encode(), new.encode())
         if md5_bytes(data) != r.get("md5"): return None
-        os.makedirs(OWN_MADE, exist_ok=True); put_atomic(out, data)
-        _ownmade[name] = stamp(out)
+        put_made(out, data); _ownmade[name] = stamp(out)
     except (OSError, ValueError, TypeError, AttributeError): return None
     return out
 
@@ -3236,7 +3237,7 @@ def uninstall(parts):
             say(f"Save backups kept in {os.path.relpath(keep, ROOT)}")
         for f in ("rt-tate-setup.sh", "mister-tate.sh", "vertical_menus.sh"):
             if os.path.isfile(os.path.join(scripts, f)): os.remove(os.path.join(scripts, f))
-        end = time.monotonic() + 10       # the menu's background checks can still write in it: once it is gone they can't make it again (gfix_built)
+        end = time.monotonic() + 10       # the menu's background checks can still write in it: once it is gone they can't make it again (put_made)
         while os.path.isdir(HERE) and time.monotonic() < end: shutil.rmtree(HERE, ignore_errors=True)
         say("Scripts: removed rt-tate-setup.sh and Scripts/vertical_menus")
 

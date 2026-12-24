@@ -4,10 +4,24 @@
 
 ![TATE Arcade: the game list with a preview, the shooter tab and the letter page](docs/tate-arcade.png)
 
-- **Every vertical game the right way up.** CW and CCW menus with each game already set up. No OSD changes.
-- **TATE Arcade**, a front end for the cabinet: pick a game with the stick, press Start to play, hold
-  Start to come back. No keyboard needed, and players can't reach MiSTer's menu or settings.
-- **Coin and Start work** in most games without mapping each one.
+- **A tested TATE menu.** More than 3,600 entries in the CW and CCW menus were started and checked on a real
+  15 kHz CRT. The games come up the right way, with no OSD changes.
+- **Works like an x-in-1 board.** With TATE Arcade, the MiSTer starts straight into a list of games, like a
+  Pandora's Box. Players can't reach MiSTer's menu or settings.
+- **Or just the folders.** TATE Arcade is optional. Turn it off to keep MiSTer's own menu, with a CW or CCW folder
+  where every game is already rotated.
+- **Simple for players.** Pick a game with the stick, press Start to play, hold Start to come back. No keyboard needed.
+- **Great for kids.** A list with pictures, one button to play, and no settings to change by accident.
+- **Adult games are off by default.** A new Install leaves them out of every list. Turn them on in the setup script.
+- **Fast and responsive.** The list and its pictures keep up with the stick.
+- **The same Coin and Start buttons** in about 98% of games, without mapping each one.
+- **Quality of life extras:**
+  - Fixes for games that don't load, reset or show the wrong colours
+  - Move games with missing ROMs out of the list, and show what each one lacks
+  - Hide adult games, 50 Hz games and alternate versions
+  - Folders by A-Z, year and more, plus a folder of games new since the last Install
+  - Play only TATE games in Super Attract Mode
+  - Add more core authors to update_all
 - **One script** to install, update and remove it all. Official cores and MRAs are never changed.
 
 ![The setup script in three of its eight art styles](docs/setup.png)

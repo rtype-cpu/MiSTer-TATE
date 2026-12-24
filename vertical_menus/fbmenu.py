@@ -63,10 +63,19 @@ def console_cursor(show):
         with open(CONSOLE, "w") as f: f.write("\033[?25h" if show else "\033[?25l")
     except OSError: pass
 
+def picture(path):
+    """what the screen shows: its lines only, the frame buffer's memory can be far larger"""
+    try:
+        size = int(open(SYS + "/stride").read()) * int(open(SYS + "/virtual_size").read().split(",")[1])
+        with open(path, "rb") as f: return f.read(size)
+    except (OSError, ValueError, IndexError): return None
+
 class FBScreen:
-    def __init__(self, rot="cw", scale=None, fbpath=FB, size=None):
-        self.rot = rot; self.scale = scale
-        self.restore = None
+    def __init__(self, rot="cw", scale=None, fbpath=FB, size=None, lent=None):
+        """lent(): true while the screen is another program's, which draws only what changes: its picture is put back at the end"""
+        self.rot = rot; self.scale = scale; self.fbpath = fbpath
+        self.restore = self.page = None; self.lent = lent
+        self.under = picture(fbpath) if lent and lent() else None
         if size: self.w, self.h, self.bpp = size[0], size[1], 4; self.stride = self.w * 4
         else:
             self.restore = fb_small()
@@ -106,8 +115,10 @@ class FBScreen:
         """keep: the page stays on the screen. The MiSTer then prints its own "Press any key to continue" on the
         Linux console, which can't turn: the cursor goes to the console's last line but one, so that line stays small
         at the edge (on the last line its newline would scroll the whole screen up)"""
+        back = not keep and self.under is not None and self.lent()
         try:
-            if not keep: self.clear(BG); self.flush()
+            if back and not self.restore: self.put_back()
+            elif not keep: self.clear(BG); self.flush()
         finally:
             os.close(self.fd); raw_off()
             if self.console: console_cursor(True)
@@ -119,8 +130,16 @@ class FBScreen:
                     for _ in range(40):
                         if open(SYS + "/virtual_size").read().strip() == want: break
                         time.sleep(0.05)
+                    if back:
+                        with open(self.fbpath, "r+b") as f: f.write(self.under)
                 except OSError: pass
             sys.stdout.write("\033[?25h" + ("\033[999;1H\033[A" if keep else "\033[2J\033[H")); sys.stdout.flush()
+
+    def put_back(self):
+        """the other program's picture again. A line that isn't this page's any more was drawn by that program since: it stays"""
+        n = self.stride; now = os.pread(self.fd, n * self.h, 0)
+        for o in range(0, n * self.h, n):
+            if self.page is None or now[o:o + n] == self.page[o:o + n]: os.pwrite(self.fd, self.under[o:o + n], o)
 
     # ---- drawing in logical (upright) pixels ----
     def clear(self, colour):
@@ -210,7 +229,7 @@ class FBScreen:
         else:
             pad = bytes(self.stride - self.w * 4)
             data = b"".join(r.tobytes() + pad for r in rows)
-        os.lseek(self.fd, 0, 0); os.write(self.fd, data)
+        os.lseek(self.fd, 0, 0); os.write(self.fd, data); self.page = data
         if KEYLOG: _klog("f")
 
 _565 = {}

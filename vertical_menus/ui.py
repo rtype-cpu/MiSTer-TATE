@@ -1100,7 +1100,7 @@ def open_screen(rot):
         fbmenu.use_style(fbart.STYLES[pick_style("")])
         fs = os.environ.get("VM_FBSIZE")         # lag tests: draw into a file this size (e.g. 640x240, the 15 kHz page) instead of /dev/fb0
         if fs: return fbmenu.FBScreen(rot, fbpath="/tmp/vm_fbtest.raw", size=tuple(int(x) for x in fs.split("x")))
-        return fbmenu.FBScreen(rot)
+        return fbmenu.FBScreen(rot, lent=A.on_screen)
     except Exception: return Plain()
 
 # ---------------------------------------------------------------- actions

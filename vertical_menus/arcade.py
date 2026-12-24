@@ -115,6 +115,10 @@ def listing():
         if start in words: return True
     return False
 
+def on_screen():
+    """the list has the screen. It draws only what changes, so a page drawn over it stays until it is put back"""
+    return not os.path.exists(UNLOCK) and bool(running()) and listing()
+
 # ---------------------------------------------------------------- preview pictures (tate_arcade/fetch_pictures.py gets them)
 PICTURES_LOCK = "/tmp/tate_pictures.lock"        # holds the process number of the program that gets them
 

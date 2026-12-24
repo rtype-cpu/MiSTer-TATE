@@ -1,4 +1,4 @@
-"""Bright, for children: a blue sky, clouds and green hills."""
+"""Bright, for children: a blue sky, a cloud and green hills."""
 import math
 
 from screen import HEIGHT, WIDTH
@@ -17,10 +17,9 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        for x, y, width in ((150, 8, 60), (20, 12, 44)):
-            screen.fill(x + 12, y - 5, width - 26, 6, CLOUD)
-            screen.fill(x + 2, y, width - 4, 10, CLOUD)
-            screen.fill(x, y + 2, width, 6, CLOUD)
+        screen.fill(116, 17, 26, 6, CLOUD)
+        screen.fill(106, 22, 48, 10, CLOUD)
+        screen.fill(104, 24, 52, 6, CLOUD)
         for x in range(WIDTH):
             for top, color in ((268 + 2 * math.sin(x / 13), HILL), (294 + 5 * math.sin(x / 19), NEAR_HILL)):
                 screen.fill(x, int(top), 1, HEIGHT - int(top), color)

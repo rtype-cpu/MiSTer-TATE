@@ -3146,7 +3146,7 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("Gm0rk/Gm0rkCores", "Gm0rkCores", "Gm0rk", 13, 13, 6, "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"),
     ("jlrh/jlrh-misterfpga-db", "jlrh", "jlrh", 3, 11, 47, "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"),
     ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip"),
-    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 10, 10, 59, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
+    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 11, 11, 60, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
 AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
 
 def auth_text(a):

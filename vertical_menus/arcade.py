@@ -8,8 +8,7 @@ ROOT = os.environ.get("VM_ROOT", "/media/fat")
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
 MAIN = os.path.join(DIR, "MiSTer_kiosk")         # MiSTer's main program with its menu locked (source: see THIRD-PARTY.md)
 FILES = ("MiSTer_kiosk", "start.sh", "menu.py", "screen.py", "controls.py", "games.py", "pictures.py", "fetch_pictures.py",
-         "theme.py", "layouts.py", "looks/neon.py", "looks/sunset.py", "looks/playtime.py", "looks/seventies.py", "looks/cellophane.py",
-         "looks/maze.py", "font8x8.bin")
+         "looks/neon.py", "font8x8.bin")          # what every version has: an older one stays in use while the newest can't be downloaded
 # what menu.ini can name, the default first: layouts.LAYOUTS and the modules in looks/
 PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "Letters", "numbers": "Numbers", "marquee": "Marquee", "closeup": "Close-up"},
          "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"}}
@@ -72,8 +71,11 @@ def startup_ok(text, pause):
 
 # ---------------------------------------------------------------- what is there
 def programs():
-    """the files it runs from: FILES, and what a newer version adds"""
-    return [os.path.join(DIR, *f.split("/")) for f in FILES] + [os.path.join(DIR, f) for f in sorted(os.listdir(DIR)) if f.endswith(".py") and f not in FILES]
+    """the files it runs from: FILES, and the modules that only newer versions have"""
+    more = [sub + f for sub in ("", "looks/") for f in sorted(os.listdir(os.path.join(DIR, sub))) if f.endswith(".py")]
+    return [os.path.join(DIR, *f.split("/")) for f in dict.fromkeys(FILES + tuple(more))]
+
+def has_look(name): return os.path.isfile(os.path.join(DIR, "looks", name + ".py"))
 
 def here():
     """every file is there, none is empty and the main program isn't zero-filled (a power cut can leave them so): MiSTer can't start from such a program"""

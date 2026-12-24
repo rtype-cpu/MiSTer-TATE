@@ -15,6 +15,7 @@
 - **Adult games are off by default.** A new Install leaves them out of every list. Turn them on in the setup script.
 - **Fast and responsive.** The list and its pictures keep up with the stick.
 - **The same Coin and Start buttons** in about 98% of games, without mapping each one.
+  The main button is on A, and Pause, Service and cheats are on no button, so nobody stops a game by accident.
 - **Quality of life extras:**
   - Fixes for games that don't load, reset or show the wrong colours
   - Move games with missing ROMs out of the list, and show what each one lacks
@@ -99,8 +100,9 @@ A new Install lists only the games whose ROMs are on the MiSTer and hides adult 
 *Other vertical games*, *Missing ROMs*: add the ROMs and press Install, and they come back. When it finds no ROMs at all, every
 game stays in the list. Both can be changed under *Options*, *Games*.
 
-A button map saved for a game still comes first. *Fix Coin and Start buttons*, under *Options*,
-*Cores and fixes*, can be turned off.
+*Fix game buttons*, under *Options*, *Cores and fixes*, sets the buttons of the games in these menus: Coin on Select,
+the main button on A, and none for Pause, Service, Test, cheats and save states. A button map saved for a game still
+comes first. It can be turned off.
 
 ### Tested on a real cabinet
 

@@ -1,12 +1,15 @@
 # Changelog
 
-## Not released yet
+## Script 1.5.0 (2026-12-24)
 
-Fix Coin and Start buttons is now *Fix game buttons* and does more in the TATE menus. The game's main button is on A and the others follow it. Pause, Service, Test, cheats and save states are on no button, so nobody stops a game by accident. Game buttons that had no button get one, for example the second button of Tiger Heli and Exerion, and turning left in Gondomania. Saved button maps are not changed. Press Install once after the update to apply it.
+Press Install once after this update. A new install lists only the games whose ROMs are on the MiSTer (Only games with ROMs, under Options, Games). The others are in Other vertical games, Missing ROMs, and come back when their ROMs are there and Install is pressed. When no ROMs are found at all, every game stays in the list, TATE Arcade stays off on a new install, and Install says so. An update keeps the settings as they are. Fix Coin and Start buttons is now Fix game buttons and does more in the TATE menus: the game's main button is on A and the others follow it. Pause, Service, Test, cheats and save states are on no button, so nobody stops a game by accident. Game buttons that had no button get one, for example the second button of Tiger Heli and Exerion, and turning left in Gondomania. Saved button maps are not changed. DECO Test Tape is out of the menus: it shows no picture, and it isn't a game.
 
-A new install lists only the games whose ROMs are on the MiSTer (*Only games with ROMs*). The others are in *Other vertical games*, *Missing ROMs*, and come back when their ROMs are there and Install is pressed. When no ROMs are found at all, every game stays in the list, TATE Arcade stays off on a new install, and Install says so. An update keeps the settings as they are.
+## Game data 2026.12.24.2 (2026-12-24)
 
-DECO Test Tape is out of the menus: it shows no picture, and it isn't a game.
+DECO Test Tape is left out of both menus.
+
+Changed (1):
+- DECO Test Tape (DECO)
 
 ## Script 1.4.1 (2026-12-24)
 

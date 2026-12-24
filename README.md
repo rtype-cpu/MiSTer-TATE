@@ -59,15 +59,7 @@ this script never turns it on by itself.
 
 A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. Turn it on under *Options*,
 *TATE Arcade*. A 15 kHz setup always stays at 15 kHz.
-
-An HDMI screen turned on its side works too, clockwise or counter-clockwise like the *Screen* line says. The *Screen type*
-line on the same page says CRT or HDMI. It follows `MiSTer.ini`, and A changes it. The menus and the games are the same on
-both. On HDMI, TATE Arcade tells each core to leave its picture unrotated, and your saved core settings stay as they are.
-Turn it on by hand there: it was not seen on an HDMI screen yet.
-
-With `direct_video=1` in `MiSTer.ini`, as many setups with a RetroTINK 4K or an HDMI to VGA converter have it, the list is
-drawn as on a CRT, and the screen has to be turned on its side too. Turn it on by hand there as well: it was not tested on
-such a setup yet.
+HDMI screens and direct video: see [below](#hdmi-screens-and-direct-video).
 
 The preview pictures come after Install, in the background: up to 15 MB from the public
 [libretro thumbnails](https://github.com/libretro-thumbnails) collection. The list works without them.
@@ -102,6 +94,30 @@ Then restart the MiSTer.
   a newer version than the copy.
 - Super Attract Mode is paused, and comes back when TATE Arcade is turned off.
 
+## HDMI screens and direct video
+
+This script is made for a turned CRT, and that is where the games were tested. HDMI and direct
+video are new, and were not seen on a real screen yet:
+
+| Setup | What to do |
+| --- | --- |
+| HDMI into a turned screen | Set *Screen* to CW or CCW, and *Screen type* to HDMI under *Options*, *TATE Arcade* |
+| Direct video into a scaler, turned screen | Set *Screen* to CW or CCW |
+| Direct video into a scaler, screen not turned | Set *Screen* to CW and let the scaler turn the picture 90° clockwise |
+| HDMI into a screen that isn't turned | Use MiSTer's normal menus. This script isn't needed |
+
+- **Direct video** (`direct_video=1`) skips MiSTer's scaler. *Scaler games* can't be turned that way, and go to
+  *Other vertical games*. Install doesn't change the `direct_video` line. TATE Arcade should work with it in theory, and is
+  off until turned on: please test and report. It can't be turned on with `direct_video=2`.
+- **Turning the picture in the scaler:** the RT4K Pro can do it, and the Morph 4K from firmware v4. The RT4K CE can't, and
+  needs a turned screen. With a turned screen, switch off any automatic rotation in the scaler.
+- **HDMI without direct video:** some cores rotate the picture themselves. TATE Arcade switches that off for the games it
+  starts, and saved core settings stay as they are. In the CW and CCW folders, change it in the core's own menu if a
+  game comes up sideways. TATE Arcade is off here too until turned on. Don't connect a 15 kHz CRT at the same time.
+
+If you use an RT4K Pro, RT4K CE, Morph 4K, OSSC Pro or a similar scaler with a MiSTer, or a turned HDMI screen, please test
+it and [report any issues](https://github.com/rtype-cpu/MiSTer-TATE/issues).
+
 ## The CW and CCW menus
 
 This script adds a folder to MiSTer's main menu, `_[ TATE CW ]` or `_[ TATE CCW ]`, with every vertical game
@@ -121,9 +137,12 @@ comes first. It can be turned off.
 
 ### Tested on a real cabinet
 
-Every entry of both menus was loaded on a MiSTer driving a 15 kHz CRT, and a webcam photographed the screen:
+The entries of both menus were loaded on a MiSTer driving a 15 kHz CRT, and a webcam photographed the screen:
 3,732 loads covering 1,732 different games on 307 cores. Games that don't output 15 kHz are in
 *Other vertical games*, *Not 15 kHz*.
+
+140 newer games come with Rodimus, one of the *Extra core authors*. All were started on a MiSTer. 28 of them were seen on
+the CRT so far, 23 of those in CW only.
 
 ### Why not update_all's rotation folders?
 

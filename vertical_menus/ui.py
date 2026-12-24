@@ -221,16 +221,16 @@ def install_rows(checks, report, saved, held=False):
     return rows
 
 def arcade_rows(on):
-    """Install finished, when TATE Arcade starts or stops at the next restart"""
-    have, want = A.pictures_count() if on and V.arcade_pics_on() else (0, 0); later = have < want
+    """Install finished, when TATE Arcade is on, or stops at the next restart. A list that is running keeps its games and looks until then"""
     if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off after a restart", "- MiSTer's own menu is back", {"gap": .5}]
-    return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + (["- pictures come a bit later"] if later else []) + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
+    have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = ["- pictures come a bit later"] if have < want else []
+    if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens after a restart"] + pictures + later_rows() + [{"gap": .5}]
+    return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + pictures + later_rows() + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
             "- press Esc on a keyboard", "- answer Y: MiSTer's menu", "- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
 
-def arcade_restart(on):
-    """a restart is still needed: it is on and not open (or its program was replaced, or the list gave up), or it is off and still running"""
-    run = A.running()
-    return run != "yes" or not A.listing() if on else bool(run)
+def later_rows():
+    """what Later means once the main program that runs was removed or replaced: it can't start a game any more, and restarts the MiSTer instead"""
+    return ["- Later: the next game restarts the MiSTer once"] if A.running() == "old" else []
 
 NOTHING = "Nothing was changed."       # vm.py says so when it stopped before the first change; what to do follows
 def install_failed(scr, report, buttons):
@@ -1119,7 +1119,7 @@ def do_install(scr, checks, st):
         out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
         ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
-        now_on = bool(ok and V.load_manifest().get("arcade", {}).get("on")); again_on = ok and (now_on or st["state"].get("arcade")) and arcade_restart(now_on)
+        now_on = bool(ok and V.load_manifest().get("arcade", {}).get("on")); again_on = now_on or bool(ok and st["state"].get("arcade") and A.running())
         newdata = version is not None      # data_first: this menu still holds the old groups and fixes
         recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
         if ok:
@@ -1770,7 +1770,7 @@ def remove_parts(scr, st, checks):
             return "done" if there else "gone"
         rows = removed_rows(lines, g, k, sel["rm_cfg"], sel["rm_script"], sel["rm_menus"])
         if sel["rm_arcade"] and A.running():
-            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- restart: MiSTer's own menu comes back"] + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
+            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- restart: MiSTer's own menu comes back"] + later_rows() + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
         else: page(scr, "Removed", rows, ["OK"])
         return "done" if there else "gone"
 

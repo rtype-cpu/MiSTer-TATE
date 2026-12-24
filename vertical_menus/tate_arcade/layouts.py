@@ -554,14 +554,15 @@ class Marquee(Centered):
 class CloseUp(Centered):
     """The picture fills the screen and shows through the bands behind the names. What a tall screen has left above and
     below the picture is its mirror image."""
-    crt = dict(top=38, bottom=204, picture_y=0, picture_size=(240, 320), side=2, list_y=208, list_step=14, info_y=282)
-    tall = dict(top=44, bottom=478, picture_y=44, picture_size=HDMI_LARGE["closeup"], side=3, list_y=484, list_step=16, info_y=607)
+    crt = dict(top=38, bottom=204, picture_y=0, picture_size=(240, 320), side=2, list_y=208, list_step=14, info_y=282, shade_above=0.74)
+    tall = dict(top=44, bottom=478, picture_y=44, picture_size=HDMI_LARGE["closeup"], side=3, list_y=484, list_step=16, info_y=607, shade_above=0.92)
     SHADE = 0.74
 
     def paint(self):
         self.behind = None
         self.drawn = False          # the picture that the page has
-        self.shades = [[mix(level << shift, self.theme.back & 255 << shift, self.SHADE) for level in range(256)] for shift in (16, 8, 0)]
+        self.shades = {share: [[mix(level << shift, self.theme.back & 255 << shift, share) for level in range(256)] for shift in (16, 8, 0)]
+                       for share in {self.shade_above, self.SHADE}}
 
     def edges(self):
         for y in (self.top, self.bottom - 2):
@@ -587,9 +588,10 @@ class CloseUp(Centered):
         s = self.screen
         if picture:
             palette, columns = picture[0], self.mirrored(picture[1])
-            red, green, blue = self.shades
-            shaded = [red[color >> 16] | green[color >> 8 & 255] | blue[color & 255] for color in palette]
-            for first, last, colors in ((0, self.top, shaded), (self.top, self.bottom, palette), (self.bottom, s.height, shaded)):
+            shaded = {share: [red[color >> 16] | green[color >> 8 & 255] | blue[color & 255] for color in palette]
+                      for share, (red, green, blue) in self.shades.items()}
+            for first, last, colors in ((0, self.top, shaded[self.shade_above]), (self.top, self.bottom, palette),
+                                        (self.bottom, s.height, shaded[self.SHADE])):
                 s.image(0, first, colors, b"".join([column[first:last] for column in columns]), last - first)
         else:
             s.clear(self.theme.back)

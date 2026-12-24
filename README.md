@@ -53,7 +53,7 @@ vertical games.
 | Start | Play | Hold 5 seconds to leave |
 
 A new Install turns it on when the MiSTer's menu picture is 15 kHz and *Screen* is CW, the setup it was
-tested on. Anywhere else it stays off, and its page under *Options*, *TATE Arcade* says why. Updating
+tested on, and there are ROMs on the MiSTer. Otherwise it stays off, and its page under *Options*, *TATE Arcade* says why. Updating
 this script never turns it on by itself.
 
 A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. Turn it on under *Options*,
@@ -93,7 +93,11 @@ known to show the right way up on that cabinet. *Both CW and CCW*, under *Option
 
 Each game is turned with its own Flip Screen DIP switch, the core's flip option, the game's test-menu
 setting, a modified core, or MiSTer.ini scaler lines as a last resort. Games that can't be shown the right
-way up are in *Other vertical games*, sorted by reason. Adult games are hidden on a new Install: *Options*, *Games*.
+way up are in *Other vertical games*, sorted by reason.
+
+A new Install lists only the games whose ROMs are on the MiSTer and hides adult games. The games with missing ROMs are in
+*Other vertical games*, *Missing ROMs*: add the ROMs and press Install, and they come back. When it finds no ROMs at all, every
+game stays in the list. Both can be changed under *Options*, *Games*.
 
 A button map saved for a game still comes first. *Fix Coin and Start buttons*, under *Options*,
 *Cores and fixes*, can be turned off.

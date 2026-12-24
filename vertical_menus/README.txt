@@ -36,7 +36,7 @@ TATE Arcade
   holding Start for 5 seconds leaves a game. It uses the buttons set up in MiSTer's own menu (Define joystick
   buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
   where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
-  Screen is CW. Elsewhere, and on an update of an older version, it stays off until Start at power-on is turned on;
+  Screen is CW, and ROMs are found. Elsewhere, and on an update of an older version, it stays off until Start at power-on is turned on;
   its page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
   vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run with direct_video=1, a scaler mode that isn't
   15 or 31 kHz, or a menu.rbf older than 2026-10-10.
@@ -344,6 +344,12 @@ After update_all (no boot check and no option: Install does these each time)
 Folder names (Options, Folders)
   Start with _, up to 24 characters, none of / \ : * ? " < > |, not a MiSTer folder name.
   Install renames an installed folder; the name is recorded, so Remove still finds it.
+
+Only games with ROMs (Options, Games; a first Install selects it; an existing install keeps its setting)
+  Games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs. The first start looks for them, with a
+  progress bar; after that only new and changed files are read again. missing_roms_cw.txt / missing_roms_ccw.txt in
+  vertical_menus say what each game lacks. Once the ROMs are there, Install puts the games back in the list. When not one
+  game has its ROMs (none copied yet, or their drive isn't connected), every game stays in the list and Install says so.
 
 Hide adult games (Options, Games; a first Install selects it; an existing install keeps its setting)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder

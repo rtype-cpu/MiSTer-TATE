@@ -14,7 +14,7 @@ into _Arcade/.vm-hidden, which the MiSTer menu doesn't show. Every move is in th
 (or unticking it) moves them back. If update_all puts a hidden file back meanwhile, its copy is
 the newer one and is kept.
 
-"Only games with ROMs" (tick romcheck, off unless ticked): games whose ROM zips, ROMs (by CRC) or CHDs aren't on
+"Only games with ROMs" (tick romcheck: a first Install ticks it): games whose ROM zips, ROMs (by CRC) or CHDs aren't on
 this MiSTer go to Other / Missing ROMs (missing_roms_<menu>.txt says what each lacks); zip lists cached in
 romcheck_cache.json. Entries with a zip in games.csv column need_zip are checked at every Install, with or without the tick.
 
@@ -1109,7 +1109,7 @@ def note_switches(m, now):
     for x in sorted(was - now): ulog(f"official core no longer used for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
     m["retired"] = sorted(now); save_manifest(m)
 
-# "Only games with ROMs" (tick romcheck, off unless ticked): a game whose MRA asks for a ROM zip, a ROM inside it (by CRC,
+# "Only games with ROMs" (tick romcheck: a first Install ticks it, ticks saved without it mean off): a game whose MRA asks for a ROM zip, a ROM inside it (by CRC,
 # else by name) or a CHD/<file> that isn't on this MiSTer goes to Other / Missing ROMs instead of the list.
 # Only the zips' directories are read (no unpacking); each zip's list is cached by path, size and mtime.
 ROMDIRS = [os.path.join(ROOT, "games", "mame"), os.path.join(ROOT, "games", "hbmame"), os.path.join(ARC, "mame"), os.path.join(ARC, "hbmame")]
@@ -1209,6 +1209,14 @@ def rom_problem(src, extra=()):
             except ValueError: ok = n.lower() in names
             if not ok: return f"missing {n}" + (f" (crc {c})" if c else "") + " in " + "|".join(zips)
     return None
+
+def no_roms():
+    """not one vertical game here has its ROMs (none copied yet, or their drive or share is away): then no game is moved for it,
+    or the menus would be empty"""
+    for g in games():
+        src = src_path(g["mra"])
+        if src and (_mra_needs(src) or {}).get("roms") and not rom_problem(src): return False
+    return True
 
 def core_files(ours=()):
     """the .rbf files in _Arcade/cores, lower case; None when there are none or it can't be read (then no game is judged by its core).
@@ -2252,6 +2260,8 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
     if roms is None: roms = romcheck_on()
+    if roms and no_roms():
+        roms = False; say("No ROMs found: every game stays in the menu (Only games with ROMs)")
     if adult is None: adult = adult_on()
     noroms = []; needzip = []
     ini_add = []; entries = []; missing = []
@@ -3464,7 +3474,10 @@ def arcade_apply(m, t):
     if not arcade_on(t) or why or not menu or not arcade.here():
         if arcade_on(t) and why: say(f"WARNING: TATE Arcade can't show its picture on this MiSTer, so it is off: {why}")
         return arcade_off(m)
-    top, det, n = arcade_details(m, t, menu); yes = lambda b: "yes" if b else "no"
+    top, det, n = arcade_details(m, t, menu)
+    if not n:
+        say("WARNING: TATE Arcade has no game to list, so it is off. Add ROMs, then Install again."); return arcade_off(m)
+    yes = lambda b: "yes" if b else "no"
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlook = neon\n"
@@ -3864,7 +3877,7 @@ def state(changes=True):
     out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}
     out["names"] = {k: (m.get("dirs", {}).get(k) or DIRS[k]) if installed(m, k) else dir_name(k) for k in DIRS}
     out["first_run"] = not settings().get("ticks") and not any(out["menus"][k]["installed"] for k in DIRS)
-    if out["first_run"]: out["noadult"] = True      # a first Install hides them; an install keeps what it has
+    if out["first_run"]: out["noadult"] = out["romcheck"] = True      # a first Install hides adult games and games without ROMs; an install keeps what it has
     out["changes"] = (check() if changes else {"games": 0, "later": True}) if (out["menus"]["cw"]["installed"] or out["menus"]["ccw"]["installed"]) else {"games": 0}
     try: out["last_refresh"] = open(LAST).readline().strip()
     except Exception: out["last_refresh"] = ""

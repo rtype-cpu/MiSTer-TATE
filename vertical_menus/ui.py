@@ -178,13 +178,14 @@ def took(lines): return next((m.group(1) for m in (re.match(r"(?:Install|Remove)
 
 def shown_dir(name): return name.lstrip("_")      # as the MiSTer's menu shows a folder
 
-def install_rows(checks, report, saved):
-    """Install finished: the games of each menu, problems, new games, where the menus are. The numbers come from vm.py's report"""
+def install_rows(checks, report, saved, held=False):
+    """Install finished: the games of each menu, problems, new games, where the menus are. The numbers come from vm.py's report.
+    held: TATE Arcade is off only because no ROMs were found"""
     lines = [l.strip() for l in report.splitlines()]; errs = report_errors(lines)
     warns = [l[len("WARNING:"):].strip() for l in dict.fromkeys(lines) if l.startswith("WARNING")]; bad = len(errs) + len(warns)
     rows = [(f"! Installed, {bad} problem{'s' * (bad > 1)}", S.WARN) if bad else ("\u221a Installed, no errors", S.OK)]
     if took(lines): rows.append({"k": "Time", "v": took(lines)})
-    miss = []; on = []; M = ""; back = wait = 0
+    miss = []; on = []; M = ""; back = wait = 0; none = False
     for l in lines:
         m = re.match(r"(.+): (\d+) already (CW|CCW), (\d+) by settings, (\d+) via modified cores$", l)
         if m:
@@ -193,6 +194,7 @@ def install_rows(checks, report, saved):
                      {"k": "By settings", "v": f"+{bs:,}"}, {"k": "By modified cores", "v": f"+{cu:,}"}]
         m = re.match(r"Other folder: \d+ games \((\d+) with missing ROMs", l)
         if m: miss.append((M, int(m.group(1))))
+        none = none or l.startswith("No ROMs found")
         m = re.match(r"(_.+): removed \d+ files$", l)
         if m: rows += [{"gap": .5}, (f"{shown_dir(m.group(1))} removed", S.BAD)]
         m = re.match(r"(\d+) settings and save files changed since Install: deleted", l)
@@ -204,9 +206,11 @@ def install_rows(checks, report, saved):
         if m: rows += [{"gap": .5}, f"- game data {m.group(1)} came first: the newer modified cores need it"]
     if back or wait: rows += [{"gap": .5}, {"h": "CHANGED SETTINGS"}, {"k": "Put back", "v": f"{back:,}"}]
     if wait: rows += [{"k": "Waiting for their games", "v": f"{wait:,}"}, "- put back when Install lists them again"]
+    if none: rows += [{"gap": .5}, {"h": "MISSING ROMS"}, ("! No ROMs found", S.WARN), "- every game stays in the list", "- run update_all, or connect their drive", "- then Install again"] \
+                     + (["- TATE Arcade stays off: with ROMs here, turn it on under Options"] if held else [])
+    elif miss: rows += [{"gap": .5}, {"h": "MISSING ROMS"}] + [{"k": f"{M}: moved to Other", "v": f"{n:,}", "c": S.WARN} for M, n in miss] + ["- got their ROMs? Install puts them back in the list"]
     rows += [{"gap": .5}, {"h": "PROBLEMS"}] + [("- " + w, S.WARN) for w in warns] + [("- " + e, S.BAD) for e in errs]
-    rows += [{"k": f"{M}: missing ROMs", "v": n, "c": S.WARN} for M, n in miss] + (["- those games are in Other"] if miss else [])
-    if not bad and not miss: rows.append("- none")
+    if not bad: rows.append("- none")
     if bad: rows += saved + ["- report it at " + ISSUES]
     if checks.get("newdir") and on:
         new = new_games(); names = list(dict.fromkeys(n for M in ("cw", "ccw") for n in new.get(M, [])))
@@ -302,7 +306,8 @@ def tally(checks):
             rbf = g.get("rbf") or g["core"]
             if p in OK and (g.get("need_zip") or (not g.get("modcore") and (rbf.startswith("RT-") or rbf == "jtslap"))): p = "other"    # no such official core
             if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None):      # Only games with ROMs: Other / Missing ROMs, as Install
-                p = "other"; miss[menu].append(os.path.basename(g["mra"])[:-4])
+                miss[menu].append(os.path.basename(g["mra"])[:-4])
+                if not no_roms(): p = "other"
             if p in OK and keep and g["mra"] not in keep[menu][0]:     # Hide alternate versions: not in the main list
                 c["althid"] += 1; continue
             if p in OK: c["sets"].append((g["setname"], g["mra"], "main" if g.get("kind") in ("main", "main-" + menu) else "alternative"))     # as vm.install's main list / _Alternatives
@@ -354,6 +359,9 @@ def scan_roms(scr, checks, fresh=False):
 
 def scan_done(scr, checks):
     """the page after Scan now"""
+    if no_roms():
+        page(scr, "ROM scan", [("! No ROMs found", S.WARN), {"gap": .5}, {"h": "WHAT TO DO"}, "- run update_all to get them", "- or connect their drive", "- then Install",
+                               {"gap": .5}, "- until then every game stays in the list"], ["OK"]); return
     miss = scanned(checks) or {}; ms = [(m, len(miss.get(m, []))) for m in ("cw", "ccw") if checks[m] or not (checks["cw"] or checks["ccw"])]; n = sum(x for _, x in ms)
     page(scr, "ROM scan", [("! Some games have no ROMs", S.WARN) if n else ("\u221a Every game has its ROMs", S.OK), {"gap": .5}, {"h": "MISSING"}]
          + [{"k": f"{m.upper()} menu", "v": x, "c": S.WARN if x else S.OK} for m, x in ms] + [{"gap": .5}, {"h": "WHAT TO DO"}]
@@ -362,6 +370,7 @@ def scan_done(scr, checks):
 def scan_line(checks):
     m = scanned(checks)
     if m is None: return "Not scanned yet"
+    if no_roms(): return "No ROMs found"
     return f"Missing ROMs: CW {len(m['cw'])} / CCW {len(m['ccw'])}"      # fits the 29-character line of the turned screen
 
 def derive_zip(f):
@@ -379,6 +388,10 @@ def rom_missing(g, fix=None):
     src = src or V.src_path(g["mra"])
     _cache[ck] = r = bool(src and os.path.isfile(src) and V.rom_problem(src))
     return r
+
+def no_roms():
+    """vm.no_roms, kept and forgotten as rom_missing"""
+    return memo(("rom", "none"), V.no_roms)
 
 ITEMS = ["rotate", "options"]
 OPTIONS = ["o_games", "o_cores", "o_folders", "both", "o_arcade", "o_extras", "o_updates"]      # the Options screen: each line but "both" opens a group
@@ -682,7 +695,7 @@ def describe(key, st, checks, cnt):
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "scaler": (f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
-        "romcheck": "- off: they stay in the list\n- scan them when turned on",
+        "romcheck": "- Install puts them back once\n  their ROMs are here\n- off: they stay in the list",
         "romscan": (f"- last scan {_cache['scan_at']}\n" + scan_games(checks) if _cache.get("scan_at") and scanned(checks) is not None else ""),
         "romlist": missing_list(checks),
         "organize": organize_help(checks),
@@ -807,7 +820,7 @@ def init_checks(st):
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
     st["cant"] = V.arcade_cant(); st["arcade_auto"] = bool(s.get("first_run"))
     if st["arcade_auto"]:      # never installed: Organized folders on (an install keeps its own), TATE Arcade where it is known to work
-        checks.update(organize=True, arcade=arcade_default(st))
+        checks.update(organize=True, arcade=not st["cant"] and not V.arcade_doubt(st["rot"]))      # main() looks for ROMs after this
     elif V.arcade_on(): checks["arcade"] = True      # picked, but Install couldn't get it: still to install
     # the menus follow the saved Screen line (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless both are on or they were picked
     # by hand in an earlier version: the saved "menus_by_hand" setting, or installed menus that differ from what Screen would give
@@ -821,7 +834,7 @@ def follow(rot):
     """the menu that belongs to this Screen line"""
     return {"cw": rot != "ccw", "ccw": rot == "ccw"}
 
-def arcade_doubt(st): return V.arcade_doubt(st["rot"])
+def arcade_doubt(st): return V.arcade_doubt(st["rot"]) or ("No ROMs found" if no_roms() else "")
 def arcade_default(st): return not st["cant"] and not arcade_doubt(st)
 
 def set_both(scr, st, checks):
@@ -1109,7 +1122,8 @@ def do_install(scr, checks, st):
             if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
             else: s.pop("tally_at_install", None)
             save_settings(scr, s); _cache.pop("at_install", None)
-            rows = install_rows(checks, report, kept_report("Install", report)); st["arcade_auto"] = False
+            held = st["arcade_auto"] and not checks["arcade"] and not st["cant"] and not V.arcade_doubt(st["rot"])
+            rows = install_rows(checks, report, kept_report("Install", report), held); st["arcade_auto"] = False
             if again_on and page(scr, "Install finished", rows[:1] + arcade_rows(now_on) + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
             if not again_on: page(scr, "Install finished", rows, ["OK"])
         again = not ok and install_failed(scr, report, ["OK"] if newdata else ["Try again", "Back"]) == 0
@@ -1924,11 +1938,14 @@ def main():
         rec = update_record(); tick()
         st = {"rot": s["menu_rot"]}; load_state(st, start=True)
         checks = init_checks(st); st["checks"] = checks
+        if checks["romcheck"] and not os.path.exists(V.ROMCACHE): scan_roms(scr, checks)      # the first look takes a while: with its bar
+        if st["arcade_auto"]: checks["arcade"] = arcade_default(st)
         kept = os.environ.pop("VM_KEEP_CHECKS", None)      # restarted after a failed Install that updated the game data
         if kept:
             try: checks.update({k: v for k, v in json.loads(kept).items() if k in checks})
             except ValueError: pass
-        found.append(("Installed menus", " + ".join(m.upper() for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]) or "none yet", None)); tick(); tally(checks)
+        found.append(("Installed menus", " + ".join(m.upper() for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]) or "none yet", None)); tick()
+        tally(checks)
         cnt = lambda: tally(checks); focus, btn = 0, 0     # the Screen line starts highlighted
         vm("started")       # the menu came up: a script update needs no rollback
         warm = [not isinstance(scr, Plain)]

@@ -1,5 +1,160 @@
 # Changelog
 
+## Script 1.7.0 (2026-12-25)
+
+Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. Neither was seen on a real screen yet: please test and report. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus.
+
+## Game data 2026.12.25.1 (2026-12-25)
+
+140 games for the cores of Rodimus, one of the *Extra core authors*. The DECO Darksoft and DECO Widel Multigame tapes are left out of both menus: they are collections of other games.
+
+Added (140):
+- 005
+- 4 Fun In 1
+- A. D. 2083
+- Alpha Fighter - Head On
+- Andromeda SS
+- Astro Blaster
+- Au
+- BMX Stunts
+- Battle Lane! Vol. 5
+- Beezer
+- Big Bucks
+- Bikkuri Card
+- Boardwalk Casino
+- Boggy '84
+- Bongo
+- Borderline
+- Bowling Alley
+- Bulls Eye Darts
+- Car Hunt - Deep Scan
+- Chance Kun
+- Check Man
+- Cheeky Mouse
+- Conquest
+- Curve Ball
+- Dambusters
+- Defend The Terra Attack On The Red UFO
+- Demoneye-X
+- Dingo
+- Dock Man
+- Drakton
+- Driving Force
+- Fantastic
+- Fly-Boy
+- Four Play
+- Galactica - Batalha Espacial
+- Germ Wars
+- Get A Way
+- Ghostmuncher Galaxian
+- Green Beret (Irem)
+- Guzzler
+- Harem
+- Head On (Irem)
+- Heiankyo Alien
+- Hot Shocker
+- Imago
+- Indian Battle
+- Intrepid
+- Invader's Revenge
+- Invinco - Car Hunt
+- Invinco - Deep Scan
+- Invinco - Head On 2
+- Invinco
+- Ixion
+- Jump Bug
+- Jump Coaster
+- Jump Kun
+- Jungler
+- Kong
+- Land Sea Air Squad - Riku Kai Kuu Saizensen
+- Levers
+- Loco-Motion
+- MTV Rock-N-Roll Trivia
+- Macho Mouse
+- Magical Spot II
+- Mariner
+- Maze Invaders
+- Metal Soldier Isaac II
+- Millipede
+- Monaco GP
+- Monster Bash
+- Moon Alien Part 2
+- Moon Raker
+- Mr. Kougar
+- Mrs. Dynamite
+- Ms Pac Man Twin
+- Multipede
+- N-Sub
+- Naughty Mouse
+- New Sinbad 7
+- Noah's Ark
+- Noboranka
+- Orbite
+- Ozma Wars
+- Ozon I
+- Pandora's Palace
+- Panther
+- Phozon
+- Pit & Run - F-1 Race
+- Porky
+- Power Surge
+- Puzzle Club
+- Qwak
+- Razzmatazz
+- Red Alert
+- Red Clash
+- Red Robin
+- Return Of The Invaders
+- Rolling Crash - Moon Base
+- Romar Triv
+- Round-Up
+- Samurai
+- Scorpion
+- Shoot The Bull
+- Shuttle Invader
+- Sindbad Mystery
+- Sky Base
+- Sky Chuter
+- Sky Love
+- Space Attack - Head On
+- Space Attack
+- Space Beam
+- Space Invaders Multigame
+- Space Raider
+- Space Trek
+- Space War
+- Straight Flush
+- Streaking
+- Street Heat
+- Super ABC
+- Super Chick
+- Super Mouse
+- Super Speed Race Junior
+- Syusse Oozumou
+- Tactician
+- Tangram Q
+- The Berenstain Bears In Bigpaw's Cave
+- The Big Pro Wrestling!
+- The Pit
+- Time Fighter
+- Top Roller
+- Tranquillizer Gun
+- Triple Draw Poker
+- Triple Punch
+- Tugboat
+- Video Eight
+- Video Hustler
+- Wyvern F-0
+- Yamato
+- Yosaku To Donbei
+- Zero Hour
+Changed (4):
+- DECO Darksoft Multigame (DECO)
+- DECO Widel Multigame (DECO)
+- _alternatives/_DECO Darksoft Multigame (DECO)/DECO Darksoft Multigame (v15) (DECO)
+- _alternatives/_DECO Darksoft Multigame (DECO)/DECO Darksoft Multigame (v16) (DECO)
+
 ## Script 1.6.0 (2026-12-24)
 
 Press Install once after this update. TATE Arcade has six layouts and six themes, and every theme works in every layout: pick them under Options, TATE Arcade. The list looks as before until you do. 33 more games have a preview picture. Remove everything no longer leaves a folder behind.

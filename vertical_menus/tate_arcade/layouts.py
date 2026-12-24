@@ -68,16 +68,16 @@ class Layout:
 
     def __init__(self, screen, theme, pictures):
         self.screen, self.theme, self.pictures = screen, theme, pictures
-        self.shown = self.size = None
+        self.shown = self.columns = None
         self.games, self.selected, self.tabs, self.tab = [], 0, [], 0
         self.fit()
 
     def fit(self):
-        """Takes the places for the screen's size and paints what never changes."""
-        size = self.screen.width, self.screen.height
-        if size == self.size:
+        """Takes the places for the screen's size and paints what never changes. The screen has new columns when its size or scale changed."""
+        if self.columns is self.screen.columns:
             return
-        self.size = size
+        self.columns = self.screen.columns
+        self.size = self.screen.width, self.screen.height
         self.listed = False         # the screen shows the list page
         self.arrange()
         self.behind = self.theme.back

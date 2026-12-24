@@ -55,6 +55,14 @@ def at_menu():
     return read(CORE_NAME) == "MENU"
 
 
+def core_loaded():
+    """When MiSTer last loaded a core. It writes this file each time, also when its menu follows its menu."""
+    try:
+        return os.stat(CORE_NAME).st_mtime_ns
+    except OSError:
+        return 0
+
+
 def set_console(request, value):
     with open("/dev/tty1", "rb+", buffering=0) as tty:
         fcntl.ioctl(tty, request, value)
@@ -154,7 +162,7 @@ class Menu:
         self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
         self.controls = Controls()
         self.camera = Camera(pictures, self.screen.clockwise)
-        self.no_screen = 0
+        self.no_screen = self.loaded = 0
         games = game_list.load(config["games"], pictures.details(), config.getboolean("alternates", False))
         if not games:
             raise SystemExit("No games in " + config["games"])
@@ -179,8 +187,13 @@ class Menu:
         finally:
             console_keyboard(True)
 
+    def still_here(self):
+        """MiSTer's menu is the one of this visit. When it is loaded again, the screen has to be asked for again."""
+        return at_menu() and core_loaded() == self.loaded
+
     def visit(self):
-        """One stay in the menu, until a game starts or the operator unlocks MiSTer."""
+        """One stay in the menu, until a game starts, MiSTer loads its menu again or the operator unlocks MiSTer."""
+        self.loaded = core_loaded()
         if not self.take_screen():
             return
         self.controls.open()
@@ -189,7 +202,7 @@ class Menu:
             self.browser.settled()
             self.screen.show()
             moved = False
-            while at_menu() and not os.path.exists(UNLOCK):
+            while self.still_here() and not os.path.exists(UNLOCK):
                 actions = self.controls.wait(SETTLE if moved else 0.3)
                 if moved and not actions:
                     self.browser.settled()
@@ -209,7 +222,7 @@ class Menu:
             self.controls.close()
             self.screen.close()
             console_mode(KD_TEXT)
-        if at_menu():
+        if self.still_here():
             send("kiosk_fb 0")
 
     def offer_stock_menu(self):
@@ -220,7 +233,7 @@ class Menu:
         self.screen.show()
         deadline = time.monotonic() + QUESTION_TIMEOUT
         actions = []
-        while not actions and at_menu() and time.monotonic() < deadline:
+        while not actions and self.still_here() and time.monotonic() < deadline:
             actions = self.controls.wait(0.3)
         if actions[:1] == ["yes"]:
             open(UNLOCK, "w").close()

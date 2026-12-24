@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.6.0 (2026-12-24)
+
+Press Install once after this update. TATE Arcade has six layouts and six themes, and every theme works in every layout: pick them under Options, TATE Arcade. The list looks as before until you do. 33 more games have a preview picture. Remove everything no longer leaves a folder behind.
+
 ## Script 1.5.0 (2026-12-24)
 
 Press Install once after this update. A new install lists only the games whose ROMs are on the MiSTer (Only games with ROMs, under Options, Games). The others are in Other vertical games, Missing ROMs, and come back when their ROMs are there and Install is pressed. When no ROMs are found at all, every game stays in the list, TATE Arcade stays off on a new install, and Install says so. An update keeps the settings as they are. Fix Coin and Start buttons is now Fix game buttons and does more in the TATE menus: the game's main button is on A and the others follow it. Pause, Service, Test, cheats and save states are on no button, so nobody stops a game by accident. Game buttons that had no button get one, for example the second button of Tiger Heli and Exerion, and turning left in Gondomania. Saved button maps are not changed. DECO Test Tape is out of the menus: it shows no picture, and it isn't a game.

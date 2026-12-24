@@ -2,12 +2,12 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.5.0",
-  "content": "e962607e42f066586454ee831c2a531475a8539bbe6a34d3664c2b9bd1f0c40a",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-140330/MiSTer-TATE-script-1.5.0.zip",
-  "size": 173203,
-  "sha256": "2fc4381315bf0d5e4a8760d5876be747bfe54fdd5bc20e88ae2f87e1f052f80e",
-  "notes": "Press Install once after this update. A new install lists only the games whose ROMs are on the MiSTer (Only games with ROMs, under Options, Games). The others are in Other vertical games, Missing ROMs, and come back when their ROMs are there and Install is pressed. When no ROMs are found at all, every game stays in the list, TATE Arcade stays off on a new install, and Install says so. An update keeps the settings as they are. Fix Coin and Start buttons is now Fix game buttons and does more in the TATE menus: the game's main button is on A and the others follow it. Pause, Service, Test, cheats and save states are on no button, so nobody stops a game by accident. Game buttons that had no button get one, for example the second button of Tiger Heli and Exerion, and turning left in Gondomania. Saved button maps are not changed. DECO Test Tape is out of the menus: it shows no picture, and it isn't a game."
+  "version": "1.6.0",
+  "content": "f3e5ed555d3d92f46140413f79b7c245f39de9f2206d2c0b1018bad8f744903f",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-182859/MiSTer-TATE-script-1.6.0.zip",
+  "size": 175202,
+  "sha256": "8b2271821c876683d857dac7335bde81255a7a49c1556e48c609c96fc3b3e953",
+  "notes": "Press Install once after this update. TATE Arcade has six layouts and six themes, and every theme works in every layout: pick them under Options, TATE Arcade. The list looks as before until you do. 33 more games have a preview picture. Remove everything no longer leaves a folder behind."
  },
  "data": {
   "version": "2026.12.24.2",
@@ -99,10 +99,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.23.4",
-  "content": "1babc1f0d68d9eae696adc8140f8bd21b05dea57f8ae3230322fd86e1836d013",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-094728/MiSTer-TATE-arcade-2026.12.23.4.zip",
-  "size": 1045340,
-  "sha256": "aabee3121cdccc9a6f52de7fab1268cf513d922e73a54c56142d790962c4de30"
+  "version": "2026.12.24.1",
+  "content": "86cf9088f21a976c8dd067a4a0789a832fd7beb92385d37857dbf57f55516e23",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.24-182859/MiSTer-TATE-arcade-2026.12.24.1.zip",
+  "size": 1054520,
+  "sha256": "fec5dc1bdbeae8e9edfca9a78ee66705f6719209c84222941f41ee0d6883fd9f"
  }
 }

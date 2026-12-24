@@ -1860,7 +1860,7 @@ CORE_BUTTONS = {
 CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
 COIN_NAMES = {"coin", "coin1", "coin1p", "coina", "coinl", "coinleft"}      # as written in the lists, without spaces and brackets
 START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "p1starta", "1pstart"}
-OPERATOR = re.compile(r"pause|core credits|service|^(rack )?test\b|^advance$|^auto up$|high score reset|cheat|kill player|(fast|slow) scroll|^tilt$|^ss$|save ?states?|save/load", re.I)
+OPERATOR = re.compile(r"pause|core credits|service|^(rack |do |select )?tests?\b|^advance$|^auto up$|high score reset|cheat|kill player|(fast|slow) scroll|^tilt$|^ss$|save ?states?|save/load", re.I)
 NOT_PLAY = re.compile(r"(?<!can/)(?<!ball )start|coin|credit|\bplayer\b|^p\d$|^unused$", re.I)      # with OPERATOR: the inputs that aren't pressed in play
 FACE = ["A", "B", "X", "Y"]; SHOULDER = ["R", "L", "R2", "L2", "R3", "L3"]
 DIAMOND = {"up": "X", "down": "B", "bottom": "B", "left": "Y", "right": "A"}      # where the four buttons are on a pad
@@ -3146,7 +3146,7 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("Gm0rk/Gm0rkCores", "Gm0rkCores", "Gm0rk", 13, 13, 6, "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"),
     ("jlrh/jlrh-misterfpga-db", "jlrh", "jlrh", 3, 11, 47, "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"),
     ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip"),
-    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 6, 6, 55, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
+    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 10, 10, 59, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
 AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
 
 def auth_text(a):

@@ -1,6 +1,5 @@
 """White on black with red and green film over the glass, as on early space shooters."""
-from screen import WIDTH
-from theme import Theme
+from theme import Theme, floor
 
 
 class Look(Theme):
@@ -13,4 +12,4 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        screen.fill(0, 290, WIDTH, 2, self.help)
+        screen.fill(0, floor(screen), screen.width, 2, self.help)

@@ -60,6 +60,11 @@ this script never turns it on by itself.
 A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. Turn it on under *Options*,
 *TATE Arcade*. A 15 kHz setup always stays at 15 kHz.
 
+An HDMI screen turned on its side works too, clockwise or counter-clockwise like the *Screen* line says. The *Screen type*
+line on the same page says CRT or HDMI. It follows `MiSTer.ini`, and A changes it. The menus and the games are the same on
+both. On HDMI, TATE Arcade tells each core to leave its picture unrotated, and your saved core settings stay as they are.
+Turn it on by hand there: it was not seen on an HDMI screen yet.
+
 The preview pictures come after Install, in the background: up to 15 MB from the public
 [libretro thumbnails](https://github.com/libretro-thumbnails) collection. The list works without them.
 For a game that has none there, the MiSTer takes a picture itself the first time it is played for longer than a minute.

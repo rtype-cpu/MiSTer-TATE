@@ -2,25 +2,35 @@
 
 Browser in menu.py calls list_page for a whole page, move when the stick picks another game in it, and settled once the
 stick has stopped, when the game's picture is worth reading.
+
+There are two sizes: 240x320 for a CRT, and 360x640 for an HDMI screen turned on its side. SIZES has the places that all
+layouts share, and each layout adds its own in crt and tall. fit makes them all attributes of the layout.
 """
 import games as game_list
-from pictures import HEIGHT as PICTURE_HEIGHT
-from pictures import WIDTH as PICTURE_WIDTH
-from screen import HEIGHT, WIDTH
+from pictures import HDMI_LARGE
 from theme import mix
 
-LEFT, INNER = 8, WIDTH - 16
-RIGHT = LEFT + INNER
-LINE_CHARS = INNER // 8
-HEAD_Y, HELP_Y = 24, 274
-ROW_HEIGHT, ROW_STEP = 14, 15
-TAB_Y, TAB_WIDTH, TAB_STEP = 38, 53, 57
+SIZES = {
+    (240, 320): dict(
+        name="crt", left=8, inner=224, head_y=24, head_scale=1, count_y=24, help_y=274,
+        row_height=14, row_step=15, tab_y=38, tab_width=53, tab_height=12, tab_step=57,
+        letters_head_y=44, letters_y=68, letter_scale=2,
+        tile_width=34, tile_height=28, tile_step_x=38, tile_step_y=37,
+        message_y=118, message_height=74, message_scale=1, message_text_y=36, question_y=104,
+        picture_size=(120, 160)),
+    (360, 640): dict(
+        name="tall", left=16, inner=328, head_y=20, head_scale=2, count_y=24, help_y=607,
+        row_height=15, row_step=16, tab_y=46, tab_width=76, tab_height=16, tab_step=84,
+        letters_head_y=96, letters_y=140, letter_scale=3,
+        tile_width=48, tile_height=56, tile_step_x=56, tile_step_y=72,
+        message_y=262, message_height=100, message_scale=2, message_text_y=54, question_y=236,
+        picture_size=(192, 256))}
 TYPES = ("ALL", None), ("SHMP", "shoot"), ("ACT", "act"), ("PUZ", "puzzle")
 LONG_NAMES = {"ALL": "ALL GAMES", "SHMP": "SHOOTERS", "ACT": "ACTION", "PUZ": "PUZZLE"}
-TILE_COLUMNS, TILE_WIDTH, TILE_HEIGHT, TILE_STEP_X, TILE_STEP_Y = 6, 34, 28, 38, 37
+TILE_COLUMNS = 6
 
 
-def split_lines(title, chars=LINE_CHARS, most=2):
+def split_lines(title, chars, most=2):
     """Splits a long title at spaces, so that the version in brackets stays readable. The last line is filled up."""
     lines = []
     while len(title) > chars and len(lines) < most - 1:
@@ -54,17 +64,37 @@ def squeeze(text, room, others=()):
 class Layout:
     """What all layouts share. A layout has to give page_size, list_page and move."""
     letter_columns = TILE_COLUMNS
-    name_chars = LINE_CHARS - 1
+    crt = tall = {}
 
     def __init__(self, screen, theme, pictures):
         self.screen, self.theme, self.pictures = screen, theme, pictures
-        self.shown = None
+        self.shown = self.size = None
         self.games, self.selected, self.tabs, self.tab = [], 0, [], 0
-        self.behind = theme.back
-        theme.paint(screen)
-        self.empty = screen.copy()
+        self.fit()
+
+    def fit(self):
+        """Takes the places for the screen's size and paints what never changes."""
+        size = self.screen.width, self.screen.height
+        if size == self.size:
+            return
+        self.size = size
+        self.listed = False         # the screen shows the list page
+        self.arrange()
+        self.behind = self.theme.back
+        self.theme.paint(self.screen)
+        self.empty = self.screen.copy()
         self.paint()
-        self.page = screen.copy()
+        self.page = self.screen.copy()
+
+    def arrange(self):
+        vars(self).update(SIZES[self.size])
+        vars(self).update(getattr(self, self.name))
+        self.right_end = self.left + self.inner
+        self.line_chars = self.inner // 8
+
+    @property
+    def name_chars(self):
+        return self.line_chars - 1
 
     def groups(self, games):
         """[(tab name, its games)], what left and right step through."""
@@ -74,7 +104,7 @@ class Layout:
 
     def paint(self):
         """What never changes on the list page."""
-        self.text(LEFT, HEAD_Y, "TATE ARCADE", self.theme.head)
+        self.head("TATE ARCADE")
         self.help("START:PLAY", "BUTTON:A-Z")
 
     def open_page(self, games, selected, tabs, tab):
@@ -86,20 +116,26 @@ class Layout:
     def text(self, x, y, text, color, background=None, scale=1):
         self.screen.text(x, y, text, color, background, scale)
 
+    def head(self, text):
+        self.text(self.left, self.head_y, text, self.theme.head, None, self.head_scale)
+
     def right(self, y, text, color, background=None):
-        self.text(RIGHT - len(text) * 8, y, text, color, background)
+        self.text(self.right_end - len(text) * 8, y, text, color, background)
 
     def help(self, left, right):
-        self.text(LEFT, HELP_Y, left, self.theme.help)
-        self.right(HELP_Y, right, self.theme.help)
+        self.text(self.left, self.help_y, left, self.theme.help)
+        self.right(self.help_y, right, self.theme.help)
 
     def wipe(self, x, y, width, height):
         self.screen.restore(self.page, x, y, width, height)
 
     def row(self, x, y, width, text, chosen, centered=False):
-        self.wipe(x, y, width, ROW_HEIGHT)
+        self.wipe(x, y, width, self.row_height)
+        self.row_text(x, y, width, text, chosen, centered)
+
+    def row_text(self, x, y, width, text, chosen, centered=False):
         if chosen:
-            self.theme.bar(self.screen, x, y, width, ROW_HEIGHT)
+            self.theme.bar(self.screen, x, y, width, self.row_height)
         indent = (width - len(text) * 8) // 2 if centered else 1
         self.text(x + indent, y + 3, text, *self.row_colors(chosen, self.theme.text))
 
@@ -116,11 +152,14 @@ class Layout:
 
     def tab_line(self):
         for index, name in enumerate(self.tabs):
-            self.tile(LEFT + index * TAB_STEP, TAB_Y, TAB_WIDTH, 12, name, index == self.tab, self.theme.tab_text)
+            if self.name == "tall" and name != "ALL":
+                name = LONG_NAMES[name]
+            self.tile(self.left + index * self.tab_step, self.tab_y, self.tab_width, self.tab_height, name, index == self.tab,
+                      self.theme.tab_text)
 
     def head_right(self, text):
-        self.wipe(RIGHT - 72, HEAD_Y, 72, 8)
-        self.right(HEAD_Y, text, self.theme.count)
+        self.wipe(self.right_end - 72, self.count_y, 72, 8)
+        self.right(self.count_y, text, self.theme.count)
 
     def count(self):
         self.head_right("%d/%d" % (self.selected + 1, len(self.games)))
@@ -128,8 +167,8 @@ class Layout:
     def tab_heading(self):
         """The name of the chosen tab, for layouts with no room for tabs."""
         name = self.tabs[self.tab]
-        self.wipe(LEFT, HEAD_Y, 88, 8)
-        self.text(LEFT, HEAD_Y, "TATE ARCADE" if name == "ALL" else LONG_NAMES[name], self.theme.head)
+        self.wipe(self.left, self.head_y, 88 * self.head_scale, 8 * self.head_scale)
+        self.head("TATE ARCADE" if name == "ALL" else LONG_NAMES[name])
 
     def left_out(self, room):
         """What the name in the list leaves out, when the game beside it has the same name there."""
@@ -154,15 +193,15 @@ class Layout:
         """What there is to say about the chosen game, and its players, on one line."""
         game = self.games[self.selected]
         players = game.players and game.players + "P"
-        self.wipe(LEFT, y, INNER, 8)
-        self.text(LEFT, y, self.about(LINE_CHARS - len(players) - 1), self.theme.info, self.behind)
+        self.wipe(self.left, y, self.inner, 8)
+        self.text(self.left, y, self.about(self.line_chars - len(players) - 1), self.theme.info, self.behind)
         self.right(y, players, self.theme.info, self.behind)
 
     def info_centered(self, y, color):
         game = self.games[self.selected]
-        self.wipe(LEFT, y, INNER, 8)
+        self.wipe(self.left, y, self.inner, 8)
         players = "  " + game.players + "P" if game.players else ""
-        self.screen.center(y, self.about(LINE_CHARS - len(players)) + players, color, self.behind)
+        self.screen.center(y, self.about(self.line_chars - len(players)) + players, color, self.behind)
 
     # Pictures
 
@@ -175,53 +214,59 @@ class Layout:
                 self.draw_picture()
 
     def load_picture(self):
-        return self.pictures.load(self.shown) if self.shown else None
+        return self.pictures.load(self.shown, *self.picture_size) if self.shown else None
 
     def draw_picture(self):
         if not self.picture_place:
             return
-        x, y = self.picture_place
+        (x, y), (width, height) = self.picture_place, self.picture_size
         picture = self.load_picture()
         if picture:
-            self.screen.image(x, y, *picture)
+            self.screen.image(x, y, *picture, height)
         else:
-            self.wipe(x, y, PICTURE_WIDTH, PICTURE_HEIGHT)
-            self.text(x + 20, y + 76, "NO PICTURE", self.theme.info)
+            self.wipe(x, y, width, height)
+            self.text(x + (width - 80) // 2, y + height // 2 - 4, "NO PICTURE", self.theme.info)
 
     def framed_picture(self):
-        x, y = self.picture_place
-        self.theme.frame(self.screen, x - 2, y - 2, PICTURE_WIDTH + 4, PICTURE_HEIGHT + 4)
+        (x, y), (width, height) = self.picture_place, self.picture_size
+        self.theme.frame(self.screen, x - 2, y - 2, width + 4, height + 4)
         self.draw_picture()
 
     # The other pages
 
+    def clear_page(self):
+        self.listed = False
+        self.screen.restore(self.empty)
+
     def letter_page(self, first, selected):
         s = self.screen
-        s.restore(self.empty)
-        self.text(LEFT, HEAD_Y, "TATE ARCADE", self.theme.head)
-        s.center(44, "PICK A LETTER", self.theme.text)
+        self.clear_page()
+        self.head("TATE ARCADE")
+        s.center(self.letters_head_y, "PICK A LETTER", self.theme.text)
         for position in range(len(game_list.LETTERS)):
             self.letter_tile(first, position, position == selected)
         self.help("STICK:MOVE", "BUTTON:GO")
 
     def letter_tile(self, first, position, selected):
         letter = game_list.LETTERS[position]
-        x = LEFT + position % TILE_COLUMNS * TILE_STEP_X
-        y = 68 + position // TILE_COLUMNS * TILE_STEP_Y
-        self.screen.restore(self.empty, x, y, TILE_WIDTH, TILE_HEIGHT)
-        self.tile(x, y, TILE_WIDTH, TILE_HEIGHT, letter, selected, self.theme.text if letter in first else self.theme.faint, 2)
+        x = self.left + position % TILE_COLUMNS * self.tile_step_x
+        y = self.letters_y + position // TILE_COLUMNS * self.tile_step_y
+        self.screen.restore(self.empty, x, y, self.tile_width, self.tile_height)
+        self.tile(x, y, self.tile_width, self.tile_height, letter, selected,
+                  self.theme.text if letter in first else self.theme.faint, self.letter_scale)
 
     def message(self, heading, text):
-        self.notice(118, 74, heading, 36, split_lines(text.upper(), LINE_CHARS - 2), 12)
+        self.notice(self.message_y, self.message_height, heading, self.message_scale, self.message_text_y,
+                    split_lines(text.upper(), self.line_chars - 2), 12)
 
     def question(self, heading, lines):
-        self.notice(104, 40 + 14 * len(lines), heading, 38, lines, 14)
+        self.notice(self.question_y, 40 + 14 * len(lines), heading, 1, 38, lines, 14)
 
-    def notice(self, y, height, heading, first_line, lines, step):
+    def notice(self, y, height, heading, scale, first_line, lines, step):
         s = self.screen
-        s.restore(self.empty)
-        self.theme.frame(s, LEFT, y, INNER, height)
-        s.center(y + 16, heading, self.theme.warning)
+        self.clear_page()
+        self.theme.frame(s, self.left, y, self.inner, height)
+        s.center(y + 16, heading, self.theme.warning, None, scale)
         for line, text in enumerate(lines):
             s.center(y + first_line + line * step, text, self.theme.text)
 
@@ -231,7 +276,7 @@ class Paged(Layout):
 
     @property
     def name_width(self):
-        return 97 if self.picture_place and self.pictures.zip else INNER
+        return self.list_width
 
     @property
     def name_chars(self):
@@ -250,44 +295,56 @@ class Paged(Layout):
 
     def move(self, selected):
         old, page = self.selected, self.games_on_page()
-        if selected not in page:
-            self.list_page(self.games, selected, self.tabs, self.tab)
-            return
         self.selected = selected
-        self.game_row(old)
-        self.game_row(selected)
+        if selected in page:
+            self.game_row(old)
+            self.game_row(selected)
+        else:
+            page = self.games_on_page()
+            for index in page:
+                self.game_row(index)
+            for place in range(len(page), self.page_size):
+                self.wipe(self.left, self.list_y + place * self.row_step, self.name_width, self.row_height)
         self.details()
 
 
 class List(Paged):
-    """A tab for each type of game, and the picture beside the names."""
-    page_size = 11
-    picture_place = 110, 60
+    """A tab for each type of game, and the picture beside the names, or above them on a tall screen."""
+    crt = dict(page_size=11, picture_place=(110, 60), list_y=58, list_width=97, title_y=229, info_y=253)
+    tall = dict(page_size=13, picture_place=(84, 72), list_y=388, list_width=328, title_y=342, info_y=368)
+    tall_plain = dict(page_size=30, list_y=118, title_y=72, info_y=98)
 
     def heading(self):
         self.tab_line()
         if self.pictures.zip:
             self.framed_picture()
 
+    def open_page(self, *page):
+        self.arrange()
+        if not self.pictures.zip:
+            vars(self).update(self.tall_plain if self.name == "tall" else {"list_width": self.inner})
+        super().open_page(*page)
+
     def game_row(self, index):
-        self.row(LEFT, 58 + index % self.page_size * ROW_STEP, self.name_width,
+        self.row(self.left, self.list_y + index % self.page_size * self.row_step, self.name_width,
                  short(self.games[index].title, self.name_chars), index == self.selected)
 
     def left_out(self, room):
-        """Nothing: the whole title is below the names."""
+        """Nothing: the whole title is below the names, or above them on a tall screen."""
         return ""
 
     def details(self):
         self.count()
-        self.wipe(LEFT, 229, INNER, 19)
-        for line, text in enumerate(split_lines(self.games[self.selected].title.upper())):
-            self.text(LEFT, 229 + line * 11, text, self.theme.title, self.behind)
-        self.info(253)
+        self.wipe(self.left, self.title_y, self.inner, 19)
+        for line, text in enumerate(split_lines(self.games[self.selected].title.upper(), self.line_chars)):
+            self.text(self.left, self.title_y + line * 11, text, self.theme.title, self.behind)
+        self.info(self.info_y)
 
 
 class Numbers(Paged):
     """A numbered list like an x-in-1 board's. No pictures, so the names have more room."""
-    page_size = 13
+    crt = dict(page_size=13, list_y=55, list_width=224, info_y=254)
+    tall = dict(page_size=32, list_y=70, list_width=328, info_y=587)
 
     @property
     def digits(self):
@@ -295,57 +352,83 @@ class Numbers(Paged):
 
     @property
     def name_chars(self):
-        return LINE_CHARS - 2 - self.digits
+        return self.line_chars - 2 - self.digits
 
     def heading(self):
         self.tab_line()
         self.head_right("%d IN 1" % len(self.games))
 
     def game_row(self, index):
-        y, chosen = 55 + index % self.page_size * ROW_STEP, index == self.selected
+        y, chosen = self.list_y + index % self.page_size * self.row_step, index == self.selected
         number = "%0*d" % (self.digits, index + 1)
-        self.row(LEFT, y, INNER, " " * (self.digits + 1) + short(self.games[index].title, self.name_chars), chosen)
-        self.text(LEFT + 1, y + 3, number, *self.row_colors(chosen, self.theme.title))
+        self.row(self.left, y, self.inner, " " * (self.digits + 1) + short(self.games[index].title, self.name_chars), chosen)
+        self.text(self.left + 1, y + 3, number, *self.row_colors(chosen, self.theme.title))
 
     def details(self):
-        self.info(254)
+        self.info(self.info_y)
 
 
 class Letters(Paged):
     """All letters on top: left and right change the letter, up and down the game."""
-    page_size = 9
     letter_columns = 0
-    picture_place = 110, 100
-    COLUMNS, WIDE, HIGH = 9, 24, 17
+    crt = dict(page_size=9, picture_place=(110, 100), list_y=98, list_width=97, letter_step_x=25, letter_step_y=19,
+               letter_width=24, letter_height=17)
+    tall = dict(page_size=28, picture_place=(152, 142), list_y=140, list_width=130, letter_step_x=37, letter_step_y=30,
+                letter_width=32, letter_height=26, info_y=592)
+    COLUMNS = 9
 
     def groups(self, games):
         return [(letter, [game for game in games if game.letter == letter]) for letter in game_list.first_of_each_letter(games)]
 
     def paint(self):
-        self.text(LEFT, HEAD_Y, "TATE ARCADE", self.theme.head)
+        self.head("TATE ARCADE")
         self.help("START:PLAY", "< > LETTER")
 
     def heading(self):
         now = self.tabs[self.tab]
         self.head_right("%s:%d" % (now, len(self.games)))
         for index, letter in enumerate(game_list.LETTERS):
-            self.tile(LEFT + index % self.COLUMNS * 25, 38 + index // self.COLUMNS * 19, self.WIDE, self.HIGH, letter,
-                      letter == now, self.theme.text if letter in self.tabs else self.theme.faint)
+            self.tile(self.left + index % self.COLUMNS * self.letter_step_x, self.tab_y + index // self.COLUMNS * self.letter_step_y,
+                      self.letter_width, self.letter_height, letter, letter == now,
+                      self.theme.text if letter in self.tabs else self.theme.faint, self.head_scale)
         if self.pictures.zip:
             self.framed_picture()
 
+    @property
+    def name_width(self):
+        return self.list_width if self.pictures.zip else self.inner
+
     def game_row(self, index):
-        self.row(LEFT, 98 + index % self.page_size * ROW_STEP, self.name_width,
+        self.row(self.left, self.list_y + index % self.page_size * self.row_step, self.name_width,
                  short(self.games[index].title, self.name_chars), index == self.selected)
 
     def details(self):
         game = self.games[self.selected]
-        self.wipe(LEFT, 240, 96, 20)
+        year = (game.year + " " + (game.players and game.players + "P")).strip()
+        if self.name == "tall":
+            if self.pictures.zip:
+                self.beside(game, year)
+            else:
+                self.info(self.info_y)
+            return
+        self.wipe(self.left, 240, 96, 20)
         rest = self.left_out(24)
-        lines = (rest[:12], rest[12:]) if rest else (
-            (game.year + " " + (game.players and game.players + "P")).strip(), game.maker.upper()[:12])
-        for line, text in enumerate(lines):
-            self.text(LEFT, 240 + line * 12, text, self.theme.info, self.behind)
+        for line, text in enumerate((rest[:12], rest[12:]) if rest else (year, game.maker.upper()[:12])):
+            self.text(self.left, 240 + line * 12, text, self.theme.info, self.behind)
+
+    def beside(self, game, year):
+        """The game's full name in large letters, below the picture."""
+        x, y, room = self.picture_place[0], 412, 12
+        self.wipe(x, y, self.right_end - x, 176)
+        name, _, version = game.title.upper().partition(" (")
+        for line in split_lines(name, room, 5):
+            self.text(x, y, line, self.theme.title, self.behind, 2)
+            y += 20
+        for line in split_lines("(" + version, 2 * room, 3) if version else ():
+            self.text(x, y + 4, line, self.theme.title, self.behind)
+            y += 12
+        self.text(x, y + 10, year, self.theme.info, self.behind)
+        self.text(x, y + 22, game.maker.upper()[:2 * room], self.theme.info, self.behind)
 
 
 class Centered(Layout):
@@ -368,100 +451,162 @@ class Centered(Layout):
             return ""
         return self.games[(self.selected + step) % count].title
 
+    def passing_rows(self, distance, centered=False):
+        """The chosen game's name with the ones around it."""
+        self.wipe(self.left, self.list_y, self.inner, 2 * self.side * distance + self.row_height)
+        for index, step in enumerate(range(-self.side, self.side + 1)):
+            self.row_text(self.left, self.list_y + index * distance, self.inner, short(self.near(step), self.name_chars), step == 0, centered)
+
 
 class Showcase(Centered):
     """The picture in the middle, with full names below."""
-    picture_place = 60, 40
+    crt = dict(picture_place=(60, 40), info_y=207, list_y=218, side=1, arrow_places=(18, 204), arrow_y=111, arrow_size=18)
+    tall = dict(picture_place=(36, 52), picture_size=HDMI_LARGE["showcase"], info_y=452, list_y=472, side=3,
+                arrow_places=(5, 331), arrow_y=232, arrow_size=24)
 
     def heading(self):
         self.tab_heading()
         self.framed_picture()
         if len(self.tabs) > 1:
-            for x, arrow in ((18, "<"), (204, ">")):
-                self.tile(x, 111, 18, 18, arrow, False, self.theme.tab_text)
+            for x, arrow in zip(self.arrow_places, "<>"):
+                self.tile(x, self.arrow_y, self.arrow_size, self.arrow_size, arrow, False, self.theme.tab_text)
 
     def around(self):
         self.count()
-        self.info_centered(207, self.theme.info)
-        for step in (-1, 0, 1):
-            self.row(LEFT, 218 + (step + 1) * ROW_STEP, INNER, short(self.near(step), self.name_chars), step == 0, True)
+        self.info_centered(self.info_y, self.theme.info)
+        self.passing_rows(self.row_step, True)
 
 
 class Marquee(Centered):
     """One game at a time on a lit sign, with its whole name. No pictures."""
     name_chars = 4 * 13
-    SIGN_Y, SIGN_HEIGHT = 80, 90
+    crt = dict(sign_x=4, sign_y=80, sign_height=90, sign_scale=2, sign_step=19, start_y=244, start_scale=2, info_y=180, name_scale=1,
+               names=((-2, 46, 0.35), (-1, 62, 0.2), (1, 202, 0.2), (2, 218, 0.35)))
+    tall = dict(sign_x=4, sign_y=210, sign_height=148, sign_scale=3, sign_step=30, start_y=560, start_scale=3, info_y=376, name_scale=2,
+                names=((-4, 56, 0.35), (-3, 94, 0.3), (-2, 132, 0.2), (-1, 170, 0.1), (1, 404, 0.1), (2, 442, 0.2), (3, 480, 0.3), (4, 518, 0.35)))
 
     def paint(self):
-        s, t, y, height = self.screen, self.theme, self.SIGN_Y, self.SIGN_HEIGHT
-        self.text(LEFT, HEAD_Y, "TATE ARCADE", t.head)
-        s.fill(4, y, 232, height, t.chosen)
-        s.fill(8, y + 4, 224, height - 8, 0)
-        for line in range(y + 6, y + height - 6, 4):
-            s.fill(10, line, 220, 4, mix(*t.sign, min(1, abs(line + 2 - y - height / 2) / 40)))
-        for x in range(14, 230, 12):
+        s, t, x, y, height = self.screen, self.theme, self.sign_x, self.sign_y, self.sign_height
+        width = s.width - 2 * x
+        self.head("TATE ARCADE")
+        s.fill(x, y, width, height, t.chosen)
+        s.fill(x + 4, y + 4, width - 8, height - 8, 0)
+        bands = range(y + 6, y + height - 6, 4)
+        colors = [mix(*t.sign, min(1, abs(line + 2 - y - height / 2) / (height / 2 - 5))) for line in bands]
+        for line, color in zip(bands, colors):
+            s.fill(x + 6, line, width - 12, 4, color)
+        self.sign_colors = [*colors, 0, 0xFFFFFF]
+        self.sign_column = bytes(band for band in range(len(colors)) for _ in range(4))
+        for bulb in range(x + 10, x + width - 6, 12):
             for line in (y + 1, y + height - 3):
-                s.fill(x, line, 4, 2, 0xFFFFFF)
-        s.center(244, "PRESS START", t.title, self.behind, 2)
+                s.fill(bulb, line, 4, 2, 0xFFFFFF)
+        s.center(self.start_y, "PRESS START", t.title, self.behind, self.start_scale)
 
     def heading(self):
         name = LONG_NAMES[self.tabs[self.tab]]
         self.help("< " + name + " >" if len(self.tabs) > 1 else name, "BUTTON:A-Z")
+        self.widths = dict.fromkeys(self.names, 0)
+        self.sign_width = self.sign_lines = 0
 
     def around(self):
-        s, t = self.screen, self.theme
         self.count()
-        for step, y, fade in ((-2, 46, 0.35), (-1, 62, 0.2), (1, 202, 0.2), (2, 218, 0.35)):
-            self.wipe(LEFT, y, INNER, 8)
-            s.center(y, short(self.near(step), LINE_CHARS), mix(t.text, t.back, fade), self.behind)
-        self.wipe(10, self.SIGN_Y + 6, 220, self.SIGN_HEIGHT - 12)
+        for place in self.names:
+            self.passing_name(place)
         name = plain(self.games[self.selected].title)
         lines = split_lines(name, 13, 4)
         if not name.endswith(lines[-1]):
             lines[-1] = lines[-1][:11].rstrip() + ".."
-        y = self.SIGN_Y + self.SIGN_HEIGHT // 2 + 1 - 9 * len(lines)
+        self.sign(lines)
+        self.info_centered(self.info_y, self.theme.title)
+
+    def passing_name(self, place):
+        """A name above or below the sign, over the one that was there."""
+        step, y, fade = place
+        height = 8 * self.name_scale
+        letters = self.screen.marks(short(self.near(step), self.line_chars // self.name_scale), self.name_scale, height)
+        width = max(len(letters) // height, self.widths[place])
+        self.widths[place] = len(letters) // height
+        if not width:
+            return
+        around = bytes((width * height - len(letters)) // 2)
+        self.screen.image((self.screen.width - width) // 2, y, (self.behind, mix(self.theme.text, self.theme.back, fade)),
+                          around + letters + around, height)
+
+    def sign(self, lines):
+        """The chosen name with a shadow on the sign's colors, over the one that was there. Each byte of a large number is a pixel."""
+        size, step, shadow = 8 * self.sign_scale, self.sign_step, 2
+        count, longest = len(lines), max(map(len, lines)) * size
+        most, width = max(count, self.sign_lines), max(longest, self.sign_width) + 2 * shadow
+        height = step * most - step + size + shadow
+        self.sign_lines, self.sign_width = count, longest
+        letters = 0
         for index, line in enumerate(lines):
-            x = (WIDTH - len(line) * 16) // 2
-            self.text(x + 2, y + index * 19 + 2, line, 0, None, 2)
-            self.text(x, y + index * 19, line, 0xFFFFFF, None, 2)
-        self.info_centered(180, t.title)
+            x, y = (width - len(line) * size) // 2, step // 2 * (most - count) + index * step
+            letters |= int.from_bytes(self.screen.marks(line, self.sign_scale, height), "little") << 8 * (x * height + y)
+        shade = letters << 8 * (shadow * height + shadow)
+        top = self.sign_height // 2 + 1 - step // 2 * most
+        behind = int.from_bytes(self.sign_column[top - 6:top - 6 + height] * width, "little")
+        black = len(self.sign_colors) - 2
+        pixels = behind & ~((letters | shade) * 255) | (shade & ~letters) * black | letters * (black + 1)
+        self.screen.image((self.screen.width - width) // 2, self.sign_y + top, self.sign_colors, pixels.to_bytes(width * height, "little"), height)
 
 
 class CloseUp(Centered):
-    """The picture fills the screen, at twice its size, and shows through the bands behind the names."""
-    TOP, BOTTOM = 38, 204
+    """The picture fills the screen and shows through the bands behind the names. What a tall screen has left above and
+    below the picture is its mirror image."""
+    crt = dict(top=38, bottom=204, picture_y=0, picture_size=(240, 320), side=2, list_y=208, list_step=14, info_y=282)
+    tall = dict(top=44, bottom=478, picture_y=44, picture_size=HDMI_LARGE["closeup"], side=3, list_y=484, list_step=16, info_y=607)
     SHADE = 0.74
 
     def paint(self):
         self.behind = None
-        self.edges()
+        self.drawn = False          # the picture that the page has
+        self.shades = [[mix(level << shift, self.theme.back & 255 << shift, self.SHADE) for level in range(256)] for shift in (16, 8, 0)]
 
     def edges(self):
-        for y in (self.TOP, self.BOTTOM - 2):
-            self.screen.fill(0, y, WIDTH, 2, self.theme.frame_color)
+        for y in (self.top, self.bottom - 2):
+            self.screen.fill(0, y, self.screen.width, 2, self.theme.frame_color)
 
     def list_page(self, games, selected, tabs, tab):
-        self.open_page(games, selected, tabs, tab)
+        self.games, self.selected, self.tabs, self.tab = games, selected, tabs, tab
         self.draw_picture()
 
     def draw_picture(self):
-        """Makes the page anew: the picture is behind everything else."""
+        """Makes the page anew when its picture changed: the picture is behind everything else."""
         s, picture = self.screen, self.load_picture()
-        if picture:
-            s.double_image(*picture, [mix(color, self.theme.back, self.SHADE) for color in picture[0]], self.TOP, self.BOTTOM)
-        else:
-            s.clear(self.theme.back)
-            s.center(116, "NO PICTURE", self.theme.info)
-        self.edges()
-        self.page = s.copy()
+        if picture is not self.drawn:
+            self.paint_picture(picture)
+            self.drawn, self.page = picture, s.copy()
+        elif not self.listed:
+            s.restore(self.page)
+        self.listed = True
         self.tab_heading()
         self.around()
 
+    def paint_picture(self, picture):
+        s = self.screen
+        if picture:
+            palette, columns = picture[0], self.mirrored(picture[1])
+            red, green, blue = self.shades
+            shaded = [red[color >> 16] | green[color >> 8 & 255] | blue[color & 255] for color in palette]
+            for first, last, colors in ((0, self.top, shaded), (self.top, self.bottom, palette), (self.bottom, s.height, shaded)):
+                s.image(0, first, colors, b"".join([column[first:last] for column in columns]), last - first)
+        else:
+            s.clear(self.theme.back)
+            s.center((self.top + self.bottom) // 2 - 5, "NO PICTURE", self.theme.info)
+        self.edges()
+
+    def mirrored(self, pixels):
+        """The picture's columns, as long as the screen is high."""
+        height = self.picture_size[1]
+        above, below = self.picture_y, self.screen.height - self.picture_y - height
+        columns = [pixels[start:start + height] for start in range(0, len(pixels), height)]
+        return [column[:above][::-1] + column + column[height - below:][::-1] for column in columns] if above or below else columns
+
     def around(self):
         self.count()
-        for step in range(-2, 3):
-            self.row(LEFT, 208 + (step + 2) * 14, INNER, short(self.near(step), self.name_chars), step == 0)
-        self.info(282)
+        self.passing_rows(self.list_step)
+        self.info(self.info_y)
 
 
 LAYOUTS = {"list": List, "showcase": Showcase, "letters": Letters, "numbers": Numbers, "marquee": Marquee, "closeup": CloseUp}

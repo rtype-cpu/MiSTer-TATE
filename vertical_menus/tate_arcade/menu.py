@@ -19,6 +19,7 @@ COMMANDS = "/dev/MiSTer_cmd"
 CORE_NAME = "/tmp/CORENAME"
 UNLOCK = "/tmp/kiosk_unlock"
 LAST_GAME = "/tmp/kiosk_last_game"
+TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the picture of the game named in it
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
 LOAD_TIMEOUT = 8
@@ -148,7 +149,7 @@ class Browser:
 class Menu:
     def __init__(self, config):
         pictures = Pictures(HERE, config.getboolean("pictures", True))
-        self.screen = Screen(config.get("rotate", "cw"))
+        self.screen = Screen(config.get("rotate", "cw"), config.get("screen", "crt") == "hdmi")
         theme = importlib.import_module("looks." + config.get("look", "neon")).Look()
         self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
         self.controls = Controls()
@@ -167,6 +168,8 @@ class Menu:
                 unlocked = os.path.exists(UNLOCK)
                 console_keyboard(unlocked)
                 if at_menu():
+                    if os.path.exists(TURNED_GAME):
+                        os.remove(TURNED_GAME)
                     self.camera.finish()
                     if not unlocked:
                         self.visit()
@@ -229,7 +232,8 @@ class Menu:
             return False
         time.sleep(0.3)
         try:
-            self.screen.open()
+            self.screen.open(layouts.SIZES, self.look.theme.back)
+            self.look.fit()
         except (ScreenError, OSError) as error:
             print(error, flush=True)
             self.no_screen += 1
@@ -246,6 +250,9 @@ class Menu:
         self.screen.show()
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
+        if self.screen.hdmi:
+            with open(TURNED_GAME, "w") as f:
+                f.write(game.path)
         self.controls.close()
         self.camera.start(game)
         sent = send("load_core " + game.path)

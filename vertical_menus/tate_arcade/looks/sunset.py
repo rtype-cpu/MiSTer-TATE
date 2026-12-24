@@ -1,6 +1,5 @@
 """A purple sky with a striped sun, and a grid floor."""
-from screen import HEIGHT, WIDTH
-from theme import Theme, mix
+from theme import Theme, floor, is_tall, mix
 
 
 class Look(Theme):
@@ -18,17 +17,21 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        for y in range(0, 34, 2):
-            screen.fill(0, y, WIDTH, 2, mix(0x2A0850, 0xF0486A, y / 34))
-        for y in range(8, 34, 2):
-            if y <= 18 or (y - 18) % 6 < 4:
-                half = int((26 ** 2 - (y - 34) ** 2) ** 0.5)
-                screen.fill(128 - half, y, 2 * half, 2, mix(0xFFE860, 0xFF7030, (y - 8) / 26))
-        screen.fill(0, 34, WIDTH, 2, 0xFF9AD0)
-        for y, color in ((290, 0x7A2080), (296, 0x8E2890), (304, 0xA030A0), (314, 0xB038B0)):
-            screen.fill(0, y, WIDTH, 2, color)
-        for line in range(-9, 10):
-            for y in range(290, HEIGHT, 2):
-                x = int(WIDTH / 2 + line * (14 + (y - 290) * 0.7))
-                if 0 <= x < WIDTH:
+        ground, sun, size = (42, 232, 34) if is_tall(screen) else (34, 128, 26)
+        for y in range(0, ground, 2):
+            screen.fill(0, y, screen.width, 2, mix(0x2A0850, 0xF0486A, y / ground))
+        for y in range(ground - size, ground, 2):
+            if y <= ground - 16 or (y - ground + 16) % 6 < 4:
+                half = int((size ** 2 - (y - ground) ** 2) ** 0.5)
+                screen.fill(sun - half, y, 2 * half, 2, mix(0xFFE860, 0xFF7030, (y - ground + size) / size))
+        screen.fill(0, ground, screen.width, 2, 0xFF9AD0)
+        horizon = floor(screen)
+        for y, color in ((0, 0x7A2080), (6, 0x8E2890), (14, 0xA030A0), (24, 0xB038B0)):
+            if horizon + y < screen.height:
+                screen.fill(0, horizon + y, screen.width, 2, color)
+        middle = screen.width // 2
+        for line in range(-14, 15):
+            for y in range(horizon, screen.height, 2):
+                x = int(middle + line * (14 + (y - horizon) * 0.7))
+                if 0 <= x < screen.width:
                     screen.fill(x, y, 1, 2, 0x8E2890)

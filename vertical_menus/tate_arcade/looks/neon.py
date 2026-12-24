@@ -1,5 +1,5 @@
 """Dark violet with cyan and pink."""
-from theme import Theme
+from theme import Theme, is_tall
 
 
 class Look(Theme):
@@ -16,7 +16,8 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        screen.fill(8, 266, 224, 2, self.faint)
+        x, y = (16, 600) if is_tall(screen) else (8, 266)
+        screen.fill(x, y, screen.width - 2 * x, 2, self.faint)
 
     def tile_back(self, screen, x, y, width, height):
         screen.frame(x, y, width, height, self.edge)

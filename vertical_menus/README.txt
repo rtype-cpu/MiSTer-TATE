@@ -38,18 +38,28 @@ TATE Arcade
   where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
   Screen is CW, and ROMs are found. Elsewhere, and on an update of an older version, it stays off until Start at power-on is turned on;
   its page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
-  vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run with direct_video=1, a scaler mode that isn't
+  vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run with direct_video=1, on a CRT with a scaler mode that isn't
   15 or 31 kHz, or a menu.rbf older than 2026-10-10.
+  On an HDMI screen turned on its side it runs in the screen's own mode, and games that it starts stay unrotated. The
+  user's saved core settings stay as they are. osd_rotate is added when it isn't set, so MiSTer's messages stand upright.
+  The games are those of the menus: Toobin', Tempest and Tac/Scan need Scaler games in CW, and are under Other in CCW.
   Start at power-on       the front end, or MiSTer's own menu. Install applies it, the next restart shows it
+  Screen type             CRT or HDMI, as MiSTer.ini has it; A changes it. HDMI: video_mode is one that a 15 or 31 kHz CRT
+                          can't show, and no CRT setting is on (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler
+                          games is on it says CRT, unless HDMI is picked by hand. Don't connect a CRT with HDMI: the Scaler
+                          games' sections then have no 15 kHz mode
   Pause SAM               Super Attract Mode's start line in linux/user-startup.sh is turned off meanwhile
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
   Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public
                           libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine).
                           For a game it has none of, the MiSTer takes one while the game is played for the first time (from
                           one minute after its start) and saves it when the game is left
+                          On HDMI the pictures are larger, and larger still for Showcase and Close-up: after a change between
+                          those layouts and the others they are downloaded again, and the old ones are shown until then
   Layout                  where things go in the list: List (the default), Showcase, Letters, Numbers, Marquee or Close-up.
                           In Letters, left and right change the letter; in the others, the type of game. Numbers and
                           Marquee have no pictures; Showcase and Close-up need Preview pictures
+                          On HDMI each has a tall version with more names, larger pictures or larger letters
   Theme                   its colors and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout
   MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.

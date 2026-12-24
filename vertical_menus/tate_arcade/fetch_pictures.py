@@ -2,7 +2,8 @@
 
 Install starts this in the background and so does every power-on. It ends at once when nothing is missing. Pictures are
 downloaded to /tmp and written to storage in one go at the end, or when this program is told to stop; the next run gets
-the rest. Pictures that games.json no longer names are left out, except the ones camera.py took.
+the rest. Pictures that games.json no longer names are left out, except the ones camera.py took. Pictures made for the other
+kind of screen (CRT or HDMI) are downloaded again and stay until the new ones are here.
 
 camera.py starts this with a picture's name and its pixels, to add that one. It is written when the menu is on the screen.
 """
@@ -22,9 +23,10 @@ import urllib.parse
 import zipfile
 import zlib
 
-from pictures import DETAILS, HEIGHT, OWN, PICTURES, WIDTH, open_pictures, read_picture
+from pictures import DETAILS, OWN, PICTURES, open_pictures, read_picture, size_of, wanted_size
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+WIDTH, HEIGHT = wanted_size(HERE)
 # The pictures belong to the libretro-thumbnails project. A fixed version: names in the newest one can change.
 COLLECTIONS = "https://raw.githubusercontent.com/libretro-thumbnails/"
 SOURCE = os.environ.get("TATE_PICTURES_URL", COLLECTIONS + "MAME/98a416763471b2325914712aec42b9fe7cf5d37b/Named_Snaps/")
@@ -188,17 +190,17 @@ def pack(wanted, old, made):
     path = os.path.join(HERE, PICTURES)
     have = set(old.namelist()) if old else set()
     try:
-        if have and have <= wanted and all(read_picture(old, name) for name in have):     # nothing to leave out: a plain copy is faster
+        if have and have <= wanted and not have & made.keys() and all(read_picture(old, name) for name in have):     # nothing to leave out: a plain copy is faster
             shutil.copyfile(path, path + ".new")
             mode, kept = "a", set()
         else:
-            mode, kept = "w", have & wanted
+            mode, kept = "w", have & wanted - made.keys()
         with zipfile.ZipFile(path + ".new", mode, zipfile.ZIP_DEFLATED, compresslevel=6) as new:
             for name in sorted(kept):
                 data = read_picture(old, name)
                 if data:
                     new.writestr(name, data)
-            for name in sorted(made.keys() - have):
+            for name in sorted(made):
                 new.writestr(name, zlib.decompress(made[name]))
         with open(path + ".new", "rb") as f:
             os.fsync(f.fileno())
@@ -207,6 +209,11 @@ def pack(wanted, old, made):
         if os.path.exists(path + ".new"):
             os.remove(path + ".new")
         raise
+
+
+def fitting(packed):
+    """The names of the pictures in games.zip that have the size for this screen."""
+    return {info.filename for info in packed.infolist() if size_of(info.file_size) == (WIDTH, HEIGHT)} if packed else set()
 
 
 def add(name, pixels):
@@ -218,7 +225,7 @@ def add(name, pixels):
         time.sleep(1)
     old = open_pictures(HERE)
     have = set(old.namelist()) if old else set()
-    if name not in have:
+    if name not in fitting(old):
         pack(have | {name}, old, {name: zlib.compress(entry(pixels), 6)})
 
 
@@ -233,14 +240,15 @@ def main():
     old = open_pictures(HERE)
     have = set(old.namelist()) if old else set()
     wanted |= {name for name in have if name.startswith(OWN) and not names.get(name[len(OWN):])}
-    if have == wanted:
+    missing = {name for name in wanted if not name.startswith(OWN)} - fitting(old)
+    if not missing and have <= wanted:
         return
     signal.signal(signal.SIGTERM, stop)
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK)
     made = {}
     try:
-        fetch(sorted(wanted - have), made)
+        fetch(sorted(missing), made)
     except Stopped:
         pass
     signal.signal(signal.SIGTERM, signal.SIG_IGN)

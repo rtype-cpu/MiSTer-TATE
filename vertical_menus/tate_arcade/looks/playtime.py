@@ -1,10 +1,12 @@
 """Bright, for children: a blue sky, a cloud and green hills."""
 import math
 
-from screen import HEIGHT, WIDTH
-from theme import Theme
+from theme import Theme, is_tall
 
 CLOUD, HILL, NEAR_HILL = 0xD8F0FF, 0x208838, 0x186C2C
+# The cloud as (x, y, width), then (y, height of its waves, their length) of the hill and of the one in front of it
+ART = (104, 22, 52), (268, 2, 13), (294, 5, 19)
+TALL_ART = (206, 24, 52), (601, 3, 20), (626, 7, 28)
 
 
 class Look(Theme):
@@ -17,12 +19,14 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        screen.fill(116, 17, 26, 6, CLOUD)
-        screen.fill(106, 22, 48, 10, CLOUD)
-        screen.fill(104, 24, 52, 6, CLOUD)
-        for x in range(WIDTH):
-            for top, color in ((268 + 2 * math.sin(x / 13), HILL), (294 + 5 * math.sin(x / 19), NEAR_HILL)):
-                screen.fill(x, int(top), 1, HEIGHT - int(top), color)
+        (x, y, width), hill, near = TALL_ART if is_tall(screen) else ART
+        screen.fill(x + 12, y - 5, width - 26, 6, CLOUD)
+        screen.fill(x + 2, y, width - 4, 10, CLOUD)
+        screen.fill(x, y + 2, width, 6, CLOUD)
+        for x in range(screen.width):
+            for (y, high, long), color in ((hill, HILL), (near, NEAR_HILL)):
+                top = int(y + high * math.sin(x / long))
+                screen.fill(x, top, 1, screen.height - top, color)
 
     def bar(self, screen, x, y, width, height, color=None):
         """With rounded corners."""

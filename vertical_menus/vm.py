@@ -2862,7 +2862,7 @@ def risk_warn(menu):
     setname (saved_setting), the official files keep it. MiSTer also matches a section to the core's own name and takes
     everything before the last * as a prefix: such sections reach the as-is entries too. The scaler
     entries name their own mode (scaler_mode)"""
-    if not os.path.exists(INI): return
+    if not os.path.exists(INI) or arcade_on_hdmi(load_manifest()): return
     text = ini_read(); bad = scaler_risk(text)
     if not bad: return
     by = {}; cores = {}
@@ -2925,8 +2925,9 @@ def ini_sections(m, menu, setnames):
     if not os.path.exists(INI): say("  no MiSTer.ini found, scaler entries not added"); return
     m["ini"][menu] = setnames; ini_update(m)
     say(f"  MiSTer.ini: {len(setnames)} [setname] sections with vga_scaler=1 (between the vertical_menus markers)")
-    mode, k = scaler_mode(ini_read())
-    if not (k and 14.5 <= k <= 16.5) and ini_int(ini_values(ini_read(), *GENERAL_SECTIONS).get("direct_video")) != 1:
+    mode, k = scaler_mode(ini_read()); t = settings()["ticks"]
+    hdmi = arcade_on(t) and arcade_hdmi(t, m) and not arcade_cant(True)       # this Install turns it on after the menus
+    if not hdmi and not (k and 14.5 <= k <= 16.5) and ini_int(ini_values(ini_read(), *GENERAL_SECTIONS).get("direct_video")) != 1:
         say(f"  MiSTer.ini's video_mode is {f'about {k:.0f} kHz' if k else 'not set or not 15 kHz'}: a 15 kHz CRT can't show that, so the scaler sections use {mode[0]}")
 
 def ini_update(m):
@@ -2946,13 +2947,16 @@ def ini_update(m):
     own = text          # the user's file without our block: what Remove gives back, so what the backup holds
     names = m["ini"].get("cw", []) + m["ini"].get("ccw", []); blocks = []
     m["ini_added"] = ["", ""]; eol = CRLF if CRLF in text else LF
-    picture = arcade_picture(ini_values(text, "mister", "menu"))[0] if m.get("arcade", {}).get("on") else ""
-    if picture: blocks.append(arcade.ini_block(eol, picture))
+    v = ini_values(text, "mister", "menu"); hdmi = arcade_on_hdmi(m)
+    picture = arcade_picture(v, hdmi)[0] if m.get("arcade", {}).get("on") else ""
+    osd = arcade.OSD_ROTATE[m["arcade"]["menu"]] if hdmi and ini_int(v.get("osd_rotate")) not in (1, 2) else 0
+    if picture: blocks.append(arcade.ini_block(eol, picture, osd))
     if names:
         mode = "".join(eol + l for l in scaler_mode(text)[0])
         used_mode = scaler_mode(text)[0][0].split("=", 1)[1]
         lying = {new_setname(g["setname"], "cw") for g in games() if g["setname"] in AR_LYING and "+" in g["scaler_bits"]}
         ar = f"{eol}custom_aspect_ratio_1={lying_ar(used_mode)}"
+        if hdmi: mode = ""; ar = f"{eol}custom_aspect_ratio_1=3:4"      # an HDMI screen keeps its own mode, and its pixels are square
         blocks.append(eol.join([MARK_A] + [f"[{s}]{eol}vga_scaler=1{mode}{ar if s in lying else ''}" for s in dict.fromkeys(names)] + [MARK_B]))
     if blocks:
         body = text.rstrip(CRLF); tail = text[len(body):]
@@ -3387,23 +3391,44 @@ def arcade_setup():
     """MiSTer.ini's settings as the menu core ends up with them, TATE Arcade's own lines left out"""
     return ini_values(ini_read(), "mister", "menu") if os.path.exists(INI) else None
 
-def arcade_picture(v):
+def arcade_hdmi_ini():
+    """MiSTer.ini is set up for an HDMI screen: it names a mode that no CRT of 15 or 31 kHz shows, and nothing in it is there for a CRT"""
+    v = arcade_setup() or {}
+    crt = any(ini_int(v.get(x)) for x in ("forced_scandoubler", "vga_sog", "ypbpr", "menu_pal")) or v.get("vga_mode", "rgb").lower() not in ("", "rgb") or ini_int(v.get("fb_terminal")) == 2
+    mode = v.get("video_mode")
+    return bool(mode or ini_int(v.get("vga_scaler"))) and not is15(mode) and not is31(mode) and not crt
+
+def arcade_on_hdmi(m):
+    """TATE Arcade is on and its lines are those for an HDMI screen"""
+    return bool(m.get("arcade", {}).get("on") and m["arcade"].get("hdmi"))
+
+def arcade_hdmi(t=None, m=None):
+    """"Screen type": an HDMI screen turned on its side, or a CRT. As picked by hand; else as MiSTer.ini says, but one that is on for a CRT stays so,
+    and Scaler games mean a CRT: for an HDMI screen their sections have no 15 kHz mode"""
+    t = settings()["ticks"] if t is None else t
+    if "arcade_hdmi" in t: return bool(t["arcade_hdmi"])
+    a = (load_manifest() if m is None else m).get("arcade") or {}
+    return arcade_hdmi_ini() and bool(a.get("hdmi") if a.get("on") else not t.get("scaler"))
+
+def arcade_picture(v, hdmi=False):
     """(which picture of arcade.MENU_LINES the menu has with these settings, "") or ("", why TATE Arcade can't use it)"""
     if ini_int(v.get("direct_video")): return "", "Not with direct_video=1"
+    if hdmi: return "hdmi", ""
     if not ini_int(v.get("vga_scaler")): return "core", ""
     if is15(v.get("video_mode")): return "15", ""
     modes = [v.get("video_mode")] + [v[x] for x in MODES_50_60 if v.get(x) and ini_int(v.get("vsync_adjust"))]
     return ("31", "") if all(map(is31, modes)) else ("", "Not 15 or 31 kHz")
 
-def arcade_cant():
+def arcade_cant(hdmi=None):
     """why TATE Arcade can't show its picture on this MiSTer, in a few words ("": it can)"""
     v = arcade_setup()
     if v is None: return "No MiSTer.ini found"
     if arcade.old_menu_core(): return "Run update_all first"
-    return arcade_picture(v)[1]
+    return arcade_picture(v, arcade_hdmi() if hdmi is None else hdmi)[1]
 
-def arcade_doubt(rot):
+def arcade_doubt(rot, hdmi=None):
     """why a first Install leaves it off although it can run: it was tested on a 15 kHz CRT turned CW only ("": as tested)"""
+    if arcade_hdmi() if hdmi is None else hdmi: return "Not tested on HDMI yet"
     v = arcade_setup() or {}
     if rot != "cw": return "Only tested on a CW screen"
     if arcade_picture(v)[0] != "15": return "No 15 kHz screen is set up"
@@ -3439,7 +3464,7 @@ def arcade_part(up):
 
 def arcade_get(t):
     """what TATE Arcade needs, before Install changes anything. A failed download never stops Install: the menus work without it"""
-    if not arcade_on(t) or arcade_cant() or not (t.get("cw") or t.get("ccw")): return
+    if not arcade_on(t) or arcade_cant(arcade_hdmi(t)) or not (t.get("cw") or t.get("ccw")): return
     PROG.item("arcadeget"); PROG.step("Checking TATE Arcade")
     try: up = latest(timeout=8, connect=5)
     except Exception: up = None
@@ -3479,7 +3504,8 @@ def startup_read(): return open(STARTUP, "rb").read().decode("latin-1") if os.pa
 
 def arcade_apply(m, t):
     """TATE Arcade as ticked. The startup file comes first: with only its line in place MiSTer still starts as before"""
-    menu = arcade_menu(m, t); why = arcade_cant()
+    menu = arcade_menu(m, t); hdmi = arcade_hdmi(t, m); why = arcade_cant(hdmi)
+    if hdmi and not why and arcade.here() and not arcade.for_hdmi(): why = "HDMI needs a newer version of it, so Install has to be online"
     if not arcade_on(t) or why or not menu or not arcade.here():
         if arcade_on(t) and why: say(f"WARNING: TATE Arcade can't show its picture on this MiSTer, so it is off: {why}")
         return arcade_off(m)
@@ -3494,9 +3520,9 @@ def arcade_apply(m, t):
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n")
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + ("screen = hdmi\n" if hdmi else ""))
     was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old, arcade_sam_on(t))
-    m["arcade"] = {"on": True, "menu": menu, "made_startup": was.get("made_startup", old is None),
+    m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
     if new != old:
         record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
@@ -3539,7 +3565,7 @@ def arcade_switch(on):
     """the command line's "arcade on|off": the tick and the lines at once, for a MiSTer with no keyboard"""
     s = settings(); m = load_manifest(); t = dict(s["ticks"], arcade=on)
     if on:
-        why = arcade_cant() or ("" if arcade_menu(m, t) else "No TATE menu is installed: run rt-tate-setup.sh and press Install")
+        why = arcade_cant(arcade_hdmi(t, m)) or ("" if arcade_menu(m, t) else "No TATE menu is installed: run rt-tate-setup.sh and press Install")
         if why: raise SystemExit(f"TATE Arcade can't be turned on: {why}. Nothing was changed.")
         arcade_get(t)
         if not arcade.here(): raise SystemExit(1)
@@ -3861,7 +3887,7 @@ def status():
     ex = sorted(os.path.basename(p) for p in m["rbfs"] if os.path.basename(p).split("_")[0] in extra_cores())
     if ex: say("  additional functionality over the original hardware (adds a flip the board never had): " + ", ".join(ex))
     if m["hidden"]: say(f"_Arcade: {len(m['hidden'])} files/folders hidden")
-    if m.get("arcade", {}).get("on"): say("TATE Arcade: on, opens at power-on")
+    if m.get("arcade", {}).get("on"): say(f"TATE Arcade: on, opens at power-on, for {'an HDMI screen' if arcade_on_hdmi(m) else 'a CRT'}")
     if m.get("arcade", {}).get("on") and arcade.newer_mister(): say("  MiSTer {} is installed, TATE Arcade runs its own {}".format(*arcade.newer_mister()))
     tested = sum(1 for x in g if x["cw_source"] == "tested")
     say(f"data: {len(g)} vertical MRAs, {tested} photo-tested, {sum(1 for x in g if x['cw'] == 'unknown')} unknown")
@@ -3882,7 +3908,7 @@ def state(changes=True):
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
     out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
-    out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu")
+    out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu"); out["arcade_hdmi"] = arcade_on_hdmi(m)
     out["installed_at"] = m.get("installed_at", "")
     out["old_menus"] = any(x["installed"] for x in out["menus"].values()) and m.get("menus_rev") != MENUS_REV      # written by another version of the script, whose entries differ
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m

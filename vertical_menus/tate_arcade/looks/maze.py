@@ -1,5 +1,5 @@
 """Black with dots, and blue double walls around the picture."""
-from theme import Theme
+from theme import Theme, floor
 
 DOT, WALL = 0xFFB8A0, 0x2B3CFF
 
@@ -16,11 +16,12 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        for x in range(21, 220, 9):
-            screen.fill(x, 293, 2, 2, DOT)
-        for x in (8, 225):
-            screen.fill(x, 291, 7, 7, DOT)
-            screen.fill(x + 1, 290, 5, 9, DOT)
+        y = floor(screen)
+        for x in range(21, screen.width - 20, 9):
+            screen.fill(x, y + 3, 2, 2, DOT)
+        for x in (8, screen.width - 15):
+            screen.fill(x, y + 1, 7, 7, DOT)
+            screen.fill(x + 1, y, 5, 9, DOT)
 
     def frame(self, screen, x, y, width, height):
         """Two thin walls with round corners. The inner one touches the picture."""

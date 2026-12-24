@@ -25,13 +25,17 @@ MENU_LINES = {
     "core": ("vga_scaler=0", "direct_video=0"),                             # the menu core's own picture, 15 or 31 kHz as it is
     "15": ("vga_scaler=0", "forced_scandoubler=0", "direct_video=0"),       # a 15 kHz scaler picture: the menu core's 15 kHz takes its place
     "31": ("fb_size=1", "direct_video=0"),                                  # a 31 kHz scaler picture: used as it is
+    "hdmi": ("fb_size=1",),                                                 # an HDMI screen turned on its side: the user's own mode
 }
-_INI = re.compile(r"(?:\r?\n)*[ \t]*; >>> TATE Arcade[^\r\n]*(?:\r?\n(?:\[MiSTer\]|\[Menu\]|main=[^\r\n]*/MiSTer_kiosk|(?:fb_terminal|fb_size|vga_scaler|forced_scandoubler|direct_video)=\d))*"
+OSD_ROTATE = {"cw": 1, "ccw": 2}                 # MiSTer's own messages, also the bar while Start is held, upright on an HDMI screen turned that way
+_INI = re.compile(r"(?:\r?\n)*[ \t]*; >>> TATE Arcade[^\r\n]*(?:\r?\n(?:\[MiSTer\]|\[Menu\]|main=[^\r\n]*/MiSTer_kiosk|(?:fb_terminal|osd_rotate|fb_size|vga_scaler|forced_scandoubler|direct_video)=\d))*"
                   r"(?:\r?\n; <<< TATE Arcade[^\r\n]*)?")
 _LOST = re.compile(r"^main=[^\r\n]*/tate_arcade/MiSTer_kiosk(?:\r?\n|$)|^; <<< TATE Arcade[^\r\n]*(?:\r?\n|$)", re.M)      # a marker was deleted by hand
 
-def ini_block(eol, picture):
-    return eol.join((INI_A, "[MiSTer]", f"main={MAIN_PATH}", "fb_terminal=2", "[Menu]") + MENU_LINES[picture] + (INI_B,))
+def ini_block(eol, picture, osd=0):
+    """osd: the osd_rotate line to add, 0 for none"""
+    main = (f"main={MAIN_PATH}", f"fb_terminal={1 if picture == 'hdmi' else 2}") + ((f"osd_rotate={osd}",) if osd else ())
+    return eol.join((INI_A, "[MiSTer]") + main + ("[Menu]",) + MENU_LINES[picture] + (INI_B,))
 def ini_has(text): return bool(_INI.search(text) or _LOST.search(text))
 def ini_without(text): return _LOST.sub("", _INI.sub("", text))
 
@@ -93,6 +97,12 @@ def here():
         with open(MAIN, "rb") as f: whole = f.read(4) == b"\x7fELF"
         more = [os.path.join(DIR, *f.split("/")) for f in THEMED] if themed() else []
         return whole and themed() == imports("looks/neon.py", b"theme") and all(os.path.getsize(p) for p in programs() + more)
+    except OSError: return False
+
+def for_hdmi():
+    """the program here is one that can draw on an HDMI screen"""
+    try:
+        with open(os.path.join(DIR, "screen.py"), "rb") as f: return b"hdmi" in f.read()
     except OSError: return False
 
 def running():

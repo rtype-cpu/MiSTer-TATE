@@ -1,5 +1,5 @@
 """Brown and cream, with the three stripes of a 1970s cabinet."""
-from theme import Theme, stripes
+from theme import Theme, is_tall, stripes
 
 STRIPES = 0xF8C038, 0xF08C1E, 0xD04820
 
@@ -16,5 +16,5 @@ class Look(Theme):
 
     def paint(self, screen):
         screen.clear(self.back)
-        stripes(screen, 2, STRIPES, 5, 6)
-        stripes(screen, 294, STRIPES, 5, 6)
+        for y in (0, 623) if is_tall(screen) else (2, 294):
+            stripes(screen, y, STRIPES, 5, 6)

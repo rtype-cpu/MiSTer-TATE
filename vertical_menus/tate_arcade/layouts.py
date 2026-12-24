@@ -20,14 +20,16 @@ LONG_NAMES = {"ALL": "ALL GAMES", "SHMP": "SHOOTERS", "ACT": "ACTION", "PUZ": "P
 TILE_COLUMNS, TILE_WIDTH, TILE_HEIGHT, TILE_STEP_X, TILE_STEP_Y = 6, 34, 28, 38, 37
 
 
-def two_lines(title, chars=LINE_CHARS):
-    """Splits a long title at a space, so that the version in brackets stays readable."""
-    if len(title) <= chars:
-        return title, ""
-    cut = title.rfind(" ", 0, chars + 1)
-    if cut < 1:
-        cut = chars
-    return title[:cut], title[cut:].strip()[:chars]
+def split_lines(title, chars=LINE_CHARS, most=2):
+    """Splits a long title at spaces, so that the version in brackets stays readable. The last line is filled up."""
+    lines = []
+    while len(title) > chars and len(lines) < most - 1:
+        cut = title.rfind(" ", 0, chars + 1)
+        if cut < 1:
+            cut = chars
+        lines.append(title[:cut])
+        title = title[cut:].strip()
+    return lines + [title[:chars]]
 
 
 def plain(title):
@@ -40,9 +42,19 @@ def short(title, room):
     return title if len(title) <= room else title[:room - 2].rstrip() + ".."
 
 
+def squeeze(text, room, others=()):
+    """Cuts from the middle, or as near to it as leaves a difference from the others."""
+    def cut(text, end):
+        return text if len(text) <= room else text[:room - 2 - end] + ".." + text[len(text) - end:]
+    middle = (room - 2) // 2
+    ends = sorted(range(room - 1), key=lambda end: abs(end - middle))
+    return cut(text, next((end for end in ends if all(cut(text, end) != cut(other, end) for other in others)), middle))
+
+
 class Layout:
     """What all layouts share. A layout has to give page_size, list_page and move."""
     letter_columns = TILE_COLUMNS
+    name_chars = LINE_CHARS - 1
 
     def __init__(self, screen, theme, pictures):
         self.screen, self.theme, self.pictures = screen, theme, pictures
@@ -119,22 +131,38 @@ class Layout:
         self.wipe(LEFT, HEAD_Y, 88, 8)
         self.text(LEFT, HEAD_Y, "TATE ARCADE" if name == "ALL" else LONG_NAMES[name], self.theme.head)
 
-    def maker(self, game, room=LINE_CHARS):
-        return (game.year + " " + game.maker.upper()).strip()[:room]
+    def left_out(self, room):
+        """What the name in the list leaves out, when the game beside it has the same name there."""
+        title, chars = self.games[self.selected].title, self.name_chars
+        beside = self.games[max(0, self.selected - 1):self.selected + 2]
+        alike = [game.title for game in beside if short(game.title, chars) == short(title, chars)]
+        if len(alike) < 2:
+            return ""
+        one_name = len(set(map(plain, alike))) == 1
+
+        def rest(title):
+            name = plain(title)
+            return title.upper()[len(name) if one_name else name.rfind(" ", 0, chars - 1) + 1:].strip()
+        return squeeze(rest(title), room, [rest(other) for other in alike if other != title])
+
+    def about(self, room):
+        """Year and maker, or what tells the chosen game from the one beside it."""
+        game = self.games[self.selected]
+        return self.left_out(room) or (game.year + " " + game.maker.upper()).strip()[:room]
 
     def info(self, y):
-        """Year, maker and players on one line."""
+        """What there is to say about the chosen game, and its players, on one line."""
         game = self.games[self.selected]
         players = game.players and game.players + "P"
         self.wipe(LEFT, y, INNER, 8)
-        self.text(LEFT, y, self.maker(game, LINE_CHARS - len(players) - 1), self.theme.info, self.behind)
+        self.text(LEFT, y, self.about(LINE_CHARS - len(players) - 1), self.theme.info, self.behind)
         self.right(y, players, self.theme.info, self.behind)
 
     def info_centered(self, y, color):
         game = self.games[self.selected]
         self.wipe(LEFT, y, INNER, 8)
         players = "  " + game.players + "P" if game.players else ""
-        self.screen.center(y, self.maker(game, LINE_CHARS - len(players)) + players, color, self.behind)
+        self.screen.center(y, self.about(LINE_CHARS - len(players)) + players, color, self.behind)
 
     # Pictures
 
@@ -184,7 +212,7 @@ class Layout:
         self.tile(x, y, TILE_WIDTH, TILE_HEIGHT, letter, selected, self.theme.text if letter in first else self.theme.faint, 2)
 
     def message(self, heading, text):
-        self.notice(118, 74, heading, 36, two_lines(text.upper(), LINE_CHARS - 2), 12)
+        self.notice(118, 74, heading, 36, split_lines(text.upper(), LINE_CHARS - 2), 12)
 
     def question(self, heading, lines):
         self.notice(104, 40 + 14 * len(lines), heading, 38, lines, 14)
@@ -200,6 +228,14 @@ class Layout:
 
 class Paged(Layout):
     """A page of games that stays while the stick moves in it."""
+
+    @property
+    def name_width(self):
+        return 97 if self.picture_place and self.pictures.zip else INNER
+
+    @property
+    def name_chars(self):
+        return (self.name_width - 1) // 8
 
     def games_on_page(self):
         start = self.selected // self.page_size * self.page_size
@@ -234,14 +270,17 @@ class List(Paged):
             self.framed_picture()
 
     def game_row(self, index):
-        width = 97 if self.pictures.zip else INNER
-        self.row(LEFT, 58 + index % self.page_size * ROW_STEP, width,
-                 short(self.games[index].title, (width - 1) // 8), index == self.selected)
+        self.row(LEFT, 58 + index % self.page_size * ROW_STEP, self.name_width,
+                 short(self.games[index].title, self.name_chars), index == self.selected)
+
+    def left_out(self, room):
+        """Nothing: the whole title is below the names."""
+        return ""
 
     def details(self):
         self.count()
         self.wipe(LEFT, 229, INNER, 19)
-        for line, text in enumerate(two_lines(self.games[self.selected].title.upper())):
+        for line, text in enumerate(split_lines(self.games[self.selected].title.upper())):
             self.text(LEFT, 229 + line * 11, text, self.theme.title, self.behind)
         self.info(253)
 
@@ -250,15 +289,22 @@ class Numbers(Paged):
     """A numbered list like an x-in-1 board's. No pictures, so the names have more room."""
     page_size = 13
 
+    @property
+    def digits(self):
+        return max(3, len(str(len(self.games))))
+
+    @property
+    def name_chars(self):
+        return LINE_CHARS - 2 - self.digits
+
     def heading(self):
         self.tab_line()
         self.head_right("%d IN 1" % len(self.games))
 
     def game_row(self, index):
         y, chosen = 55 + index % self.page_size * ROW_STEP, index == self.selected
-        number = "%0*d" % (max(3, len(str(len(self.games)))), index + 1)
-        names = len(number) + 1
-        self.row(LEFT, y, INNER, " " * names + short(self.games[index].title, LINE_CHARS - 1 - names), chosen)
+        number = "%0*d" % (self.digits, index + 1)
+        self.row(LEFT, y, INNER, " " * (self.digits + 1) + short(self.games[index].title, self.name_chars), chosen)
         self.text(LEFT + 1, y + 3, number, *self.row_colors(chosen, self.theme.title))
 
     def details(self):
@@ -289,15 +335,17 @@ class Letters(Paged):
             self.framed_picture()
 
     def game_row(self, index):
-        width = 97 if self.pictures.zip else INNER
-        self.row(LEFT, 98 + index % self.page_size * ROW_STEP, width,
-                 short(self.games[index].title, (width - 1) // 8), index == self.selected)
+        self.row(LEFT, 98 + index % self.page_size * ROW_STEP, self.name_width,
+                 short(self.games[index].title, self.name_chars), index == self.selected)
 
     def details(self):
         game = self.games[self.selected]
         self.wipe(LEFT, 240, 96, 20)
-        self.text(LEFT, 240, (game.year + " " + (game.players and game.players + "P")).strip(), self.theme.info, self.behind)
-        self.text(LEFT, 252, game.maker.upper()[:12], self.theme.info, self.behind)
+        rest = self.left_out(24)
+        lines = (rest[:12], rest[12:]) if rest else (
+            (game.year + " " + (game.players and game.players + "P")).strip(), game.maker.upper()[:12])
+        for line, text in enumerate(lines):
+            self.text(LEFT, 240 + line * 12, text, self.theme.info, self.behind)
 
 
 class Centered(Layout):
@@ -336,11 +384,12 @@ class Showcase(Centered):
         self.count()
         self.info_centered(207, self.theme.info)
         for step in (-1, 0, 1):
-            self.row(LEFT, 218 + (step + 1) * ROW_STEP, INNER, short(self.near(step), 27), step == 0, True)
+            self.row(LEFT, 218 + (step + 1) * ROW_STEP, INNER, short(self.near(step), self.name_chars), step == 0, True)
 
 
 class Marquee(Centered):
-    """One game at a time on a lit sign. No pictures."""
+    """One game at a time on a lit sign, with its whole name. No pictures."""
+    name_chars = 4 * 13
     SIGN_Y, SIGN_HEIGHT = 80, 90
 
     def paint(self):
@@ -366,7 +415,10 @@ class Marquee(Centered):
             self.wipe(LEFT, y, INNER, 8)
             s.center(y, short(self.near(step), LINE_CHARS), mix(t.text, t.back, fade), self.behind)
         self.wipe(10, self.SIGN_Y + 6, 220, self.SIGN_HEIGHT - 12)
-        lines = [line for line in two_lines(plain(self.games[self.selected].title), 13) if line]
+        name = plain(self.games[self.selected].title)
+        lines = split_lines(name, 13, 4)
+        if not name.endswith(lines[-1]):
+            lines[-1] = lines[-1][:11].rstrip() + ".."
         y = self.SIGN_Y + self.SIGN_HEIGHT // 2 + 1 - 9 * len(lines)
         for index, line in enumerate(lines):
             x = (WIDTH - len(line) * 16) // 2
@@ -398,7 +450,7 @@ class CloseUp(Centered):
         if picture:
             s.double_image(*picture, [mix(color, self.theme.back, self.SHADE) for color in picture[0]], self.TOP, self.BOTTOM)
         else:
-            s.restore(self.empty)
+            s.clear(self.theme.back)
             s.center(116, "NO PICTURE", self.theme.info)
         self.edges()
         self.page = s.copy()
@@ -408,7 +460,7 @@ class CloseUp(Centered):
     def around(self):
         self.count()
         for step in range(-2, 3):
-            self.row(LEFT, 208 + (step + 2) * 14, INNER, short(self.near(step), 27), step == 0)
+            self.row(LEFT, 208 + (step + 2) * 14, INNER, short(self.near(step), self.name_chars), step == 0)
         self.info(282)
 
 

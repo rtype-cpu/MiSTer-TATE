@@ -1478,7 +1478,7 @@ PICK_HELP = {      # each layout and theme: its short line, then the help below 
     "numbers": ("A numbered list", "- like an x-in-1 board\n- longer names, no pictures"),
     "marquee": ("One name on a lit sign", "- no pictures\n- slow in a long list"),
     "closeup": ("The picture fills the screen", "- full names below\n- pictures at twice the size"),
-    "neon": ("Violet, cyan and pink", "- the default"), "sunset": ("Purple sky, striped sun", ""), "playtime": ("Bright, for children", "- sky, clouds and hills"),
+    "neon": ("Violet, cyan and pink", "- the default"), "sunset": ("Purple sky, striped sun", ""), "playtime": ("Bright, for children", "- sky, a cloud and hills"),
     "seventies": ("Brown with three stripes", ""), "cellophane": ("White, red and green", "- like early space shooters"), "maze": ("Black with blue walls", "")}
 NEED_PICTURES = ("showcase", "closeup")
 
@@ -1492,7 +1492,7 @@ def pick_screen(scr, st, checks, cnt, key):
         if not b: checks[key] = it
         return True
     XS.update({k: PICK_HELP[k][0] for k in names})
-    try: list_screen(scr, st, checks, cnt, list(names), ["Back"], NAMES[key], act, xl, xd)
+    try: list_screen(scr, st, checks, cnt, list(names), ["Back"], NAMES[key], act, xl, xd, focus0=list(names).index(checks[key]))
     finally:
         for k in names: XS.pop(k, None)
 

@@ -12,6 +12,7 @@ class Look(Theme):
     tile = 0x10186C
     faint = 0x6470D0
     sign = WALL, 0x0A1050
+    frame_color = WALL
 
     def paint(self, screen):
         screen.clear(self.back)

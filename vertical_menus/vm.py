@@ -1223,7 +1223,8 @@ def no_roms():
 def core_files(ours=()):
     """the .rbf files in _Arcade/cores, lower case; None when there are none or it can't be read (then no game is judged by its core).
     ours: file names (lower case) to leave out: the cores we copied, which the running Install may take out again"""
-    try: out = [e.name.lower() for e in os.scandir(os.path.join(ARC, "cores")) if e.name.lower().endswith(".rbf") and not e.is_dir(follow_symlinks=False)]
+    try: out = [e.name.lower() for e in os.scandir(os.path.join(ARC, "cores")) if e.name.lower().endswith(".rbf") and not e.is_dir(follow_symlinks=False)
+                and not (e.is_symlink() and not os.path.exists(e.path))]        # a link whose core is gone (an author's newer file has another name) is no core
     except OSError: return None
     return [f for f in out if f not in ours] or None
 
@@ -1860,7 +1861,7 @@ CORE_BUTTONS = {
 CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
 COIN_NAMES = {"coin", "coin1", "coin1p", "coina", "coinl", "coinleft"}      # as written in the lists, without spaces and brackets
 START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "p1starta", "1pstart"}
-OPERATOR = re.compile(r"pause|core credits|service|^(rack |do |select )?tests?\b|^advance$|^auto up$|high score reset|cheat|kill player|(fast|slow) scroll|^tilt$|^ss$|save ?states?|save/load", re.I)
+OPERATOR = re.compile(r"pause|core credits|service|^(rack |do |select )?tests?\b|^advance$|^auto up$|(high score|hs) reset|^key out$|cheat|kill player|(fast|slow) scroll|^tilt$|^ss$|save ?states?|save/load", re.I)
 NOT_PLAY = re.compile(r"(?<!can/)(?<!ball )start|coin|credit|\bplayer\b|^p\d$|^unused$", re.I)      # with OPERATOR: the inputs that aren't pressed in play
 FACE = ["A", "B", "X", "Y"]; SHOULDER = ["R", "L", "R2", "L2", "R3", "L3"]
 DIAMOND = {"up": "X", "down": "B", "bottom": "B", "left": "Y", "right": "A"}      # where the four buttons are on a pad
@@ -2064,7 +2065,8 @@ def remove_cores(m, keep=()):
 # _RodimusCores/cores). games.csv names such an MRA from _Arcade: ../_RodimusCores/_Arcade/<file>. The MiSTer looks for
 # an MRA's core in <its top folder>/cores, and a menu's cores folder is a link to _Arcade/cores, so Install puts a link to
 # each core these games need into _Arcade/cores (only where no core there answers to the <rbf>), made again at each Install
-# so it follows the author's newest file, and taken out with the menus.
+# so it follows the author's newest file, and taken out with the menus. Seven of the cores have the name of an official one
+# (Galaxian, Pacman): games.csv gives those a name of their own (core and rbf Rodimus-Galaxian), and link and entry use it.
 def author_root(rel):
     """"../_Top/_Arcade" for an MRA path (or folder) in an author's own top folder, else None"""
     x = rel.replace(os.sep, "/").split("/")
@@ -2089,10 +2091,10 @@ def author_links(m, menu):
     for g in games():
         root = author_root(g["mra"])
         if not root: continue
-        src = src_path(g["mra"]); rbf = g.get("rbf") or (mra_tag(read_text(src), "rbf") if src else "") or g["core"]
+        src = src_path(g["mra"]); theirs = (mra_tag(read_text(src), "rbf") if src else "") or g["core"]; rbf = g.get("rbf") or theirs
         if not rbf or (others and have_core(rbf, others)): continue      # a core in _Arcade/cores answers to it: the MiSTer takes that one
-        f = author_core(root.split("/")[1], rbf)
-        if f: want[os.path.join(ac, f)] = os.path.join("..", "..", root.split("/")[1], "cores", f)
+        f = author_core(root.split("/")[1], theirs)
+        if f: want[os.path.join(ac, rbf + f[len(theirs):])] = os.path.join("..", "..", root.split("/")[1], "cores", f)
     m.setdefault("linkused", {})[menu] = sorted(want)
     author_links_settle(m, want)
 
@@ -2469,7 +2471,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     PROG.total += len(todo) + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
     PROG.step(f"{M}: placing alternate versions"); entries, hid, fall = keep_fallbacks(m, d, astore, entries)     # games with no main version: one copy in the list
     if noalt: cnt["althid"], cnt["altfall"] = hid, fall
-    def own(g): return bool(g.get("rbf") or g.get("modcore") or g.get("gfixed") or g["mra"].startswith("@own/"))     # needs a modified core or one of our MRAs
+    def own(g): return bool((g.get("rbf") and not author_root(g["mra"])) or g.get("modcore") or g.get("gfixed") or g["mra"].startswith("@own/"))     # needs a modified core or one of our MRAs
     vis = [(g, how) for dst, g, how in entries if not (noalt and dst.startswith(astore + os.sep))]      # the hidden alternates don't count
     cnt["upright"] = sum(1 for g, how in vis if how == "as-is" and not own(g)); cnt["custom"] = sum(1 for g, _ in vis if own(g))
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
@@ -3146,7 +3148,7 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("Gm0rk/Gm0rkCores", "Gm0rkCores", "Gm0rk", 13, 13, 6, "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"),
     ("jlrh/jlrh-misterfpga-db", "jlrh", "jlrh", 3, 11, 47, "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"),
     ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip"),
-    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 11, 11, 60, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
+    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 146, 144, 60, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip")]
 AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
 
 def auth_text(a):

@@ -1467,6 +1467,12 @@ def gfix_waiting(g, r, src, menu, scaler):
     f = r or next((x for x in game_fixes(True) if not x.get("crt_verified") and x.get("type") not in GFIX_DROP and gfix_entry(x) == g["mra"]), None)
     return bool(f) and place(g, menu, scaler) in ("link", "osd", "dip", "nvram", "scaler") and gfix_dead(f, src, g, menu, scaler)
 
+def gfix_built(f, data):
+    """write an MRA made here. The menu's background checks come here too, so this never makes the script's own folder again once Remove took it"""
+    try: os.mkdir(GFIX_BUILT)
+    except FileExistsError: pass
+    out = os.path.join(GFIX_BUILT, f["id"] + ".mra"); put_atomic(out, data); return out
+
 def gfix_file(f, official):
     """our fixed MRA (an rbf_swap copy is written now), or None"""
     if f["type"] == "replace_file":
@@ -1475,17 +1481,13 @@ def gfix_file(f, official):
         t = open(official, "rb").read().decode("latin-1")     # byte for byte
         data, n = sub1(r"<rbf>\s*" + re.escape(f["from_rbf"]) + r"\s*</rbf>", "<rbf>" + f["to_rbf"] + "</rbf>", t)
         if not n: return None
-        out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-        os.makedirs(GFIX_BUILT, exist_ok=True); put_atomic(out, data.encode("latin-1"))
-        return out
+        return gfix_built(f, data.encode("latin-1"))
     if f["type"] == "add_switches" and official and os.path.isfile(official):     # an empty <switches></switches>: the block its siblings have
         t = open(official, "rb").read().decode("latin-1")
         blk = open(os.path.join(GFIX, f["fix_file"]), "rb").read().decode("latin-1").strip()
         data, n = sub1(r"<switches>\s*</switches>|<switches\s*/>", lambda m: blk, t)
         if not n: return None
-        out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-        os.makedirs(GFIX_BUILT, exist_ok=True); put_atomic(out, data.encode("latin-1"))
-        return out
+        return gfix_built(f, data.encode("latin-1"))
     return None
 
 def _musicbal_decrypt(rom):
@@ -1526,9 +1528,7 @@ def derive_patch(f, official):
     text = text.replace(d["insert_before"], blk + d["insert_before"], 1)
     raw = text.encode("utf-8")
     if f.get("derived_md5") and md5_bytes(raw) != f["derived_md5"]: return None, "the made MRA differs from the tested one (md5)"
-    out = os.path.join(GFIX_BUILT, f["id"] + ".mra")
-    os.makedirs(GFIX_BUILT, exist_ok=True); put_atomic(out, raw)     # like an rbf_swap copy
-    return out, None
+    return gfix_built(f, raw), None
 
 def gfix_state(f, on=True, core="", ours=()):
     """(state, why, the MRA the menu should use: None = the game's own source)"""
@@ -3236,7 +3236,8 @@ def uninstall(parts):
             say(f"Save backups kept in {os.path.relpath(keep, ROOT)}")
         for f in ("rt-tate-setup.sh", "mister-tate.sh", "vertical_menus.sh"):
             if os.path.isfile(os.path.join(scripts, f)): os.remove(os.path.join(scripts, f))
-        shutil.rmtree(HERE, ignore_errors=True)
+        end = time.monotonic() + 10       # the menu's background checks can still write in it: once it is gone they can't make it again (gfix_built)
+        while os.path.isdir(HERE) and time.monotonic() < end: shutil.rmtree(HERE, ignore_errors=True)
         say("Scripts: removed rt-tate-setup.sh and Scripts/vertical_menus")
 
 def remove(menu):

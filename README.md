@@ -68,6 +68,8 @@ For a game that has none there, the MiSTer takes a picture itself the first time
 theme works in every layout. In the *Letters* layout, left and right change the letter in place of the type of game.
 Press Install to apply a change. Players can't change either from the list.
 
+![The six layouts, each in the six themes](docs/tate-arcade-themes.png)
+
 **Set up the controls first.** An arcade stick or control board has to be set up in MiSTer's own menu
 (*Define joystick buttons*) before TATE Arcade can use it. Standard gamepads work without that.
 

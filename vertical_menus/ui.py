@@ -226,7 +226,7 @@ def arcade_rows(on, only=False):
     if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off after a restart", "- MiSTer's own menu is back", {"gap": .5}]
     have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = ["- pictures come a bit later"] if have < want else []
     if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens " + ("when this script closes" if A.list_lost() else "after a restart")] + pictures + later_rows() + [{"gap": .5}]
-    return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + pictures + later_rows() + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
+    return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + ["- on HDMI: set Screen type"] * V.arcade_auto() + pictures + later_rows() + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
             "- press Esc on a keyboard", "- answer Y: MiSTer's menu"] + ["- it has no TATE folder"] * only + ["- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
 
 def later_rows():
@@ -710,7 +710,7 @@ def describe(key, st, checks, cnt):
                   + ("\n- the menus stay as they are" if st.get("hand_menus") else ""),
         "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
         "mode": mode_help(mode_of(checks), st, checks),
-        "arcade_hdmi": "- direct_video=1 is on:\n  drawn as for a CRT" if V.arcade_direct() else "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected" + ("\n- converter: found by itself" if V.arcade_direct_auto() else ""),
+        "arcade_hdmi": "- direct_video=1 is on:\n  drawn as for a CRT" if V.arcade_direct() else "- Auto: made for a CRT,\n  stretched on HDMI\n- press A for HDMI\n\x02- HDMI: no CRT connected" if auto_screen(checks) else "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected" + ("\n- converter: found by itself" if V.arcade_direct_auto() else ""),
         "arcade_attract": ("\x02- needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of this screen\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
         "arcade_attract_start": f"- time untouched at the list\n- any button starts it over\n- {each_value('arcade_attract_start')}",
         "arcade_attract_change": f"- SAM uses 3 minutes too\n- {each_value('arcade_attract_change')}",
@@ -834,10 +834,12 @@ def missing_list(checks):
 def auto_hdmi(checks): return checks["hdmi_ini"] and not checks["scaler"]      # as V.arcade_hdmi picks it while TATE Arcade is off
 def auto_hdmi_now(checks): return V.arcade_hdmi({"scaler": checks["scaler"]})     # and as it is installed now
 
+def auto_screen(checks): return checks["open_screen"] and not checks["hand_type"]
+
 def ticks_of(checks):
     t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "arcade", "arcade_only", "arcade_all", "arcade_pics")}
     t.update({k: checks[k] for k in (*A.PICKS, *A.ATTRACT)}, hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
-    if checks["arcade_hdmi"] != auto_hdmi(checks) or checks["arcade_hdmi"] != auto_hdmi_now(checks): t["arcade_hdmi"] = checks["arcade_hdmi"]       # only a pick that MiSTer.ini doesn't give by itself
+    if checks["hand_type"] or checks["arcade_hdmi"] != auto_hdmi(checks) or checks["arcade_hdmi"] != auto_hdmi_now(checks): t["arcade_hdmi"] = checks["arcade_hdmi"]       # only a pick by hand, or one that MiSTer.ini doesn't give by itself
     return {"ticks": t, "organize": list(ORDER) if checks["organize"] else [], "names": dict(checks["names"]), "authors": sorted(checks["authors"])}
 
 def init_checks(st):
@@ -847,7 +849,7 @@ def init_checks(st):
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "names": dict(s.get("names") or V.DIRS),
-              "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_only": s.get("arcade_only", False), "arcade_pics": V.arcade_pics_on(), "arcade_hdmi": V.arcade_hdmi(), "hdmi_ini": V.arcade_hdmi_ini(),
+              "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_only": s.get("arcade_only", False), "arcade_pics": V.arcade_pics_on(), "arcade_hdmi": V.arcade_hdmi(), "hdmi_ini": V.arcade_hdmi_ini(kept=V.arcade_on_hdmi(V.load_manifest())), "hand_type": "arcade_hdmi" in V.settings()["ticks"], "open_screen": V.arcade_auto(),
               "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), **{k: V.arcade_pick(k) for k in A.PICKS}, **{k: V.arcade_attract(k) for k in A.ATTRACT}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
@@ -975,7 +977,7 @@ def status_line(st, checks):
 SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
 HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}     # a help line starting with \x01 is green, \x02 yellow
 
-def screen_type(hdmi): return "Direct" if V.arcade_direct() else "HDMI" if hdmi else "CRT"
+def screen_type(hdmi, auto=False): return "Direct" if V.arcade_direct() else "HDMI" if hdmi else "Auto" if auto else "CRT"
 
 def line_value(it, st, checks, g):
     """the number (or word) in front of a line's button"""
@@ -985,7 +987,7 @@ def line_value(it, st, checks, g):
     if it in TIMERS: return minutes(checks[it])
     if it == "arcade_all": return "all" if checks[it] else "main"
     if it in A.PICKS: return A.PICKS[it][checks[it]]
-    if it == "arcade_hdmi": return screen_type(checks[it])
+    if it == "arcade_hdmi": return screen_type(checks[it], auto_screen(checks))
     if it == "sam": return "Missing" if sam_ver() == "none" else "Found"      # green when it reads a game list, red when too old
     return ""
 
@@ -1188,7 +1190,6 @@ def do_install(scr, checks, st):
     """True once installed (False: nothing to do, cancelled or failed)"""
     while True:
         sm = st["state"]["menus"]
-        if not ask_screen(scr, st, checks): return False
         t = ticks_of(checks)
         gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
         busy(scr, "Reading...")             # at once (reading the settings files takes a moment): a second press waits for the question
@@ -1220,14 +1221,6 @@ def do_install(scr, checks, st):
         if ok: return True
         forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
         if not again: return False
-
-def ask_screen(scr, st, checks):
-    """a first Install with TATE Arcade, and MiSTer.ini doesn't tell a CRT from an HDMI screen: which one it is. False: back"""
-    if not checks["arcade"] or not st["state"].get("first_run") or st.get("screen_named") or not V.arcade_screen_open(checks): return True
-    pick = page(scr, "Which screen?", [{"h": "CRT"}, "- on the VGA or analog port", {"gap": .5}, {"h": "HDMI"}, "- a screen turned on its side", "- new: test and report", {"gap": .5}, {"h": "TO CHANGE IT"}, "- Options, TATE Arcade", "- Screen type, then Install"], ["CRT", "HDMI"], back="back")
-    if pick not in (0, 1): return False
-    checks["arcade_hdmi"] = st["hdmi"] = pick == 1; st["cant"] = V.arcade_cant(st["hdmi"]); st["screen_named"] = True
-    return True
 
 def ask_only(scr, st, checks):
     """before the menu folders go: what goes, what stays, how to get them back"""
@@ -1291,7 +1284,7 @@ def status_rows(st, checks):
     if any(sc): rows.append(("MiSTer.ini block", "OK" if ini_block_ok() else "check", OKC if ini_block_ok() else BADC))
     on = bool(s.get("arcade")); rows += [("#", "TATE ARCADE", None), ("Front end", "on" if on else "off", OKC if on else None)]
     if on:
-        new = A.newer_mister(); why = V.arcade_cant(); rows.append(("Screen type", screen_type(s.get("arcade_hdmi")), None))
+        new = A.newer_mister(); why = V.arcade_cant(); rows.append(("Screen type", screen_type(s.get("arcade_hdmi"), V.arcade_auto()), None))
         rows.append(("Its MiSTer program", "older" if new else "OK", WARNC if new else OKC))
         if new: rows += [("- MiSTer is now", new[0], None), ("- TATE Arcade runs", new[1], None)]
         if why: rows.append(("- " + why, "", BADC))
@@ -1633,9 +1626,8 @@ def group_act(scr, st, checks, cnt, it):
     elif it in TIMERS: values = A.ATTRACT[it][1]; checks[it] = values[(values.index(checks[it]) + 1) % len(values)]
     elif not greyed(it, "", st, checks):
         checks[it] = not checks[it]
-        if it == "arcade_hdmi": st["hand_type"] = True
-        if it == "scaler" and not st.get("hand_type") and not st["state"].get("arcade") and "arcade_hdmi" not in V.settings()["ticks"]: checks["arcade_hdmi"] = auto_hdmi(checks)
-        if it == "arcade_hdmi": st["screen_named"] = True
+        if it == "arcade_hdmi": checks["hand_type"] = True
+        if it == "scaler" and not checks["hand_type"] and not st["state"].get("arcade"): checks["arcade_hdmi"] = auto_hdmi(checks)
         if it in ("arcade_hdmi", "scaler"): st["hdmi"] = checks["arcade_hdmi"]; st["cant"] = V.arcade_cant(st["hdmi"])
         if it == "romcheck" and checks[it] and scanned(checks) is None: scan_roms(scr, checks)
 

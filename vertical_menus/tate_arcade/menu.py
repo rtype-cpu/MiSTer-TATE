@@ -22,6 +22,7 @@ UNLOCK = "/tmp/kiosk_unlock"
 LAST_GAME = "/tmp/kiosk_last_game"
 SETTINGS = "/tmp/kiosk_settings"            # the settings of the list that runs, for the setup script
 TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the picture of the game named in it
+HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an HDMI screen answers, else "0"
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
@@ -171,6 +172,7 @@ class Menu:
             f.write(self.settings)
         pictures = Pictures(HERE, config.getboolean("pictures", True))
         self.hdmi = config.get("screen", "crt") == "hdmi"
+        self.hdmi_too = config.getboolean("hdmi_too", False)        # drawn for a CRT, but the picture may be watched on HDMI
         self.screen = Screen(config.get("rotate", "cw"), self.hdmi)
         self.may_change = config.getboolean("direct_video_auto", False)     # MiSTer picks direct video or not each time it loads a core
         self.direct = ""                    # what it picked for this visit
@@ -348,6 +350,9 @@ class Menu:
         if self.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(path)
+        elif self.hdmi_too and read(HDMI_SCREEN) == "1":
+            with open(TURNED_GAME, "w") as f:
+                f.write(path + ("\n1" if self.screen.clockwise else "\n2"))
         sent = send("load_core " + path)
         deadline = time.monotonic() + (timeout if sent else 0)
         core = ""

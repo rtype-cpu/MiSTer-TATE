@@ -71,7 +71,7 @@ vertical games.
 
 A new Install turns it on, CW or CCW, when TATE Arcade can run with the settings in `MiSTer.ini` and there are ROMs on
 the MiSTer. Otherwise it stays off, and the *Mode* page says why. When `MiSTer.ini` doesn't show whether the screen is
-a CRT or an HDMI screen, the first Install asks. Updating this script never turns it on by itself.
+a CRT or an HDMI screen, the list is drawn for a CRT: it shows on both, on HDMI stretched. Updating this script never turns it on by itself.
 
 A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. A 15 kHz setup always stays
 at 15 kHz.

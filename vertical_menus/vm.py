@@ -2826,9 +2826,11 @@ def risk_warn(menu):
     """the user's own risky sections, each with its games by name. A section named after a game: our entries get their own
     setname (saved_setting), the official files keep it. MiSTer also matches a section to the core's own name and takes
     everything before the last * as a prefix: such sections reach the as-is entries too. The scaler
-    entries name their own mode (scaler_mode)"""
+    entries name their own mode (scaler_mode). With TATE Arcade on, its screen is one that shows what [MiSTer] sends"""
     if not os.path.exists(INI) or arcade_on_hdmi(load_manifest()): return
-    text = ini_read(); bad = scaler_risk(text)
+    picture = arcade_picture(arcade_setup(), arcade_hdmi())[0] if arcade_on() else ""
+    if picture == "hdmi": return
+    text = ini_read(); bad = [s for s in scaler_risk(text) if picture != "31" or s.lower() != "mister"]
     if not bad: return
     by = {}; cores = {}
     for g in games():
@@ -3373,22 +3375,25 @@ def arcade_setup():
     """MiSTer.ini's settings as the menu core ends up with them, TATE Arcade's own lines left out"""
     return ini_values(ini_read(), "mister", "menu") if os.path.exists(INI) else None
 
-def arcade_hdmi_ini():
-    """MiSTer.ini is set up for an HDMI screen: it names a mode that no CRT of 15 or 31 kHz shows, and nothing in it is there for a CRT"""
+def arcade_hdmi_ini(kept=False):
+    """MiSTer.ini is set up for an HDMI screen: it sends all outputs a mode that no CRT of 15 or 31 kHz shows, and nothing in it is
+    there for a CRT. kept: so it was picked before, and a mode for the HDMI output alone is enough"""
     v = arcade_setup() or {}
     if ini_int(v.get("direct_video")) == 1: return False
     mode = v.get("video_mode")
-    return bool(mode or ini_int(v.get("vga_scaler"))) and not is15(mode) and not is31(mode) and not crt_named(v)
+    return bool(ini_int(v.get("vga_scaler")) or kept and mode) and not is15(mode) and not is31(mode) and not crt_named(v)
 
 def crt_named(v):
     """these settings have one that is only there for a CRT"""
     return any(ini_int(v.get(x)) for x in ("forced_scandoubler", "vga_sog", "ypbpr", "menu_pal")) or v.get("vga_mode", "rgb").lower() not in ("", "rgb") or ini_int(v.get("fb_terminal")) == 2
 
-def arcade_screen_open(t):
-    """MiSTer.ini doesn't say which screen is used: without vga_scaler a CRT gets the core's own picture and an HDMI screen the
-    scaler's, whatever video_mode says. A list drawn for HDMI can't be seen on that CRT"""
-    v = arcade_setup()
-    return v is not None and not (ini_int(v.get("direct_video")) == 1 or ini_int(v.get("vga_scaler")) or crt_named(v) or t.get("scaler"))
+def arcade_auto(t=None, m=None):
+    """MiSTer.ini doesn't say which screen is used, and nobody picked one: without vga_scaler a CRT gets the core's own picture and an
+    HDMI screen the scaler's. The list for a CRT shows on both, one for HDMI not on the CRT. MiSTer_kiosk tells whether an HDMI
+    screen answers, and then the games stay unrotated there: a CRT never gets what the scaler turns. Not when it was on for a CRT
+    before there was this choice"""
+    t = settings()["ticks"] if t is None else t; v = arcade_setup(); was = (load_manifest() if m is None else m).get("arcade") or {}
+    return v is not None and "arcade_hdmi" not in t and was.get("auto", not was.get("on")) and not (arcade_direct() or ini_int(v.get("vga_scaler")) or crt_named(v) or arcade_hdmi(t, m))
 
 def arcade_direct():
     """MiSTer's menu goes out with direct_video=1"""
@@ -3409,7 +3414,7 @@ def arcade_hdmi(t=None, m=None):
     if arcade_direct(): return False        # drawn as on a CRT: the picture has the same size
     if "arcade_hdmi" in t: return bool(t["arcade_hdmi"])
     a = (load_manifest() if m is None else m).get("arcade") or {}
-    return arcade_hdmi_ini() and bool(a.get("hdmi") if a.get("on") else not t.get("scaler"))
+    return bool(a.get("hdmi")) and arcade_hdmi_ini(True) if a.get("on") else arcade_hdmi_ini() and not t.get("scaler")
 
 def arcade_picture(v, hdmi=False):
     """(which picture of arcade.MENU_LINES the menu has with these settings, "") or ("", why TATE Arcade can't use it)"""
@@ -3560,12 +3565,12 @@ def arcade_apply(m, t):
     if arcade_attract("arcade_attract", t):
         if arcade.attracts(): attract = "".join(f"{k[7:]} = {yes(v) if isinstance(v, bool) else v}\n" for k in arcade.ATTRACT for v in [arcade_attract(k, t)])
         else: say("WARNING: Attract mode waits for the new TATE Arcade: Install again later")
-    arcade.pictures_stop()
+    arcade.pictures_stop(); was = m.get("arcade") or {}; auto = arcade_auto(t, m)
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
-    was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
-    m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "made_startup": was.get("made_startup", old is None),
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
+    old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
+    m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
     if new != old:
         record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)

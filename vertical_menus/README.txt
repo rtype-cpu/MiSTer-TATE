@@ -50,17 +50,19 @@ TATE Arcade
   buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
   wherever it can run, CW and CCW, when ROMs are found. Elsewhere, and on an update of an older version, it stays off until a
   Mode with it is picked; the Mode page says why. Without vga_scaler=1 or a setting made for a CRT, MiSTer.ini doesn't say
-  whether the screen is a CRT or an HDMI one, and the first Install asks. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
-  vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run on a CRT with a scaler mode that isn't
-  15 or 31 kHz, or with a menu.rbf older than 2026-10-10. With direct_video=1 the list is drawn as on a CRT; not tested on a real setup yet.
+  whether the screen is a CRT or an HDMI one. Screen type then says Auto: the list is drawn for a CRT and shows on HDMI too,
+  stretched. While an HDMI screen answers, games that the list starts stay unrotated on it, and MiSTer's messages stand upright.
+  A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or vga_scaler=1 with a 31 kHz
+  video_mode (2, 3, 6 or a modeline). It can't run on a CRT with a scaler mode that isn't 15 or 31 kHz, or with a menu.rbf
+  older than 2026-10-10. With direct_video=1 the list is drawn as on a CRT; not tested on a real setup yet.
   With direct_video=2 MiSTer picks direct video or not each time it loads a core, by the HDMI device it finds, and the list
   follows it. Screen type then stands for the screen used without direct video. This can't be a CRT with a 15 kHz scaler mode
   and forced_scandoubler=1: over direct video the list would be 15 kHz and the games 31 kHz.
   On an HDMI screen turned on its side it runs in the screen's own mode, and games that it starts stay unrotated. The
   user's saved core settings stay as they are. osd_rotate is added when it isn't set, so MiSTer's messages stand upright.
   The games are those of the menus: Toobin', Tempest and Tac/Scan need Scaler games in CW, and are under Other in CCW.
-  Screen type             CRT or HDMI, as MiSTer.ini has it; A changes it. HDMI: video_mode is one that a 15 or 31 kHz CRT
-                          can't show, and no CRT setting is on (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler
+  Screen type             Auto, CRT or HDMI, as MiSTer.ini has it; A changes it. HDMI by itself: vga_scaler=1 with a video_mode
+                          that a 15 or 31 kHz CRT can't show, and no CRT setting (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler
                           games is on it says CRT, unless HDMI is picked by hand. Don't connect a CRT with HDMI: the Scaler
                           games' sections then have no 15 kHz mode
   Attract mode            shows the list's games when nobody is at the controls: a random one each time, none twice until all

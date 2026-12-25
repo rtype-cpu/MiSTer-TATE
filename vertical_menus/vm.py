@@ -3388,11 +3388,6 @@ def arcade_pics_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("arcade_pics", True))
 
-def arcade_sam_on(t=None):
-    """"Pause SAM": Super Attract Mode doesn't start at power-on while TATE Arcade does"""
-    t = settings()["ticks"] if t is None else t
-    return bool(t.get("arcade_sam", True))
-
 def arcade_pick(key, t=None):
     """the layout ("arcade_layout") or theme ("arcade_look") of its list"""
     t = settings()["ticks"] if t is None else t; names = list(arcade.PICKS[key])
@@ -3453,6 +3448,11 @@ def arcade_doubt(rot, hdmi=None):
     if rot != "cw": return "Only tested on a CW screen"
     if arcade_picture(v)[0] != "15": return "No 15 kHz screen is set up"
     return ""
+
+def arcade_attract(key, t=None):
+    """a setting of its attract mode (arcade.ATTRACT)"""
+    t = settings()["ticks"] if t is None else t; default, values = arcade.ATTRACT[key]
+    return t[key] if t.get(key) in values else default
 
 def arcade_menu(m, t):
     """the menu it lists: the one Screen names when it is installed, else the CW one, else the CCW one (None: neither)"""
@@ -3536,12 +3536,15 @@ def arcade_apply(m, t):
         first = {k: arcade_pick(k, {}) for k in picks}
         if picks != first: say("WARNING: The picked layout and theme wait for the new TATE Arcade: Install again later")
         picks = first
-    yes = lambda b: "yes" if b else "no"
+    yes = lambda b: "yes" if b else "no"; attract = ""
+    if arcade_attract("arcade_attract", t):
+        if arcade.attracts(): attract = "".join(f"{k[7:]} = {yes(v) if isinstance(v, bool) else v}\n" for k in arcade.ATTRACT for v in [arcade_attract(k, t)])
+        else: say("WARNING: Attract mode waits for the new TATE Arcade: Install again later")
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {top}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + ("screen = hdmi\n" if hdmi else ""))
-    was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old, arcade_sam_on(t))
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + ("screen = hdmi\n" if hdmi else "") + attract)
+    was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
     if new != old:
@@ -3575,11 +3578,11 @@ def arcade_remove(m):
     v = versions()
     if v.pop("arcade", None): save_versions(v)
 
-def arcade_gone(m, t):
+def arcade_gone(m):
     """its lines aren't as Install wrote them any more (a reset MiSTer.ini or startup file, SAM's start line written again)"""
     if not m.get("arcade", {}).get("on"): return False
     text = startup_read() or ""
-    return not arcade.startup_ok(text, arcade_sam_on(t)) or not os.path.exists(INI) or arcade.ini_without(ini_read()) == ini_read()
+    return not arcade.startup_ok(text) or not os.path.exists(INI) or arcade.ini_without(ini_read()) == ini_read()
 
 def arcade_switch(on):
     """the command line's "arcade on|off": the tick and the lines at once, for a MiSTer with no keyboard"""
@@ -3865,7 +3868,7 @@ def check(links=True):
     out["restore"] = 0
     ia = m.get("ini_added") or ["", ""]
     if ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): out["restore"] += 1
-    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p)) + arcade_gone(m, t)
+    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p)) + arcade_gone(m)
     out["clean"] = out["games"]
     out["todo"] = out["clean"] + len(out["new"]) + out["retire"] + out["restore"]
     return out

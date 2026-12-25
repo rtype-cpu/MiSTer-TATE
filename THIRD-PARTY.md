@@ -52,7 +52,7 @@ says so, and the author keeps all rights.
 
 `MiSTer_kiosk` is a modified build of the MiSTer main program
 ([Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), GPL-3.0). It keeps MiSTer's menu closed, leaves a game
-when Start is held, shows the game list, and leaves games unrotated on an HDMI screen turned on its side. Its complete source, the changes
+when Start is held, shows the game list, notes when the controls were last used, can keep a game silent, and leaves games unrotated on an HDMI screen turned on its side. Its complete source, the changes
 and a note on how to build it are in
 [MiSTer-TATE-cores, Main_MiSTer](https://github.com/rtype-cpu/MiSTer-TATE-cores/tree/main/Main_MiSTer).
 

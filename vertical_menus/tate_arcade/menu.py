@@ -9,6 +9,7 @@ import time
 
 import games as game_list
 import layouts
+from attract import Attract
 from camera import Camera
 from controls import Controls
 from pictures import Pictures
@@ -85,10 +86,16 @@ class Browser:
         self.look = look
         self.tabs = look.groups(games)
         self.places = [0] * len(self.tabs)
+        self._open_tab(0)
+        self.show(games[selected])
+
+    def show(self, game):
+        """Selects the game: on the open tab when it is there, else on the first tab that has it."""
         self.letter = None
-        start = next(tab for tab, (_, chosen) in enumerate(self.tabs) if games[selected] in chosen)
-        self.places[start] = self.tabs[start][1].index(games[selected])
-        self._open_tab(start)
+        if game not in self.games:
+            self.places[self.tab] = self.selected
+            self._open_tab(next(tab for tab, (_, games) in enumerate(self.tabs) if game in games))
+        self.selected = self.games.index(game)
 
     def _open_tab(self, tab):
         self.tab = tab
@@ -168,13 +175,21 @@ class Menu:
             raise SystemExit("No games in " + config["games"])
         paths = [game.path for game in games]
         last = read(LAST_GAME)
-        self.browser = Browser(games, self.look, paths.index(last) if last in paths else 0)
+        selected = paths.index(last) if last in paths else 0
+        self.browser = Browser(games, self.look, selected)
+        self.playing = games[selected]      # the game on the screen, or the last one that was
+        self.back = False                   # a game was up since the list was
+        self.attract = Attract(config, games)
+        if not at_menu():
+            self.attract.go_on()
 
     def run(self):
         try:
             while True:
                 unlocked = os.path.exists(UNLOCK)
                 console_keyboard(unlocked)
+                if unlocked:
+                    self.attract.end()
                 if at_menu():
                     if os.path.exists(TURNED_GAME):
                         os.remove(TURNED_GAME)
@@ -182,7 +197,7 @@ class Menu:
                     if not unlocked:
                         self.visit()
                 else:
-                    self.camera.look()
+                    self.watch_game()
                 time.sleep(0.3)
         finally:
             console_keyboard(True)
@@ -196,6 +211,10 @@ class Menu:
         self.loaded = core_loaded()
         if not self.take_screen():
             return
+        self.attract.at_list()
+        if self.back:
+            self.back = False
+            self.browser.show(self.playing)
         self.controls.open()
         try:
             self.browser.draw()
@@ -209,6 +228,10 @@ class Menu:
                 elif not actions and self.look.pictures.renew():
                     self.browser.draw()
                 moved = bool(actions)
+                if actions:
+                    self.attract.at_list()
+                elif self.attract.due():
+                    self.start(self.attract.next_game(self.playing), attract=True)
                 for action in actions:
                     if action == "operator":
                         self.offer_stock_menu()
@@ -239,6 +262,7 @@ class Menu:
             open(UNLOCK, "w").close()
         else:
             self.browser.draw()
+        self.attract.at_list()
 
     def take_screen(self):
         if not send("kiosk_fb 1"):
@@ -258,27 +282,48 @@ class Menu:
         console_mode(KD_GRAPHICS)
         return True
 
-    def start(self, game):
+    def start(self, game, attract=False):
+        """Starts a game from the list, for a player or for attract mode."""
         self.look.message("LOADING", game.title)
         self.screen.show()
-        with open(LAST_GAME, "w") as f:
-            f.write(game.path)
+        self.controls.close()
+        if not attract:
+            self.camera.start(game)
+        started = self.load(game)
+        self.attract.started(started, by_player=not attract)
+        if not started:
+            self.look.message("COULD NOT START", game.title)
+            self.screen.show()
+            time.sleep(3)
+            self.controls.open()
+            self.browser.draw()
+
+    def watch_game(self):
+        """A game is on the screen. Attract mode may have the next one start, straight from this one."""
+        self.back = True
+        if self.attract.stopped():
+            self.camera.start(self.playing)
+        self.camera.look()
+        if self.attract.due():
+            self.camera.finish()
+            self.attract.started(self.load(self.attract.next_game(self.playing)))
+
+    def load(self, game):
+        """Has MiSTer load a game. Returns whether it did: without the game's core it stays where it is."""
+        before = core_loaded()
         if self.screen.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(game.path)
-        self.controls.close()
-        self.camera.start(game)
         sent = send("load_core " + game.path)
         deadline = time.monotonic() + (LOAD_TIMEOUT if sent else 0)
-        while at_menu():
+        while at_menu() or core_loaded() == before:
             if time.monotonic() > deadline:
-                self.look.message("COULD NOT START", game.title)
-                self.screen.show()
-                time.sleep(3)
-                self.controls.open()
-                self.browser.draw()
-                return
+                return False
             time.sleep(0.2)
+        self.playing = game
+        with open(LAST_GAME, "w") as f:
+            f.write(game.path)
+        return True
 
 
 if __name__ == "__main__":

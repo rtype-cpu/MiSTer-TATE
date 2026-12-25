@@ -14,6 +14,9 @@ THEMED = ("layouts.py", "theme.py", "looks/sunset.py", "looks/playtime.py", "loo
 # what menu.ini can name, the default first: layouts.LAYOUTS and the modules in looks/
 PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "Letters", "numbers": "Numbers", "marquee": "Marquee", "closeup": "Close-up"},
          "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"}}
+# attract mode: what menu.ini can say (without "arcade_"), as (the default, every value). The timers are in minutes, 0: never
+ATTRACT = {"arcade_attract": (False, (False, True)), "arcade_attract_start": (5, (1, 2, 5, 10, 15, 30)), "arcade_attract_change": (3, (1, 2, 3, 5, 10)),
+           "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_sound": (False, (False, True))}
 UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's own menu
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 
@@ -65,16 +68,16 @@ def startup_without(text):
         out.append(l)
     return "".join(out)
 
-def startup_with(text, pause):
-    text = startup_without(text)
-    if pause: text = _SAM.sub(PAUSED, text)
+def startup_with(text):
+    """the file with TATE Arcade's block, and SAM paused: only one of them can open at power-on"""
+    text = _SAM.sub(PAUSED, startup_without(text))
     stop = _EXIT.search(text); i = stop.start() if stop else len(text)
     return text[:i] + startup_block() + text[i:]
 
-def startup_ok(text, pause):
-    """the block is there and runs, and SAM is as wanted. Lines that other programs added around it don't matter"""
+def startup_ok(text):
+    """the block is there and runs, and SAM is paused. Lines that other programs added around it don't matter"""
     before, block, _ = text.partition(startup_block())
-    return bool(block) and not _EXIT.search(before) and not (_SAM.search(text) if pause else PAUSED in text)
+    return bool(block) and not _EXIT.search(before) and not _SAM.search(text)
 
 # ---------------------------------------------------------------- what is there
 def programs():
@@ -91,12 +94,18 @@ def themed():
     """the program here knows layouts and themes. An older one has its one list in looks/neon.py"""
     return imports("menu.py", b"layouts")
 
+def attracts():
+    """the program here has attract mode, and its main program is one that tells when the controls are used"""
+    try:
+        with open(MAIN, "rb") as f: return imports("menu.py", b"attract") and b"/tmp/kiosk_input" in f.read()
+    except OSError: return False
+
 def here():
     """every file is there, none is empty, the list and its looks fit together and the main program isn't zero-filled (a power
     cut can leave them otherwise): MiSTer can't start from such a program"""
     try:
         with open(MAIN, "rb") as f: whole = f.read(4) == b"\x7fELF"
-        more = [os.path.join(DIR, *f.split("/")) for f in THEMED] if themed() else []
+        more = [os.path.join(DIR, *f.split("/")) for f in (THEMED if themed() else ()) + (("attract.py",) if imports("menu.py", b"attract") else ())]
         return whole and themed() == imports("looks/neon.py", b"theme") and all(os.path.getsize(p) for p in programs() + more)
     except OSError: return False
 

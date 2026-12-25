@@ -1288,7 +1288,7 @@ def modsel(t=None):
     t = settings()["ticks"] if t is None else t
     return False if not modcores_on(t) else (True if fbflips_on(t) else "nofb")
 
-LOADFIX = ("RT-jtbubl-McuFix", "RT-jtkchamp-NmiFix", "RT-TaitoF2", "RT-jtslap")     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
+LOADFIX = ("RT-jtbubl-McuFix", "RT-jtkchamp-NmiFix", "RT-TaitoF2", "RT-jtslap", "RT-Sega82-MonacoGP")     # modified cores that fix the game itself, not its flip: an as-is entry uses them too
 LOADFIX_SETS = {"RT-TomSVRSqixMcuFix": ("sqix", "sqixr0", "sqixr1", "sqixu")}      # the same, but only for these games of the core (the ones checked as-is)
 def loadfix(g):
     return bool(g.get("modcore")) and (g.get("rbf") in LOADFIX or g.get("setname") in LOADFIX_SETS.get(g.get("rbf"), ()))
@@ -1932,7 +1932,7 @@ def author_links(m, menu):
     for g in games():
         root = author_root(g["mra"])
         if not root: continue
-        src = src_path(g["mra"]); theirs = (mra_tag(read_text(src), "rbf") if src else "") or g["core"]; rbf = g.get("rbf") or theirs
+        src = src_path(g["mra"]); theirs = (mra_tag(read_text(src), "rbf") if src else "") or g["core"]; rbf = theirs if g.get("modcore") else g.get("rbf") or theirs     # a modified core is a file of its own: the link is for the author's core, used without ours
         if not rbf or (others and have_core(rbf, others)): continue      # a core in _Arcade/cores answers to it: the MiSTer takes that one
         f = author_core(root.split("/")[1], theirs)
         if f: want[os.path.join(ac, rbf + f[len(theirs):])] = os.path.join("..", "..", root.split("/")[1], "cores", f)

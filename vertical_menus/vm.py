@@ -40,7 +40,7 @@ It never edits files that update_all / downloader own (it only moves them when h
 touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before changing it.
 Set VM_ROOT to test against another folder than /media/fat.
 """
-import csv, hashlib, json, os, re, shutil, sys, time
+import csv, errno, hashlib, json, os, re, shutil, sys, time
 import arcade, mracopy
 from mracopy import mra_tag, nocom, sub1
 
@@ -3461,6 +3461,10 @@ def arcade_newer(up):
     """a newer program than the one here is out"""
     part = (up or {}).get("arcade"); return bool(part) and vkey(part["version"]) > vkey(versions().get("arcade"))
 
+def what_next(why, else_):
+    """what a message about a failed download says to do"""
+    return "Free some space, then Install again." if f"Errno {errno.ENOSPC}" in str(why) else else_
+
 def arcade_part(up, only=False):
     """download the program when it isn't here, a newer one is out or it can't do what this mode needs. Returns "" or what went wrong;
     what is here stays in use"""
@@ -3499,8 +3503,8 @@ def arcade_get(t):
     why = arcade_part(up, arcade_only(t))
     if arcade_only(t) and not (arcade.here() and arcade.lists()):
         raise SystemExit(f"TATE Arcade could not be downloaded ({why or 'the version here is too old for this mode'}). Nothing was changed. "
-                         "Check the network, then Install again, or pick another Mode.")
-    if why: say(f"WARNING: TATE Arcade could not be downloaded ({why})." + ("" if arcade.here() else " It stays off: try Install again"))
+                         + what_next(why, "Check the network, then Install again, or pick another Mode."))
+    if why: say(f"WARNING: TATE Arcade could not be downloaded ({why})." + ("" if arcade.here() else " It stays off. " + what_next(why, "Try Install again")))
 
 def arcade_listed(m, t, menu):
     """the record of the list TATE Arcade shows, None when it shows the menu folder"""
@@ -4055,6 +4059,7 @@ def fetch_curl(url, dst, timeout, connect, resume):
     if r.returncode in (22, 33) and go_on:      # the server can't go on from a range (416: the part was complete): from the start
         os.remove(dst); return fetch_curl(url, dst, timeout, connect, False)
     if r.returncode == 22: raise FileNotFoundError(url)
+    if r.returncode == 23 and dst and shutil.disk_usage(os.path.dirname(dst)).free < 1 << 20: raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
     raise OSError(r.stderr.decode(errors="replace").strip() or "curl failed")
 
 def fetch_urllib(url, dst, timeout, resume):
@@ -4358,7 +4363,7 @@ def data_first(t):
     say(f"Game data {d['version']} is needed for the newer modified cores: downloading it first...")
     try: u = update_part("data", up)
     except Exception as e:
-        raise SystemExit(f"Downloading the newer game data failed ({str(e)[:120]}). Nothing was changed. Try Install again.")
+        raise SystemExit(f"Downloading the newer game data failed ({str(e)[:120]}). Nothing was changed. " + what_next(e, "Try Install again."))
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
     say(f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else ""))
     say(NEWDATA + str(u["version"]))
@@ -4396,7 +4401,7 @@ def get_cores(need):
                 os.replace(os.path.join(MODC, f + ".tmp"), os.path.join(MODC, f)); n += 1
     except ValueError: raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
     except Exception as e: raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. "
-                                            "Try Install again: it goes on from where this download stopped.")
+                                            + what_next(e, "Try Install again: it goes on from where this download stopped."))
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     left = {f for f in need if not core_ok(os.path.join(MODC, f))}

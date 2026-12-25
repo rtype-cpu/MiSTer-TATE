@@ -239,6 +239,8 @@ def install_failed(scr, report, buttons):
     lines = [l.strip() for l in report.splitlines() if l.strip()]; saved = kept_report("Install", report)
     stop = next((l for l in reversed(lines) if NOTHING in l), None)
     if stop:
+        full = storage_error(stop)
+        if full: return trouble(scr, "Install", full[0], ["- nothing"], full[1] + ["- then Install again"], buttons)
         why, todo = [x.strip() for x in stop.split(NOTHING, 1)]
         return trouble(scr, "Install", [why], ["- nothing"], ["- " + t for t in re.split(r"(?<=\.) ", todo) if t] or ["- then try again"], buttons)
     why, todo = storage_error("\n".join(lines)) or (report_errors(lines) or lines[-3:] or [f"Exit code {_last_rc[0]}"], [])

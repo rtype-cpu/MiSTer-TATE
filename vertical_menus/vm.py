@@ -2529,7 +2529,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")
     if nocore: say(f"  {len(nocore)} games with no core on this MiSTer ({', '.join(sorted({x[1] for x in nocore}))}; they come back when Install finds one)")
     if org: say(f"  Organized folders: {len(org)} groups")
-    if cnt.get("althid"): say(f"  {cnt['althid']} alternate versions only in the Organized folders (Hide alternate versions)"
+    if cnt.get("althid"): say(f"  {cnt['althid']} alternate versions {'left out' if listed else 'only in the Organized folders'} (Hide alternate versions)"
                               + (f"; {cnt['altfall']} games keep one, having no main version here" if cnt.get("altfall") else ""))
     if cnt.get("hz50"): say(f"  {cnt['hz50']} 50 Hz games left out (Hide 50 Hz games)")
     if new: say(f"  {NEW_DIR}: {len(new)} games")

@@ -235,7 +235,7 @@ def menu_back():
 
 def later_rows():
     """what Later means once the main program that runs was removed: it can't start a game any more, and restarts the MiSTer instead"""
-    return ["- Later: the next game restarts the MiSTer once"] if A.running() == "old" else []
+    return [f"- Later: {'the next' if A.at_menu() else 'leaving the'} game restarts the MiSTer once"] if A.running() == "old" else []
 
 NOTHING = "Nothing was changed."       # vm.py says so when it stopped before the first change; what to do follows
 def install_failed(scr, report, buttons):

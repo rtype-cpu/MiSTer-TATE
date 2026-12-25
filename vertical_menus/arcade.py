@@ -184,8 +184,9 @@ def list_lost():
     except OSError: return os.path.exists(LIST)      # a version that doesn't tell: it knows menu folders only
 
 def list_renew():
-    """a list that lost its games starts again, with the new ones. In the menu MiSTer first loads that again: it reads MiSTer.ini then"""
-    if not on_screen() or not list_lost(): return
+    """a list that lost its games starts again, with the new ones. In the menu MiSTer first loads that again: it reads MiSTer.ini then.
+    Not after Remove: without its main program, loading the menu would restart the MiSTer"""
+    if not os.path.exists(MAIN) or not on_screen() or not list_lost(): return
     core = "/tmp/CORENAME"
     try:
         with open(core) as f: menu = f.read().strip() == "MENU"

@@ -4424,6 +4424,12 @@ def run_install():
     apply(); say(RESULT + json.dumps({"ok": True}))
     if not os.environ.get("VM_PROGRESS"): arcade.list_renew()      # the setup screen has it done when it closes
 
+def folder_command(menu, scaler=False):
+    if load_manifest().get("listed"):
+        raise SystemExit("TATE Arcade only is installed: its games are in no menu folder. Nothing was changed.\n"
+                         "For a folder, run rt-tate-setup.sh, pick another Mode and press Install.")
+    install(menu, scaler=scaler)
+
 def run_update(part):
     try: r = dict(update_part(part), ok=True)
     except Exception as e: r = {"ok": False, "error": str(e)[:300]}
@@ -4438,8 +4444,8 @@ COMMANDS = {
                     "Install: make everything match the saved ticks (settings.json)"),
     "refresh":     ("[--if-changed]", None, True, lambda a: refresh("--if-changed" in sys.argv),
                     "apply again (with --if-changed: only after update_all changed games)"),
-    "install":     ("cw|ccw", MENUS, True, lambda a: install(a[0]), "build (or rebuild) that menu"),
-    "scaler":      ("cw|ccw", MENUS, True, lambda a: install(a[0], scaler=True),
+    "install":     ("cw|ccw", MENUS, True, lambda a: folder_command(a[0]), "build (or rebuild) that menu"),
+    "scaler":      ("cw|ccw", MENUS, True, lambda a: folder_command(a[0], scaler=True),
                     "the same, with per-game MiSTer.ini scaler entries"),
     "remove":      ("cw|ccw", MENUS, True, lambda a: remove(a[0]), "remove one menu (and its ini lines)"),
     "revert":      ("", None, True, lambda a: revert(), "remove everything this script made, show hidden games again"),

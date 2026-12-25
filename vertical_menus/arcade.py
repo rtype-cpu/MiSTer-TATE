@@ -152,8 +152,12 @@ def running():
 def put_file(new, path):
     """a file of an update takes its place. MiSTer starts its main program again from its own file at each game, and restarts as a
     whole when that is gone: so the one that runs keeps its file, under another name, and goes over to the new one at the next game"""
-    if path == MAIN and running_file() == os.path.realpath(MAIN): os.replace(MAIN, MAIN_OLD)
-    os.replace(new, path)
+    aside = path == MAIN and running_file() == os.path.realpath(MAIN)
+    if aside: os.replace(MAIN, MAIN_OLD)
+    try: os.replace(new, path)
+    except OSError:
+        if aside: os.replace(MAIN_OLD, MAIN)      # a full or failing card: never without a main program
+        raise
 
 def listing():
     """the list's own program runs. It stops when the list failed three times in a row"""

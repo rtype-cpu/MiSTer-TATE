@@ -181,7 +181,7 @@ def edit_mra(text, setname=None, dip_default=None, rbf=None, switches=None):
 
 def flip_tag(text, bits):
     """the text with the core options that turn the picture ("lo-hi=v", joined with +) for TATE Arcade's MiSTer_kiosk, which sets them in place
-    of a .CFG file. At the start: only the first lines are searched"""
+    of a .CFG file. At the start: only the first 64 KB are searched"""
     return sub1(r"<misterromdescription\b[^>]*>", lambda m: f"{m.group()}<kiosk_flip>{bits}</kiosk_flip>", text)[0]
 
 def make(text, pad=None, buttons=None, **edits):

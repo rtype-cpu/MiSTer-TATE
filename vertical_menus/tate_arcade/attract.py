@@ -3,6 +3,7 @@
 A press while a game is up stops the changes, and that game stays until nobody has touched it for a while. MiSTer_kiosk sees the
 controls during a game: it writes the time they were last used to a file, and it brings the sound back at the first press.
 """
+import fcntl
 import os
 import random
 import time
@@ -10,6 +11,7 @@ import time
 LAST_USE = "/tmp/kiosk_input"       # milliseconds of the clock that never jumps. Not there: a MiSTer_kiosk that doesn't write it
 SILENT = "/tmp/kiosk_silent"        # MiSTer_kiosk keeps the game silent while it exists
 STATE = "/tmp/kiosk_attract"        # lets it go on when this program is started again during a game
+SETUP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # the setup script
 RETRY, TRIES = 10, 5                # seconds until the next game after one that doesn't load, and how many before the usual wait
 
 # LIST: the list is up. SHOWING: the games change. STOPPED: somebody pressed something. PLAYERS: a player picked the game in the list.
@@ -24,6 +26,27 @@ def last_use():
             return int(f.read() or 0) / 1000
     except (OSError, ValueError):
         return None
+
+
+def setup_runs():
+    """The setup script is open, or works without its screen. Both end with the program itself, however it stops: its process number
+    is no setup script any more, and the system takes its lock away."""
+    try:
+        with open(os.path.join(SETUP, ".ui.pid")) as f:
+            pid = f.read().split()[0]
+        with open("/proc/%s/cmdline" % pid, "rb") as f:
+            if b"ui.py" in f.read():
+                return True
+    except (OSError, IndexError):
+        pass
+    try:
+        with open(os.path.join(SETUP, ".lock")) as f:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError:
+        pass
+    return False
 
 
 def remove(path):
@@ -87,7 +110,16 @@ class Attract:
         return True
 
     def due(self):
-        """It is time for the next game."""
+        """It is time for the next game. It waits for the setup script: a game would take the screen from it."""
+        if not self._time_is_up():
+            return False
+        if not setup_runs():
+            return True
+        if self.state == LIST:
+            self.until = self.checked + self.start_after
+        return False
+
+    def _time_is_up(self):
         self.checked = time.monotonic()
         if not self.on or self.state == ALONE or self.state == LIST and self.checked < self.until:
             return False

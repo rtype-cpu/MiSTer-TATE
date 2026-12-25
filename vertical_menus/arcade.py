@@ -7,6 +7,7 @@ import hashlib, json, os, re, signal, subprocess, sys, time, zipfile
 ROOT = os.environ.get("VM_ROOT", "/media/fat")
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
 MAIN = os.path.join(DIR, "MiSTer_kiosk")         # MiSTer's main program with its menu locked (source: see THIRD-PARTY.md)
+MAIN_OLD = MAIN + ".old"                         # the one that runs, while a newer one has its place (put_file)
 FILES = ("MiSTer_kiosk", "start.sh", "menu.py", "screen.py", "controls.py", "games.py", "pictures.py", "fetch_pictures.py",
          "looks/neon.py", "font8x8.bin")          # what every version has: an older one stays in use while the newest can't be downloaded
 THEMED = ("layouts.py", "theme.py", "looks/sunset.py", "looks/playtime.py", "looks/seventies.py", "looks/cellophane.py",
@@ -134,14 +135,25 @@ def follows_direct():
         with open(MAIN, "rb") as f, open(os.path.join(DIR, "menu.py"), "rb") as p: return all(b"/tmp/kiosk_direct_video" in x.read() for x in (f, p))
     except OSError: return False
 
-def running():
-    """"yes" while MiSTer runs as TATE Arcade's program, "old" when that file was replaced or removed since, else "" """
+def running_file():
+    """the file of the main program that runs, "" when that isn't TATE Arcade's"""
     for pid in os.listdir("/proc") if os.path.isdir("/proc") else ():
         if not pid.isdigit(): continue
         try: exe = os.readlink(f"/proc/{pid}/exe")
         except OSError: continue
-        if os.path.basename(exe).startswith("MiSTer_kiosk"): return "old" if exe.endswith(" (deleted)") else "yes"
+        if os.path.basename(exe).startswith("MiSTer_kiosk"): return exe
     return ""
+
+def running():
+    """"yes" while MiSTer runs as TATE Arcade's program, "old" when that file was removed since, else "" """
+    exe = running_file()
+    return "" if not exe else "old" if exe.endswith(" (deleted)") else "yes"
+
+def put_file(new, path):
+    """a file of an update takes its place. MiSTer starts its main program again from its own file at each game, and restarts as a
+    whole when that is gone: so the one that runs keeps its file, under another name, and goes over to the new one at the next game"""
+    if path == MAIN and running_file() == os.path.realpath(MAIN): os.replace(MAIN, MAIN_OLD)
+    os.replace(new, path)
 
 def listing():
     """the list's own program runs. It stops when the list failed three times in a row"""
@@ -159,6 +171,32 @@ def up_to_date():
     try:
         with open(os.path.join(DIR, "menu.ini"), "rb") as new, open("/tmp/kiosk_settings", "rb") as own: return new.read().strip() == own.read().strip()
     except OSError: return False
+
+def list_lost():
+    """the list that runs has the games of a menu folder that is gone: none of them can start"""
+    try:
+        with open("/tmp/kiosk_settings", encoding="utf-8") as f: place = re.search(r"^games = (.*)$", f.read(), re.M)
+        return bool(place) and not os.path.exists(place.group(1))
+    except OSError: return os.path.exists(LIST)      # a version that doesn't tell: it knows menu folders only
+
+def list_renew():
+    """a list that lost its games starts again, with the new ones. In the menu MiSTer first loads that again: it reads MiSTer.ini then"""
+    if not on_screen() or not list_lost(): return
+    core = "/tmp/CORENAME"
+    try:
+        with open(core) as f: menu = f.read().strip() == "MENU"
+        if menu:
+            before = os.stat(core).st_mtime_ns; end = time.monotonic() + 10
+            fd = os.open("/dev/MiSTer_cmd", os.O_WRONLY | os.O_NONBLOCK)
+            try: os.write(fd, b"load_core menu.rbf\n")
+            finally: os.close(fd)
+            while os.stat(core).st_mtime_ns == before and time.monotonic() < end: time.sleep(.2)
+    except OSError: pass
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f: words = f.read().split(b"\0")
+            if b"menu.py" in words and os.path.samefile(f"/proc/{pid}/cwd", DIR): os.kill(int(pid), signal.SIGTERM)      # start.sh starts it again
+        except OSError: pass
 
 def on_screen():
     """the list has the screen. It draws only what changes, so a page drawn over it stays until it is put back"""

@@ -2160,7 +2160,8 @@ def folder_drop(m, menu):
     _names.clear(); _made.clear()
     drop_unused_saves(m, menu)
     m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
-    if mine: name = m.get("dirs", {}).get(menu) or DIRS[menu]; prune_dirs(os.path.join(ROOT, name)); say(f"{name}: taken out, its games are in TATE Arcade")
+    for name in sorted({os.path.relpath(p, ROOT).split(os.sep)[0] for _, p in mine}):      # where it was: Install may have a new name for it
+        prune_dirs(os.path.join(ROOT, name)); say(f"{name}: taken out, its games are in TATE Arcade")
 
 def list_drop(m):
     """the menu folder is there and TATE Arcade uses it, or is off: the list goes"""
@@ -4136,7 +4137,7 @@ def put_back(bk, new_files):
     for root, _, files in os.walk(bk):
         for f in files:
             s = os.path.join(root, f); d = os.path.join(scripts, os.path.relpath(s, bk))
-            shutil.copy2(s, d + ".tmp"); os.replace(d + ".tmp", d)
+            shutil.copy2(s, d + ".tmp"); arcade.put_file(d + ".tmp", d)
     for n in new_files:
         try: os.remove(os.path.join(scripts, *n.split("/")))
         except OSError: pass
@@ -4182,7 +4183,7 @@ def unpack(zp, only=None, marker=None):
         try:                                # 3. the swap
             for n in names:
                 dst = os.path.join(scripts, *n.split("/")); os.makedirs(os.path.dirname(dst), exist_ok=True)
-                os.replace(os.path.join(stage, *n.split("/")), dst); moved.append(n); PROG.log("add", n); tick()
+                arcade.put_file(os.path.join(stage, *n.split("/")), dst); moved.append(n); PROG.log("add", n); tick()
                 if dst.endswith(".sh"): os.chmod(dst, 0o755)
         except BaseException:
             try:
@@ -4421,6 +4422,7 @@ def lock():
 
 def run_install():
     apply(); say(RESULT + json.dumps({"ok": True}))
+    if not os.environ.get("VM_PROGRESS"): arcade.list_renew()      # the setup screen has it done when it closes
 
 def run_update(part):
     try: r = dict(update_part(part), ok=True)

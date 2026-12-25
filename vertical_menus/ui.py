@@ -225,12 +225,12 @@ def arcade_rows(on, only=False):
     """Install finished, when TATE Arcade is on, or stops at the next restart. A list that is running keeps its games and looks until then or the next game"""
     if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off after a restart", "- MiSTer's own menu is back", {"gap": .5}]
     have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = ["- pictures come a bit later"] if have < want else []
-    if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens after a restart"] + pictures + later_rows() + [{"gap": .5}]
+    if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens " + ("when this script closes" if A.list_lost() else "after a restart")] + pictures + later_rows() + [{"gap": .5}]
     return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + pictures + later_rows() + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
             "- press Esc on a keyboard", "- answer Y: MiSTer's menu"] + ["- it has no TATE folder"] * only + ["- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
 
 def later_rows():
-    """what Later means once the main program that runs was removed or replaced: it can't start a game any more, and restarts the MiSTer instead"""
+    """what Later means once the main program that runs was removed: it can't start a game any more, and restarts the MiSTer instead"""
     return ["- Later: the next game restarts the MiSTer once"] if A.running() == "old" else []
 
 NOTHING = "Nothing was changed."       # vm.py says so when it stopped before the first change; what to do follows
@@ -2145,6 +2145,7 @@ def main():
         w = None if isinstance(scr, Plain) or stopped else launcher()
         if w: goodbye(scr, dropped)
         scr.close(keep=bool(w))
+        A.list_renew()
         if w: back_to_menu(w)
 
 if __name__ == "__main__":

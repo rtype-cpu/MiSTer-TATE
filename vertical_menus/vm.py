@@ -2177,9 +2177,10 @@ def list_drop(m):
     save_manifest(m)
     if os.path.exists(arcade.LIST): os.remove(arcade.LIST)
 
-def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None, coinstart=None, listed=False):
+def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras=None, no50=None, noalt=None, newdir=None, coinstart=None, listed=False, show_alts=True):
     """build a menu: decide what each game needs, and write its entry. listed: write no folder; the entries it would have are the list of
-    TATE Arcade (list_made), under the same names, so every setting and save goes with the game from one to the other"""
+    TATE Arcade (list_made), under the same names, so every setting and save goes with the game from one to the other. show_alts: that list
+    shows the alternates too (Games to show)"""
     m = load_manifest(); name = dir_name(menu); d = os.path.join(ROOT, name)
     adopt_later(m)
     old = m.get("dirs", {}).get(menu) or (DIRS[menu] if installed(m, menu) else None)   # installs before names: the default
@@ -2433,7 +2434,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     PROG.step(f"{M}: placing alternate versions"); entries, hid, fall = keep_fallbacks(e, d, astore, entries)     # games with no main version: one copy in the list
     if noalt: cnt["althid"], cnt["altfall"] = hid, fall
     def own(g): return bool((g.get("rbf") and not author_root(g["mra"])) or g.get("modcore") or g.get("gfixed") or g["mra"].startswith("@own/"))     # needs a modified core or one of our MRAs
-    vis = [(g, how) for dst, g, how in entries if not (noalt and dst.startswith(astore + os.sep))]      # the hidden alternates don't count
+    vis = [(g, how) for dst, g, how in entries if not ((noalt or listed and not show_alts) and dst.startswith(astore + os.sep))]      # alternates that aren't shown don't count
     cnt["upright"] = sum(1 for g, how in vis if how == "as-is" and not own(g)); cnt["custom"] = sum(1 for g, _ in vis if own(g))
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
     PROG.item(f"cfg:{menu}")
@@ -2523,6 +2524,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     say(f"{told}: {main} games ({cnt['dip']} DIP flip, {cnt['osd']} core flip"
         + (f", {cnt['nvram']} test menu flip" if cnt["nvram"] else "")
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
+    if listed and not show_alts and main > len(vis): say(f"  {main - len(vis)} of them are alternate versions, not shown (Games to show: main)")
     say(f"{told}: {cnt['upright']} already {M}, {cnt['bysettings']} by settings, {cnt['custom']} via modified cores")
     say(f"  {'Not in the list' if listed else 'Other folder'}: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
@@ -2838,9 +2840,9 @@ def risk_warn(menu):
     """the user's own risky sections, each with its games by name. A section named after a game: our entries get their own
     setname (saved_setting), the official files keep it. MiSTer also matches a section to the core's own name and takes
     everything before the last * as a prefix: such sections reach the as-is entries too. The scaler
-    entries name their own mode (scaler_mode). With TATE Arcade on, its screen is one that shows what [MiSTer] sends"""
+    entries name their own mode (scaler_mode). An HDMI screen shows every mode, a 31 kHz one what [MiSTer] sends"""
     if not os.path.exists(INI) or arcade_on_hdmi(load_manifest()): return
-    picture = arcade_picture(arcade_setup(), arcade_hdmi())[0] if arcade_on() else ""
+    picture = arcade_picture(arcade_setup(), arcade_hdmi())[0]
     if picture == "hdmi": return
     text = ini_read(); bad = [s for s in scaler_risk(text) if picture != "31" or s.lower() != "mister"]
     if not bad: return
@@ -3402,10 +3404,10 @@ def crt_named(v):
 def arcade_auto(t=None, m=None):
     """MiSTer.ini doesn't say which screen is used, and nobody picked one: without vga_scaler a CRT gets the core's own picture and an
     HDMI screen the scaler's. The list for a CRT shows on both, one for HDMI not on the CRT. MiSTer_kiosk tells whether an HDMI
-    screen answers, and then the games stay unrotated there: a CRT never gets what the scaler turns. Not when it was on for a CRT
-    before there was this choice. The tick is None when Auto was picked again on a MiSTer that is set up for HDMI"""
+    screen answers, and then the games stay unrotated there: a CRT never gets what the scaler turns. When it was on for a CRT before
+    there was this choice, or for HDMI, only a pick of Auto by hand counts: the tick is None then"""
     t = settings()["ticks"] if t is None else t; v = arcade_setup(); was = (load_manifest() if m is None else m).get("arcade") or {}
-    return v is not None and t.get("arcade_hdmi") is None and was.get("auto", not was.get("on")) and not (arcade_direct() or ini_int(v.get("vga_scaler")) or crt_named(v) or arcade_hdmi(t, m))
+    return v is not None and t.get("arcade_hdmi") is None and ("arcade_hdmi" in t or was.get("auto", not was.get("on"))) and not (arcade_direct() or ini_int(v.get("vga_scaler")) or crt_named(v) or arcade_hdmi(t, m))
 
 def arcade_direct():
     """MiSTer's menu goes out with direct_video=1"""
@@ -3586,7 +3588,7 @@ def arcade_apply(m, t):
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
-    m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
+    m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
     if new != old:
         record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
@@ -3875,7 +3877,7 @@ def apply(jobs=True):
     if t.get("scaler") and not scaler_on(t): say(f"{scaler_cant()}: the Scaler games stay in Other (they need MiSTer's scaler)")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), roms=romcheck_on(t),
-                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and (ng > 0 or menu == only), newdir=newdir_on(t), coinstart=coinstart_on(t), listed=menu == only)      # folders without the organized ones: alternates stay in _Alternatives
+                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and (ng > 0 or menu == only), newdir=newdir_on(t), coinstart=coinstart_on(t), listed=menu == only, show_alts=bool(t.get("arcade_all")))      # folders without the organized ones: alternates stay in _Alternatives
         elif installed(m, menu) and not only: m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     if only and not _list[0]["record"]: raise SystemExit("TATE Arcade has no game to list. Nothing was changed. Add ROMs, then Install again, or pick another Mode.")
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
@@ -3981,7 +3983,7 @@ def status():
     m = load_manifest(); g = games()
     for menu in DIRS:
         links = sum(1 for v in m["links"].values() if v == menu); files = sum(1 for v in m["files"].values() if v == menu)
-        if m.get("listed", {}).get(menu): say(f"{menu.upper()}: {len(m['listed'][menu])} games in TATE Arcade's list, no menu folder"); continue
+        if m.get("listed", {}).get(menu): say(f"{menu.upper()}: {listed_shown(m, menu)} games in TATE Arcade's list, no menu folder"); continue
         say(f"{m.get('dirs', {}).get(menu) or DIRS[menu]}: " + (f"installed, {links} links + {files} flipped copies" if links + files else "not installed"))
         if m["ini"].get(menu): say(f"  + {len(m['ini'][menu])} MiSTer.ini scaler sections")
     if m["rbfs"]: say(f"_Arcade/cores: {len(m['rbfs'])} modified cores added by this script")
@@ -3993,18 +3995,22 @@ def status():
     tested = sum(1 for x in g if x["cw_source"] == "tested")
     say(f"data: {len(g)} vertical MRAs, {tested} photo-tested, {sum(1 for x in g if x['cw'] == 'unknown')} unknown")
 
+def listed_shown(m, menu):
+    """how many games TATE Arcade's list shows: the alternates count only when Games to show has them"""
+    t = settings().get("ticks") or {}; alts = t.get("arcade_all") and not noalt_on(t)
+    return sum(alts or f"{os.sep}_Alternatives{os.sep}" not in p for p in m.get("listed", {}).get(menu, ()))
+
 def state(changes=True):
     """what is installed now, for the menu's status block and checkboxes. changes=False: without what update_all changed
     (check(): seconds on a big card; the menu asks for it apart, after it is on screen)"""
     m = load_manifest(); g = games(); out = {"menus": {}}
-    rec_alt = lambda p: f"{os.sep}_Alternatives{os.sep}" in p if noalt_on() else False
     sub = re.compile(r"[\/](_\d+ (By |Other )|" + re.escape(ALT_STORE) + "|" + re.escape(NEW_DIR) + ")")
     for menu in DIRS:
         # games in the menu's main list (not the organized folders or the Other folder)
         n = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and not sub.search(p))
         oth = other_dir(os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu))) + os.sep        # the Other folder's games (Show status)
         o = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and p.startswith(oth) and p.endswith(".mra"))
-        out["menus"][menu] = {"installed": installed(m, menu), "games": n or sum(not rec_alt(p) for p in m.get("listed", {}).get(menu, ())), "scaler": len(m["ini"].get(menu, [])), "other": o}
+        out["menus"][menu] = {"installed": installed(m, menu), "games": n or listed_shown(m, menu), "scaler": len(m["ini"].get(menu, [])), "other": o}
     out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on(); out["fbflips"] = fbflips_on()
     out["modcores_added"] = len(m["rbfs"]) or sum(map(len, m["modused"].values())); out["arcade_only"] = bool(m.get("listed"))
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now

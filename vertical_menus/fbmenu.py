@@ -340,9 +340,9 @@ def read_key(wake=False, timeout=None):
 
 COLOURS = "\x01\x02\x03"
 def _cut(word, room):
-    """how much of a long word goes on a line with room characters: up to the last / _ - . : that fits, else room"""
+    """how much of a long word goes on a line with room characters: up to the last / that fits, else the last _ - . :, else room"""
     if len(word) <= room: return len(word)
-    ks = [i + 1 for i, c in enumerate(word[:room]) if c in "/_-.:" and i + 1 >= room // 3]
+    ks = [i + 1 for i, c in enumerate(word[:room]) if c in "/_-.:" and i + 1 >= room // 3]; ks = [k for k in ks if word[k - 1] == "/"] or ks
     good = [k for k in ks if len(word) - k >= 5]        # no short tail on the next line (".rbf")
     return (good or ks or [room])[-1]
 

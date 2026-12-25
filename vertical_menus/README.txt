@@ -65,10 +65,12 @@ TATE Arcade
   On an HDMI screen turned on its side it runs in the screen's own mode, and games that it starts stay unrotated. The
   user's saved core settings stay as they are. osd_rotate is added when it isn't set, so MiSTer's messages stand upright.
   The games are those of the menus: Toobin', Tempest and Tac/Scan need Scaler games in CW, and are under Other in CCW.
-  Screen type             Auto, CRT or HDMI, as MiSTer.ini has it; A steps through them, and back to what MiSTer.ini has. HDMI
-                          by itself: vga_scaler=1 with a video_mode that a 15 or 31 kHz CRT can't show, and no CRT setting
-                          (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler games is on it says CRT, unless HDMI is
-                          picked by hand. Don't connect a CRT with HDMI: the Scaler games' sections then have no 15 kHz mode
+  Screen type             Auto, CRT or HDMI, as MiSTer.ini has it; A steps through them, and back to what MiSTer.ini has.
+                          Where TATE Arcade was on before 1.8.0 it stays on CRT until Auto is picked. HDMI by itself:
+                          vga_scaler=1 with a video_mode that a 15 or 31 kHz CRT can't show, and no CRT setting
+                          (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler games is on it says CRT, unless
+                          HDMI is picked by hand. Don't connect a CRT with HDMI: the Scaler games' sections then have no
+                          15 kHz mode
   Attract mode            shows the list's games when nobody is at the controls: a random one each time, none twice until all
                           were shown. Off by default. A button stops the changes and that game stays, ready to play; hold
                           Start for the list, which opens at that game. A game opened from outside the list is left alone.
@@ -92,7 +94,7 @@ TATE Arcade
                           In Letters, left and right change the letter; in the others, the type of game. Numbers and
                           Marquee have no pictures; Showcase and Close-up need Preview pictures
                           On HDMI each has a tall version with more names, larger pictures or larger letters
-  Theme                   its colors and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
+  Theme                   its colours and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout
   MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
   With TATE Arcade only that menu has no TATE folder: pick another Mode and press Install to add one.

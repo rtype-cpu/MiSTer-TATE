@@ -3874,7 +3874,7 @@ def apply(jobs=True):
     if t.get("scaler") and not scaler_on(t): say(f"{scaler_cant()}: the Scaler games stay in Other (they need MiSTer's scaler)")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), roms=romcheck_on(t),
-                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and ng > 0, newdir=newdir_on(t), coinstart=coinstart_on(t), listed=menu == only)      # Organized hidden too: alternates stay in _Alternatives
+                                gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and (ng > 0 or menu == only), newdir=newdir_on(t), coinstart=coinstart_on(t), listed=menu == only)      # folders without the organized ones: alternates stay in _Alternatives
         elif installed(m, menu) and not only: m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     if only and not _list[0]["record"]: raise SystemExit("TATE Arcade has no game to list. Nothing was changed. Add ROMs, then Install again, or pick another Mode.")
     PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")

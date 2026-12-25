@@ -269,15 +269,19 @@ def stock_dead(f, g, p):
     """the official file doesn't work without this fix (as vm.gfix_dead / gfix_waiting, going by the catalogue)"""
     return f.get("without") == "broken" or bool(f.get("without") and not (g.get("modcore") and p in ("osd", "dip", "nvram")))
 
-COUNT_VER = "2:"      # how tally counts (2: games whose MRA isn't on this MiSTer left out); in the record of the last Install's count
+COUNT_VER = "3:"      # how tally counts (3: as Install when a game's replacement or a folder for the alternates is missing); in the record of the last Install's count
+def hides_alts(checks):
+    """Hide alternate versions counts: with folders they need a place, the organized folders. TATE Arcade's list leaves them out"""
+    return bool(checks.get("noalt")) and (bool(checks.get("organize", True)) or mode_of(checks) == "only")
+
 def tally_key(checks):
-    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), bool(checks.get("noalt")) and bool(checks.get("organize", True)))
+    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), hides_alts(checks))
 
 def tally(checks):
     """what Install would give with these ticks on this MiSTer (games whose MRA isn't here left out, as Install), per menu: games in the main list (the scaler's are in
     it when ticked), games the scaler is for, adult games in the list, Other folder. Counts as vm.install does, without looking at the card"""
     mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = V.scaler_on(checks), bool(checks["noadult"])
-    roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = bool(checks.get("noalt")) and bool(checks.get("organize", True))      # as vm.apply: Organized hidden too keeps them in _Alternatives
+    roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = hides_alts(checks)      # as vm.apply
     key = ("tally", mod, mras, gfix, sc, noadult, roms, no50, noalt)
     if key in _cache: return _cache[key]
     keep = {m: alt_keep(tally(dict(checks, noalt=False, no50=False))[m]["sets"]) for m in ("cw", "ccw")} if noalt else None
@@ -1726,10 +1730,10 @@ def noorg_help(checks):
     return out + "".join("\f" + p for p in pages[1:])
 
 def noalt_help(checks):
-    """Hide alternate versions: where they are then. A warning when it does nothing: the organized folders are off, the one place left for them"""
+    """Hide alternate versions: where they are then. A warning when it does nothing: with folders, the organized ones are the one place left for them"""
     only = mode_of(checks) == "only"
     out = "- off: Games to show can add\n  them to the list\n- on: never in the list\n- original games stay" if only else "- hide _Alternatives\n- no games are removed\n- find them in _Organized"
-    if not checks["organize"]: out += "\n\x02- no effect: organized\n\x02  folders are hidden (Folders,\n\x02  with the other modes)" if only else "\n\x02- needs _Organized shown"
+    if not only and not checks["organize"]: out += "\n\x02- needs _Organized shown"
     return out
 
 def hz50_help(c):

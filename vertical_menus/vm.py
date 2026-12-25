@@ -3589,6 +3589,7 @@ def arcade_apply(m, t):
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
     if new != old:
         record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
+    if not arcade.listing(): open(arcade.UNLOCK, "w").close()       # the list starts at power-on only. A game goes over to its main program before that: MiSTer's own menu has to open until then
     ini_update(m)
     if not was.get("on"): ulog("TATE Arcade on: MiSTer.ini and linux/user-startup.sh have its lines")
     if arcade_pics_on(t): arcade.pictures_start()

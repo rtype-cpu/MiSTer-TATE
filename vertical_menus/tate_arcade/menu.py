@@ -24,6 +24,7 @@ TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the pict
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
 LOAD_TIMEOUT = 8
+ATTRACT_TIMEOUT = 20        # nobody waits for these games, and a large one takes longer
 QUESTION_TIMEOUT = 20
 SETTLE = 0.12
 SCREEN_TRIES = 20
@@ -289,9 +290,9 @@ class Menu:
         self.controls.close()
         if not attract:
             self.camera.start(game)
-        started = self.load(game)
-        self.attract.started(started, by_player=not attract)
-        if not started:
+        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT)
+        self.attract.started(core, by_player=not attract)
+        if not core:
             self.look.message("COULD NOT START", game.title)
             self.screen.show()
             time.sleep(3)
@@ -301,29 +302,32 @@ class Menu:
     def watch_game(self):
         """A game is on the screen. Attract mode may have the next one start, straight from this one."""
         self.back = True
+        self.attract.on_screen(read(CORE_NAME))
         if self.attract.stopped():
             self.camera.start(self.playing)
         self.camera.look()
         if self.attract.due():
             self.camera.finish()
-            self.attract.started(self.load(self.attract.next_game(self.playing)))
+            self.attract.started(self.load(self.attract.next_game(self.playing), ATTRACT_TIMEOUT))
 
-    def load(self, game):
-        """Has MiSTer load a game. Returns whether it did: without the game's core it stays where it is."""
+    def load(self, game, timeout):
+        """Has MiSTer load a game. Returns the name of its core, "" when it didn't: without that core MiSTer stays where it is."""
         before = core_loaded()
         if self.screen.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(game.path)
         sent = send("load_core " + game.path)
-        deadline = time.monotonic() + (LOAD_TIMEOUT if sent else 0)
-        while at_menu() or core_loaded() == before:
+        deadline = time.monotonic() + (timeout if sent else 0)
+        core = ""
+        while core in ("", "MENU") or core_loaded() == before:
             if time.monotonic() > deadline:
-                return False
+                return ""
             time.sleep(0.2)
+            core = read(CORE_NAME)
         self.playing = game
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
-        return True
+        return core
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "L
          "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"}}
 # attract mode: what menu.ini can say (without "arcade_"), as (the default, every value). The timers are in minutes, 0: never
 ATTRACT = {"arcade_attract": (False, (False, True)), "arcade_attract_start": (5, (1, 2, 5, 10, 15, 30)), "arcade_attract_change": (3, (1, 2, 3, 5, 10)),
-           "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_sound": (False, (False, True))}
+           "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_left": (True, (False, True)), "arcade_attract_sound": (False, (False, True))}
 UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's own menu
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 

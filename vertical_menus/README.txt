@@ -50,12 +50,14 @@ TATE Arcade
                           games' sections then have no 15 kHz mode
   Attract mode            shows the list's games when nobody is at the controls: a random one each time, none twice until all
                           were shown. Off by default. A button stops the changes and that game stays, ready to play; hold
-                          Start for the list, which opens at that game. A game that a player starts from the list stays up
-                          until it is left. Controllers wired to the core (SNAC) aren't seen, so leave it off with those
+                          Start for the list, which opens at that game. A game opened from outside the list is left alone.
+                          Controllers wired to the core (SNAC) aren't seen, so leave it off with those
     Start after           how long the list has to be left alone: 1, 2, 5 (the default), 10, 15 or 30 minutes
     Change every          how long each game is shown: 1, 2, 3 (the default), 5 or 10 minutes
     Resume after          how long a game that somebody played has to be left alone: 5 (the default), 10, 15 or 30 minutes,
                           or never. A button or stick that is held down counts as playing, for up to 10 minutes
+    Take over left games  on (the default): a game that a player started from the list and left makes way too, after the same
+                          time. Off: it stays up until somebody holds Start
     Game sound            off (the default): silent until a button is pressed. The volume set in MiSTer stays as it is
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
   Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public

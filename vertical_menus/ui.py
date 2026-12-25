@@ -986,7 +986,7 @@ def waiting(st, checks):
     None before the first Install: the menu says "Not installed" then"""
     if not any(m["installed"] for m in st["state"]["menus"].values()): return ""
     c = st["state"].get("changes", {}); n, off = c.get("todo", 0), c.get("to_official", 0)
-    if n and n == off: return f"Official core flips {n} games"
+    if n and n == off: return f"Official core flips: {n}"
     if n: return f"update_all changed {n} games"
     if st["state"]["old_menus"]: return "Install updates the " + ("list" if mode_of(checks) == "only" else "menus")
     return "Changes not installed yet" if pending(st, checks) else ""
@@ -1012,7 +1012,7 @@ def give(st, checks):
 def status_line(st, checks):
     """what the ticks give, on one line (the screens other than the main one)"""
     g = give(st, checks); sc = sum(v[1] for v in g.values() if v)
-    if mode_of(checks) == "only": m = arcade_menu(st, checks); return f"{m.upper()} list {g[m][0]} games  Scaler {sc or 'off'}"
+    if mode_of(checks) == "only": m = arcade_menu(st, checks); return f"{m.upper()} list {g[m][0]}  Scaler {sc or 'off'}"
     return f"CW {g['cw'][0] if g['cw'] else 'off'}  CCW {g['ccw'][0] if g['ccw'] else 'off'}  Scaler {sc or 'off'}"
 
 SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
@@ -1137,7 +1137,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=None, buttons=BUTTONS, tit
     F.draw_buttons(scr, by, buttons, btn, active=not on_item)
     at = f"{DESC['pg'] + 1}/{n}"      # of a long help text the word "help" has no room beside its page numbers
     F.hint_bar(scr, [("A", verb(key, text_of(key)) if on_item else "press"), ("B", "exit" if main else "back")]
-               + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>", at if n > 9 and not W > 40 else "help " + at)] if on_item and n > 1 else []))
+               + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>", at if n > 9 else "help " + at)] if on_item and n > 1 else []))
     scr.flush()
 
 def page_key(raw, on_item):
@@ -1958,19 +1958,19 @@ def remove_pick(scr, parts, names, sel, flip, goes, stays, only=False):
         word, colour = ("ON", face["on"]) if full else ("SOME", 0xA86400) if some else ("OFF", face["off"])
         if on: scr.box(0, y, W, y + 1, F.shaded(F.SEL, PULSE[_pulse["n"] % len(PULSE)]) if _pulse["on"] else F.SEL)
         scr.text(2, y, names[k], F.SELFG if on else F.FG); F.face(scr, W - 1, y, f" {word} ", face["lit"] if on else colour, 0x000000 if on else 0xFFFFFF)
-    def listed(y, head, ls, c, x, w):
-        if tall: F.head(scr, y, head); y += 1.1
-        else: scr.text(x, y, head, c); y += 1
-        for l in ls:
-            for j, part in enumerate(F.wrap(l, w - 2)): scr.text(x, y, ("  " if j else "- " if c == S.BAD else "+ ") + part, c); y += 1
-        return y
+    def split(ls, mark): return [("  " if j else mark) + part for l in ls for j, part in enumerate(F.wrap(l, W - 4))]
+    def listed(y, both):
+        """what goes and what stays: a line for each thing, or running text where they don't all fit"""
+        each = tall and y + sum(1.4 + len(split(ls, mark)) for _, ls, mark, _ in both) - .3 <= by
+        for head, ls, mark, c in both:
+            if each: F.head(scr, y, head); y += 1.1
+            for l in split(ls, mark) if each else F.wrap(head + ": " + "; ".join(ls), W - 2): scr.text(1, y, l, c); y += 1
+            y += .3
     while True:
         if not F.pending():
             F.panel(scr, "Remove", "Select what goes", F.WHITE)
             for i in range(n): line(i)
-            y = (1.9 if tall else 1.65) + n; g = goes() or ["nothing selected"]
-            if tall: listed(listed(y, "GOES", g, S.BAD if goes() else S.SOFT, 1, W - 2) + .3, "STAYS", stays(), S.OK, 1, W - 2)
-            else: listed(y, "GOES", g, S.BAD, 1, W // 2 - 2); listed(y, "STAYS", stays(), S.OK, W // 2, W - W // 2 - 1)
+            g = goes(); listed((1.9 if tall else 1.65) + n, [("GOES", g or ["nothing selected"], "- ", S.BAD if g else S.SOFT), ("STAYS", stays(), "+ ", S.OK)])
             F.draw_buttons(scr, by, ["Remove", "Cancel"], btn, active=focus == n)
             F.hint_bar(scr, [("A", "on/off" if focus < n else "press"), ("B", "cancel")] + ([("<>", "choose")] if focus == n else [])); scr.flush()
             _pulse["draw"] = (lambda: line(focus)) if focus < n else lambda: None

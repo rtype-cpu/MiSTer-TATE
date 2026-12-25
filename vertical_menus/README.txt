@@ -56,7 +56,7 @@ TATE Arcade
     Change every          how long each game is shown: 1, 2, 3 (the default), 5 or 10 minutes
     Resume after          how long a game that somebody played has to be left alone: 5 (the default), 10, 15 or 30 minutes,
                           or never. A button or stick that is held down counts as playing, for up to 10 minutes
-    Take over left games  on (the default): a game that a player started from the list and left makes way too, after the same
+    Take over idle games  on (the default): a game that a player started from the list and left makes way too, after the same
                           time. Off: it stays up until somebody holds Start
     Game sound            off (the default): silent until a button is pressed. The volume set in MiSTer stays as it is
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both

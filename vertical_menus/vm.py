@@ -642,10 +642,11 @@ def menu_folders_found():
     return os.path.exists(arcade.LIST)
 
 def stale_tmps():
-    """the half-written copies a power cut can leave: of the MiSTer.ini backup, our downloader .ini files and save backups"""
+    """the half-written copies a power cut can leave: of the MiSTer.ini backup, our downloader .ini files, save backups and MRAs made here"""
     import glob
     return tuple(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak.tmp") + glob.glob(os.path.join(glob.escape(os.path.join(ROOT, "downloader")), "rt-tate_*.ini.tmp"))
-                 + glob.glob(os.path.join(glob.escape(NVBK), "nvram-*.tgz.tmp")))
+                 + glob.glob(os.path.join(glob.escape(NVBK), "nvram-*.tgz.tmp"))
+                 + [p for d in (GFIX_BUILT, OWN_MADE) for p in glob.glob(os.path.join(glob.escape(d), "*.tmp"))])
 
 def recover(m):
     """no record at all (manifest.json lost) but menu folders on the card: what Install makes there goes into the
@@ -793,10 +794,10 @@ def copy_synced(src, dst):
         shutil.copyfileobj(a, b); b.flush(); os.fsync(b.fileno())
     os.replace(dst + ".tmp", dst)
 
-def put_atomic(p, data):
+def put_atomic(p, data, tmp=None):
     """replace a file only once the new one is fully written and flushed to the card (never a 0-byte file in its place)"""
     if isinstance(data, str): data = data.encode("utf-8")
-    tmp = p + ".tmp"
+    tmp = tmp or p + ".tmp"
     try:
         with open(tmp, "wb") as f:
             f.write(data); f.flush(); os.fsync(f.fileno())
@@ -1464,10 +1465,15 @@ def gfix_waiting(g, r, src, menu, scaler):
     return bool(f) and place(g, menu, scaler) in ("link", "osd", "dip", "nvram", "scaler") and gfix_dead(f, src, g, menu, scaler)
 
 def put_made(out, data):
-    """write an MRA made here. The menu's background checks come here too, so this never makes the script's own folder again once Remove took it"""
+    """write an MRA made here. The menu's background checks come here too, while an Install runs: each process writes its own
+    .tmp, and this never makes the script's own folder again once Remove took it"""
     try: os.mkdir(os.path.dirname(out))
     except FileExistsError: pass
-    put_atomic(out, data); return out
+    try:
+        with open(out, "rb") as f:
+            if f.read() == data: return out
+    except FileNotFoundError: pass
+    put_atomic(out, data, f"{out}.{os.getpid()}.tmp"); return out
 
 def gfix_built(f, data): return put_made(os.path.join(GFIX_BUILT, f["id"] + ".mra"), data)
 

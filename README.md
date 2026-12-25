@@ -130,7 +130,10 @@ video are new: please test and report any issues.
 
 - **Direct video** (`direct_video=1`) skips MiSTer's scaler. *Scaler games* can't be turned that way, and go to
   *Other vertical games*. Install doesn't change the `direct_video` line. TATE Arcade should work with it in theory, and is
-  off until turned on: please test and report. It can't be turned on with `direct_video=2`.
+  off until turned on: please test and report.
+- **`direct_video=2`:** MiSTer uses direct video when it finds an HDMI to VGA converter, and a normal picture for any other
+  screen. TATE Arcade follows what MiSTer picks. Set *Screen type* to the screen used without the converter. *Scaler games*
+  go to *Other vertical games* here too.
 - **Turning the picture in the scaler:** the RT4K Pro can do it, and the Morph 4K from firmware v4. The RT4K CE can't, and
   needs a turned screen. With a turned screen, switch off any automatic rotation in the scaler.
 - **HDMI without direct video:** some cores rotate the picture themselves. TATE Arcade switches that off for the games it

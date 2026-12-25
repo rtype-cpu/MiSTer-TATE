@@ -51,8 +51,11 @@ TATE Arcade
   where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
   Screen is CW, and ROMs are found. Elsewhere, and on an update of an older version, it stays off until a Mode with it is picked;
   the Mode page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
-  vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run with direct_video=2, on a CRT with a scaler mode that isn't
-  15 or 31 kHz, or a menu.rbf older than 2026-10-10. With direct_video=1 the list is drawn as on a CRT; not tested on a real setup yet.
+  vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run on a CRT with a scaler mode that isn't
+  15 or 31 kHz, or with a menu.rbf older than 2026-10-10. With direct_video=1 the list is drawn as on a CRT; not tested on a real setup yet.
+  With direct_video=2 MiSTer picks direct video or not each time it loads a core, by the HDMI device it finds, and the list
+  follows it. Screen type then stands for the screen used without direct video. This can't be a CRT with a 15 kHz scaler mode
+  and forced_scandoubler=1: over direct video the list would be 15 kHz and the games 31 kHz.
   On an HDMI screen turned on its side it runs in the screen's own mode, and games that it starts stay unrotated. The
   user's saved core settings stay as they are. osd_rotate is added when it isn't set, so MiSTer's messages stand upright.
   The games are those of the menus: Toobin', Tempest and Tac/Scan need Scaler games in CW, and are under Other in CCW.

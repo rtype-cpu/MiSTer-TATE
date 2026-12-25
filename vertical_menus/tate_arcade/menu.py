@@ -21,6 +21,7 @@ CORE_NAME = "/tmp/CORENAME"
 UNLOCK = "/tmp/kiosk_unlock"
 LAST_GAME = "/tmp/kiosk_last_game"
 TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the picture of the game named in it
+DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
 LOAD_TIMEOUT = 8
@@ -165,7 +166,10 @@ class Browser:
 class Menu:
     def __init__(self, config):
         pictures = Pictures(HERE, config.getboolean("pictures", True))
-        self.screen = Screen(config.get("rotate", "cw"), config.get("screen", "crt") == "hdmi")
+        self.hdmi = config.get("screen", "crt") == "hdmi"
+        self.screen = Screen(config.get("rotate", "cw"), self.hdmi)
+        self.may_change = config.getboolean("direct_video_auto", False)     # MiSTer picks direct video or not each time it loads a core
+        self.direct = ""                    # what it picked for this visit
         theme = importlib.import_module("looks." + config.get("look", "neon")).Look()
         self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
         self.controls = Controls()
@@ -210,8 +214,9 @@ class Menu:
             console_keyboard(True)
 
     def still_here(self):
-        """MiSTer's menu is the one of this visit. When it is loaded again, the screen has to be asked for again."""
-        return at_menu() and core_loaded() == self.loaded
+        """MiSTer's menu is the one of this visit. When it is loaded again or its picture goes out another way, the screen
+        has to be asked for again."""
+        return at_menu() and core_loaded() == self.loaded and not (self.may_change and read(DIRECT_VIDEO) != self.direct)
 
     def visit(self):
         """One stay in the menu, until a game starts, MiSTer loads its menu again or the operator unlocks MiSTer."""
@@ -278,6 +283,11 @@ class Menu:
             return False
         time.sleep(0.3)
         try:
+            if self.may_change:
+                self.direct = read(DIRECT_VIDEO)
+                if not self.direct:
+                    raise ScreenError("MiSTer didn't say how its picture goes out")
+                self.screen.hdmi = self.hdmi and self.direct == "0"
             self.screen.open(layouts.SIZES, self.look.theme.back)
             self.look.fit()
         except (ScreenError, OSError) as error:
@@ -328,7 +338,7 @@ class Menu:
             except Exception as error:      # whatever is wrong with one game: the others still start
                 print("Could not make %s: %r" % (path, error), flush=True)
                 return ""
-        if self.screen.hdmi:
+        if self.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(path)
         sent = send("load_core " + path)

@@ -38,10 +38,11 @@ _INI = re.compile(r"(?:\r?\n)*[ \t]*; >>> TATE Arcade[^\r\n]*(?:\r?\n(?:\[MiSTer
                   r"(?:\r?\n; <<< TATE Arcade[^\r\n]*)?")
 _LOST = re.compile(r"^main=[^\r\n]*/tate_arcade/MiSTer_kiosk(?:\r?\n|$)|^; <<< TATE Arcade[^\r\n]*(?:\r?\n|$)", re.M)      # a marker was deleted by hand
 
-def ini_block(eol, picture, osd=0):
-    """osd: the osd_rotate line to add, 0 for none"""
+def ini_block(eol, picture, osd=0, auto=False):
+    """osd: the osd_rotate line to add, 0 for none. auto: direct_video=2, the lines have to suit direct video too"""
+    menu = ("fb_size=1",) + tuple(l for l in MENU_LINES[picture] if l not in ("fb_size=1", "direct_video=0")) if auto else MENU_LINES[picture]
     main = (f"main={MAIN_PATH}", f"fb_terminal={1 if picture in ('hdmi', 'direct') else 2}") + ((f"osd_rotate={osd}",) if osd else ())
-    return eol.join((INI_A, "[MiSTer]") + main + ("[Menu]",) + MENU_LINES[picture] + (INI_B,))
+    return eol.join((INI_A, "[MiSTer]") + main + ("[Menu]",) + menu + (INI_B,))
 def ini_has(text): return bool(_INI.search(text) or _LOST.search(text))
 def ini_without(text): return _LOST.sub("", _INI.sub("", text))
 
@@ -125,6 +126,12 @@ def for_hdmi():
     """the program here is one that can draw on an HDMI screen"""
     try:
         with open(os.path.join(DIR, "screen.py"), "rb") as f: return b"hdmi" in f.read()
+    except OSError: return False
+
+def follows_direct():
+    """the program here can run with direct_video=2: its main program tells what it picked, and the list follows that"""
+    try:
+        with open(MAIN, "rb") as f, open(os.path.join(DIR, "menu.py"), "rb") as p: return all(b"/tmp/kiosk_direct_video" in x.read() for x in (f, p))
     except OSError: return False
 
 def running():

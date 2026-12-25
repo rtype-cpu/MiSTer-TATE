@@ -710,7 +710,7 @@ def describe(key, st, checks, cnt):
                   + ("\n- the menus stay as they are" if st.get("hand_menus") else ""),
         "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
         "mode": mode_help(mode_of(checks), st, checks),
-        "arcade_hdmi": "- direct_video=1 is on:\n  drawn as for a CRT" if V.arcade_direct() else "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected",
+        "arcade_hdmi": "- direct_video=1 is on:\n  drawn as for a CRT" if V.arcade_direct() else "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected" + ("\n- converter: found by itself" if V.arcade_direct_auto() else ""),
         "arcade_attract": ("\x02- needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of this screen\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
         "arcade_attract_start": f"- time untouched at the list\n- any button starts it over\n- {each_value('arcade_attract_start')}",
         "arcade_attract_change": f"- SAM uses 3 minutes too\n- {each_value('arcade_attract_change')}",
@@ -721,7 +721,7 @@ def describe(key, st, checks, cnt):
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one" + ("\n- a new one can load the\n  pictures again, larger" if checks["arcade_hdmi"] else ""),
         "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
-        "scaler": ("- direct_video sends games\n  past MiSTer's scaler\n- those games are in Other\f" + scaler_list(checks) if V.direct_video(*V.GENERAL_SECTIONS) == 1 and not checks["scaler"] else
+        "scaler": ("- direct_video sends games\n  past MiSTer's scaler\n- those games are in Other\f" + scaler_list(checks) if V.direct_video(*V.GENERAL_SECTIONS) and not checks["scaler"] else
                    f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: lines out, to Other\f" + scaler_list(checks)),
         "romcheck": "- Install puts them back once\n  their ROMs are here\n- off: they stay in the list",

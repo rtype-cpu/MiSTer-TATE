@@ -2887,7 +2887,8 @@ def direct_video(*sections):
 def scaler_cant():
     """why the scaler can't turn a game here ("": it can). direct_video sends the picture past it"""
     if not os.path.exists(INI): return "No MiSTer.ini found"
-    return "Not with direct_video=1" if direct_video(*GENERAL_SECTIONS) == 1 else ""
+    direct = direct_video(*GENERAL_SECTIONS)        # 2: MiSTer picks it for each game, so it may
+    return f"Not with direct_video={direct}" if direct else ""
 
 def scaler_on(t):
     """Scaler games selected and MiSTer can turn them: otherwise they would show upside down, so they go to Other as with the
@@ -2922,8 +2923,9 @@ def ini_update(m):
     m["ini_added"] = ["", ""]; eol = CRLF if CRLF in text else LF
     v = ini_values(text, "mister", "menu"); hdmi = arcade_on_hdmi(m)
     picture = arcade_picture(v, hdmi)[0] if m.get("arcade", {}).get("on") else ""
+    auto = arcade_direct_auto()
     osd = arcade.OSD_ROTATE[m["arcade"]["menu"]] if hdmi and ini_int(v.get("osd_rotate")) not in (1, 2) else 0
-    if picture: blocks.append(arcade.ini_block(eol, picture, osd))
+    if picture: blocks.append(arcade.ini_block(eol, picture, osd, auto))
     if names:
         mode = "".join(eol + l for l in scaler_mode(text)[0])
         used_mode = scaler_mode(text)[0][0].split("=", 1)[1]
@@ -3381,6 +3383,10 @@ def arcade_direct():
     """MiSTer's menu goes out with direct_video=1"""
     return direct_video("mister", "menu") == 1
 
+def arcade_direct_auto():
+    """direct_video=2: MiSTer turns it on or off by the HDMI device it finds, each time it loads a core"""
+    return direct_video("mister", "menu") > 1
+
 def arcade_on_hdmi(m):
     """TATE Arcade is on and its lines are those for an HDMI screen"""
     return bool(m.get("arcade", {}).get("on") and m["arcade"].get("hdmi"))
@@ -3398,10 +3404,10 @@ def arcade_picture(v, hdmi=False):
     """(which picture of arcade.MENU_LINES the menu has with these settings, "") or ("", why TATE Arcade can't use it)"""
     direct = ini_int(v.get("direct_video"))
     if direct == 1: return "direct", ""
-    if direct: return "", f"Not with direct_video={direct}"      # MiSTer turns it on or off by the HDMI device it finds
     if hdmi: return "hdmi", ""
     if not ini_int(v.get("vga_scaler")): return "core", ""
-    if is15(v.get("video_mode")): return "15", ""
+    if is15(v.get("video_mode")):       # its line forced_scandoubler=0 would leave the list at 15 kHz and the games at 31 when MiSTer picks direct video
+        return ("", "Not with forced_scandoubler=1") if direct > 1 and ini_int(v.get("forced_scandoubler")) else ("15", "")
     modes = [v.get("video_mode")] + [v[x] for x in MODES_50_60 if v.get(x) and ini_int(v.get("vsync_adjust"))]
     return ("31", "") if all(map(is31, modes)) else ("", "Not 15 or 31 kHz")
 
@@ -3414,7 +3420,7 @@ def arcade_cant(hdmi=None):
 
 def arcade_doubt(rot, hdmi=None):
     """why a first Install leaves it off although it can run: it was tested on a 15 kHz CRT turned CW only ("": as tested)"""
-    if arcade_direct(): return "Not tested on direct video"
+    if arcade_direct() or arcade_direct_auto(): return "Not tested on direct video"
     if arcade_hdmi() if hdmi is None else hdmi: return "Not tested on HDMI yet"
     v = arcade_setup() or {}
     if rot != "cw": return "Only tested on a CW screen"
@@ -3516,6 +3522,7 @@ def arcade_apply(m, t):
     """TATE Arcade as ticked: True when it is on. The startup file comes first: with only its line in place MiSTer still starts as before"""
     menu = arcade_menu(m, t); hdmi = arcade_hdmi(t, m); why = arcade_cant(hdmi)
     if hdmi and not why and arcade.here() and not arcade.for_hdmi(): why = "HDMI needs a newer version of it, so Install has to be online"
+    if not why and arcade_direct_auto() and arcade.here() and not arcade.follows_direct(): why = "direct_video=2 needs a newer version of it, so Install has to be online"
     if not arcade_on(t) or why or not menu or not arcade.here():
         if arcade_on(t) and why: say(f"WARNING: TATE Arcade can't show its picture on this MiSTer, so it is off: {why}")
         return arcade_off(m)
@@ -3534,7 +3541,7 @@ def arcade_apply(m, t):
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + ("screen = hdmi\n" if hdmi else "") + attract)
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + ("screen = hdmi\n" if hdmi else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
     was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
@@ -3927,7 +3934,7 @@ def status():
     ex = sorted(os.path.basename(p) for p in m["rbfs"] if os.path.basename(p).split("_")[0] in extra_cores())
     if ex: say("  additional functionality over the original hardware (adds a flip the board never had): " + ", ".join(ex))
     if m["hidden"]: say(f"_Arcade: {len(m['hidden'])} files/folders hidden")
-    if m.get("arcade", {}).get("on"): say(f"TATE Arcade: on, opens at power-on, for {'direct video' if arcade_direct() else 'an HDMI screen' if arcade_on_hdmi(m) else 'a CRT'}")
+    if m.get("arcade", {}).get("on"): say(f"TATE Arcade: on, opens at power-on, for {'direct video' if arcade_direct() else 'an HDMI screen' if arcade_on_hdmi(m) else 'a CRT'}{', or direct video as MiSTer picks' if arcade_direct_auto() else ''}")
     if m.get("arcade", {}).get("on") and arcade.newer_mister(): say("  MiSTer {} is installed, TATE Arcade runs its own {}".format(*arcade.newer_mister()))
     tested = sum(1 for x in g if x["cw_source"] == "tested")
     say(f"data: {len(g)} vertical MRAs, {tested} photo-tested, {sum(1 for x in g if x['cw'] == 'unknown')} unknown")

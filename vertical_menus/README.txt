@@ -77,7 +77,8 @@ TATE Arcade
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
   Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public
                           libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine).
-                          For a game it has none of, the MiSTer takes one while the game is played for the first time (from
+                          Some that it has none of come from this project's own collection of screenshots.
+                          For a game without one in either, the MiSTer takes one while the game is played for the first time (from
                           one minute after its start) and saves it when the game is left
                           On HDMI the pictures are larger, and larger still for Showcase and Close-up: after a change between
                           those layouts and the others they are downloaded again, and the old ones are shown until then

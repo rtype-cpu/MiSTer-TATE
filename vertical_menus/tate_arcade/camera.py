@@ -1,4 +1,4 @@
-"""Takes the preview picture of a game that the collection has none of, while somebody plays it.
+"""Takes the preview picture of a game that has none in the collections, while somebody plays it.
 
 It looks at the game's picture in memory from one minute after the start, when tests and loading are over, every ten seconds for four
 minutes. The look with the most detail is kept: a game being played shows more than a title, a text page or an empty screen.

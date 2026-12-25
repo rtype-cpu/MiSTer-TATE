@@ -2166,8 +2166,9 @@ def folder_drop(m, menu):
     _names.clear(); _made.clear()
     drop_unused_saves(m, menu)
     m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
-    for name in top_dirs(p for _, p in mine):
-        prune_dirs(os.path.join(ROOT, name)); say(f"{name}: taken out, its games are in TATE Arcade")
+    tops = top_dirs(p for _, p in mine)
+    for name in {*tops, *top_dirs(cores), dir_name(menu)}: prune_dirs(os.path.join(ROOT, name))       # also a new name's folder that an Install stopped part way left without games
+    for name in tops: say(f"{name}: taken out, its games are in TATE Arcade")
 
 def list_drop(m):
     """the menu folder is there and TATE Arcade uses it, or is off: the list goes"""

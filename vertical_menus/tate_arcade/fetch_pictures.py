@@ -27,11 +27,12 @@ from pictures import DETAILS, OWN, PICTURES, open_pictures, read_picture, size_o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WIDTH, HEIGHT = wanted_size(HERE)
-# The pictures belong to the libretro-thumbnails project. A fixed version: names in the newest one can change.
+# Most pictures are in the libretro-thumbnails project. A fixed version: names in the newest one can change.
 COLLECTIONS = "https://raw.githubusercontent.com/libretro-thumbnails/"
 SOURCE = os.environ.get("TATE_PICTURES_URL", COLLECTIONS + "MAME/98a416763471b2325914712aec42b9fe7cf5d37b/Named_Snaps/")
 # Its other collections, for the games that MAME's has no picture of. Their pictures' names start with the collection's.
 OTHERS = {"FBNeo_-_Arcade_Games": "701bce96b276cabee65970b57d8aa00926f692bc", "Atomiswave": "659628cc76bdd25c2c05ef604d922427814bea5c"}
+TATE = "tate/"      # a picture in this project's own collection, whose address is in menu.ini
 CERTIFICATES = "/etc/ssl/certs/cacert.pem"
 CORE_NAME = "/tmp/CORENAME"
 WORK, LOCK = "/tmp/tate_pictures", "/tmp/tate_pictures.lock"
@@ -117,20 +118,24 @@ def entry(pixels):
     return bytes([len(palette)]) + colors + b"".join([rows[x::WIDTH] for x in range(WIDTH)])
 
 
-def address(name):
+def address(name, tate):
     collection, _, picture = name.partition("/")
-    if collection in OTHERS and "TATE_PICTURES_URL" not in os.environ:
+    if "TATE_PICTURES_URL" in os.environ:
+        return SOURCE + urllib.parse.quote(name + ".png")
+    if name.startswith(TATE):
+        return tate + urllib.parse.quote(picture + ".png")
+    if collection in OTHERS:
         return COLLECTIONS + collection + "/" + OTHERS[collection] + "/Named_Snaps/" + urllib.parse.quote(picture + ".png")
     return SOURCE + urllib.parse.quote(name + ".png")
 
 
-def download(names, number):
+def download(names, number, tate):
     """Starts curl on these pictures. Returns (process, {name: file})."""
     files = {name: os.path.join(WORK, "%d_%d.png" % (number, i)) for i, name in enumerate(names)}
     config = os.path.join(WORK, "%d.txt" % number)
     with open(config, "w", encoding="utf-8") as f:
         for name, path in files.items():
-            f.write('url = "%s"\noutput = "%s"\n' % (address(name), path))
+            f.write('url = "%s"\noutput = "%s"\n' % (address(name, tate), path))
     command = ["curl", "-fsS", "-Z", "--parallel-max", str(PARALLEL), "--connect-timeout", "10", "--max-time", "60"]
     if os.path.isfile(CERTIFICATES):
         command += ["--cacert", CERTIFICATES]
@@ -146,8 +151,8 @@ def stop_downloads():
             process.wait()
 
 
-def fetch(names, made):
-    """Fills made, {name: compressed picture}. Each batch is shrunk while the next one is on its way."""
+def fetch(names, made, tate):
+    """Fills made, {name: compressed picture}. Each batch is shrunk while the next one is on its way. tate: the address of the TATE pictures."""
     imlib = Imlib()
     waiting, number, failed = collections.deque(names), 0, 0
     tries = collections.Counter()
@@ -156,7 +161,7 @@ def fetch(names, made):
         if waiting:
             chosen = [waiting.popleft() for _ in range(min(BATCH, len(waiting)))]
             number += 1
-            coming = download(chosen, number)
+            coming = download(chosen, number, tate)
         else:
             coming = None
         got = 0
@@ -248,7 +253,7 @@ def main():
     os.makedirs(WORK)
     made = {}
     try:
-        fetch(sorted(missing), made)
+        fetch(sorted(missing), made, settings.get("menu", "tate_pictures", fallback=""))
     except Stopped:
         pass
     signal.signal(signal.SIGTERM, signal.SIG_IGN)

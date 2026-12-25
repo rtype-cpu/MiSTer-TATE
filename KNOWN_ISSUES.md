@@ -18,7 +18,7 @@
   *Other vertical games*.
 - **TATE Arcade on an HDMI screen is new: please test and report any issues.** The screen has to be turned CW or CCW.
   Brick Zone can't be left unrotated and stays sideways. Some other cores were not checked for this.
-- **Some games have no preview picture at first.** The public collection has none for them. The MiSTer takes one itself when
+- **Some games have no preview picture at first.** The public collections have none for them. The MiSTer takes one itself when
   such a game is played for longer than a minute. Four Atomiswave games stay without one.
 
 Found something else? [Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues).

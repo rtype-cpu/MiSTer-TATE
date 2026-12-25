@@ -3345,7 +3345,7 @@ def sam_off(m):
 # ---------------------------------------------------------------- TATE Arcade (arcade.py: its lines; tate_arcade/: the front end itself)
 # A front end that starts at power-on in place of MiSTer's own menu and lists the games of the menu the Screen line names. Its
 # program is a release part of its own, downloaded at Install; the preview pictures come after it, in the background
-# (tate_arcade/fetch_pictures.py: from a public collection, never from a release). MiSTer.ini gets its lines through
+# (tate_arcade/fetch_pictures.py: from public collections, never from a release). MiSTer.ini gets its lines through
 # ini_update and the record keeps the rest, so Remove and a cut-off Install are handled as for everything else here.
 def arcade_on(t=None):
     """"TATE Arcade" (off unless ticked: a first Install ticks it)"""
@@ -3487,15 +3487,29 @@ def arcade_listed(m, t, menu):
     """the record of the list TATE Arcade shows, None when it shows the menu folder"""
     return m.get("listed", {}).get(menu) if arcade_only(t) or not folder_there(m, menu) else None
 
+def read_dict(p):
+    """a .json file's dict, {} when it is missing or damaged"""
+    try:
+        with open(p, encoding="utf-8") as f: d = json.load(f)
+    except (OSError, ValueError): return {}
+    return d if isinstance(d, dict) else {}
+
+PICTURES = os.path.join(HERE, "pictures.json")      # comes with the game data: {"own": address, "pictures": {title: name}}
+def arcade_pictures():
+    """({title: the name of its picture}, the address of this project's own collection). TATE Arcade brings the names in libretro's
+    collections (tate_arcade/pictures.json); the game data can add, change or take away any of them. Its names that start with
+    "tate/" are in the own collection, which has to be an https address: without one they don't count"""
+    names = read_dict(os.path.join(arcade.DIR, "pictures.json")); data = read_dict(PICTURES); own = data.get("own"); more = data.get("pictures")
+    if not isinstance(own, str) or not re.fullmatch(r"https://[\w.-]+/(?:[\w.~%-]+/)*", own, re.A): own = ""
+    if isinstance(more, dict): names.update((k, v) for k, v in more.items() if v is None or isinstance(v, str) and (own or not v.startswith("tate/")))
+    return names, own
+
 def arcade_details(m, t, menu):
     """(folder, {title: [year, maker, players, type, picture]}, games in the main list), the titles as the list shows them.
-    Two lists come with the program: types.json, the types that games.csv's category doesn't give, and pictures.json, the name
-    of each game's picture in the public collection. Only a listed game gets one: none for hidden adult games. null: the
-    MiSTer takes one itself when the game is played (camera.py). "": it can't, the core's picture in memory isn't what it shows"""
-    def read(name):
-        try: return json.load(open(os.path.join(arcade.DIR, name), encoding="utf-8"))
-        except (OSError, ValueError): return {}
-    types = read("types.json"); pics = read("pictures.json") if arcade_pics_on(t) else {}
+    types.json, which comes with the program, has the types that games.csv's category doesn't give. Only a listed game gets a
+    picture: none for hidden adult games. null: the MiSTer takes one itself when the game is played (camera.py). "": it can't, the
+    core's picture in memory isn't what it shows"""
+    types = read_dict(os.path.join(arcade.DIR, "types.json")); pics = arcade_pictures()[0] if arcade_pics_on(t) else {}
     top = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu)); out = {}; n = 0
     by = {os.path.basename(g["mra"]).lower(): g for g in games()}; listed = arcade_listed(m, t, menu)
     for p in sorted(listed or main_list(m, menu), key=lambda p: os.path.dirname(p) == top):      # the main list last: its game counts when an alternate has the same title
@@ -3534,14 +3548,14 @@ def arcade_apply(m, t):
         first = {k: arcade_pick(k, {}) for k in picks}
         if picks != first: say("WARNING: The picked layout and theme wait for the new TATE Arcade: Install again later")
         picks = first
-    yes = lambda b: "yes" if b else "no"; attract = ""
+    yes = lambda b: "yes" if b else "no"; attract = ""; own = arcade_pictures()[1] if arcade_pics_on(t) else ""
     if arcade_attract("arcade_attract", t):
         if arcade.attracts(): attract = "".join(f"{k[7:]} = {yes(v) if isinstance(v, bool) else v}\n" for k in arcade.ATTRACT for v in [arcade_attract(k, t)])
         else: say("WARNING: Attract mode waits for the new TATE Arcade: Install again later")
     arcade.pictures_stop()
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + ("screen = hdmi\n" if hdmi else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
     was = m.get("arcade") or {}; old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}

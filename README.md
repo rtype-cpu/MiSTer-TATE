@@ -78,8 +78,9 @@ TATE Arcade under *Mode*. A 15 kHz setup always stays at 15 kHz.
 HDMI screens and direct video: see [below](#hdmi-screens-and-direct-video).
 
 The preview pictures come after Install, in the background: up to 15 MB from the public
-[libretro thumbnails](https://github.com/libretro-thumbnails) collection. The list works without them.
-For a game that has none there, the MiSTer takes a picture itself the first time it is played for longer than a minute.
+[libretro thumbnails](https://github.com/libretro-thumbnails) collection. For some games it has none of, they come from this
+project's own collection. The list works without them.
+For a game that has none in either, the MiSTer takes a picture itself the first time it is played for longer than a minute.
 
 *Layout* and *Theme*, under *Options*, *TATE Arcade*, change how the list looks. There are six of each, and every
 theme works in every layout. In the *Letters* layout, left and right change the letter in place of the type of game.

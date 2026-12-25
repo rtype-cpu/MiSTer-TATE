@@ -292,6 +292,9 @@ Game notes
   core releases from 25 October 2026 on. It's a fault in the core, not the flip. Both menus use the
   RT-jtbubl-McuFix core, which doesn't freeze, so it needs Modified core files. Without it, the 12
   October release (jtbubl_20261012.rbf) runs.
+  Monaco GP, CW: Rodimus's core draws the road white and the land green. With Modified core files on, the
+  RT-Sega82-MonacoGP core uses the colours of Sega's circuit drawings: a grey road with a green belt and a
+  yellow line on each side, and yellow land with green trees. Not a flip. Without it, Rodimus's core runs.
   Polaris, CW: needs Modified core files. The official core's flip swaps the colours of the sky and the
   sea; the RT-SpaceInvaders-PolarisBg core turns them with the picture. CCW uses the official core.
   Time Pilot (3 versions), Space Pilot, Time Pilot '84 (3 sets) and Mega Zone (6 versions), CCW: the

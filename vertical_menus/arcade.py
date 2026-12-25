@@ -17,6 +17,8 @@ PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "L
 # attract mode: what menu.ini can say (without "arcade_"), as (the default, every value). The timers are in minutes, 0: never
 ATTRACT = {"arcade_attract": (False, (False, True)), "arcade_attract_start": (5, (1, 2, 5, 10, 15, 30)), "arcade_attract_change": (3, (1, 2, 3, 5, 10)),
            "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_left": (True, (False, True)), "arcade_attract_sound": (False, (False, True))}
+LIST = os.path.join(DIR, "list.zip")             # its games when there is no menu folder (vm.list_made)
+SWAP = os.path.join(os.path.dirname(DIR), ".arcade_swap")      # while a newer version is put in place: vm.unpack's record of the one from before
 UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's own menu
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 
@@ -100,7 +102,17 @@ def attracts():
         with open(MAIN, "rb") as f: return imports("menu.py", b"attract") and b"/tmp/kiosk_input" in f.read()
     except OSError: return False
 
+def lists():
+    """the program here can start games without a menu folder, and its main program sets their flip"""
+    try:
+        with open(MAIN, "rb") as f: return os.path.getsize(os.path.join(DIR, "copies.py")) > 0 and b"<kiosk_flip>" in f.read()
+    except OSError: return False
+
 def here():
+    """the program is there, and no update of it was cut off"""
+    return whole() and not os.path.exists(SWAP)
+
+def whole():
     """every file is there, none is empty, the list and its looks fit together and the main program isn't zero-filled (a power
     cut can leave them otherwise): MiSTer can't start from such a program"""
     try:

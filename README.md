@@ -8,8 +8,8 @@
   15 kHz CRT. The games come up the right way, with no OSD changes.
 - **Works like an x-in-1 board.** With TATE Arcade, the MiSTer starts straight into a list of games, like a
   Pandora's Box. Players can't reach MiSTer's menu or settings.
-- **Or just the folders.** TATE Arcade is optional. Turn it off to keep MiSTer's own menu, with a CW or CCW folder
-  where every game is already rotated.
+- **Or just the folders.** TATE Arcade is optional. Set *Mode* to *Menus only* to keep MiSTer's own menu, with a CW or
+  CCW folder where every game is already rotated.
 - **Simple for players.** Pick a game with the stick, press Start to play, hold Start to come back. No keyboard needed.
 - **Great for kids.** A list with pictures, one button to play, and no settings to change by accident.
 - **Adult games are off by default.** A new Install leaves them out of every list. Turn them on in the setup script.
@@ -33,13 +33,29 @@
 2. Download [`rt-tate-setup.sh`](https://github.com/rtype-cpu/MiSTer-TATE/releases/latest/download/rt-tate-setup.sh)
    and copy it to `/media/fat/Scripts/`.
 3. Run **rt-tate-setup** from the Scripts menu, with the MiSTer online.
-4. Set **Screen** to match the monitor, CW or CCW, and press **Install**.
+4. Set **Screen** to match the monitor, CW or CCW.
+5. Check **Mode** (below), and press **Install**.
 
 The first Install takes about 7 minutes and downloads about 90 MB, most of it modified cores. After
 update_all, run this script again and press **Install** to pick up new games. **Remove** takes everything out again.
 
 ROM files are not included, and games without them don't start. *Show missing games*, under *Options*,
 *Games*, lists what each game lacks.
+
+### Install modes
+
+| Mode | When the MiSTer starts | CW or CCW folder in MiSTer's menu |
+| --- | --- | --- |
+| *TATE Arcade only* | A list of the vertical games | No |
+| *TATE Arcade + menus* | A list of the vertical games | Yes |
+| *Menus only* | MiSTer's own menu | Yes |
+
+- *TATE Arcade only* suits a cabinet. It writes far fewer files, so Install is shorter. *Folders*, *Both CW and CCW* and
+  *Super Attract Mode* do nothing in it.
+- *Menus only* works with every screen and with Super Attract Mode.
+- To change the mode, pick another one and press Install. High scores, saves, changed settings and button maps stay.
+- A new Install starts on *TATE Arcade only* where TATE Arcade is known to work, and on *Menus only* elsewhere. An update
+  keeps what is installed.
 
 ## TATE Arcade
 
@@ -54,11 +70,11 @@ vertical games.
 | Start | Play | Hold 5 seconds to leave |
 
 A new Install turns it on when the MiSTer's menu picture is 15 kHz and *Screen* is CW, the setup it was
-tested on, and there are ROMs on the MiSTer. Otherwise it stays off, and its page under *Options*, *TATE Arcade* says why. Updating
+tested on, and there are ROMs on the MiSTer. Otherwise it stays off, and the *Mode* page says why. Updating
 this script never turns it on by itself.
 
-A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. Turn it on under *Options*,
-*TATE Arcade*. A 15 kHz setup always stays at 15 kHz.
+A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. Pick a mode with
+TATE Arcade under *Mode*. A 15 kHz setup always stays at 15 kHz.
 HDMI screens and direct video: see [below](#hdmi-screens-and-direct-video).
 
 The preview pictures come after Install, in the background: up to 15 MB from the public
@@ -82,6 +98,7 @@ set there. It can't see a controller that is wired to the core (SNAC).
 ### Getting back to MiSTer's menu
 
 Press **Esc** on a keyboard while the list is showing, then **Y**. MiSTer's menu stays until the next restart.
+With *TATE Arcade only* it has no CW or CCW folder. To add one, pick another *Mode* and press Install.
 
 To take TATE Arcade out for good, open MiSTer's menu that way, run **rt-tate-setup** from Scripts and press
 **Remove**. Without a keyboard, use SSH:
@@ -106,7 +123,7 @@ video are new: please test and report any issues.
 
 | Setup | What to do |
 | --- | --- |
-| HDMI into a turned screen | Set *Screen* to CW or CCW, and *Screen type* to HDMI under *Options*, *TATE Arcade* |
+| HDMI into a turned screen | Set *Screen* to CW or CCW, pick a *Mode* with TATE Arcade, and set *Screen type* to HDMI under *Options*, *TATE Arcade* |
 | Direct video into a scaler, turned screen | Set *Screen* to CW or CCW |
 | Direct video into a scaler, screen not turned | Set *Screen* to CW and let the scaler turn the picture 90° clockwise |
 | HDMI into a screen that isn't turned | Use MiSTer's normal menus. This script isn't needed |

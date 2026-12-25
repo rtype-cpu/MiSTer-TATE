@@ -171,9 +171,15 @@ class Menu:
         self.controls = Controls()
         self.camera = Camera(pictures, self.screen.clockwise)
         self.no_screen = self.loaded = 0
-        games = game_list.load(config["games"], pictures.details(), config.getboolean("alternates", False))
+        place, alternates = config["games"], config.getboolean("alternates", False)
+        self.copies = None      # the games are in a menu folder
+        if os.path.isfile(place):
+            from copies import Copies       # here: it needs the setup script's part of it, a menu folder doesn't
+            self.copies = Copies(place)
+        paths = self.copies.paths(alternates) if self.copies else game_list.in_folder(place, alternates)
+        games = game_list.load(paths, pictures.details())
         if not games:
-            raise SystemExit("No games in " + config["games"])
+            raise SystemExit("No games in " + place)
         paths = [game.path for game in games]
         last = read(LAST_GAME)
         selected = paths.index(last) if last in paths else 0
@@ -252,6 +258,8 @@ class Menu:
     def offer_stock_menu(self):
         """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's own menu; anything else goes back."""
         self.look.question("OPEN THE MISTER MENU?", (
+            "IT HAS NO TATE GAMES.", "TATE ARCADE COMES BACK", "WHEN YOU RESTART.",
+            "TO ADD THEM: SCRIPTS,", "RT-TATE-SETUP, MODE.", "", "Y:YES    N:NO") if self.copies else (
             "TATE ARCADE COMES BACK", "WHEN YOU RESTART.", "",
             "TO REMOVE IT: SCRIPTS,", "RT-TATE-SETUP, REMOVE.", "", "Y:YES    N:NO"))
         self.screen.show()
@@ -313,10 +321,17 @@ class Menu:
     def load(self, game, timeout):
         """Has MiSTer load a game. Returns the name of its core, "" when it didn't: without that core MiSTer stays where it is."""
         before = core_loaded()
+        path = game.path
+        if self.copies:
+            try:
+                path = self.copies.make(path)
+            except Exception as error:      # whatever is wrong with one game: the others still start
+                print("Could not make %s: %r" % (path, error), flush=True)
+                return ""
         if self.screen.hdmi:
             with open(TURNED_GAME, "w") as f:
-                f.write(game.path)
-        sent = send("load_core " + game.path)
+                f.write(path)
+        sent = send("load_core " + path)
         deadline = time.monotonic() + (timeout if sent else 0)
         core = ""
         while core in ("", "MENU") or core_loaded() == before:
@@ -324,6 +339,8 @@ class Menu:
                 return ""
             time.sleep(0.2)
             core = read(CORE_NAME)
+        if self.copies:
+            self.copies.keep_only(path)
         self.playing = game
         with open(LAST_GAME, "w") as f:
             f.write(game.path)

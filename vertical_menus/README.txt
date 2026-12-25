@@ -10,6 +10,7 @@ Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.
 Menu
   Screen                  draws this menu CW, CCW or normal (saved at once)
                           and picks the menu for that screen (CW = monitor turned clockwise; not turned: CW)
+  Mode                    what Install makes (below, Install modes)
   Options                 opens these:
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
@@ -31,19 +32,30 @@ eight art styles (fbart.py), picked at random at each start and never the last o
 
 Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
 
+Install modes
+  TATE Arcade only        the MiSTer starts into TATE Arcade's list. No CW or CCW folder in MiSTer's menu: the games are in one
+                          file, tate_arcade/list.zip, and the MRA of a game is made in memory (/tmp/_tate, /tmp/_tate_rt) when
+                          it starts. It has the name and the set name of the folder's entry, so saves, settings and button maps
+                          are the same in every mode. One menu, the one Screen names; Folders, Both CW and CCW and Super Attract
+                          Mode do nothing
+  TATE Arcade + menus     the list and the folders
+  Menus only              MiSTer's own menu with the folders
+  A first Install starts on TATE Arcade only where TATE Arcade is known to work, else on Menus only. An update keeps what is
+  installed. A change of mode counts from the next Install. It finishes the new way to start the games before it takes out
+  the old one, so an Install that is cut off leaves one of them; the next Install does the rest.
+
 TATE Arcade
   A list of the vertical games that opens at power-on in place of MiSTer's menu. Players can only pick and play;
   holding Start for 5 seconds leaves a game. It uses the buttons set up in MiSTer's own menu (Define joystick
   buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
   where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
-  Screen is CW, and ROMs are found. Elsewhere, and on an update of an older version, it stays off until Start at power-on is turned on;
-  its page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
+  Screen is CW, and ROMs are found. Elsewhere, and on an update of an older version, it stays off until a Mode with it is picked;
+  the Mode page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
   vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run with direct_video=2, on a CRT with a scaler mode that isn't
   15 or 31 kHz, or a menu.rbf older than 2026-10-10. With direct_video=1 the list is drawn as on a CRT; not tested on a real setup yet.
   On an HDMI screen turned on its side it runs in the screen's own mode, and games that it starts stay unrotated. The
   user's saved core settings stay as they are. osd_rotate is added when it isn't set, so MiSTer's messages stand upright.
   The games are those of the menus: Toobin', Tempest and Tac/Scan need Scaler games in CW, and are under Other in CCW.
-  Start at power-on       the front end, or MiSTer's own menu. Install applies it, the next restart shows it
   Screen type             CRT or HDMI, as MiSTer.ini has it; A changes it. HDMI: video_mode is one that a 15 or 31 kHz CRT
                           can't show, and no CRT setting is on (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler
                           games is on it says CRT, unless HDMI is picked by hand. Don't connect a CRT with HDMI: the Scaler
@@ -73,6 +85,7 @@ TATE Arcade
   Theme                   its colors and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout
   MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
+  With TATE Arcade only that menu has no TATE folder: pick another Mode and press Install to add one.
   Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.
   Super Attract Mode's start line in linux/user-startup.sh is paused while TATE Arcade is on, and put back when it is off.
   Its files are in vertical_menus/tate_arcade. It runs its own build of the MiSTer program, so a newer MiSTer from

@@ -3377,9 +3377,18 @@ def arcade_hdmi_ini():
     """MiSTer.ini is set up for an HDMI screen: it names a mode that no CRT of 15 or 31 kHz shows, and nothing in it is there for a CRT"""
     v = arcade_setup() or {}
     if ini_int(v.get("direct_video")) == 1: return False
-    crt = any(ini_int(v.get(x)) for x in ("forced_scandoubler", "vga_sog", "ypbpr", "menu_pal")) or v.get("vga_mode", "rgb").lower() not in ("", "rgb") or ini_int(v.get("fb_terminal")) == 2
     mode = v.get("video_mode")
-    return bool(mode or ini_int(v.get("vga_scaler"))) and not is15(mode) and not is31(mode) and not crt
+    return bool(mode or ini_int(v.get("vga_scaler"))) and not is15(mode) and not is31(mode) and not crt_named(v)
+
+def crt_named(v):
+    """these settings have one that is only there for a CRT"""
+    return any(ini_int(v.get(x)) for x in ("forced_scandoubler", "vga_sog", "ypbpr", "menu_pal")) or v.get("vga_mode", "rgb").lower() not in ("", "rgb") or ini_int(v.get("fb_terminal")) == 2
+
+def arcade_screen_open(t):
+    """MiSTer.ini doesn't say which screen is used: without vga_scaler a CRT gets the core's own picture and an HDMI screen the
+    scaler's, whatever video_mode says. A list drawn for HDMI can't be seen on that CRT"""
+    v = arcade_setup()
+    return v is not None and not (ini_int(v.get("direct_video")) == 1 or ini_int(v.get("vga_scaler")) or crt_named(v) or t.get("scaler"))
 
 def arcade_direct():
     """MiSTer's menu goes out with direct_video=1"""
@@ -3420,14 +3429,11 @@ def arcade_cant(hdmi=None):
     if arcade.old_menu_core(): return "Run update_all first"
     return arcade_picture(v, arcade_hdmi() if hdmi is None else hdmi)[1]
 
-def arcade_doubt(rot, hdmi=None):
-    """why a first Install leaves it off although it can run: it was tested on a 15 kHz CRT turned CW only ("": as tested)"""
-    if arcade_direct() or arcade_direct_auto(): return "Not tested on direct video"
-    if arcade_hdmi() if hdmi is None else hdmi: return "Not tested on HDMI yet"
+def arcade_new(hdmi=None):
+    """TATE Arcade can run on this screen but few have used it there"""
     v = arcade_setup() or {}
-    if rot != "cw": return "Only tested on a CW screen"
-    if arcade_picture(v)[0] != "15": return "No 15 kHz screen is set up"
-    return ""
+    if ini_int(v.get("direct_video")) or (arcade_hdmi() if hdmi is None else hdmi): return True
+    return arcade_picture(v)[0] == "31" or bool(ini_int(v.get("forced_scandoubler")))
 
 def arcade_attract(key, t=None):
     """a setting of its attract mode (arcade.ATTRACT)"""

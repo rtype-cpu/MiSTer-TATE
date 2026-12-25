@@ -852,8 +852,8 @@ def init_checks(st):
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
     st["cant"] = V.arcade_cant(checks["arcade_hdmi"]); st["hdmi"] = checks["arcade_hdmi"]; st["arcade_auto"] = bool(s.get("first_run"))
-    if st["arcade_auto"]:      # never installed: Organized folders on (an install keeps its own), TATE Arcade where it is known to work
-        checks["organize"] = True; default_mode(checks, not st["cant"] and not V.arcade_doubt(st["rot"]))      # main() looks for ROMs after this
+    if st["arcade_auto"]:      # never installed: Organized folders on (an install keeps its own), TATE Arcade only where it can run
+        checks["organize"] = True; default_mode(checks, not st["cant"])      # main() looks for ROMs after this
     elif V.arcade_on(): checks.update(arcade=True, arcade_only=V.arcade_only())      # picked, but Install couldn't get it: still to install
     # the menus follow the saved Screen line (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless both are on or they were picked
     # by hand in an earlier version: the saved "menus_by_hand" setting, or installed menus that differ from what Screen would give
@@ -867,15 +867,14 @@ def follow(rot):
     """the menu that belongs to this Screen line"""
     return {"cw": rot != "ccw", "ccw": rot == "ccw"}
 
-def arcade_doubt(st): return V.arcade_doubt(st["rot"], st["hdmi"]) or ("No ROMs found" if no_roms() else "")
-def arcade_default(st): return not st["cant"] and not arcade_doubt(st)
+def arcade_default(st): return not st["cant"] and not no_roms()
 
 def mode_of(checks):
     """what Install makes: "only" (TATE Arcade's list), "plus" (the list and the folders) or "menus" (the folders)"""
     return "menus" if not checks.get("arcade") else "only" if checks.get("arcade_only") else "plus"
 
 def default_mode(checks, runs):
-    """the mode of a first Install. runs: TATE Arcade is known to work here"""
+    """the mode of a first Install. runs: TATE Arcade can run here"""
     checks.update(arcade=runs, arcade_only=runs)
 
 def set_mode(st, checks, mode):
@@ -892,7 +891,8 @@ def set_mode(st, checks, mode):
 def mode_help(mode, st, checks):
     m = arcade_menu(st, checks).upper()
     if mode != "menus" and st["cant"]: return "- it can't show its picture\n- MiSTer's own menu stays"
-    return (f"\x02- {arcade_doubt(st)}\n" if mode != "menus" and not st["state"].get("arcade") and arcade_doubt(st) else "") + {
+    note = "" if mode == "menus" or st["state"].get("arcade") else "\x02- no ROMs found\n" if no_roms() else "\x02- new here: test and report\n" if V.arcade_new(st["hdmi"]) else ""
+    return note + {
         "only": f"- starts into a list of games\n- no {m} folder in MiSTer\n- few files, short Install\n- best for a cabinet",
         "plus": f"- starts into a list of games\n- MiSTer has a {m} folder too\n- press Esc, then Y to see it\n- most files, long Install",
         "menus": f"- adds a {m} folder to it\n- pick a game there, as usual\n- works with SAM\n- fits every screen"}[mode]
@@ -1188,6 +1188,7 @@ def do_install(scr, checks, st):
     """True once installed (False: nothing to do, cancelled or failed)"""
     while True:
         sm = st["state"]["menus"]
+        if not ask_screen(scr, st, checks): return False
         t = ticks_of(checks)
         gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
         busy(scr, "Reading...")             # at once (reading the settings files takes a moment): a second press waits for the question
@@ -1208,7 +1209,7 @@ def do_install(scr, checks, st):
             if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **{m: tally(checks)[m]["main"] for m in ("cw", "ccw")}}
             else: s.pop("tally_at_install", None)
             save_settings(scr, s); _cache.pop("at_install", None)
-            held = st["arcade_auto"] and not checks["arcade"] and not st["cant"] and not V.arcade_doubt(st["rot"])
+            held = st["arcade_auto"] and not checks["arcade"] and not st["cant"]
             rows = install_rows(checks, report, kept_report("Install", report), held); st["arcade_auto"] = False
             if again_on and page(scr, "Install finished", rows[:1] + arcade_rows(now_on, mode_of(checks) == "only") + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
             if not again_on: page(scr, "Install finished", rows, ["OK"])
@@ -1219,6 +1220,14 @@ def do_install(scr, checks, st):
         if ok: return True
         forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
         if not again: return False
+
+def ask_screen(scr, st, checks):
+    """a first Install with TATE Arcade, and MiSTer.ini doesn't tell a CRT from an HDMI screen: which one it is. False: back"""
+    if not checks["arcade"] or not st["state"].get("first_run") or st.get("screen_named") or not V.arcade_screen_open(checks): return True
+    pick = page(scr, "Which screen?", [{"h": "CRT"}, "- on the VGA or analog port", {"gap": .5}, {"h": "HDMI"}, "- a screen turned on its side", "- new: test and report", {"gap": .5}, {"h": "TO CHANGE IT"}, "- Options, TATE Arcade", "- Screen type, then Install"], ["CRT", "HDMI"], back="back")
+    if pick not in (0, 1): return False
+    checks["arcade_hdmi"] = st["hdmi"] = pick == 1; st["cant"] = V.arcade_cant(st["hdmi"]); st["screen_named"] = True
+    return True
 
 def ask_only(scr, st, checks):
     """before the menu folders go: what goes, what stays, how to get them back"""
@@ -1626,6 +1635,7 @@ def group_act(scr, st, checks, cnt, it):
         checks[it] = not checks[it]
         if it == "arcade_hdmi": st["hand_type"] = True
         if it == "scaler" and not st.get("hand_type") and not st["state"].get("arcade") and "arcade_hdmi" not in V.settings()["ticks"]: checks["arcade_hdmi"] = auto_hdmi(checks)
+        if it == "arcade_hdmi": st["screen_named"] = True
         if it in ("arcade_hdmi", "scaler"): st["hdmi"] = checks["arcade_hdmi"]; st["cant"] = V.arcade_cant(st["hdmi"])
         if it == "romcheck" and checks[it] and scanned(checks) is None: scan_roms(scr, checks)
 

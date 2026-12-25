@@ -54,8 +54,8 @@ ROM files are not included, and games without them don't start. *Show missing ga
   *Super Attract Mode* do nothing in it.
 - *Menus only* works with every screen and with Super Attract Mode.
 - To change the mode, pick another one and press Install. High scores, saves, changed settings and button maps stay.
-- A new Install starts on *TATE Arcade only* where TATE Arcade is known to work, and on *Menus only* elsewhere. An update
-  keeps what is installed.
+- A new Install starts on *TATE Arcade only* wherever TATE Arcade can run and there are ROMs on the MiSTer, and on
+  *Menus only* elsewhere. An update keeps what is installed.
 
 ## TATE Arcade
 
@@ -69,12 +69,12 @@ vertical games.
 | Button | Jump to a letter | |
 | Start | Play | Hold 5 seconds to leave |
 
-A new Install turns it on when the MiSTer's menu picture is 15 kHz and *Screen* is CW, the setup it was
-tested on, and there are ROMs on the MiSTer. Otherwise it stays off, and the *Mode* page says why. Updating
-this script never turns it on by itself.
+A new Install turns it on, CW or CCW, when TATE Arcade can run with the settings in `MiSTer.ini` and there are ROMs on
+the MiSTer. Otherwise it stays off, and the *Mode* page says why. When `MiSTer.ini` doesn't show whether the screen is
+a CRT or an HDMI screen, the first Install asks. Updating this script never turns it on by itself.
 
-A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. Pick a mode with
-TATE Arcade under *Mode*. A 15 kHz setup always stays at 15 kHz.
+A 31 kHz screen works too, when `MiSTer.ini` already sends 31 kHz to the MiSTer's menu. A 15 kHz setup always stays
+at 15 kHz.
 HDMI screens and direct video: see [below](#hdmi-screens-and-direct-video).
 
 The preview pictures come after Install, in the background: up to 15 MB from the public
@@ -130,8 +130,8 @@ video are new: please test and report any issues.
 | HDMI into a screen that isn't turned | Use MiSTer's normal menus. This script isn't needed |
 
 - **Direct video** (`direct_video=1`) skips MiSTer's scaler. *Scaler games* can't be turned that way, and go to
-  *Other vertical games*. Install doesn't change the `direct_video` line. TATE Arcade should work with it in theory, and is
-  off until turned on: please test and report.
+  *Other vertical games*. Install doesn't change the `direct_video` line. TATE Arcade should work with it in theory. It is
+  new: please test and report any issues.
 - **`direct_video=2`:** MiSTer uses direct video when it finds an HDMI to VGA converter, and a normal picture for any other
   screen. TATE Arcade follows what MiSTer picks. Set *Screen type* to the screen used without the converter. *Scaler games*
   go to *Other vertical games* here too.
@@ -139,7 +139,7 @@ video are new: please test and report any issues.
   needs a turned screen. With a turned screen, switch off any automatic rotation in the scaler.
 - **HDMI without direct video:** some cores rotate the picture themselves. TATE Arcade switches that off for the games it
   starts, and saved core settings stay as they are. In the CW and CCW folders, change it in the core's own menu if a
-  game comes up sideways. TATE Arcade is off here too until turned on. Don't connect a 15 kHz CRT at the same time.
+  game comes up sideways. Don't connect a 15 kHz CRT at the same time.
 
 If you use an RT4K Pro, RT4K CE, Morph 4K, OSSC Pro or a similar scaler with a MiSTer, or a turned HDMI screen, please test
 it and [report any issues](https://github.com/rtype-cpu/MiSTer-TATE/issues).

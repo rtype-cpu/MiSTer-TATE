@@ -40,7 +40,7 @@ Install modes
                           Mode do nothing
   TATE Arcade + menus     the list and the folders
   Menus only              MiSTer's own menu with the folders
-  A first Install starts on TATE Arcade only where TATE Arcade is known to work, else on Menus only. An update keeps what is
+  A first Install starts on TATE Arcade only wherever TATE Arcade can run and ROMs are found, else on Menus only. An update keeps what is
   installed. A change of mode counts from the next Install. It finishes the new way to start the games before it takes out
   the old one, so an Install that is cut off leaves one of them; the next Install does the rest.
 
@@ -48,9 +48,9 @@ TATE Arcade
   A list of the vertical games that opens at power-on in place of MiSTer's menu. Players can only pick and play;
   holding Start for 5 seconds leaves a game. It uses the buttons set up in MiSTer's own menu (Define joystick
   buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
-  where it is known to work: MiSTer.ini sends a 15 kHz picture (vga_scaler=1 and a 15 kHz video_mode) to the menu, and
-  Screen is CW, and ROMs are found. Elsewhere, and on an update of an older version, it stays off until a Mode with it is picked;
-  the Mode page says why. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
+  wherever it can run, CW and CCW, when ROMs are found. Elsewhere, and on an update of an older version, it stays off until a
+  Mode with it is picked; the Mode page says why. Without vga_scaler=1 or a setting made for a CRT, MiSTer.ini doesn't say
+  whether the screen is a CRT or an HDMI one, and the first Install asks. A 31 kHz screen works when MiSTer.ini already sends 31 kHz to the menu: forced_scandoubler=1, or
   vga_scaler=1 with a 31 kHz video_mode (2, 3, 6 or a modeline). It can't run on a CRT with a scaler mode that isn't
   15 or 31 kHz, or with a menu.rbf older than 2026-10-10. With direct_video=1 the list is drawn as on a CRT; not tested on a real setup yet.
   With direct_video=2 MiSTer picks direct video or not each time it loads a core, by the HDMI device it finds, and the list

@@ -223,11 +223,15 @@ def install_rows(checks, report, saved, held=False):
 
 def arcade_rows(on, only=False):
     """Install finished, when TATE Arcade is on, or stops at the next restart. A list that is running keeps its games and looks until then or the next game"""
-    if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off: MiSTer's own menu is back" + (" after the game" if A.running() and not A.at_menu() else ""), "- restart to finish"] + later_rows() + [{"gap": .5}]
+    if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off: " + menu_back(), "- restart to finish"] + later_rows() + [{"gap": .5}]
     have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = ["- pictures come a bit later"] if have < want else []
     if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens " + ("after a restart" if not (A.on_screen() and A.list_lost()) else "when this script closes" if A.at_menu() else "after the game")] + pictures + later_rows() + [{"gap": .5}]
     return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + ["- on HDMI: set Screen type"] * V.arcade_auto() + pictures + later_rows() + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
             "- press Esc on a keyboard", "- answer Y: MiSTer's menu"] + ["- it has no TATE folder"] * only + ["- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
+
+def menu_back():
+    """when MiSTer's own menu takes the place of the list that ran"""
+    return "MiSTer's own menu is back" + (" after the game" if A.running() and not A.at_menu() else "")
 
 def later_rows():
     """what Later means once the main program that runs was removed: it can't start a game any more, and restarts the MiSTer instead"""
@@ -1914,7 +1918,7 @@ def remove_parts(scr, st, checks):
             return "done" if there else "gone"
         rows = removed_rows(lines, g, k, sel["rm_cfg"], sel["rm_script"], sel["rm_menus"])
         if sel["rm_arcade"] and A.running():
-            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- MiSTer's own menu is back", "- restart to finish"] + later_rows() + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
+            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- " + menu_back(), "- restart to finish"] + later_rows() + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
         else: page(scr, "Removed", rows, ["OK"])
         return "done" if there else "gone"
 

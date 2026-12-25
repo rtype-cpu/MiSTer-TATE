@@ -3606,14 +3606,16 @@ def arcade_switch(on):
         arcade_get(t)
         if not arcade.here(): raise SystemExit(1)
     if on or s["ticks"]: s["ticks"]["arcade"] = on; save_settings(s)      # no ticks: never installed, and it stays a first Install
-    arcade_apply(m, t); save_manifest(m); run = arcade.running()
-    if on:
+    shows = arcade_apply(m, t); save_manifest(m); run = arcade.running()
+    if shows:
         again = run == "yes" and arcade.listing()       # else MiSTer's own menu stays open until the restart
         if again and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)
-        say("It is open again." if again else "It opens after a restart: reboot"); return
+        say("It opens after a restart: reboot" if not again else "It is open again." if arcade.up_to_date() else "It is open again. The changed settings count after the next game or a restart."); return
+    if on and not run: raise SystemExit(1)      # it stays off, for the reason given above
     if run: open(arcade.UNLOCK, "w").close()
     say("MiSTer's own menu is back." + (" Restart to finish: reboot" if run else ""))
     if m.get("listed"): say("It has no TATE folder. To add one, run rt-tate-setup.sh, pick another Mode and press Install.")
+    if on: raise SystemExit(1)
 
 # ---------------------------------------------------------------- apply / check / refresh
 def installed(m, menu):

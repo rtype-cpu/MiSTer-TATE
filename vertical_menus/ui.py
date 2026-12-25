@@ -222,7 +222,7 @@ def install_rows(checks, report, saved, held=False):
     return rows
 
 def arcade_rows(on, only=False):
-    """Install finished, when TATE Arcade is on, or stops at the next restart. A list that is running keeps its games and looks until then"""
+    """Install finished, when TATE Arcade is on, or stops at the next restart. A list that is running keeps its games and looks until then or the next game"""
     if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off after a restart", "- MiSTer's own menu is back", {"gap": .5}]
     have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = ["- pictures come a bit later"] if have < want else []
     if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens after a restart"] + pictures + later_rows() + [{"gap": .5}]

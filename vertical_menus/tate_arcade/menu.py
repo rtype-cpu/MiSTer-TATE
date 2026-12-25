@@ -20,6 +20,7 @@ COMMANDS = "/dev/MiSTer_cmd"
 CORE_NAME = "/tmp/CORENAME"
 UNLOCK = "/tmp/kiosk_unlock"
 LAST_GAME = "/tmp/kiosk_last_game"
+SETTINGS = "/tmp/kiosk_settings"            # the settings of the list that runs, for the setup script
 TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the picture of the game named in it
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
@@ -164,7 +165,10 @@ class Browser:
 
 
 class Menu:
-    def __init__(self, config):
+    def __init__(self, config, path):
+        self.path, self.settings = path, read(path)
+        with open(SETTINGS, "w", encoding="utf-8") as f:
+            f.write(self.settings)
         pictures = Pictures(HERE, config.getboolean("pictures", True))
         self.hdmi = config.get("screen", "crt") == "hdmi"
         self.screen = Screen(config.get("rotate", "cw"), self.hdmi)
@@ -219,8 +223,11 @@ class Menu:
         return at_menu() and core_loaded() == self.loaded and not (self.may_change and read(DIRECT_VIDEO) != self.direct)
 
     def visit(self):
-        """One stay in the menu, until a game starts, MiSTer loads its menu again or the operator unlocks MiSTer."""
-        self.loaded = core_loaded()
+        """One stay in the menu, until a game starts, MiSTer loads its menu again or the operator unlocks MiSTer. After a load
+        MiSTer has read MiSTer.ini again: when Install changed the settings, start.sh starts this program again with them."""
+        before, self.loaded = self.loaded, core_loaded()
+        if before not in (0, self.loaded) and read(self.path) not in ("", self.settings):
+            raise SystemExit
         if not self.take_screen():
             return
         self.attract.at_list()
@@ -359,5 +366,6 @@ class Menu:
 
 if __name__ == "__main__":
     settings = configparser.ConfigParser(interpolation=None)
-    settings.read(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "menu.ini"))
-    Menu(settings["menu"]).run()
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "menu.ini")
+    settings.read(path)
+    Menu(settings["menu"], path).run()

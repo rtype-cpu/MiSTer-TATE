@@ -154,6 +154,12 @@ def listing():
         if start in words: return True
     return False
 
+def up_to_date():
+    """the list that runs has the settings Install wrote last. It takes new ones when MiSTer loads its menu again"""
+    try:
+        with open(os.path.join(DIR, "menu.ini"), "rb") as new, open("/tmp/kiosk_settings", "rb") as own: return new.read().strip() == own.read().strip()
+    except OSError: return False
+
 def on_screen():
     """the list has the screen. It draws only what changes, so a page drawn over it stays until it is put back"""
     return not os.path.exists(UNLOCK) and bool(running()) and listing()

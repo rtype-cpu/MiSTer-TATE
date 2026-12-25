@@ -442,7 +442,7 @@ CHANGES = ("arcade_all", "arcade_hdmi", *TIMERS)                                
 RUNS = ("romscan", "romlist", "names_reset", "checkupd", "status")              # lines that do something at once
 HEADS = {"o_folders": "MENUS", "arcade_all": "LIST", "arcade_attract_start": "TIMERS", "arcade_attract_sound": "SOUND", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH MENU"}     # a section starts at this line
-SHORT = {"rotate": "Turn this menu's picture", "options": "Change what Install does", "both": "Add the other menu too", "o_arcade": "Front end for MiSTer",
+SHORT = {"rotate": "Turn this menu's picture", "options": "Change what Install does", "both": "Add the other menu too", "o_arcade": "Frontend for MiSTer",
          "arcade_hdmi": "Pick CRT or HDMI", "o_attract": "Show games when left alone", "arcade_all": "Pick what the list shows", "arcade_pics": "A picture of each game",
          "arcade_layout": "Where things go in the list", "arcade_look": "Colours and art of the list",
          "arcade_back": "How to leave or remove it",
@@ -663,7 +663,7 @@ ESC_NOTE = "\n\nOnce installed and running,\npress Esc on a keyboard to\nget bac
 def install_help(st, checks):
     """the Install button's help before the first Install: what it brings"""
     menus = " and ".join(m.upper() for m in ("cw", "ccw") if checks[m])
-    return f"- the {menus} games" + ("\n- TATE Arcade, a front end\n- it replaces MiSTer's menu" + "\n- no TATE folder in MiSTer" * (mode_of(checks) == "only") + ESC_NOTE if checks["arcade"] else "")
+    return f"- the {menus} games" + ("\n- TATE Arcade, a frontend\n- it replaces MiSTer's menu" + "\n- no TATE folder in MiSTer" * (mode_of(checks) == "only") + ESC_NOTE if checks["arcade"] else "")
 
 def authors_added(checks): return len(set(checks["authors"]) | {k for k, v in V.authors_state().items() if v == "theirs"})
 
@@ -916,15 +916,15 @@ def set_mode(st, checks, mode):
         checks.update(cw=menus["cw"], ccw=menus["ccw"], sam=old["sam"])
 
 def mode_help(mode, st, checks):
-    m = arcade_menu(st, checks).upper()
+    m = arcade_menu(st, checks).upper(); both = checks["cw"] and checks["ccw"]
     if mode != "menus" and st["cant"]: return "- it can't show its picture\n- MiSTer's own menu stays" + "\n- HDMI screen? Change\n  Screen type first" * (st["type_counts"] and not st["hdmi"])
     note = "" if mode == "menus" or st["state"].get("arcade") else "\x02- no ROMs found\n" if no_roms() else "\x02- new here: test and report\n" if V.arcade_new(st["hdmi"]) else ""
     return note + {
-        "only": f"- starts into a list of games\n- no {m} folder in MiSTer\n- few files, short Install\n- best for a cabinet\n- folder options come with\n  the other modes",
-        "plus": f"- starts into a list of games\n- MiSTer has a {m} folder too\n- press Esc, then Y to see it\n- most files, long Install",
-        "menus": f"- adds a {m} folder to it\n- pick a game there, as usual\n- works with SAM\n- fits every screen"}[mode]
+        "only": f"- a frontend game list opens\n  in place of MiSTer's menu\n- no {m} folder in MiSTer's\n  normal main menu\n- few files, short Install\n- folder options come with\n  the other modes",
+        "plus": "- a frontend game list opens\n  in place of MiSTer's menu\n- MiSTer's normal main menu\n  has " + ("CW and CCW folders" if both else f"a {m} folder") + " too\n- press Esc, then Y to see it\n- most files, long Install",
+        "menus": "- MiSTer's normal main menu\n  opens, with " + ("CW+CCW folders" if both else f"a {m} folder") + "\n- pick a game there, as usual\n- works with SAM, any screen"}[mode]
 
-MODE_SHORT = {"only": "Plays like an arcade machine", "plus": "A game list, and folders too", "menus": "MiSTer's own menu stays"}
+MODE_SHORT = {"only": "Only the TATE Arcade frontend", "plus": "The frontend, and folders too", "menus": "No frontend, only folders"}
 def mode_screen(scr, st, checks, cnt):
     """Install mode: what each one is, and the pick. Nothing changes until Install"""
     now = mode_of(checks)
@@ -1336,7 +1336,7 @@ def status_rows(st, checks):
     sc = [sm[x]["scaler"] for x in inst]
     rows.append(("Scaler games", " / ".join(map(str, sc)) or "-", None))
     if any(sc): rows.append(("MiSTer.ini block", "OK" if ini_block_ok() else "check", OKC if ini_block_ok() else BADC))
-    on = bool(s.get("arcade")); rows += [("#", "TATE ARCADE", None), ("Front end", "on" if on else "off", OKC if on else None)]
+    on = bool(s.get("arcade")); rows += [("#", "TATE ARCADE", None), ("Frontend", "on" if on else "off", OKC if on else None)]
     if on:
         new = A.newer_mister(); why = V.arcade_cant(); rows.append(("Screen type", screen_type(s.get("arcade_hdmi"), V.arcade_auto()), None))
         rows.append(("Its MiSTer program", "older" if new else "OK", WARNC if new else OKC))
@@ -1699,7 +1699,7 @@ def group_screen(scr, st, checks, cnt, group):
           "noorg": lambda: noorg_help(checks),
           "newdir": lambda: newdir_help(new_games()),
           "arcade_back": "- for now, for good\n- with no keyboard"}
-    if group == "o_arcade": xl["_stat"] = lambda: "Front end: " + ("on" if st["state"].get("arcade") else "on after Install")
+    if group == "o_arcade": xl["_stat"] = lambda: "Frontend: " + ("on" if st["state"].get("arcade") else "on after Install")
     if group == "o_attract": xl["_stat"] = lambda: f"Starts after {minutes(checks['arcade_attract_start'])}" if checks["arcade_attract"] else "Off: the list stays up"
     list_screen(scr, st, checks, cnt, GROUPS[group], ["Back"], NAMES[group], lambda it, b: True if b else group_act(scr, st, checks, cnt, it), xl, xd,
                 lambda: group_note(group, st, checks))

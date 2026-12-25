@@ -14,7 +14,7 @@ Menu
                           decides whether TATE Arcade can run
   Mode                    what Install makes (below, Install modes)
   Options                 opens these:
-    TATE Arcade           a front end that replaces MiSTer's menu (below); not there in Menus only
+    TATE Arcade           a frontend that opens in place of MiSTer's menu (below); not there in Menus only
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
@@ -37,19 +37,21 @@ eight art styles (fbart.py), picked at random at each start and never the last o
 Help texts longer than their box have pages: Left/Right on an item, or PgUp/PgDn.
 
 Install modes
-  TATE Arcade only        the MiSTer starts into TATE Arcade's list. No CW or CCW folder in MiSTer's menu: the games are in one
-                          file, tate_arcade/list.zip, and the MRA of a game is made in memory (/tmp/_tate, /tmp/_tate_rt) when
-                          it starts. It has the name and the set name of the folder's entry, so saves, settings and button maps
-                          are the same in every mode. One menu, the one Screen names. Folders, Both CW and CCW and Super Attract
-                          Mode aren't under Options, and their settings are kept for the other modes
-  TATE Arcade + menus     the list and the folders
-  Menus only              MiSTer's own menu with the folders
+  TATE Arcade only        only the TATE Arcade frontend: its game list opens in place of MiSTer's menu. No CW or CCW folder in
+                          MiSTer's normal main menu: the games are in one file, tate_arcade/list.zip, and the MRA of a game is
+                          made in memory (/tmp/_tate, /tmp/_tate_rt) when it starts. It has the name and the set name of the
+                          folder's entry, so saves, settings and button maps are the same in every mode. One menu, the one
+                          Screen names. Folders, Both CW and CCW and Super Attract Mode aren't under Options, and their
+                          settings are kept for the other modes
+  TATE Arcade + menus     the frontend, and folders too: its game list opens in place of MiSTer's menu, and MiSTer's normal main
+                          menu has the CW or CCW folder
+  Menus only              no frontend, only folders: MiSTer's normal main menu opens, with the CW or CCW folder
   A first Install starts on TATE Arcade only wherever TATE Arcade can run and ROMs are found, else on Menus only. An update keeps what is
   installed. A change of mode counts from the next Install. It finishes the new way to start the games before it takes out
   the old one, so an Install that is cut off leaves one of them; the next Install does the rest.
 
 TATE Arcade
-  A list of the vertical games that opens at power-on in place of MiSTer's menu. Players can only pick and play;
+  A frontend: a list of the vertical games that opens at power-on in place of MiSTer's menu. Players can only pick and play;
   holding Start for 5 seconds leaves a game. It uses the buttons set up in MiSTer's own menu (Define joystick
   buttons); a standard gamepad works without that, an arcade stick or board needs it. A first Install turns it on
   wherever it can run, CW and CCW, when ROMs are found. Elsewhere, and on an update of an older version, it stays off until a

@@ -12,6 +12,8 @@
   please test and report any issues.
 - **TATE Arcade with `direct_video=1` is new: please test and report any issues.** It should work in theory with an
   RT4K, another scaler or an HDMI to VGA converter.
+- **TATE Arcade is refused with one set of `MiSTer.ini` settings:** `direct_video=2`, `forced_scandoubler=1` and a 15 kHz
+  scaler mode together, with *Screen type* CRT.
 - **No Scaler games with `direct_video=1`.** It sends the game past MiSTer's scaler, which turns them. They stay in
   *Other vertical games*.
 - **TATE Arcade on an HDMI screen is new: please test and report any issues.** The screen has to be turned CW or CCW.

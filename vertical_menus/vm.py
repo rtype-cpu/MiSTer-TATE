@@ -3097,7 +3097,7 @@ def revert():
         if os.path.exists(f): os.remove(f)
     PROG.done = PROG.total; PROG.step("Done"); say(PROG.report("Remove"))
 
-# ---------------------------------------------------------------- Extra core authors (Options, Extras)
+# ---------------------------------------------------------------- Extra core authors (Options)
 # Downloader (and update_all) read every *.ini in /media/fat/downloader/ and every /media/fat/downloader_*.ini as drop-in
 # databases besides downloader.ini (Downloader config_reader._discover_fs_drop_in_files). Install writes one file of its own
 # per selected author, downloader/rt-tate_<owner>.ini; a database already set up anywhere else (same db_id or db_url) is
@@ -3391,9 +3391,9 @@ def arcade_auto(t=None, m=None):
     """MiSTer.ini doesn't say which screen is used, and nobody picked one: without vga_scaler a CRT gets the core's own picture and an
     HDMI screen the scaler's. The list for a CRT shows on both, one for HDMI not on the CRT. MiSTer_kiosk tells whether an HDMI
     screen answers, and then the games stay unrotated there: a CRT never gets what the scaler turns. Not when it was on for a CRT
-    before there was this choice"""
+    before there was this choice. The tick is None when Auto was picked again on a MiSTer that is set up for HDMI"""
     t = settings()["ticks"] if t is None else t; v = arcade_setup(); was = (load_manifest() if m is None else m).get("arcade") or {}
-    return v is not None and "arcade_hdmi" not in t and was.get("auto", not was.get("on")) and not (arcade_direct() or ini_int(v.get("vga_scaler")) or crt_named(v) or arcade_hdmi(t, m))
+    return v is not None and t.get("arcade_hdmi") is None and was.get("auto", not was.get("on")) and not (arcade_direct() or ini_int(v.get("vga_scaler")) or crt_named(v) or arcade_hdmi(t, m))
 
 def arcade_direct():
     """MiSTer's menu goes out with direct_video=1"""
@@ -3796,7 +3796,7 @@ def apply(jobs=True):
     if arcade_only(t) and (t.get("cw") or t.get("ccw")):      # one list, for the way the screen is turned
         rot = settings().get("menu_rot", "cw"); only = rot if t.get(rot) else next(x for x in DIRS if t.get(x))
         t = dict(t, sam=False, **{x: x == only for x in DIRS}); why = arcade_cant(arcade_hdmi(t))
-        if why: raise SystemExit(f"TATE Arcade can't show its picture on this MiSTer: {why}. Nothing was changed. Pick another Mode.")
+        if why: raise SystemExit(f"TATE Arcade can't show its picture on this MiSTer: {why}. Nothing was changed. Pick another Mode{' or Screen type' * (not arcade_cant(not arcade_hdmi(t)))}.")
     install_checks(t); data_first(t)
     if LOCKED[0]:
         for p in stale_tmps():

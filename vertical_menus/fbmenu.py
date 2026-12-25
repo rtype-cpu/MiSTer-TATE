@@ -347,27 +347,28 @@ def _cut(word, room):
     return (good or ks or [room])[-1]
 
 def wrap(text, width):
-    """lines of at most width characters; a coloured paragraph (\x01-\x03 first) keeps its colour on every line, and a word
-    longer than a line is split over lines, never cut"""
+    """lines of at most width characters; a coloured paragraph (\x01-\x03 first) keeps its colour on every line, one that starts
+    with "- " or spaces its indent, and a word longer than a line is split over lines, never cut"""
     out = []
     for para in text.split("\n"):
         col = para[0] if para[:1] and para[0] in COLOURS else ""
         if col: para = para[1:]
+        ind = 2 if para.startswith("- ") else len(para) - len(para.lstrip(" ")); w = width - ind
         lines, line = [], ""
-        for word in para.split(" "):
-            if len(word) > width:               # a long name or path: goes on after what the line has, split after / _ - . :
+        for word in para[ind:].split(" "):
+            if len(word) > w:               # a long name or path: goes on after what the line has, split after / _ - . :
                 while word:
-                    room = width - (len(line) + 1 if line else 0)
+                    room = w - (len(line) + 1 if line else 0)
                     if room < 4: lines.append(line); line = ""; continue
                     n = _cut(word, room); piece, word = word[:n], word[n:]
                     line = (line + " " + piece) if line else piece
                     if word: lines.append(line); line = ""
                 continue
-            if len(line) + len(word) + (1 if line else 0) > width:
+            if len(line) + len(word) + (1 if line else 0) > w:
                 lines.append(line); line = word
             else: line = (line + " " + word) if line else word
         lines.append(line)
-        out += [col + l if l else l for l in lines]
+        out += [col + (" " * ind if i else para[:ind]) + l if l else l for i, l in enumerate(lines)]
     return out
 
 # arrows only: letters do nothing (a pad's A selects, so the letter A must not go back)

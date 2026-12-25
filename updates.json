@@ -7,7 +7,7 @@
   "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.25-105306/MiSTer-TATE-script-1.7.0.zip",
   "size": 178350,
   "sha256": "953f9ee42fff6ea98ae7acd47172ac34b9554fb6009bdd1834e0e34db982aaef",
-  "notes": "Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. Neither was seen on a real screen yet: please test and report. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus."
+  "notes": "Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. HDMI and direct video are new: please test and report any issues. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus."
  },
  "data": {
   "version": "2026.12.25.1",

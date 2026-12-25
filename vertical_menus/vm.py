@@ -3604,7 +3604,7 @@ def arcade_follow(old, new):
 
 def arcade_off(m):
     """MiSTer.ini and user-startup.sh without TATE Arcade's lines, SAM's start line back. MiSTer.ini first, for the same reason. While
-    its program runs, MiSTer's own menu opens in place of the list, whose games may go next"""
+    its program runs, MiSTer's own menu opens in place of the list"""
     was = m.get("arcade") or {}; arcade.pictures_stop()
     if was: m["arcade"] = dict(was, on=False)
     if was or os.path.exists(INI) and arcade.ini_has(ini_read()): ini_update(m)
@@ -3867,7 +3867,6 @@ def apply(jobs=True):
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
     PROG.item("other"); PROG.step("Checking the other _Arcade games")
     moved, renewed, back = apply_hidden(m, bool(t.get("hide")))
-    if m.get("arcade") and not arcade_on(t): arcade_off(m)      # before the folder that its list shows changes
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: hid {moved} other games/folders")
     elif back: say(f"_Arcade: showed {back} hidden games/folders again")

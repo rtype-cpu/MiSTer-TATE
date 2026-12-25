@@ -187,11 +187,9 @@ def list_renew():
     """a list that lost its games starts again, with the new ones. In the menu MiSTer first loads that again: it reads MiSTer.ini then.
     Not after Remove: without its main program, loading the menu would restart the MiSTer"""
     if not os.path.exists(MAIN) or not on_screen() or not list_lost(): return
-    core = "/tmp/CORENAME"
     try:
-        with open(core) as f: menu = f.read().strip() == "MENU"
-        if menu:
-            before = os.stat(core).st_mtime_ns; end = time.monotonic() + 10
+        if at_menu():
+            core = "/tmp/CORENAME"; before = os.stat(core).st_mtime_ns; end = time.monotonic() + 10
             fd = os.open("/dev/MiSTer_cmd", os.O_WRONLY | os.O_NONBLOCK)
             try: os.write(fd, b"load_core menu.rbf\n")
             finally: os.close(fd)
@@ -202,6 +200,12 @@ def list_renew():
             with open(f"/proc/{pid}/cmdline", "rb") as f: words = f.read().split(b"\0")
             if b"menu.py" in words and os.path.samefile(f"/proc/{pid}/cwd", DIR): os.kill(int(pid), signal.SIGTERM)      # start.sh starts it again
         except OSError: pass
+
+def at_menu():
+    """no game is up"""
+    try:
+        with open("/tmp/CORENAME") as f: return f.read().strip() == "MENU"
+    except OSError: return True
 
 def on_screen():
     """the list has the screen. It draws only what changes, so a page drawn over it stays until it is put back"""

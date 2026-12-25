@@ -2166,7 +2166,7 @@ def folder_drop(m, menu):
     _names.clear(); _made.clear()
     drop_unused_saves(m, menu)
     m["modused"].pop(menu, None); remove_cores(m, keep={f for v in m["modused"].values() for f in v})
-    for name in sorted({os.path.relpath(p, ROOT).split(os.sep)[0] for _, p in mine}):      # where it was: Install may have a new name for it
+    for name in top_dirs(p for _, p in mine):
         prune_dirs(os.path.join(ROOT, name)); say(f"{name}: taken out, its games are in TATE Arcade")
 
 def list_drop(m):
@@ -2510,9 +2510,10 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         PROG.item(f"org:{menu}"); org = organize(m, menu, d, entries)
         PROG.step(f"{M}: New games folder")
         new = new_folder(m, menu, d, store, entries, seen_now, newdir)
+        olds = [x for x in dict.fromkeys(([old] if old else []) + top_dirs(_pending)) if x != name]
+        for x in olds: arcade_follow(os.path.join(ROOT, x), d)
         finish_pending(m, menu)
-        prune_dirs(d)
-        if old and old != name: prune_dirs(os.path.join(ROOT, old))
+        for x in [name] + olds: prune_dirs(os.path.join(ROOT, x))
     PROG.step(f"{M}: saving the list of what Install made")
     m.get("ownsn_off", {}).pop(menu, None)      # the menu is there again: the record counts as it is
     save_manifest(m)
@@ -2639,6 +2640,10 @@ def organize(m, menu, d, entries):
                 link(m, menu, dst, os.path.join(f, os.path.basename(dst)))
         out["By " + k] = len(seen)
     return out
+
+def top_dirs(paths):
+    """the menu folders that these entries are in: the name a menu had, also when Install stopped on its way to a new one"""
+    return sorted({os.path.relpath(p, ROOT).split(os.sep)[0] for p in paths if p.startswith(ROOT + os.sep)} - {os.path.basename(ARC)})
 
 def prune_dirs(d):
     """remove empty folders under (and including) d, deepest first; leaves anything the user added"""
@@ -3074,7 +3079,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     d_ = m.get("dirs", {}).get(menu) or DIRS[menu]       # where it was made (installs before names: the default)
     if not rebuild:
         PROG.step("Removing empty folders")
-        for x in dict.fromkeys((d_, dir_name(menu))): prune_dirs(os.path.join(ROOT, x))       # also the new name an Install stopped part way had begun with
+        for x in dict.fromkeys([d_, dir_name(menu)] + top_dirs(p for _, p in mine)): prune_dirs(os.path.join(ROOT, x))       # also the names an Install stopped part way came from and went to
     if not quiet and n: say(f"{d_}: removed {n} files")
     if changed: say(f"  {len(changed)} settings and save files changed since Install: " + ("kept" if kept else "deleted (with a backup)"))
     if unsure: say(f"  {len(unsure)} save files left as they are: they may have been there before Install (list: update.log)")
@@ -3590,8 +3595,16 @@ def arcade_apply(m, t):
     say(f"TATE Arcade: on, {n} {menu.upper()} games")
     return True
 
+def arcade_follow(old, new):
+    """the menu folder has a new name: TATE Arcade's list starts from that one, also when Install stops before it writes the settings"""
+    p = os.path.join(arcade.DIR, "menu.ini")
+    try: text = open(p, encoding="utf-8").read()
+    except OSError: return
+    if f"\ngames = {old}\n" in text: put_atomic(p, text.replace(f"\ngames = {old}\n", f"\ngames = {new}\n").encode("utf-8"))
+
 def arcade_off(m):
-    """MiSTer.ini and user-startup.sh without TATE Arcade's lines, SAM's start line back. MiSTer.ini first, for the same reason"""
+    """MiSTer.ini and user-startup.sh without TATE Arcade's lines, SAM's start line back. MiSTer.ini first, for the same reason. While
+    its program runs, MiSTer's own menu opens in place of the list, whose games may go next"""
     was = m.get("arcade") or {}; arcade.pictures_stop()
     if was: m["arcade"] = dict(was, on=False)
     if was or os.path.exists(INI) and arcade.ini_has(ini_read()): ini_update(m)
@@ -3602,6 +3615,7 @@ def arcade_off(m):
             if was.get("made_dir") and not os.listdir(os.path.dirname(STARTUP)): os.rmdir(os.path.dirname(STARTUP))
         else: put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
     m.pop("arcade", None)
+    if arcade.running(): open(arcade.UNLOCK, "w").close()
     if was or new != old: ulog("TATE Arcade off: its lines are out of MiSTer.ini and linux/user-startup.sh"); say("TATE Arcade: off")
 
 def arcade_remove(m):
@@ -3635,7 +3649,6 @@ def arcade_switch(on):
         if again and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)
         say("It opens after a restart: reboot" if not again else "It is open again." if arcade.up_to_date() else "It is open again. The changed settings count after the next game or a restart."); return
     if on and not run: raise SystemExit(1)      # it stays off, for the reason given above
-    if run: open(arcade.UNLOCK, "w").close()
     say("MiSTer's own menu is back." + (" Restart to finish: reboot" if run else ""))
     if m.get("listed"): say("It has no TATE folder. To add one, run rt-tate-setup.sh, pick another Mode and press Install.")
     if on: raise SystemExit(1)
@@ -3854,6 +3867,7 @@ def apply(jobs=True):
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
     PROG.item("other"); PROG.step("Checking the other _Arcade games")
     moved, renewed, back = apply_hidden(m, bool(t.get("hide")))
+    if m.get("arcade") and not arcade_on(t): arcade_off(m)      # before the folder that its list shows changes
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: hid {moved} other games/folders")
     elif back: say(f"_Arcade: showed {back} hidden games/folders again")

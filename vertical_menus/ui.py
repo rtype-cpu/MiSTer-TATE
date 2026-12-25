@@ -223,9 +223,9 @@ def install_rows(checks, report, saved, held=False):
 
 def arcade_rows(on, only=False):
     """Install finished, when TATE Arcade is on, or stops at the next restart. A list that is running keeps its games and looks until then or the next game"""
-    if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off after a restart", "- MiSTer's own menu is back", {"gap": .5}]
+    if not on: return [{"gap": .5}, {"h": "TATE ARCADE"}, "- off: MiSTer's own menu is back" + (" after the game" if A.running() and not A.at_menu() else ""), "- restart to finish"] + later_rows() + [{"gap": .5}]
     have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = ["- pictures come a bit later"] if have < want else []
-    if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens " + ("when this script closes" if A.on_screen() and A.list_lost() else "after a restart")] + pictures + later_rows() + [{"gap": .5}]
+    if A.listing(): return [{"gap": .5}, {"h": "TATE ARCADE"}, "- the new list opens " + ("after a restart" if not (A.on_screen() and A.list_lost()) else "when this script closes" if A.at_menu() else "after the game")] + pictures + later_rows() + [{"gap": .5}]
     return [{"gap": .5}, {"h": "TATE ARCADE"}, "- replaces MiSTer's menu", "- opens after a restart"] + ["- on HDMI: set Screen type"] * V.arcade_auto() + pictures + later_rows() + ["- hold Start 5 s: leave game", {"gap": .5}, {"h": "BACK TO MISTER"},
             "- press Esc on a keyboard", "- answer Y: MiSTer's menu"] + ["- it has no TATE folder"] * only + ["- no keyboard: SSH only", "- to remove TATE Arcade: run rt-tate-setup.sh, Remove", {"gap": .5}]
 
@@ -297,7 +297,7 @@ def tally(checks):
             if w and p in OK and stock_dead(w, g, p): p = "broken"
             if not here or f.get("to_rbf") in V.LOADFIX: f = None
             if f and f["type"] in V.GFIX_DROP:
-                if gfix: continue
+                if gfix and memo(("rom", "drop", f["id"]), lambda: V.gfix_state(f)[0]) == "dropped": continue      # it stays while the entry that replaces it isn't here
                 if stock_dead(f, g, p): p = "broken"
                 f = None
             if noadult and g.get("adult"): continue
@@ -1870,7 +1870,7 @@ def remove_parts(scr, st, checks):
             return "done" if there else "gone"
         rows = removed_rows(lines, g, k, sel["rm_cfg"], sel["rm_script"], sel["rm_menus"])
         if sel["rm_arcade"] and A.running():
-            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- restart: MiSTer's own menu comes back"] + later_rows() + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
+            if page(scr, "Removed", rows[:1] + [{"gap": .5}, {"h": "NEXT"}, "- MiSTer's own menu is back", "- restart to finish"] + later_rows() + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
         else: page(scr, "Removed", rows, ["OK"])
         return "done" if there else "gone"
 

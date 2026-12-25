@@ -10,20 +10,24 @@ Command line: python3 vertical_menus/vm.py help. Text-only menu: VM_PLAIN=1.
 Menu
   Screen                  draws this menu CW, CCW or normal (saved at once)
                           and picks the menu for that screen (CW = monitor turned clockwise; not turned: CW)
+  Screen type             TATE Arcade's screen: Auto, CRT or HDMI (below, TATE Arcade). Not there in Menus only, unless it
+                          decides whether TATE Arcade can run
   Mode                    what Install makes (below, Install modes)
   Options                 opens these:
+    TATE Arcade           a front end that replaces MiSTer's menu (below); not there in Menus only
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
                           Fix game buttons (all below)
-    Folders               the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
-                          decade, maker, genre, core, players, fix), New games folder
-    Both CW and CCW       adds the menu for the other direction too
-    TATE Arcade           a front end that replaces MiSTer's menu (below)
-    Extras                Super Attract Mode, Extra core authors
+    Extra core authors    arcade cores outside the official list (below)
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
                           download that was cut off goes on from there), Auto-update at start (saved at once),
                           Show status (can save a report)
+    Menus                 not there in TATE Arcade only; the settings are kept:
+      Folders             the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
+                          decade, maker, genre, core, players, fix), New games folder
+      Both CW and CCW     adds the menu for the other direction too
+      Super Attract Mode  SAM plays only the TATE games
   Install                 applies the selections at once (they are saved only here)
   Remove                  takes out what Install added
   Exit                    leaves at once without installing; changes not installed are dropped
@@ -36,8 +40,8 @@ Install modes
   TATE Arcade only        the MiSTer starts into TATE Arcade's list. No CW or CCW folder in MiSTer's menu: the games are in one
                           file, tate_arcade/list.zip, and the MRA of a game is made in memory (/tmp/_tate, /tmp/_tate_rt) when
                           it starts. It has the name and the set name of the folder's entry, so saves, settings and button maps
-                          are the same in every mode. One menu, the one Screen names; Folders, Both CW and CCW and Super Attract
-                          Mode do nothing
+                          are the same in every mode. One menu, the one Screen names. Folders, Both CW and CCW and Super Attract
+                          Mode aren't under Options, and their settings are kept for the other modes
   TATE Arcade + menus     the list and the folders
   Menus only              MiSTer's own menu with the folders
   A first Install starts on TATE Arcade only wherever TATE Arcade can run and ROMs are found, else on Menus only. An update keeps what is
@@ -61,10 +65,10 @@ TATE Arcade
   On an HDMI screen turned on its side it runs in the screen's own mode, and games that it starts stay unrotated. The
   user's saved core settings stay as they are. osd_rotate is added when it isn't set, so MiSTer's messages stand upright.
   The games are those of the menus: Toobin', Tempest and Tac/Scan need Scaler games in CW, and are under Other in CCW.
-  Screen type             Auto, CRT or HDMI, as MiSTer.ini has it; A changes it. HDMI by itself: vga_scaler=1 with a video_mode
-                          that a 15 or 31 kHz CRT can't show, and no CRT setting (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler
-                          games is on it says CRT, unless HDMI is picked by hand. Don't connect a CRT with HDMI: the Scaler
-                          games' sections then have no 15 kHz mode
+  Screen type             Auto, CRT or HDMI, as MiSTer.ini has it; A steps through them, and back to what MiSTer.ini has. HDMI
+                          by itself: vga_scaler=1 with a video_mode that a 15 or 31 kHz CRT can't show, and no CRT setting
+                          (forced_scandoubler, vga_sog, ypbpr, menu_pal). While Scaler games is on it says CRT, unless HDMI is
+                          picked by hand. Don't connect a CRT with HDMI: the Scaler games' sections then have no 15 kHz mode
   Attract mode            shows the list's games when nobody is at the controls: a random one each time, none twice until all
                           were shown. Off by default. A button stops the changes and that game stays, ready to play; hold
                           Start for the list, which opens at that game. A game opened from outside the list is left alone.
@@ -365,7 +369,7 @@ Remove
   button maps the MiSTer saved for the TATE copies, and this script with its downloaded cores, log and
   backups (unless The script is selected: its save backups then move to config/vertical_menus-backups).
 
-Extra core authors (Options, Extras)
+Extra core authors (Options)
   Arcade cores outside the official list. Install writes one file per selected author,
   /media/fat/downloader/rt-tate_<author>.ini (the folder is made if it isn't there); Downloader and
   update_all read every .ini in that folder. Then run update_all, and Install again for their games.

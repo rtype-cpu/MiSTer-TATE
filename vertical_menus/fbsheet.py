@@ -35,8 +35,7 @@ def lines_of(rows, W):
     for r in rows:
         if isinstance(r, dict): out.append(dict(r, n=r.get("gap", 1))); continue
         t, c = (r, None) if isinstance(r, str) else r
-        ind = 2 if t.startswith("- ") else len(t) - len(t.lstrip(" "))
-        for i, l in enumerate(F.wrap(t[ind:], W - 2 - ind)): out.append({"x": (" " * ind if i else t[:ind]) + l, "c": c, "n": 1})
+        out += [{"x": l, "c": c, "n": 1} for l in F.wrap(t, W - 2)]
     return out
 
 def draw(scr, title, rows, buttons=(), sel=0, top=0, right="", rcol=None, logo=False, spin=0, back="back"):

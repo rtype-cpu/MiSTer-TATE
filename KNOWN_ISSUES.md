@@ -8,7 +8,7 @@
 - **TATE Arcade keeps its own MiSTer version.** While it is on, a newer MiSTer from update_all isn't used. *Show status*
   says when that is so. A later release of this script brings a newer one.
 - **On a CRT, TATE Arcade works with a 15 kHz or 31 kHz picture** and follows what `MiSTer.ini` already sends. Other
-  modes, such as 720p or 1080p, need *Screen type* set to HDMI, and the page under *Options* says so. 31 kHz is new:
+  modes, such as 720p or 1080p, need *Screen type*, on the main page, set to HDMI. 31 kHz is new:
   please test and report any issues.
 - **TATE Arcade with `direct_video=1` is new: please test and report any issues.** It should work in theory with an
   RT4K, another scaler or an HDMI to VGA converter.

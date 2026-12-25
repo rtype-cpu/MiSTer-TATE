@@ -51,7 +51,7 @@ ROM files are not included, and games without them don't start. *Show missing ga
 | *Menus only* | MiSTer's own menu | Yes |
 
 - *TATE Arcade only* suits a cabinet. It writes far fewer files, so Install is shorter. *Folders*, *Both CW and CCW* and
-  *Super Attract Mode* do nothing in it.
+  *Super Attract Mode* are for the other two modes. Their settings are kept for a change of mode.
 - *Menus only* works with every screen and with Super Attract Mode.
 - To change the mode, pick another one and press Install. High scores, saves, changed settings and button maps stay.
 - A new Install starts on *TATE Arcade only* wherever TATE Arcade can run and there are ROMs on the MiSTer, and on
@@ -124,7 +124,7 @@ video are new: please test and report any issues.
 
 | Setup | What to do |
 | --- | --- |
-| HDMI into a turned screen | Set *Screen* to CW or CCW, pick a *Mode* with TATE Arcade, and set *Screen type* to HDMI under *Options*, *TATE Arcade* |
+| HDMI into a turned screen | Set *Screen* to CW or CCW, pick a *Mode* with TATE Arcade, and set *Screen type* to HDMI |
 | Direct video into a scaler, turned screen | Set *Screen* to CW or CCW |
 | Direct video into a scaler, screen not turned | Set *Screen* to CW and let the scaler turn the picture 90° clockwise |
 | HDMI into a screen that isn't turned | Use MiSTer's normal menus. This script isn't needed |

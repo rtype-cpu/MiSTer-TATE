@@ -15,7 +15,7 @@
   it finds.
 - **No Scaler games with `direct_video=1`.** It sends the game past MiSTer's scaler, which turns them. They stay in
   *Other vertical games*.
-- **TATE Arcade on an HDMI screen was not seen on a real one yet.** The screen has to be turned CW or CCW. Brick Zone can't
+- **TATE Arcade on an HDMI screen is new: please test and report any issues.** The screen has to be turned CW or CCW. Brick Zone can't
   be left unrotated and stays sideways. Some other cores were not checked for this.
 - **112 of the 140 newer Rodimus games were not seen on a CRT yet.** All were started on a MiSTer and looked at in
   screenshots. On the CRT, 13 of the 28 checked games lose a strip at an edge, such as a score or lives row.

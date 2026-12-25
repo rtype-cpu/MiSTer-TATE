@@ -2,7 +2,7 @@
 
 ## Script 1.7.0 (2026-12-25)
 
-Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. Neither was seen on a real screen yet: please test and report. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus.
+Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. HDMI and direct video are new: please test and report any issues. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus.
 
 ## Game data 2026.12.25.1 (2026-12-25)
 

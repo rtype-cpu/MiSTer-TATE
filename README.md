@@ -97,7 +97,7 @@ Then restart the MiSTer.
 ## HDMI screens and direct video
 
 This script is made for a turned CRT, and that is where the games were tested. HDMI and direct
-video are new, and were not seen on a real screen yet:
+video are new: please test and report any issues.
 
 | Setup | What to do |
 | --- | --- |

@@ -4083,6 +4083,35 @@
       "second_mister_verified": "",
       "crt_verified": "2026-12-13",
       "evidence": "cabinet 2026-12-13, full pass row 1573: this MRA on segasys1 with Flip Screen on, upright"
+    },
+    {
+      "id": "galivan_galivan",
+      "group": "galivan_flip",
+      "games": "Cosmo Police Galivan (12/26/1985) [galivan]",
+      "file": "_Arcade/Cosmo Police Galivan (12-26-1985).mra",
+      "entry": "Cosmo Police Galivan (12-26-1985).mra",
+      "type": "replace_file",
+      "menus": [
+        "cw"
+      ],
+      "broken_md5": [
+        "1c6eb9919df3a50889d87fffbe293a5a"
+      ],
+      "fixed_md5": "51e595242ac4ae403ed81eecc81d4849",
+      "fix_file": "files/galivan/Cosmo Police Galivan (12-26-1985).mra",
+      "from_rbf": "jtnnjema",
+      "without": "nofix",
+      "requires": [
+        "_Arcade/cores/Galivan_*.rbf"
+      ],
+      "source": "Other file: asturur's database, for its jtnnjema core. Fix: the MiSTer distribution's MRA for its galivan core",
+      "problem": "Upside down in CW: asturur's database also offers this MRA, for a core whose flip isn't tested. The MiSTer distribution's galivan core has one that is",
+      "upstream_check": "Not needed when the MRA on the MiSTer is the distribution's (APPLIED, or rbf galivan)",
+      "fixed_test": "rbf:galivan",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-12",
+      "evidence": "cabinet 2026-12-12, full pass row 586: this MRA on galivan with HFlip on, upright"
     }
   ]
 }

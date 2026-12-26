@@ -1029,9 +1029,16 @@ def learned_ok():
         with open(LEARN, encoding="utf-8") as f: return "mra" in (csv.DictReader(f).fieldnames or [])
     except (OSError, csv.Error, UnicodeDecodeError, ValueError): return False
 
+_others = {}
+def other_db_core(mra):
+    """the core of another database's file for this MRA (TWO_CORES, or a game fix with without "nofix"), or \"\""""
+    if not _others:
+        _others.update({k: v[0] for k, v in TWO_CORES.items()}); _others.update({gfix_entry(f): f["from_rbf"] for f in game_fixes(True) if f.get("without") == "nofix"})
+    return _others.get(mra, "")
+
 def game_keys(g):
-    """(set name, core) pairs that mean this listed game: its MRA can name the core it lists or the one it runs on"""
-    return {(g["setname"].lower(), c.lower()) for c in (g["core"], g.get("rbf") or "") if g["setname"] and c}
+    """(set name, core) pairs that mean this listed game: its MRA can name the core it lists, the one it runs on or another database's"""
+    return {(g["setname"].lower(), c.lower()) for c in (g["core"], g.get("rbf") or "", other_db_core(g["mra"])) if g["setname"] and c}
 
 def other_case():
     """a test for an MRA path: the file of a listed game under a name that differs only in upper and lower case (two databases can
@@ -1593,6 +1600,13 @@ def core_available(f):
         except OSError: _listed = set()
     return f in _listed
 
+# an MRA that two databases offer, for two cores that both turn the picture: {mra: (the other core, the fields of its row)}
+TWO_CORES = {"Bomb Jack.mra": ("bombjack", {"core": "bombjack", "osd_bits": "23-23=1", "dip_default": "", "dip_note": "Flip Screen=On"})}
+def its_core(g):
+    """the row for the core that the MRA on this MiSTer names"""
+    other, fields = TWO_CORES.get(g["mra"]) or ("", {}); src = src_path(g["mra"]) if other else None
+    return dict(g, **fields) if src and entry_rbf(g, src, "link").lower() == other else g
+
 def rows(mod, mras=True, pack=False):
     """games.csv as used: a game on one of our modified cores uses its stock-core fallback when the option is off
     or the core file isn't in Scripts/vertical_menus/cores ("skip": the official MRA has its own row already);
@@ -1618,7 +1632,7 @@ def rows(mod, mras=True, pack=False):
             fb = g.get("fallback") or "skip"
             if fb == "skip": continue
             g = dict(g, **json.loads(fb), modcore="")
-        out.append(g)
+        out.append(its_core(g))
     return same_once(out)
 
 def menu_row(g, menu):

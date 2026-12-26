@@ -455,10 +455,10 @@ NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW"
          "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status"}
 SHORTER = {"noalt": "Hide alternates", "fbflips": "Frame-buffer flips", "sam": "Super Attract"}      # where the name has no room beside the line's button
 MODES = {"only": "TATE Arcade only", "plus": "TATE Arcade + menus", "menus": "Menus only"}
-OPENS = ("mode", "options", *GROUPS, "name_cw", "name_ccw", "custom", "authors", *A.PICKS, "arcade_back")       # lines that open a screen
+OPENS = ("mode", "options", "romlist", *GROUPS, "name_cw", "name_ccw", "custom", "authors", *A.PICKS, "arcade_back")       # lines that open a screen
 TIMERS = tuple(k for k, (default, _) in A.ATTRACT.items() if not isinstance(default, bool))
 CHANGES = ("arcade_all", "arcade_hdmi", *TIMERS)                                # lines that step to the next value
-RUNS = ("romscan", "romlist", "names_reset", "checkupd", "status")              # lines that do something at once
+RUNS = ("romscan", "names_reset", "checkupd", "status")              # lines that do something at once
 HEADS = {"o_folders": "FOLDERS", "arcade_all": "LIST", "arcade_attract_start": "TIMERS", "arcade_attract_sound": "SOUND", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH FOLDER"}     # a section starts at this line
 SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "both": "Add the other folder too", "o_arcade": "Frontend for MiSTer",
@@ -786,7 +786,7 @@ def describe(key, st, checks, cnt):
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: those games " + ("left out" if only else "in Other") + "\f" + scaler_list(checks)),
         "romcheck": "- found in Other, Missing ROMs\n" * (not only) + "- Install puts them back once\n  their ROMs are here\n- off: they stay listed",
         "romscan": "- only looks, changes nothing" + (f"\n- last scan {_cache['scan_at']}\n" + scan_games(checks) if _cache.get("scan_at") and scanned(checks) is not None else ""),
-        "romlist": missing_list(checks),
+        "romlist": missing_help(checks),
         "organize": organize_help(checks),
         "sam": sam_help(st, games),
         "status": "- versions, games, settings",
@@ -882,14 +882,19 @@ def scan_games(checks):
     m = scanned(checks)
     return "- missing ROMs:\n  " + number(checks, {k: len(v) for k, v in m.items()})
 
-def missing_list(checks):
+def missing_help(checks):
+    """Show missing games: how many"""
     m = scanned(checks)
-    if m is None: return "- press Scan now first"
-    out = f"- CW {len(m['cw'])} / CCW {len(m['ccw'])} games"
-    for menu in ("cw", "ccw"):
-        for k in range(0, len(m[menu]), 9):
-            out += f"\f{menu.upper()}" + (" (cont.)" if k else "") + ":\n" + "\n".join(n[:28] for n in m[menu][k:k + 9])
-    return out
+    return "- scans first, then lists them" if m is None else "- " + number(checks, {k: len(v) for k, v in m.items()})
+
+def missing_page(scr, checks):
+    """the games with missing ROMs by name, for the selected menus"""
+    if scanned(checks) is None: scan_roms(scr, checks)
+    m = {k: scanned(checks)[k] for k in counted(checks)}
+    if no_roms() or not any(m.values()): scan_done(scr, checks); return
+    rows = ["- run update_all to get them"]
+    for k, names in m.items(): rows += [{"gap": .5}, {"h": f"{heads(checks)[k]}{len(names):,} GAME{'S' * (len(names) != 1)}"}] + ["- " + n for n in names]
+    page(scr, "Missing ROMs", rows, ["Back"])
 
 # ---------------------------------------------------------------- ticks
 def auto_hdmi(checks): return checks["hdmi_ini"] and not checks["scaler"]      # as V.arcade_hdmi picks it while TATE Arcade is off
@@ -1738,8 +1743,7 @@ def group_note(group, st, checks):
 def group_act(scr, st, checks, cnt, it):
     """A on a line of a group"""
     if it == "romscan": scan_roms(scr, checks, fresh=True); scan_done(scr, checks)
-    elif it == "romlist":
-        if scanned(checks) is None: scan_roms(scr, checks)
+    elif it == "romlist": missing_page(scr, checks)
     elif it in ("name_cw", "name_ccw"): name_screen(scr, st, checks, cnt, it[5:])
     elif it == "names_reset": checks["names"] = dict(V.DIRS)
     elif it == "noorg": checks["organize"] = not checks["organize"]
@@ -2106,9 +2110,7 @@ def plain_group(scr, st, checks, cnt, group):
         it = items[int(k)]
         if it in ("name_cw", "name_ccw"): set_name(scr, checks, it[5:], input(f"New {it[5:].upper()} folder name ({NAME_RULES}): "))
         elif it in A.PICKS: plain_pick(checks, it)
-        else:
-            plain_act(scr, st, checks, cnt, it)
-            if it == "romlist": print(missing_list(checks).replace("\f", "\n"))
+        else: plain_act(scr, st, checks, cnt, it)
 
 def plain_pick(checks, key):
     """TATE Arcade's layout or theme in the text menu, by number"""

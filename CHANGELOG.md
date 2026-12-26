@@ -1,5 +1,22 @@
 # Changelog
 
+## Script 1.8.1 (2026-12-27)
+
+New option Hold Start for MiSTer, under Options, TATE Arcade: Start held for 10 seconds in the frontend game list opens MiSTer's normal main menu until the next restart, with no keyboard. It is off by default. Press Install after turning it on.
+
+## Game data 2026.12.27.1 (2026-12-27)
+
+3 games for the cores of Rodimus, one of the *Extra core authors*.
+
+Added (3):
+
+[SegaVICDual core](https://github.com/RodimusFVC/Arcade-SegaVICDual_MiSTer) by Rodimus:
+- Digger (Sega)
+- Wanted (Sega)
+
+[Pacman core](https://github.com/RodimusFVC/Arcade-Pacman_MiSTer) by Rodimus:
+- Cannon Ball (Novomatic)
+
 ## Script 1.8.0 (2026-12-26)
 
 Press Install once after this update. It downloads the modified cores again, about 95 MB. Mode, on the main page, picks what to install: TATE Arcade only, TATE Arcade + menus, or Menus only. An update keeps what is installed. Attract mode, under Options, TATE Arcade, shows the games one after the other while nobody plays; it is off by default. TATE Arcade also works with direct_video=2: please test and report any issues. smojeFPGA is a new choice under Extra core authors. Nearly every game has a preview picture. Super Attract Mode is now always paused while TATE Arcade is on. Changing Screen type while the list is running no longer leaves MiSTer's own menu on the screen. Install keeps the games of a ROM drive or network share that is disconnected, if it found them there before. Setup page titles are no longer cut off at the top of a CRT.

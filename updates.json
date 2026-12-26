@@ -2,23 +2,23 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.8.0",
-  "content": "aeed2e2c8dbc675a7d7d053cbd091bb014f1f26288b6c1bb3ac39a16102cd989",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-script-1.8.0.zip",
-  "size": 197115,
-  "sha256": "1aedb474231e903e60a0d04f3aec33e94b065f78bad249391a3583040b311dfa",
-  "notes": "Press Install once after this update. It downloads the modified cores again, about 95 MB. Mode, on the main page, picks what to install: TATE Arcade only, TATE Arcade + menus, or Menus only. An update keeps what is installed. Attract mode, under Options, TATE Arcade, shows the games one after the other while nobody plays; it is off by default. TATE Arcade also works with direct_video=2: please test and report any issues. smojeFPGA is a new choice under Extra core authors. Nearly every game has a preview picture. Super Attract Mode is now always paused while TATE Arcade is on. Changing Screen type while the list is running no longer leaves MiSTer's own menu on the screen. Install keeps the games of a ROM drive or network share that is disconnected, if it found them there before. Setup page titles are no longer cut off at the top of a CRT."
+  "version": "1.8.1",
+  "content": "a5f9d7b9c0fef9e440335e5d4290948043ebc1c775a90e742c21dcb1c1175d57",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.27-105337/MiSTer-TATE-script-1.8.1.zip",
+  "size": 197534,
+  "sha256": "84e8db03a7514aecad3d3c5ef2d2db334bad98c2d97677910a5c2f0ee1546e2f",
+  "notes": "Press Install once after this update: it brings the new TATE Arcade and 3 new games for the cores of Rodimus. New option Hold Start for MiSTer, under Options, TATE Arcade: Start held for 10 seconds in the frontend game list opens MiSTer's normal main menu until the next restart, with no keyboard. It is off by default. Press Install after turning it on."
  },
  "data": {
-  "version": "2026.12.26.1",
-  "content": "2a6fe4a343de8a9081d302f4e97655e38a6a5550fd1f9f8acf1c6915420d6b77",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-data-2026.12.26.1.zip",
-  "size": 430717,
-  "sha256": "43a9600ea27eb74c0f5e92043e13dc1b6c600f55343fadaa167eaf9b2852db0b",
+  "version": "2026.12.27.1",
+  "content": "cb020ca0e3c865b223a8a365b3422f1e622c68fd02b7a0c124134da820958011",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.27-105337/MiSTer-TATE-data-2026.12.27.1.zip",
+  "size": 430896,
+  "sha256": "3b03e450cd757ce2c43e0f27f9ec9cdc8ced40e08ad687c24b14526ad068f16f",
   "min_script": "1.8.0",
-  "rows": 2223,
-  "new_games": 22,
-  "changed_games": 1,
+  "rows": 2226,
+  "new_games": 3,
+  "changed_games": 0,
   "removed_games": 0
  },
  "cores": {
@@ -100,10 +100,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.26.1",
-  "content": "a7af473afcc1460b10889f0e72b71b119f8f5f713c2d461f80c9a0d0b75dcf19",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-arcade-2026.12.26.1.zip",
-  "size": 1073133,
-  "sha256": "bc94734de647ad646c8346597d6dfa3fb0f90659cb9796e8af6efa9113fca38a"
+  "version": "2026.12.27.1",
+  "content": "dbbf4bbc144b333793bbfecd6a8d12f6c2e9d9e0ef7189a293aa2d205cc3cbe0",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.27-105337/MiSTer-TATE-arcade-2026.12.27.1.zip",
+  "size": 1073705,
+  "sha256": "3364c016be48421ce58ddfcf4f7ed6f0d196bad5ebf6005173a40645f0f59a43"
  }
 }

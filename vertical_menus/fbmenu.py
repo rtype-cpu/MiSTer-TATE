@@ -104,11 +104,9 @@ class FBScreen:
         self.mx, self.my = self.lw * 4 // 100, self.lh * 3 // 100
         self.cw, self.ch = (GW + 1) * self.sx, (GH + 1) * self.sy
         self.cols = (self.lw - 2 * self.mx) // self.cw; self.rows = (self.lh - 2 * self.my) // self.ch
+        if rot in ("cw", "ccw"): self.rows -= 2      # a turned tube hides more at its top and bottom as seen
         # centre the character grid in the safe area
         self.ox = (self.lw - self.cols * self.cw) // 2; self.oy = (self.lh - self.rows * self.ch) // 2
-        # a turned tube hides more at the bottom as seen (the button row would sit on the
-        # edge and the key hints under it be cut off): leave the last 2 rows empty
-        if rot in ("cw", "ccw"): self.rows -= 2
         self.clear(BG)
 
     def close(self, keep=False):

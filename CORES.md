@@ -26,7 +26,7 @@ switches back to it and removes its copy.
 
 - 69 modified cores, used by 271 games (MRAs), all in the cores pack.
 - 218 of those games use the board's own flip (priorities 1 and 2), 38 an added flip with no delay,
-  14 a frame-buffer flip.
+  14 a frame-buffer flip. One is a colour fix with no flip (Monaco GP).
 - 19 pull requests to core authors so far: 3 merged (Defender: Colony 7, Mr. Jong, Exerion), 14 open,
   2 closed.
 - With all of them in place, about 200 games in each menu (CW and CCW) are there only through a
@@ -102,7 +102,7 @@ credit to their authors, who keep all rights; anyone who wants to reuse them sho
 | RT-SSV_20261210 | [zakk4223/SVV](https://github.com/zakk4223/SVV) @ 6e83ce5 | zakk4223 | GPL-3.0 | Flip Screen DIP turns the whole picture (tilemaps mirrored, sprites repositioned) |
 | RT-ScooterShooter_20261213b | [MiSTer-devel/Arcade-ScooterShooter_MiSTer](https://github.com/MiSTer-devel/Arcade-ScooterShooter_MiSTer) @ 8f8b9a9 | see the repository | GPL-3.0 | sprites mirrored by the 005849 when its flip bit is set; picture blanked outside the window |
 | RT-Scramble-Shade_20261213 | [MiSTer-devel/Arcade-Scramble_MiSTer](https://github.com/MiSTer-devel/Arcade-Scramble_MiSTer) @ 52b7b50 | MikeJ | GPL-2.0-or-later | background shading follows the core's own Flip Vertical (15 added, 2 removed) |
-| RT-Sega82-MonacoGP_20261225 | [RodimusFVC/Arcade-Sega82_MiSTer](https://github.com/RodimusFVC/Arcade-Sega82_MiSTer) @ 1a6afc4 | Rodimus | none stated for the repository | Monaco GP drawn in the colours of Sega's circuit drawings: grey road, green belts and yellow lines beside it, yellow land, shrubs and houses on black (37 added, 26 removed) |
+| RT-Sega82-MonacoGP_20261225 | [RodimusFVC/Arcade-Sega82_MiSTer](https://github.com/RodimusFVC/Arcade-Sega82_MiSTer) @ 1a6afc4 | Rodimus | none stated for the repository | Monaco GP drawn in the colours of Sega's circuit drawings: grey road, green belts and yellow lines beside it, yellow land, shrubs and houses on black (37 added, 26 removed), not a flip |
 | RT-SegaVCO-AddFlip_20261210 | [MiSTer-devel/Arcade-SegaVCO_MiSTer](https://github.com/MiSTer-devel/Arcade-SegaVCO_MiSTer) @ a7536fc | see the repository | GPL-3.0 | added flip: frame buffer, one frame late (Turbo), OSD Flip 180 (added) |
 | RT-SegaVICZ80-AddFlip_20261210 | [MiSTer-devel/Arcade-SegaVICZ80_MiSTer](https://github.com/MiSTer-devel/Arcade-SegaVICZ80_MiSTer) @ 16386ff | JimmyStones | GPL-3.0-or-later | added flip: video RAM read mirrored, no buffer (Pulsar), OSD Flip 180 (added) |
 | RT-SkySmasher_20261212 | [rmonic79/Arcade_SkySmasher_MiSTer](https://github.com/rmonic79/Arcade_SkySmasher_MiSTer) @ 30caa1a | rmonic79 | GPL-3.0 | board flip made to work, CW text position fixed |

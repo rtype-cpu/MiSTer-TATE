@@ -52,7 +52,8 @@ says so, and the author keeps all rights.
 
 `MiSTer_kiosk` is a modified build of the MiSTer main program
 ([Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), GPL-3.0). It keeps MiSTer's menu closed, leaves a game
-when Start is held, shows the game list, notes when the controls were last used, can keep a game silent, and leaves games unrotated on an HDMI screen turned on its side. Its complete source, the changes
+when Start is held, shows the game list, leaves games unrotated on an HDMI screen turned on its side, notes when the controls
+were last used, and can keep a game silent. Its complete source, the changes
 and a note on how to build it are in
 [MiSTer-TATE-cores, Main_MiSTer](https://github.com/rtype-cpu/MiSTer-TATE-cores/tree/main/Main_MiSTer).
 
@@ -62,10 +63,13 @@ The list's font is Press Start 2P by CodeMan38, under the SIL Open Font License 
 The preview pictures are screenshots from the
 [libretro-thumbnails MAME collection](https://github.com/libretro-thumbnails/MAME), and for some games from its
 [FBNeo](https://github.com/libretro-thumbnails/FBNeo_-_Arcade_Games) and
-[Atomiswave](https://github.com/libretro-thumbnails/Atomiswave) collections. For some games that have none there, they
-come from this project's own collection, [MiSTer-TATE-pictures](https://github.com/rtype-cpu/MiSTer-TATE-pictures):
-screenshots made for it on a MiSTer or in an emulator. None of them are part of this repository or its releases: each
-MiSTer downloads the ones it shows from there. The rights to them stay with the owners of the games.
+[Atomiswave](https://github.com/libretro-thumbnails/Atomiswave) collections. They are not part of this repository
+or its releases: each MiSTer downloads the ones it shows from there.
+
+For games those collections don't have, the pictures come from this project's own collection,
+[MiSTer-TATE-pictures](https://github.com/rtype-cpu/MiSTer-TATE-pictures). They were taken in emulators and on a MiSTer.
+
+The rights to all of them stay with the owners of the games.
 
 ## MRA files and saved settings
 

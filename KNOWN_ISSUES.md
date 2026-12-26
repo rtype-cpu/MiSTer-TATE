@@ -12,15 +12,13 @@
   please test and report any issues.
 - **TATE Arcade with `direct_video=1` is new: please test and report any issues.** It should work in theory with an
   RT4K, another scaler or an HDMI to VGA converter.
-- **TATE Arcade is refused with one set of `MiSTer.ini` settings:** `direct_video=2`, `forced_scandoubler=1` and a 15 kHz
-  scaler mode together, with *Screen type* CRT.
-- **No Scaler games with `direct_video=1`.** It sends the game past MiSTer's scaler, which turns them. They stay in
+- **TATE Arcade with `direct_video=2` is new too: please test and report any issues.** It is refused with one set of
+  `MiSTer.ini` settings: `direct_video=2`, `forced_scandoubler=1` and a 15 kHz scaler mode together, with *Screen type* CRT.
+- **No Scaler games with `direct_video=1` or `2`.** Direct video sends the game past MiSTer's scaler, which turns them. They stay in
   *Other vertical games*.
 - **TATE Arcade on an HDMI screen is new: please test and report any issues.** The screen has to be turned CW or CCW.
-  Brick Zone can't be left unrotated and stays sideways. Some other cores were not checked for this.
-- **With *Screen type* on Auto, a game can come up sideways on an HDMI screen** that was off or in standby when the game was
-  started. Start the game again. With an HDMI screen beside a CRT, pick CRT when the HDMI picture should stay turned.
-- **Some games have no preview picture at first.** The public collections have none for them. The MiSTer takes one itself when
-  such a game is played for longer than a minute. Four Atomiswave games stay without one.
+  If the list looks stretched, set *Screen type*, on the main page, to HDMI. Brick Zone can't be left unrotated and stays sideways. Some other cores were not checked for this.
+- **Attract mode can't see SNAC or DB15 controllers.** They are wired straight to the core, so the games go on changing while someone
+  plays on one. Leave *Attract mode* off with those.
 
 Found something else? [Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues).

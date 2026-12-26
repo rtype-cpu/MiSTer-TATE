@@ -737,10 +737,10 @@ def describe(key, st, checks, cnt):
         "arcade_attract": ("\x02Needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of the list\n- without ROMs: skipped\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
         "arcade_attract_start": f"- time untouched at the list\n- any button starts it over\n- {each_value('arcade_attract_start')}",
         "arcade_attract_change": f"- then the next random game\n- {each_value('arcade_attract_change')}",
-        "arcade_attract_resume": f"- a button stops the changes\n- this long untouched: go on\n- never: that game stays up\n- {each_value('arcade_attract_resume')}",
-        "arcade_attract_left": "- for a game from the list\n- on: resume once it's idle\n- off: an idle game stays up\n- never above: no effect",
+        "arcade_attract_resume": "- a button stops the changes\n" + ("- this long untouched: go on" if checks["arcade_attract_resume"] else "- never: that game stays up") + f"\n- {each_value('arcade_attract_resume')}",
+        "arcade_attract_left": "- for a game from the list\n- on: resume once it's idle\n- off: an idle game stays up" + "\n\x02No effect: Resume after\nis set to never" * (not checks["arcade_attract_resume"]),
         "arcade_attract_sound": "- off: silent until a press\n- on: every game is heard",
-        "arcade_all": "- main: one version of each\n- all: the alternates too\n- hidden games stay out",
+        "arcade_all": ("- all: the alternates too" if checks["arcade_all"] else "- main: one version of each") + "\n- hidden games stay out",
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one" + ("\n- a new one can load the\n  pictures again, larger" if checks["arcade_hdmi"] else ""),
         "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
@@ -957,12 +957,15 @@ def next_type(checks):
     else: checks.update(hand_type=True, arcade_hdmi=not checks["arcade_hdmi"])
 
 def type_help(checks):
-    """Screen type: what each value is, and what MiSTer.ini says where it is clear"""
-    out = "- for TATE Arcade\n" * (not checks["arcade"])
-    if V.arcade_direct(): return out + "\x01direct_video=1 is on: drawn as for a CRT"
-    out += "- Auto: for a CRT, stretched\n  on HDMI\n" * checks["open_screen"] + "- CRT: 15 or 31 kHz\n- HDMI: turned on its side"
-    out += "\n- converter: found by itself" * V.arcade_direct_auto() + "\n\x02HDMI: only without a CRT"
-    return out + (f"\n\x01MiSTer.ini says {'HDMI' if V.arcade_hdmi_ini() else 'CRT'}" if V.arcade_setup() is not None and not V.arcade_auto({}, {}) else "")
+    """Screen type: what the shown value does, and what MiSTer.ini says"""
+    out = "- only TATE Arcade uses it\n" * (not checks["arcade"])
+    if V.arcade_direct(): return out + "- a CRT's picture over HDMI\n\x01direct_video=1 is on"
+    hdmi = checks["arcade_hdmi"]; ini = None if V.arcade_setup() is None or V.arcade_auto({}, {}) else V.arcade_hdmi_ini(); auto = V.arcade_direct_auto()
+    out += "- Picture for an HDMI screen" if hdmi else "- Now: picture for a CRT\n- HDMI shows it too,\n  stretched" if auto_screen(checks) else "- Picture for a CRT"
+    out += "\n- converter: found by itself" * auto + (f"\n\x02Don't use with a CRT {'without a converter' if auto else 'connected'}" if hdmi else "")
+    if V.arcade_setup() is None: return out
+    if ini is None: return out + "\n\x01MiSTer.ini doesn't say"
+    return out + f"\n{chr(1 if ini == hdmi else 2)}MiSTer.ini says {'HDMI' if ini else 'CRT'}"
 
 def screen_facts(st, checks):
     """what this Screen type means for TATE Arcade: why it can't run with it, and whether the other type would change that"""
@@ -1038,6 +1041,15 @@ def help_lines(text, width, room=0):
         if out and out[-1] and l and (out[-1][0] in HELPCOL) != (l[0] in HELPCOL): out.append("")
         out.append(l)
     return out if not room or -(-len(out) // room) <= -(-len(lines) // room) else lines
+
+def for_state(text, line):
+    """a help text without the lines about the state that the line isn't in: "- off: " while it is on, "- on: " while it is off"""
+    drop = {"[X]": "- off: ", "[ ]": "- on: "}.get(line[:3]); out = []; gone = False
+    if not drop: return text
+    for l in text.split("\n"):
+        gone = l.startswith(drop) or gone and l.startswith("  ")
+        if not gone: out.append(l)
+    return "\n".join(out)
 
 def screen_type(hdmi, auto=False): return "Direct" if V.arcade_direct() else "HDMI" if hdmi else "Auto" if auto else "CRT"
 
@@ -1140,6 +1152,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=None, buttons=BUTTONS, tit
     if line: scr.text(1, y, line, F.SUM); y += 1
     room = max(1, int(bot - y + 0.01)); lines = []
     parts = (xd[key]() if callable(xd.get(key)) else xd.get(key) or describe(key, st, checks, cnt)).split("\f")
+    if on_item: parts[0] = for_state(parts[0], text_of(key))
     for i, part in enumerate(parts):
         w = help_lines(part, W - 2, room)
         if i < len(parts) - 1:
@@ -1706,7 +1719,7 @@ def group_screen(scr, st, checks, cnt, group):
     xl = dict(group_text(checks), _back="Back to TATE Arcade" if group == "o_attract" else "Back to Options")
     xd = {"name_cw": lambda: name_help(st, "cw"), "name_ccw": lambda: name_help(st, "ccw"),
           "names_reset": f"- CW {V.DIRS['cw']}\n- CCW {V.DIRS['ccw']}",
-          "autoupd": lambda: "- off: only Check for updates\n- saved at once\f" + vline().replace(" / ", "\n"),
+          "autoupd": lambda: "- on: a newer version goes in\n  when the script starts\n- off: only Check for updates\n- saved at once\f" + vline().replace(" / ", "\n"),
           "noadult": lambda: (f"- {adult['cw']['adult']} CW / {adult['ccw']['adult']} CCW games\n"
                               "- from catver.ini, the MRAs\n- and Arcade Organizer data"),
           "no50": lambda: hz50_help(tally(dict(checks, no50=False))),

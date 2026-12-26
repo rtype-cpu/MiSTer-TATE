@@ -777,12 +777,12 @@ def describe(key, st, checks, cnt):
         "arcade_attract_resume": "- a button stops the changes\n" + ("- this long untouched: go on" if checks["arcade_attract_resume"] else "- never: that game stays up") + f"\n- {each_value('arcade_attract_resume')}",
         "arcade_attract_left": "- for a game from the list\n- on: resume once it's idle\n- off: an idle game stays up" + "\n\x02No effect: Resume after\nis set to never" * (not checks["arcade_attract_resume"]),
         "arcade_attract_sound": "- off: silent until a press\n- on: every game is heard",
-        "arcade_all": ("- all: the alternates too" if checks["arcade_all"] else "- main: one version of each") + "\n- hidden games stay out",
+        "arcade_all": ("- all: the alternates too" if checks["arcade_all"] and not hides_alts(checks) else "- main: one version of each") + "\n- hidden games stay out",
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one" + ("\n- a new one can load the\n  pictures again, larger" if checks["arcade_hdmi"] else ""),
         "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
         "scaler": ("- direct_video sends games\n  past MiSTer's scaler\n- those games are " + ("left out" if only else "in Other") + "\f" + scaler_list(checks) if V.direct_video(*V.GENERAL_SECTIONS) and not checks["scaler"] else
-                   f"- for games that can't flip\n\x02For a 15 kHz CRT only\n- {number(checks, {m: cnt[m]['scaler'] for m in ('cw', 'ccw')}, 'more games')}\n"
+                   "- for games that can't flip\n" + "\x02For a 15 kHz CRT only\n" * (not why_not("scaler", st, checks)) + f"- {number(checks, {m: cnt[m]['scaler'] for m in ('cw', 'ccw')}, 'more games')}\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: those games " + ("left out" if only else "in Other") + "\f" + scaler_list(checks)),
         "romcheck": "- found in Other, Missing ROMs\n" * (not only) + "- Install puts them back once\n  their ROMs are here\n- off: they stay listed",
         "romscan": "- only looks, changes nothing" + (f"\n- last scan {_cache['scan_at']}\n" + scan_games(checks) if _cache.get("scan_at") and scanned(checks) is not None else ""),
@@ -1095,7 +1095,7 @@ def line_value(it, st, checks, g):
     if it == "rotate": m = arcade_menu(st, checks); return str(g[m][0]) if g[m] else ""
     if it == "o_attract": return "on" if checks["arcade_attract"] else "off"
     if it in TIMERS: return minutes(checks[it])
-    if it == "arcade_all": return "all" if checks[it] else "main"
+    if it == "arcade_all": return "all" if checks[it] and not hides_alts(checks) else "main"
     if it in A.PICKS: return A.PICKS[it][checks[it]]
     if it == "sam": return "Missing" if sam_ver() == "none" else "Found"      # green when it reads a game list, red when too old
     return ""
@@ -1106,7 +1106,9 @@ def why_not(it, st, checks):
     if it == "fbflips" and not checks["modcores"]: return "Needs Modified core files"
     if it == "sam" and not sam_menu(st): return sam_why(st)
     if it == "arcade_hdmi" and V.arcade_direct(): return "Set in MiSTer.ini"
-    return V.scaler_cant() if it == "scaler" else ""
+    if it == "arcade_all" and hides_alts(checks): return "Hide alternates is on"
+    if it == "scaler": return V.scaler_cant() or ("For a 15 kHz CRT only" if checks["arcade_hdmi"] and "arcade_hdmi" in main_items(st, checks) else "")
+    return ""
 
 def greyed(it, text, st, checks):
     """A does nothing on this line. Scaler games can always be turned off"""
@@ -1143,13 +1145,15 @@ def draw_line(scr, st, checks, it, text, y, on, val):
     if box and not pick: word, colour = {" ": ("OFF", face["off"]), "-": ("SOME", 0xA86400)}.get(box.group(2), ("ON", face["on"]))
     else: word, colour = verb(it, text).upper(), face["go"]
     if on: scr.box(0, y, W, y + 1, F.shaded(F.SEL, PULSE[_pulse["n"] % len(PULSE)]) if _pulse["on"] else F.SEL)
-    c = 4 if pick else 2; end = W - 1 - len(word) - 2; fg = F.SELFG if on else F.GREYED if grey else F.FG
+    c = 4 if pick else 2; end = W - 1 - len(word) - 2
+    idle = it in A.ATTRACT and it != "arcade_attract" and not checks["arcade_attract"]       # it can be changed, but does nothing until Attract mode is on
+    fg = F.SELFG if on else F.GREYED if grey else F.DIM if idle else F.FG
     if pick: F.pick_box(scr, 1, y, box.group(2) == "*", on)
     F.face(scr, W - 1, y, f" {word} ", F.FACE_GREY if grey else face["lit"] if on else colour, 0x909090 if grey else 0x000000 if on else 0xFFFFFF)
     if val: end -= len(val) + 1
     if len(name) > end - 1 - c: name = SHORTER.get(it, name)
     if val:
-        scr.text(end, y, val, F.SELFG if on else SAMCOL[sam_ver()] if it == "sam" else F.HEAD)
+        scr.text(end, y, val, F.SELFG if on else SAMCOL[sam_ver()] if it == "sam" else F.DIM if idle else F.HEAD)
         if not on and end - c - len(name) > 4:
             for x in range(c + 1 + len(name), end - 1): scr.text(x, y, ".", F.DOTS)
     while c + len(name) + 1 > end and ".." in name: name = name.replace("..", ".", 1)      # a dotted list line: fewer dots
@@ -1206,7 +1210,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=None, buttons=BUTTONS, tit
     if banner: scr.text(1, by - 1 - (0.1 if tall else 0), banner[:W - 2], F.YEL)
     F.draw_buttons(scr, by, buttons, btn, active=not on_item)
     at = f"{DESC['pg'] + 1}/{n}"      # of a long help text the word "help" has no room beside its page numbers
-    F.hint_bar(scr, [("A", verb(key, text_of(key)) if on_item else "press"), ("B", "exit" if main else "back")]
+    F.hint_bar(scr, [("A", verb(key, text_of(key)) if on_item else "press")] * (not (on_item and greyed(key, text_of(key), st, checks))) + [("B", "exit" if main else "back")]
                + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>", at if n > 9 else "help " + at)] if on_item and n > 1 else []))
     scr.flush()
 
@@ -1771,7 +1775,7 @@ def group_screen(scr, st, checks, cnt, group):
           "arcade_back": "- for now, for good\n- with no keyboard"}
     if group == "o_updates": xd["Back"] = lambda: ""      # nothing there waits for Install
     if group == "o_arcade": xl["_stat"] = lambda: "Frontend: " + ("on" if st["state"].get("arcade") else "on after Install")
-    if group == "o_attract": xl["_stat"] = lambda: f"Starts after {minutes(checks['arcade_attract_start'])}" if checks["arcade_attract"] else "Off: the list stays up"
+    if group == "o_attract": xl["_stat"] = lambda: f"Starts after {minutes(checks['arcade_attract_start'])}" if checks["arcade_attract"] else f"Starts after {minutes(checks['arcade_attract_start'])} once on"
     list_screen(scr, st, checks, cnt, GROUPS[group], ["Back"], NAMES[group], lambda it, b: True if b else group_act(scr, st, checks, cnt, it), xl, xd,
                 lambda: group_note(group, st, checks))
 

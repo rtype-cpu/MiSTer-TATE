@@ -730,7 +730,7 @@ def describe(key, st, checks, cnt):
         "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
         "mode": mode_help(mode_of(checks), st, checks),
         "arcade_hdmi": type_help(checks),
-        "arcade_attract": ("\x02- needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of the list\n- without ROMs: skipped\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
+        "arcade_attract": ("\x02Needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of the list\n- without ROMs: skipped\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
         "arcade_attract_start": f"- time untouched at the list\n- any button starts it over\n- {each_value('arcade_attract_start')}",
         "arcade_attract_change": f"- then the next random game\n- {each_value('arcade_attract_change')}",
         "arcade_attract_resume": f"- a button stops the changes\n- this long untouched: go on\n- never: that game stays up\n- {each_value('arcade_attract_resume')}",
@@ -741,7 +741,7 @@ def describe(key, st, checks, cnt):
         "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one" + ("\n- a new one can load the\n  pictures again, larger" if checks["arcade_hdmi"] else ""),
         "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
         "scaler": ("- direct_video sends games\n  past MiSTer's scaler\n- those games are " + ("left out" if only else "in Other") + "\f" + scaler_list(checks) if V.direct_video(*V.GENERAL_SECTIONS) and not checks["scaler"] else
-                   f"- for games that can't flip\n\x02- for a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
+                   f"- for games that can't flip\n\x02For a 15 kHz CRT only\n- {cnt['cw']['scaler']} CW / {cnt['ccw']['scaler']} CCW more games\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: those games " + ("left out" if only else "in Other") + "\f" + scaler_list(checks)),
         "romcheck": "- found in Other, Missing ROMs\n" * (not only) + "- Install puts them back once\n  their ROMs are here\n- off: they stay in the " + place,
         "romscan": "- only looks, changes nothing" + (f"\n- last scan {_cache['scan_at']}\n" + scan_games(checks) if _cache.get("scan_at") and scanned(checks) is not None else ""),
@@ -828,14 +828,14 @@ def sam_why(st=None):
 
 def sam_help(st, n):
     v = sam_ver()
-    if v == "none": return "\x02- SAM isn't installed\nInstall SAM with\nupdate_all or SAM's own\ninstaller to use this."
+    if v == "none": return "\x02SAM isn't installed\nInstall SAM with\nupdate_all or SAM's own\ninstaller to use this."
     d = sam_date()
-    if v == "old": return f"- plays only TATE games\n\x02- needs a newer SAM\n- update it in SAM's menu"
-    found = f"\x01- SAM build {d}" if d else "\x01- SAM found"
+    if v == "old": return f"- plays only TATE games\n\x02Needs a newer SAM\n- update it in SAM's menu"
+    found = f"\x01SAM build {d}" if d else "\x01SAM found"
     m = sam_menu(st)
     if not m: return f"- set Screen to CW or CCW\n{found}"
     how = ", as Screen says" if m == st["rot"] else " (the only one)"
-    return "\x02- TATE Arcade pauses SAM\n" * st["checks"]["arcade"] + f"- SAM: no other systems\n- {m.upper()} menu{how}\n- {n(m)} games, flips included\n- off: SAM as before\n{found}"
+    return "\x02TATE Arcade pauses SAM\n" * st["checks"]["arcade"] + f"- SAM: no other systems\n- {m.upper()} menu{how}\n- {n(m)} games, flips included\n- off: SAM as before\n{found}"
 
 def scan_games(checks):
     m = scanned(checks)
@@ -918,8 +918,8 @@ def set_mode(st, checks, mode):
 
 def mode_help(mode, st, checks):
     m = arcade_menu(st, checks).upper(); both = checks["cw"] and checks["ccw"]
-    if mode != "menus" and st["cant"]: return "- it can't show its picture\n- MiSTer's own menu stays" + "\n- HDMI screen? Change\n  Screen type first" * (st["type_counts"] and not st["hdmi"])
-    note = "" if mode == "menus" or st["state"].get("arcade") else "\x02- no ROMs found\n" if no_roms() else "\x02- new here: test and report\n" if V.arcade_new(st["hdmi"]) else ""
+    if mode != "menus" and st["cant"]: return "\x02It can't show its picture\n- MiSTer's own menu stays" + "\n- HDMI screen? Change\n  Screen type first" * (st["type_counts"] and not st["hdmi"])
+    note = "" if mode == "menus" or st["state"].get("arcade") else "\x02No ROMs found\n" if no_roms() else "\x02New here: test and report\n" if V.arcade_new(st["hdmi"]) else ""
     return note + {
         "only": f"- a frontend game list opens\n  in place of MiSTer's menu\n- no {m} folder in MiSTer's\n  normal main menu\n- few files, short Install\n- folder options come with\n  the other modes",
         "plus": "- a frontend game list opens\n  in place of MiSTer's menu\n- MiSTer's normal main menu\n  has " + ("CW and CCW folders" if both else f"a {m} folder") + " too\n- press Esc, then Y to see it\n- most files, long Install",
@@ -955,10 +955,10 @@ def next_type(checks):
 def type_help(checks):
     """Screen type: what each value is, and what MiSTer.ini says where it is clear"""
     out = "- for TATE Arcade\n" * (not checks["arcade"])
-    if V.arcade_direct(): return out + "- direct_video=1 is on:\n  drawn as for a CRT"
-    out += "- Auto: for a CRT, stretched\n  on HDMI\n" * checks["open_screen"] + "- CRT: 15 or 31 kHz\n- HDMI: turned on its side\n\x02- HDMI: no CRT connected"
-    if V.arcade_setup() is not None and not V.arcade_auto({}, {}): out += "\n- MiSTer.ini says " + ("HDMI" if V.arcade_hdmi_ini() else "CRT")
-    return out + "\n- converter: found by itself" * V.arcade_direct_auto()
+    if V.arcade_direct(): return out + "\x01direct_video=1 is on: drawn as for a CRT"
+    out += "- Auto: for a CRT, stretched\n  on HDMI\n" * checks["open_screen"] + "- CRT: 15 or 31 kHz\n- HDMI: turned on its side"
+    out += "\n- converter: found by itself" * V.arcade_direct_auto() + "\n\x02HDMI: only without a CRT"
+    return out + (f"\n\x01MiSTer.ini says {'HDMI' if V.arcade_hdmi_ini() else 'CRT'}" if V.arcade_setup() is not None and not V.arcade_auto({}, {}) else "")
 
 def screen_facts(st, checks):
     """what this Screen type means for TATE Arcade: why it can't run with it, and whether the other type would change that"""
@@ -1024,6 +1024,16 @@ def status_line(st, checks):
 
 SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
 HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}     # a help line starting with \x01 is green, \x02 yellow
+
+def help_lines(text, width, room=0):
+    """a help text as lines. A coloured line is a state or a warning: it stands apart, with an empty line before and after it, unless
+    that would take one more page of room lines"""
+    import fbmenu as F
+    lines = F.wrap(text, width); out = []
+    for l in lines:
+        if out and out[-1] and l and (out[-1][0] in HELPCOL) != (l[0] in HELPCOL): out.append("")
+        out.append(l)
+    return out if not room or -(-len(out) // room) <= -(-len(lines) // room) else lines
 
 def screen_type(hdmi, auto=False): return "Direct" if V.arcade_direct() else "HDMI" if hdmi else "Auto" if auto else "CRT"
 
@@ -1127,7 +1137,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=None, buttons=BUTTONS, tit
     room = max(1, int(bot - y + 0.01)); lines = []
     parts = (xd[key]() if callable(xd.get(key)) else xd.get(key) or describe(key, st, checks, cnt)).split("\f")
     for i, part in enumerate(parts):
-        w = F.wrap(part, W - 2)
+        w = help_lines(part, W - 2, room)
         if i < len(parts) - 1:
             while len(w) % room: w.append("")
         lines += w
@@ -1634,7 +1644,7 @@ def pick_screen(scr, st, checks, cnt, key):
     names = A.PICKS[key]
     xl = {k: (lambda k=k: ("(*) " if checks[key] == k else "( ) ") + names[k]) for k in names}
     xl.update(_back="Back to TATE Arcade", _stat=lambda: f"Now: {names[checks[key]]}")
-    xd = {k: PICK_HELP[k][1] + ("\n\x02- needs Preview pictures" if k in NEED_PICTURES and not checks["arcade_pics"] else "") for k in names}
+    xd = {k: PICK_HELP[k][1] + ("\n\x02Needs Preview pictures" if k in NEED_PICTURES and not checks["arcade_pics"] else "") for k in names}
     def act(it, b):
         if not b: checks[key] = it
         return True
@@ -1744,7 +1754,7 @@ def noalt_help(checks):
     """Hide alternate versions: where they are then. A warning when it does nothing: with folders, the organized ones are the one place left for them"""
     only = mode_of(checks) == "only"
     out = "- off: Games to show can add\n  them to the list\n- on: never in the list\n- original games stay" if only else "- hide _Alternatives\n- no games are removed\n- find them in _Organized"
-    if not only and not checks["organize"]: out += "\n\x02- needs _Organized shown"
+    if not only and not checks["organize"]: out += "\n\x02Needs _Organized shown"
     return out
 
 def hz50_help(c):
@@ -1773,12 +1783,12 @@ def authors_screen(scr, st, checks, cnt):
                        "Authors already set up\n(in downloader.ini or any\nother downloader .ini) are\nleft as they are.")}
     for i, a in enumerate(A):
         xl[f"auth{i}"] = lambda a=a: ("[#] " if a[0] in yours else "[X] " if a[0] in on else "[ ] ") + line(a[1], f"{a[3]}/{a[4]}")
-        xd[f"auth{i}"] = (("\x01- detected as installed\n" if a[0] in yours else "")
+        xd[f"auth{i}"] = (("\x01Detected as installed\n" if a[0] in yours else "")
                           + f"- CW +{a[3]}, CCW +{a[4]} games\n- {a[5]} core{'s' * (a[5] != 1)} by {a[2]}\n"
                           + (f"- db {a[0]}" if a[0] in yours else f"- adds downloader/\n  {file(a)}\f- db {a[0]}"))
         XS[f"auth{i}"] = "Already installed" if a[0] in yours else (f"{a[1]} by " + a[2].split(" (")[0])[:26]
     XS["auth_all"] = "Already installed" if not free else ""
-    if not free: xd["auth_all"] = "\x01- all detected as installed\f" + xd["auth_all"].split("\f", 1)[1]
+    if not free: xd["auth_all"] = "\x01All detected as installed\f" + xd["auth_all"].split("\f", 1)[1]
     def act(it, b):
         if b == "Back": return True
         if it == "auth_all" and not free:      # every author is in the user's own downloader .inis: say so, not a box that doesn't tick
@@ -2045,7 +2055,7 @@ def plain_mode(scr, st, checks, cnt):
     """Install mode in the text menu, by number"""
     print(f"\n== {NAMES['mode']} ==")
     for i, k in enumerate(MODES):
-        help_ = mode_help(k, st, checks).lstrip("\x02").replace("\n", "\n      ")
+        help_ = "\n      ".join(l.lstrip("\x02") for l in help_lines(mode_help(k, st, checks), 99))
         print(f" {i + 1}  {'(*)' if k == mode_of(checks) else '( )'} {MODES[k]}: {st['cant'] if greyed(k, '', st, checks) else MODE_SHORT[k]}\n      {help_}")
     n = input("Choice: ").strip()
     if n.isdecimal() and 0 < int(n) <= len(MODES) and not greyed(list(MODES)[int(n) - 1], "", st, checks): set_mode(st, checks, list(MODES)[int(n) - 1])

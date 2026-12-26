@@ -3135,7 +3135,7 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
     ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
-    ("rmonic79/rmcores", "rmcores", "rmonic79", 16, 36, 9, "https://raw.githubusercontent.com/rmonic79/rmcores/db/db.json.zip"),
+    ("rmonic79/rmcores", "rmcores", "rmonic79", 51, 51, 12, "https://raw.githubusercontent.com/rmonic79/rmcores/db/db.json.zip"),
     ("decoryah/MiSTer_decoryah", "decoryah", "decoryah", 23, 28, 41, "https://raw.githubusercontent.com/decoryah/MiSTer_decoryah/db/db.json.zip"),
     ("TomSVR-Mister/TomSVR-Arcade-Cores", "TomSVR", "TomSVR", 23, 19, 35, "https://raw.githubusercontent.com/TomSVR-Mister/TomSVR-Arcade-Cores/db/db.json.zip"),
     ("TheJesusFish/Slop-Core", "Slop Cores", "TheJesusFish", 14, 28, 7, "https://raw.githubusercontent.com/TheJesusFish/Slop-Core/db/db.json.zip"),

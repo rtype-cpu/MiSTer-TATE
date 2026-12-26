@@ -1067,9 +1067,9 @@ def give(st, checks):
 
 def status_line(st, checks):
     """what the ticks give, on one line (the screens other than the main one)"""
-    g = {m: v for m, v in give(st, checks).items() if v}; sc = sum(v[1] for v in g.values()); more = f"  Scaler: {sc}" if checks["scaler"] else ""
+    g = {m: v for m, v in give(st, checks).items() if v}; sc = sum(v[1] for v in g.values()); more = f"  Scaler {sc}" if checks["scaler"] else ""
     if len(g) == 1: m = next(iter(g)); return f"{m.upper()} {'list' if mode_of(checks) == 'only' else 'folder'}: {g[m][0]}" + (more or " games")
-    return "  ".join(f"{m.upper()} {v[0]}" for m, v in g.items()) + more.replace(":", "")
+    return "  ".join(f"{m.upper()} {v[0]}" for m, v in g.items()) + more
 
 SAMCOL = {"new": 0x55FF55, "old": 0xFF5555, "none": 0xFFFF55}     # the SAM line's word: Found green / Found red (too old) / Missing yellow
 HELPCOL = {"\x01": 0x55FF55, "\x02": 0xFFFF55, "\x03": 0xFF5555}     # a help line starting with \x01 is green, \x02 yellow

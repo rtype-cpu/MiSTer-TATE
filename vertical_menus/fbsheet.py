@@ -78,7 +78,7 @@ def draw(scr, title, rows, buttons=(), sel=0, top=0, right="", rcol=None, logo=F
 
 def ask(scr, title, rows, buttons, sel=0, **o):
     """the page with its buttons: the number of the one pressed, or None for B"""
-    top = 0; r = None
+    top = 0; r = None; rows = lines_of(rows, scr.cols)      # wrapped once: a long list stays quick to scroll
     while True:
         if r is None or not F.pending(): r = draw(scr, title, rows, buttons, sel, top, **o); top = r[0]
         k = F.read_key(); first, last, n = r

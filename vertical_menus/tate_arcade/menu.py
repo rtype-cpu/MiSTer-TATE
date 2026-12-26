@@ -274,11 +274,11 @@ class Menu:
             send("kiosk_fb 0")
 
     def offer_stock_menu(self):
-        """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's own menu; anything else goes back."""
+        """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's menu; anything else goes back."""
         self.look.question("OPEN THE MISTER MENU?", (
-            "IT HAS NO TATE GAMES.", "TATE ARCADE COMES BACK", "WHEN YOU RESTART.",
+            "IT HAS NO TATE GAMES.", "TATE ARCADE COMES BACK", "AFTER A RESTART.",
             "TO ADD THEM: SCRIPTS,", "RT-TATE-SETUP, MODE.", "", "Y:YES    N:NO") if self.copies else (
-            "TATE ARCADE COMES BACK", "WHEN YOU RESTART.", "",
+            "TATE ARCADE COMES BACK", "AFTER A RESTART.", "",
             "TO REMOVE IT: SCRIPTS,", "RT-TATE-SETUP, REMOVE.", "", "Y:YES    N:NO"))
         self.screen.show()
         deadline = time.monotonic() + QUESTION_TIMEOUT

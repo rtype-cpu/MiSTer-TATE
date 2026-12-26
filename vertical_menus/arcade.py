@@ -20,7 +20,7 @@ ATTRACT = {"arcade_attract": (False, (False, True)), "arcade_attract_start": (5,
            "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_left": (True, (False, True)), "arcade_attract_sound": (False, (False, True))}
 LIST = os.path.join(DIR, "list.zip")             # its games when there is no menu folder (vm.list_made)
 SWAP = os.path.join(os.path.dirname(DIR), ".arcade_swap")      # while a newer version is put in place: vm.unpack's record of the one from before
-UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's own menu
+UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's menu
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 
 # ---------------------------------------------------------------- MiSTer.ini

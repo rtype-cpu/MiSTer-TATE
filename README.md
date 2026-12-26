@@ -8,7 +8,7 @@
   15 kHz CRT. The games come up the right way, with no OSD changes.
 - **Works like an x-in-1 board.** With TATE Arcade, the MiSTer starts straight into a list of games, like a
   Pandora's Box. Players can't reach MiSTer's menu or settings.
-- **Or just the folders.** TATE Arcade is optional. Set *Mode* to *Menus only* to keep MiSTer's own menu, with a CW or
+- **Or just the folders.** TATE Arcade is optional. Set *Mode* to *Menus only* to keep MiSTer's menu, with a CW or
   CCW folder where every game is already rotated.
 - **Simple for players.** Pick a game with the stick, press Start to play, hold Start to come back. No keyboard needed.
 - **Great for kids.** A list with pictures, one button to play, and no settings to change by accident.
@@ -48,7 +48,7 @@ ROM files are not included, and games without them don't start. *Show missing ga
 | --- | --- | --- |
 | *TATE Arcade only* | A list of the vertical games | No |
 | *TATE Arcade + menus* | A list of the vertical games | Yes |
-| *Menus only* | MiSTer's own menu | Yes |
+| *Menus only* | MiSTer's normal main menu | Yes |
 
 - *TATE Arcade only* suits a cabinet. It writes far fewer files, so Install is shorter. *Folders*, *Both CW and CCW* and
   *Super Attract Mode* are for the other two modes. Their settings are kept for a change of mode.
@@ -93,7 +93,7 @@ default. Games whose ROMs aren't on the MiSTer are skipped, and they count as so
 that a player started and left makes way after a while too; *Take over idle games* turns that off. The times and the sound can be
 set there. It can't see a controller that is wired to the core (SNAC).
 
-**Set up the controls first.** An arcade stick or control board has to be set up in MiSTer's own menu
+**Set up the controls first.** An arcade stick or control board has to be set up in MiSTer's menu
 (*Define joystick buttons*) before TATE Arcade can use it. Standard gamepads work without that.
 
 ### Getting back to MiSTer's menu

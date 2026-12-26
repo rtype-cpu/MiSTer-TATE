@@ -2089,7 +2089,7 @@ def moved_menus(m):
         if len(found) > 1 or os.path.lexists(home[:-1]): ulog(f"{menu}: the menu folder {name} was moved or renamed by hand (now {at}?): left as it is"); continue
         try: os.rename(found[0], home[:-1])
         except OSError as e: ulog(f"{menu}: the menu folder is {at} now, it can't be moved back ({e})"); continue
-        ulog(f"{menu}: the menu folder {name} was {at} (moved or renamed by hand): moved back"); say(f"{at}: the {menu.upper()} menu, moved or renamed by hand: back to {name}")
+        ulog(f"{menu}: the menu folder {name} was {at} (moved or renamed by hand): moved back"); say(f"{at}: the {menu.upper()} folder, moved or renamed by hand: back to {name}")
     if len(homes) == 2 and all(holds(homes[o], menu) and not holds(homes[menu], menu) for menu, o in (("cw", "ccw"), ("ccw", "cw"))):
         ulog("the CW and CCW menu folders look swapped by hand: left as they are")
     _names.clear(); _made.clear()
@@ -2219,7 +2219,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
     if roms is None: roms = romcheck_on()
     if roms and no_roms():
-        roms = False; say("No ROMs found: every game stays in the menu (Only games with ROMs)")
+        roms = False; say("No ROMs found: every game stays in the list (Only games with ROMs)")
     if adult is None: adult = adult_on()
     noroms = []; needzip = []; away = 0
     ini_add = []; entries = []; made = []; missing = []
@@ -2883,7 +2883,7 @@ def risk_warn(menu):
         if r and r[1] is not None:
             pre = r[1]
             hit = {n for sn, ns in by.items() if sn.startswith(pre) for n in ns} | {n for c, ns in cores.items() if c.startswith(pre) for n in ns}
-            say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(hit) or 'no TATE menu game'}) that turns the scaler on with no 15 kHz mode.")
+            say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(hit) or 'no TATE game'}) that turns the scaler on with no 15 kHz mode.")
             say(f"    MiSTer reads it as " + (f"every name that starts with \"{pre}\"" if pre else "every name") + f", the entries in the list too: don't load {'them' if hit else 'those games'} on a 15 kHz CRT.")
         elif k.startswith("video="):
             say(f"  WARNING: MiSTer.ini has a [{s}] section that turns the scaler on with no 15 kHz mode.")
@@ -3330,7 +3330,7 @@ def sam_reload():
 def sam_apply(m, t):
     rot = sam_menu(m, t)
     if not (sam_on(t) and rot and sam_ver() == "new"):
-        if sam_on(t) and sam_ver() == "new": say("MiSTer SAM: no game list set (both menus installed and Rotate on Normal: rotate to CW or CCW)")
+        if sam_on(t) and sam_ver() == "new": say("MiSTer SAM: no game list set (both folders installed and Screen on Normal: set Screen to CW or CCW)")
         return sam_off(m)
     had = m.get("sam") or {}; systems = sam_systems()
     was = had.get("corelist") if systems in (None, "arcade") else systems
@@ -3374,7 +3374,7 @@ def sam_off(m):
         say(f"MiSTer SAM: an older list is still kept as SAM_Gamelists/{os.path.basename(p)}")
 
 # ---------------------------------------------------------------- TATE Arcade (arcade.py: its lines; tate_arcade/: the front end itself)
-# A front end that starts at power-on in place of MiSTer's own menu and lists the games of the menu the Screen line names. Its
+# A front end that starts at power-on in place of MiSTer's menu and lists the games of the menu the Screen line names. Its
 # program is a release part of its own, downloaded at Install; the preview pictures come after it, in the background
 # (tate_arcade/fetch_pictures.py: from public collections, never from a release). MiSTer.ini gets its lines through
 # ini_update and the record keeps the rest, so Remove and a cut-off Install are handled as for everything else here.
@@ -3482,9 +3482,14 @@ def arcade_newer(up):
     """a newer program than the one here is out"""
     part = (up or {}).get("arcade"); return bool(part) and vkey(part["version"]) > vkey(versions().get("arcade"))
 
+def download_error(e):
+    """the download tool's own words, for last_install.txt: the message on the screen says it plainly"""
+    say(f"Download: {str(e)[:120] or type(e).__name__}")
+
+FULL = "The storage is full."
 def what_next(why, else_):
     """what a message about a failed download says to do"""
-    return "Free some space, then Install again." if f"Errno {errno.ENOSPC}" in str(why) else else_
+    return "Free some space, then Install again." if why == FULL or f"Errno {errno.ENOSPC}" in str(why) else else_
 
 def arcade_part(up, only=False):
     """download the program when it isn't here, a newer one is out or it can't do what this mode needs. Returns "" or what went wrong;
@@ -3492,7 +3497,7 @@ def arcade_part(up, only=False):
     part = (up or {}).get("arcade")
     if arcade.here() and not arcade_newer(up) and (arcade.lists() or not only): return ""
     tmp = os.path.join(HERE, ".arcade.zip")
-    if not part: return "offline?" if up is None else "not published yet"
+    if not part: return "The MiSTer may be offline." if up is None else "It isn't published yet."
     try:
         PROG.step("Downloading TATE Arcade"); download(part, tmp, "Downloading TATE Arcade", inside=True)
         _MARKER.clear(); unpack(tmp, only=lambda f: f.startswith("vertical_menus/tate_arcade/"), marker=arcade.SWAP)
@@ -3501,7 +3506,7 @@ def arcade_part(up, only=False):
         for p in arcade.programs():       # on the storage before the record and MiSTer.ini name them: MiSTer can't start from a damaged program
             with open(p, "rb") as o: os.fsync(o.fileno())
         os.remove(arcade.SWAP)
-    except (Exception, SystemExit) as e: return str(e)[:120] or type(e).__name__
+    except (Exception, SystemExit) as e: download_error(e); return FULL if f"Errno {errno.ENOSPC}" in str(e) else "The download failed."
     finally:
         if os.path.exists(tmp): os.remove(tmp)
     v = versions(); v["arcade"] = part["version"]; save_versions(v); ulog(f"TATE Arcade {part['version']} downloaded")
@@ -3523,9 +3528,9 @@ def arcade_get(t):
     except Exception: up = None
     why = arcade_part(up, arcade_only(t))
     if arcade_only(t) and not (arcade.here() and arcade.lists()):
-        raise SystemExit(f"TATE Arcade could not be downloaded ({why or 'the version here is too old for this mode'}). Nothing was changed. "
+        raise SystemExit(f"TATE Arcade could not be downloaded. {why or 'The version here is too old for this mode.'} Nothing was changed. "
                          + what_next(why, "Check the network, then Install again, or pick another Mode."))
-    if why: say(f"WARNING: TATE Arcade could not be downloaded ({why})." + ("" if arcade.here() else " It stays off. " + what_next(why, "Try Install again")))
+    if why: say(f"WARNING: TATE Arcade could not be downloaded. {why}" + ("" if arcade.here() else " It stays off. " + what_next(why, "Try Install again")))
 
 def arcade_listed(m, t, menu):
     """the record of the list TATE Arcade shows, None when it shows the menu folder"""
@@ -3605,7 +3610,7 @@ def arcade_apply(m, t):
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
     if new != old:
         record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
-    if not arcade.listing(): open(arcade.UNLOCK, "w").close()       # the list starts at power-on only. A game goes over to its main program before that: MiSTer's own menu has to open until then
+    if not arcade.listing(): open(arcade.UNLOCK, "w").close()       # the list starts at power-on only. A game goes over to its main program before that: MiSTer's menu has to open until then
     ini_update(m)
     if not was.get("on"): ulog("TATE Arcade on: MiSTer.ini and linux/user-startup.sh have its lines")
     if arcade_pics_on(t): arcade.pictures_start()
@@ -3621,7 +3626,7 @@ def arcade_follow(old, new):
 
 def arcade_off(m):
     """MiSTer.ini and user-startup.sh without TATE Arcade's lines, SAM's start line back. MiSTer.ini first, for the same reason. While
-    its program runs, MiSTer's own menu opens in place of the list"""
+    its program runs, MiSTer's menu opens in place of the list"""
     was = m.get("arcade") or {}; arcade.pictures_stop()
     if was: m["arcade"] = dict(was, on=False)
     if was or os.path.exists(INI) and arcade.ini_has(ini_read()): ini_update(m)
@@ -3662,11 +3667,11 @@ def arcade_switch(on):
     if on or s["ticks"]: s["ticks"]["arcade"] = on; save_settings(s)      # no ticks: never installed, and it stays a first Install
     shows = arcade_apply(m, t); save_manifest(m); run = arcade.running()
     if shows:
-        again = run == "yes" and arcade.listing()       # else MiSTer's own menu stays open until the restart
+        again = run == "yes" and arcade.listing()       # else MiSTer's menu stays open until the restart
         if again and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)
         say("It opens after a restart: reboot" if not again else "It is open again." if arcade.up_to_date() else "It is open again. The changed settings count after the next game or a restart."); return
     if on and not run: raise SystemExit(1)      # it stays off, for the reason given above
-    say("MiSTer's own menu is back." + (" Restart to finish: reboot" if run else ""))
+    say("MiSTer's menu is back." + (" Restart to finish: reboot" if run else ""))
     if m.get("listed"): say("It has no TATE folder. To add one, run rt-tate-setup.sh, pick another Mode and press Install.")
     if on: raise SystemExit(1)
 
@@ -3685,8 +3690,7 @@ def folder_there(m, menu):
 OTHER_SCRIPTS = ("tate_flip_cw.sh", "tate_flip_ccw.sh", "tate_flip_restore.sh")
 OTHER_BACKUPS = os.path.join(CFG, "tate-flip-backups")
 OTHER_DIRS = ("_TATE CW", "_TATE CCW")
-OTHER_WARN = ("Another TATE tool (mister-tate-tools) was found. It sets flips on the original games, which can turn the TATE "
-              "menus' 'as-is' games upside down. Run its restore script first, or check the games listed in the log.")
+OTHER_WARN = "Another TATE tool (mister-tate-tools) flips the original games: some TATE games can show upside down. Run its restore script."
 OTHER_LIST = os.path.join(HERE, "other_tool_games.txt")
 
 def other_tool(t=None):
@@ -3724,6 +3728,11 @@ def other_tool(t=None):
                 if hit: risk.setdefault(f"{os.path.basename(g['mra'])[:-4]} ({menu.upper()})", set()).add(f.replace(os.sep, "/"))
     return {"found": found, "games": sorted(risk), "files": sorted({f for v in risk.values() for f in v}), "exact": bool(touched)}
 
+def other_list(o):
+    """the names of its games in other_tool_games.txt. True once written"""
+    try: put(OTHER_LIST, LF.join(["mister-tate-tools found: " + ", ".join(o["found"])] + o["games"]) + LF); return True
+    except OSError: return False
+
 def other_tool_report(t=None):
     """the warning lines for Install (and the list file + update.log)"""
     o = other_tool(t)
@@ -3734,7 +3743,7 @@ def other_tool_report(t=None):
     say("WARNING: " + OTHER_WARN)
     say(f"  {n} TATE games share {'its changed' if o['exact'] else 'possibly its'} settings files"
         + (f" (list: Scripts/vertical_menus/{os.path.basename(OTHER_LIST)})" if n else "") + ". Its files are not changed.")
-    put(OTHER_LIST, LF.join(["mister-tate-tools found: " + ", ".join(o["found"])] + o["games"]) + LF)
+    other_list(o)
     ulog(f"another TATE tool found ({', '.join(o['found'])}): {n} TATE menu games share its settings files",
          *[f"  shares settings with it: {g}" for g in o["games"]])
 
@@ -4048,7 +4057,7 @@ def state(changes=True):
     out["old_menus"] = any(x["installed"] for x in out["menus"].values()) and m.get("menus_rev") != MENUS_REV      # written by another version of the script, whose entries differ
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()
-    out["other_tool"] = None if not o else {"found": o["found"], "games": len(o["games"]), "exact": o["exact"]}
+    out["other_tool"] = None if not o else {"found": o["found"], "games": o["games"], "exact": o["exact"]}
     out["names"] = {k: (m.get("dirs", {}).get(k) or DIRS[k]) if installed(m, k) else dir_name(k) for k in DIRS}
     out["first_run"] = not settings().get("ticks") and not any(out["menus"][k]["installed"] for k in DIRS)
     if out["first_run"]: out["noadult"] = out["romcheck"] = True      # a first Install hides adult games and games without ROMs; an install keeps what it has
@@ -4411,7 +4420,7 @@ def data_first(t):
     say(f"Game data {d['version']} is needed for the newer modified cores: downloading it first...")
     try: u = update_part("data", up)
     except Exception as e:
-        raise SystemExit(f"Downloading the newer game data failed ({str(e)[:120]}). Nothing was changed. " + what_next(e, "Try Install again."))
+        download_error(e); raise SystemExit("Downloading the newer game data failed. Nothing was changed. " + what_next(e, "Try Install again."))
     n = [f"{u[k]} {w}" for k, w in (("new_games", "new"), ("changed_games", "changed"), ("removed_games", "removed")) if u.get(k)]
     say(f"Game data updated to {u['version']}" + (": " + ", ".join(n) + " games" if n else ""))
     say(NEWDATA + str(u["version"]))
@@ -4426,7 +4435,7 @@ def get_cores(need):
     if not need: return
     try: up = latest()
     except Exception as e:
-        raise SystemExit(f"Could not download {len(need)} modified cores (offline?) ({str(e)[:120]}). Nothing was changed. "
+        download_error(e); raise SystemExit(f"Could not download {len(need)} modified cores. The MiSTer may be offline. Nothing was changed. "
                          "Check the network, or turn off Modified core files (Options, Cores and fixes).")
     part = up["cores"]; mb = f" ({part['size'] / 1048576:.0f} MB)" if part.get("size") else ""
     older = vkey(up["data"]["version"]) > vkey(versions()["data"])
@@ -4448,7 +4457,7 @@ def get_cores(need):
                 with z.open(i) as src, open(os.path.join(MODC, f + ".tmp"), "wb") as out: shutil.copyfileobj(src, out); out.flush(); os.fsync(out.fileno())
                 os.replace(os.path.join(MODC, f + ".tmp"), os.path.join(MODC, f)); n += 1
     except ValueError: raise SystemExit("The cores download is damaged (checksum differs). Nothing was changed. Try Install again.")
-    except Exception as e: raise SystemExit(f"Downloading the modified cores failed ({str(e)[:120]}). Nothing was changed. "
+    except Exception as e: download_error(e); raise SystemExit("Downloading the modified cores failed. Nothing was changed. "
                                             + what_next(e, "Try Install again: it goes on from where this download stopped."))
     finally:
         if os.path.exists(tmp): os.remove(tmp)
@@ -4496,7 +4505,7 @@ def run_install():
 
 def folder_command(menu, scaler=False):
     if load_manifest().get("listed"):
-        raise SystemExit("TATE Arcade only is installed: its games are in no menu folder. Nothing was changed.\n"
+        raise SystemExit("TATE Arcade only is installed: its games are in no folder. Nothing was changed.\n"
                          "For a folder, run rt-tate-setup.sh, pick another Mode and press Install.")
     install(menu, scaler=scaler)
 
@@ -4522,7 +4531,7 @@ COMMANDS = {
     "uninstall":   ("[arcade] [menus] [authors] [script] [--delete-cfg]", None, True, lambda a: uninstall(a),
                     "the Remove window: TATE Arcade, the menus, the core author .inis, the script itself"),
     "arcadeundo":  ("", None, True, lambda a: arcade_undo(), "TATE Arcade: put the version before a cut-off update back (run at power-on)"),
-    "arcade":      ("on|off", ("on", "off"), True, lambda a: arcade_switch(a[0] == "on"), "TATE Arcade at power-on, or MiSTer's own menu"),
+    "arcade":      ("on|off", ("on", "off"), True, lambda a: arcade_switch(a[0] == "on"), "TATE Arcade at power-on, or MiSTer's menu"),
     "status":      ("", None, False, lambda a: status(), "what is installed (the default)"),
     "state":       ("[--quick]", None, False, lambda a: show(state("--quick" not in sys.argv)), "JSON: what is installed (for the menu)"),
     "check":       ("", None, False, lambda a: show(check()), "JSON: what update_all changed since the last Install"),

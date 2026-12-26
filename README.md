@@ -192,6 +192,8 @@ the CRT so far, 23 of those in CW only.
 22 more came after that, all from *Extra core authors*: 15 on the new BurgerTime core of rmonic79, three with smojeFPGA and
 four Flying Shark bootlegs with Rodimus. All 22 were seen on the CRT in CW, and 17 of them in CCW as well.
 
+Three more came with Rodimus after that: Digger, Wanted and Cannon Ball. All three were seen on the CRT in CW and CCW.
+
 ### Why not update_all's rotation folders?
 
 Their rotation data follows MAME, not what each MiSTer core puts out, so many games come up upside down on a

@@ -38,15 +38,15 @@ def lines_of(rows, W):
         out += [{"x": l, "c": c, "n": 1} for l in F.wrap(t, W - 2)]
     return out
 
-def draw(scr, title, rows, buttons=(), sel=0, top=0, right="", rcol=None, logo=False, spin=0, back="back"):
-    """one page. top: the first line shown. Returns (first line, line after the last one, number of lines)"""
+def draw(scr, title, rows, buttons=(), sel=0, top=0, right="", rcol=None, logo=False, spin=0, back="back", lines=None):
+    """one page. top: the first line shown; lines: the rows as lines_of gives them, when that is known. Returns (first line, line after the last one, number of lines)"""
     W, R = scr.cols, scr.rows; tall = R > 20; y = 1.5 if tall else 1.25
     if logo:
         F.page(scr, 5.25 if tall else 1); F.logo(scr, 0); y = 5.4 if tall else 4.4
         if tall: scr.text(1, 4.1, title, F.HEAD); scr.text(W - 1 - len(right), 4.1, right, F.WHITE if rcol is None else rcol)
     else: F.panel(scr, title, right, F.WHITE if rcol is None else rcol)
     by = R - 2.25 if tall else R - 2; bot = by - .25 if buttons else R - 1.1
-    lines = lines_of(rows, W); n = len(lines); more = sum(l["n"] for l in lines) > bot - y + .01; end = bot - 1 if more else bot
+    lines = lines or lines_of(rows, W); n = len(lines); more = sum(l["n"] for l in lines) > bot - y + .01; end = bot - 1 if more else bot
     def fits(a):
         h = 0
         while a < n and h + lines[a]["n"] <= end - y + .01: h += lines[a]["n"]; a += 1
@@ -78,9 +78,9 @@ def draw(scr, title, rows, buttons=(), sel=0, top=0, right="", rcol=None, logo=F
 
 def ask(scr, title, rows, buttons, sel=0, **o):
     """the page with its buttons: the number of the one pressed, or None for B"""
-    top = 0; r = None; rows = lines_of(rows, scr.cols)      # wrapped once: a long list stays quick to scroll
+    top = 0; r = None; lines = lines_of(rows, scr.cols)      # once: a long list stays quick to scroll
     while True:
-        if r is None or not F.pending(): r = draw(scr, title, rows, buttons, sel, top, **o); top = r[0]
+        if r is None or not F.pending(): r = draw(scr, title, rows, buttons, sel, top, lines=lines, **o); top = r[0]
         k = F.read_key(); first, last, n = r
         if k in F.KEY_DOWN + F.KEY_PGDN: top = max(top + 1, last - 1) if last < n else top; r = None
         elif k in F.KEY_UP + F.KEY_PGUP: top = max(0, top - max(1, last - first - 1)); r = None

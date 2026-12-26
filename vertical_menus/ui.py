@@ -885,7 +885,7 @@ def scan_games(checks):
 def missing_help(checks):
     """Show missing games: how many"""
     m = scanned(checks)
-    return "- scans first, then lists them" if m is None else "- " + number(checks, {k: len(v) for k, v in m.items()})
+    return "- scans first, then lists them" if m is None else "- no ROMs found" if no_roms() else "- " + number(checks, {k: len(v) for k, v in m.items()})
 
 def missing_page(scr, checks):
     """the games with missing ROMs by name, for the selected menus"""
@@ -1625,7 +1625,7 @@ def updated_page(scr, rec, st):
     rows += [{"gap": .5}, "- the Setup page comes next" if not inst else f"- Install applies it to the {'list' if st['state'].get('arcade_only') else 'folders'}" if menus else "- Install gets the new TATE Arcade" if install else "- it works at once: no Install needed"]
     buttons = ["Install now"] * install + ["Notes"] * bool(notes) + [close]
     while True:
-        b = page(scr, "Updated", rows, buttons, back="later")
+        b = page(scr, "Updated", rows, buttons, back="later" if install else "back")
         if b is None or buttons[b] == close: return False
         if buttons[b] == "Install now": return True
         page(scr, "What's new", notes, ["Back"])

@@ -55,7 +55,7 @@ def remove(path):
 
 
 class Attract:
-    def __init__(self, config, games):
+    def __init__(self, config, games, has_roms=lambda game: True):
         self.on = config.getboolean("attract", False)
         if self.on:
             self.start_after, self.change_every, self.resume_after = (
@@ -63,7 +63,9 @@ class Attract:
             self.take_over = config.getboolean("attract_left", True)
             self.sound = config.getboolean("attract_sound", False)
         self.games = games
+        self.has_roms = has_roms
         self.left = []          # the games not shown yet
+        self.shown = 0          # games of this round that have their ROMs
         self.failed = 0         # games in a row that didn't load
         self.state = ALONE
         self.core = ""          # the core of the game it watches
@@ -135,14 +137,28 @@ class Attract:
         return self.checked >= self.until and not (self.state == SHOWING and used > self.since)
 
     def next_game(self, playing):
-        """A game that wasn't up since all of them were, and not the one that is up. Its sound is off from the start when wanted so."""
+        """A game that wasn't up since all of them were, and not the one that is up. Its sound is off from the start when wanted so.
+        None: its ROMs aren't on this MiSTer, ask again. Only one game is looked at each time, so the controls never wait for it."""
         if not self.left:
+            self.shown = 0
             self.left = random.sample(self.games, len(self.games))
-            if self.left[-1] is playing:
-                self.left.reverse()
+        if self.left[-1] is playing:
+            self.left.insert(0, self.left.pop())
+        game = self.left.pop()
+        if not self.has_roms(game):
+            if not self.left and not self.shown:
+                self._wait_again()
+            return None
+        self.shown += 1
         if not self.sound:
             open(SILENT, "w").close()
-        return self.left.pop()
+        return game
+
+    def _wait_again(self):
+        """Not one game has its ROMs. They may come later, so all of them are looked at again after the usual wait."""
+        self.until = self.checked + (self.start_after if self.state == LIST else self.change_every)
+        if self.state in (STOPPED, PLAYERS):
+            self._enter(self.state, self.checked)
 
     def started(self, core, by_player=False):
         """The next game is up with this core, or it didn't load ("") and what was up still is."""

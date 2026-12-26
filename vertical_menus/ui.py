@@ -730,7 +730,7 @@ def describe(key, st, checks, cnt):
         "both": f"- CW: {games('cw')} games\n- CCW: {games('ccw')} games\n- off: this screen's only",
         "mode": mode_help(mode_of(checks), st, checks),
         "arcade_hdmi": type_help(checks),
-        "arcade_attract": ("\x02- needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of the list\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
+        "arcade_attract": ("\x02- needs the new TATE Arcade\n" if A.here() and not A.attracts() else "") + "- the games of the list\n- without ROMs: skipped\n- a random one each time\n- a button: that game stays\n- off: the list stays up",
         "arcade_attract_start": f"- time untouched at the list\n- any button starts it over\n- {each_value('arcade_attract_start')}",
         "arcade_attract_change": f"- then the next random game\n- {each_value('arcade_attract_change')}",
         "arcade_attract_resume": f"- a button stops the changes\n- this long untouched: go on\n- never: that game stays up\n- {each_value('arcade_attract_resume')}",

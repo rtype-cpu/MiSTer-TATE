@@ -1,0 +1,62 @@
+"""What an MRA loads and whether it is on this MiSTer: ROM zips, the ROMs inside them, CHDs and other files. For Install ("Only games
+with ROMs", vm.py keeps the answers) and for TATE Arcade's attract mode, which asks about one game at a time."""
+import os
+import xml.etree.ElementTree as ET
+import zipfile
+
+ROOT = os.environ.get("VM_ROOT") or "/media/fat"
+ZIPS = [os.path.join(ROOT, *p) for p in (("games", "mame"), ("games", "hbmame"), ("_Arcade", "mame"), ("_Arcade", "hbmame"))]
+# the other places the MiSTer looks for games/mame (USB, network share): searched as well when they are there (zip_dirs)
+AWAY = [os.path.join(b, p, z) for b in [os.path.join(os.path.dirname(ROOT), f"usb{n}") for n in range(6)] + [os.path.join(ROOT, "cifs")]
+        for p in ("games", "") for z in ("mame", "hbmame")]
+OPTIONAL = {"jtbeta.zip"}      # jotego's beta key: only needed by beta cores, released cores run without it
+
+def zip_dirs():
+    """every place the MiSTer reads arcade ROM zips from: the SD card, and USB drives and the network share that are there"""
+    return ZIPS + [d for d in AWAY if os.path.isdir(d)]
+
+def zip_list(p):
+    """(crcs, lower-case names) of a zip's entries, None if unreadable"""
+    try:
+        with zipfile.ZipFile(p) as z: inf = z.infolist()
+    except Exception: return None
+    return [i.CRC for i in inf], [i.filename.lower() for i in inf]
+
+def needs(mra):
+    """what an MRA (its bytes or text) loads: {"files": [path under ROOT], "roms": [[zips, [[name, crc], ...]], ...]}, or None if
+    Python can't parse it (the MiSTer's own reader is more lenient, so such a game is kept)"""
+    try: root = ET.fromstring(mra)
+    except Exception: return None
+    need = {"files": [os.path.join(f.get("root", "games"), f.get("path", "")) for f in root.iter("file")], "roms": []}
+    for rom in root.iter("rom"):
+        zips = [z for z in (rom.get("zip") or "").split("|") if z]
+        if not zips or all(z.lower() in OPTIONAL or z.lower().startswith("/sound/") for z in zips): continue      # /sound/: samples (Carnival, Journey, Pulsar), the game plays without them
+        need["roms"].append([zips, [[pt.get("name"), pt.get("crc") or ""] for pt in rom.iter("part") if pt.get("name") and not pt.get("zip")]])
+    return need
+
+def zip_sets(p):
+    l = zip_list(p); return l and (set(l[0]), set(l[1]))
+
+def problem(need, dirs, listed=zip_sets):
+    """None when everything needs() found is on this MiSTer, else what is missing (first problem found). dirs: the folders with zips;
+    listed(path): zip_list of a zip as sets, None if unreadable"""
+    if need is None: return None
+    for f in need["files"]:
+        if not os.path.isfile(os.path.join(ROOT, f)): return "missing " + f
+    for zips, parts in need["roms"]:
+        lists = []
+        for z in zips:
+            cands = [os.path.join(ROOT, "games", z.lstrip("/"))] if "/" in z else [os.path.join(d, z) for d in dirs]
+            p = next((c for c in cands if os.path.isfile(c)), None)
+            if p:
+                zl = listed(p)
+                if zl is None: return "unreadable zip " + os.path.relpath(p, ROOT)
+                lists.append(zl)
+        if not lists: return "no zip " + " or ".join(zips)
+        crcs = lists[0][0] if len(lists) == 1 else set().union(*(l[0] for l in lists))
+        names = lists[0][1] if len(lists) == 1 else set().union(*(l[1] for l in lists))
+        for n, c in parts:
+            try: ok = int(c, 16) in crcs if c else n.lower() in names
+            except ValueError: ok = n.lower() in names
+            if not ok: return f"missing {n}" + (f" (crc {c})" if c else "") + " in " + "|".join(zips)
+    return None

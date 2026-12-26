@@ -89,7 +89,7 @@ Press Install to apply a change. Players can't change either from the list.
 ![The six layouts, each in the six themes](docs/tate-arcade-themes.png)
 
 *Attract mode*, on the same page, shows the games one after the other while nobody is at the controls. It is off by
-default. A button stops it, and the game on the screen stays, ready to play. Hold Start to get back to the list. A game
+default. Games whose ROMs aren't on the MiSTer are skipped, and they count as soon as you add the ROMs. A button stops it, and the game on the screen stays, ready to play. Hold Start to get back to the list. A game
 that a player started and left makes way after a while too; *Take over idle games* turns that off. The times and the sound can be
 set there. It can't see a controller that is wired to the core (SNAC).
 

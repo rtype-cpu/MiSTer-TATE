@@ -70,13 +70,15 @@ class Copies:
             return re.match(r"(arcade-)?%s[._]" % re.escape(name), file, re.I) and file.lower().endswith(".rbf")
         return bool(core and fits(core)) and core >= max(filter(fits, os.listdir(os.path.join(self.list["arcade"], "cores"))), default="")
 
-    def text(self, game):
+    def source(self, game):
+        """The MRA that the entry is made from: the official one, or one of the setup script's."""
         if "text" in game:
-            text = self.zip.read(game["text"]).decode("utf-8")
-        else:
-            with open(self.official(game["mra"]), encoding="utf-8", errors="replace") as f:
-                text = f.read()
-        text = mracopy.make(text, **game.get("copy", {}))
+            return self.zip.read(game["text"]).decode("utf-8")
+        with open(self.official(game["mra"]), encoding="utf-8", errors="replace") as f:
+            return f.read()
+
+    def text(self, game):
+        text = mracopy.make(self.source(game), **game.get("copy", {}))
         if text is None:
             raise ValueError("the MRA of %s has changed too much" % game["path"])
         return mracopy.flip_tag(text, game["bits"]) if game.get("bits") else text

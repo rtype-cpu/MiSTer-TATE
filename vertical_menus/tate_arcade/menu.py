@@ -16,6 +16,7 @@ from pictures import Pictures
 from screen import Screen, ScreenError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.dirname(HERE))      # romfiles.py, the setup script's
 COMMANDS = "/dev/MiSTer_cmd"
 CORE_NAME = "/tmp/CORENAME"
 UNLOCK = "/tmp/kiosk_unlock"
@@ -196,7 +197,7 @@ class Menu:
         self.browser = Browser(games, self.look, selected)
         self.playing = games[selected]      # the game on the screen, or the last one that was
         self.back = False                   # a game was up since the list was
-        self.attract = Attract(config, games)
+        self.attract = Attract(config, games, self.has_roms)
         if not at_menu():
             self.attract.go_on()
 
@@ -252,7 +253,9 @@ class Menu:
                 if actions:
                     self.attract.at_list()
                 elif self.attract.due():
-                    self.start(self.attract.next_game(self.playing), attract=True)
+                    game = self.attract.next_game(self.playing)
+                    if game:
+                        self.start(game, attract=True)
                 for action in actions:
                     if action == "operator":
                         self.offer_stock_menu()
@@ -333,9 +336,25 @@ class Menu:
         if self.attract.stopped():
             self.camera.start(self.playing)
         self.camera.look()
-        if self.attract.due():
+        game = self.attract.next_game(self.playing) if self.attract.due() else None
+        if game:
             self.camera.finish()
-            self.attract.started(self.load(self.attract.next_game(self.playing), ATTRACT_TIMEOUT))
+            self.attract.started(self.load(game, ATTRACT_TIMEOUT))
+
+    def has_roms(self, game):
+        """False when something that the game loads isn't on this MiSTer, by the same rules as the setup script's "Only games with
+        ROMs". In doubt it has them."""
+        try:
+            import romfiles     # here: the setup script's, one folder up, and only attract mode needs it
+            if self.copies:
+                mra = self.copies.source(self.copies.games[game.path])
+            else:
+                with open(game.path, "rb") as f:
+                    mra = f.read()
+            return not romfiles.problem(romfiles.needs(mra), romfiles.zip_dirs() + [os.path.dirname(game.path)])
+        except Exception as error:      # also an older setup script, which has no romfiles
+            print("Could not look for the ROMs of %s: %r" % (game.path, error), flush=True)
+            return True
 
     def load(self, game, timeout):
         """Has MiSTer load a game. Returns the name of its core, "" when it didn't: without that core MiSTer stays where it is."""

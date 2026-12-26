@@ -41,7 +41,7 @@ touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before chan
 Set VM_ROOT to test against another folder than /media/fat.
 """
 import csv, errno, hashlib, json, os, re, shutil, sys, time
-import arcade, mracopy
+import arcade, mracopy, romfiles
 from mracopy import mra_tag, nocom, sub1
 
 ROOT = os.environ.get("VM_ROOT", "/media/fat")
@@ -1108,17 +1108,12 @@ def note_switches(m, now):
 # "Only games with ROMs" (tick romcheck: a first Install ticks it, ticks saved without it mean off): a game whose MRA asks for a ROM zip, a ROM inside it (by CRC,
 # else by name) or a CHD/<file> that isn't on this MiSTer goes to Other / Missing ROMs instead of the list.
 # Only the zips' directories are read (no unpacking); each zip's list is cached by path, size and mtime.
-ROMDIRS = [os.path.join(ROOT, "games", "mame"), os.path.join(ROOT, "games", "hbmame"), os.path.join(ARC, "mame"), os.path.join(ARC, "hbmame")]
 ROMCACHE = os.path.join(HERE, "romcheck_cache.json")
-# the other places the MiSTer looks for games/mame (USB, network share): searched as well when they are there (romdirs)
-NEEDDIRS = [os.path.join(b, p, z) for b in [os.path.join(os.path.dirname(ROOT), f"usb{n}") for n in range(6)] + [os.path.join(ROOT, "cifs")]
-            for p in ("games", "") for z in ("mame", "hbmame")]
 _ROMDIRS_ALL = []
 def romdirs():
-    """every place the MiSTer reads arcade ROM zips from: the SD card, and USB drives and the network share that are there"""
-    if not _ROMDIRS_ALL: _ROMDIRS_ALL.extend(ROMDIRS + [d for d in NEEDDIRS if os.path.isdir(d)])
+    """romfiles.zip_dirs, looked up once"""
+    if not _ROMDIRS_ALL: _ROMDIRS_ALL.extend(romfiles.zip_dirs())
     return _ROMDIRS_ALL
-ROM_OPTIONAL = {"jtbeta.zip"}      # jotego's beta key: only needed by beta cores, released cores run without it
 
 def adult_on(t=None):
     """"Hide adult games" (tick noadult: a first Install ticks it, ticks saved without it mean off): games.csv column adult (where the tag came from)"""
@@ -1145,35 +1140,22 @@ def _stamp(p):
     st = os.stat(p); return f"{st.st_size}:{int(st.st_mtime)}"
 
 def _zip_list(p):
-    """(crcs, lower-case names) of a zip's entries, or None if unreadable; cached by size + mtime"""
+    """(crcs, lower-case names) of a zip's entries as sets, or None if unreadable; cached by size + mtime"""
     global _rc_dirty
-    import zipfile
     key = _stamp(p); c = _romcache()["zips"].get(p)
-    if not c or c[0] != key:
-        try:
-            inf = zipfile.ZipFile(p).infolist(); c = [key, [i.CRC for i in inf], [i.filename.lower() for i in inf]]
-        except Exception: c = [key, None, None]
-        _romcache()["zips"][p] = c; _rc_dirty = True; _zsets.pop(p, None)
+    if not c or c[0] != key: _romcache()["zips"][p] = c = [key, *(romfiles.zip_list(p) or (None, None))]; _rc_dirty = True; _zsets.pop(p, None)
     if c[1] is None: return None
     if p not in _zsets: _zsets[p] = (set(c[1]), set(c[2]))
     return _zsets[p]
 
 def _mra_needs(src):
-    """what an MRA loads: {"files": [path under ROOT], "roms": [[zips, [[name, crc], ...]], ...]}, or None if
-    Python can't parse it (the MiSTer's own reader is more lenient, so such a game is kept); cached by size + mtime"""
+    """romfiles.needs of an MRA file, cached by size + mtime"""
     global _rc_dirty
-    import xml.etree.ElementTree as ET
     key = _stamp(src); c = _romcache()["mras"].get(src)
     if c and c[0] == key: return c[1]
-    try: root = ET.parse(src).getroot()
-    except Exception: need = None
-    else:
-        need = {"files": [os.path.join(f.get("root", "games"), f.get("path", "")) for f in root.iter("file")], "roms": []}
-        for rom in root.iter("rom"):
-            zips = [z for z in (rom.get("zip") or "").split("|") if z]
-            if not zips or all(z.lower() in ROM_OPTIONAL or z.lower().startswith("/sound/") for z in zips): continue      # /sound/: samples (Carnival, Journey, Pulsar), the game plays without them
-            parts = [[pt.get("name"), pt.get("crc") or ""] for pt in rom.iter("part") if pt.get("name") and not pt.get("zip")]
-            need["roms"].append([zips, parts])
+    try:
+        with open(src, "rb") as f: need = romfiles.needs(f.read())
+    except OSError: need = None
     _romcache()["mras"][src] = [key, need]; _rc_dirty = True
     return need
 
@@ -1185,28 +1167,8 @@ def save_romcache():
     _rc_dirty = False
 
 def rom_problem(src, extra=()):
-    """None when everything the MRA loads is on this MiSTer, else what is missing (first problem found); extra: more folders with zips"""
-    need = _mra_needs(src)
-    if need is None: return None
-    for f in need["files"]:
-        if not os.path.isfile(os.path.join(ROOT, f)): return "missing " + f
-    for zips, parts in need["roms"]:
-        lists = []
-        for z in zips:
-            cands = [os.path.join(ROOT, "games", z.lstrip("/"))] if "/" in z else [os.path.join(d, z) for d in romdirs() + [os.path.dirname(src)] + [x for x in extra if x not in romdirs()]]
-            p = next((c for c in cands if os.path.isfile(c)), None)
-            if p:
-                zl = _zip_list(p)
-                if zl is None: return "unreadable zip " + os.path.relpath(p, ROOT)
-                lists.append(zl)
-        if not lists: return "no zip " + " or ".join(zips)
-        crcs = lists[0][0] if len(lists) == 1 else set().union(*(l[0] for l in lists))
-        names = lists[0][1] if len(lists) == 1 else set().union(*(l[1] for l in lists))
-        for n, c in parts:
-            try: ok = int(c, 16) in crcs if c else n.lower() in names
-            except ValueError: ok = n.lower() in names
-            if not ok: return f"missing {n}" + (f" (crc {c})" if c else "") + " in " + "|".join(zips)
-    return None
+    """romfiles.problem of an MRA file; extra: more folders with zips"""
+    return romfiles.problem(_mra_needs(src), romdirs() + [os.path.dirname(src)] + [x for x in extra if x not in romdirs()], _zip_list)
 
 def no_roms():
     """not one vertical game here has its ROMs (none copied yet, or their drive or share is away): then no game is moved for it,
@@ -2302,7 +2264,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             other_link(e, menu, d, "nocore", src, base_name); cnt["nocore"] += 1; nocore.append([g["mra"], rbf]); continue
         if rbf and not g.get("modcore"): corewant.add(rbf)
         nz = g.get("need_zip") or ""                   # a zip most cards lack: checked whatever the "Only games with ROMs" tick says
-        why = rom_problem(src, NEEDDIRS if nz else ()) if roms or nz else None
+        why = rom_problem(src, romfiles.AWAY if nz else ()) if roms or nz else None
         if why and nz: needzip.append(f"{g['name']}: {nz}")
         if why:                                        # Other / Missing ROMs
             other_link(e, menu, d, "noroms", src, base_name); cnt["noroms"] += 1

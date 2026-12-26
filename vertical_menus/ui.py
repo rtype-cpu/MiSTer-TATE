@@ -893,7 +893,7 @@ def missing_page(scr, checks):
     m = {k: scanned(checks)[k] for k in counted(checks)}
     if no_roms() or not any(m.values()): scan_done(scr, checks); return
     rows = ["- run update_all to get them"]
-    for k, names in m.items(): rows += [{"gap": .5}, {"h": f"{heads(checks)[k]}{len(names):,} GAME{'S' * (len(names) != 1)}"}] + ["- " + n for n in names]
+    for k, names in m.items(): rows += [{"gap": .5}, {"h": f"{heads(checks)[k]}{len(names):,} GAME{'S' * (len(names) != 1)}"}] + ["- " + n for n in sorted(names, key=str.lower)]
     page(scr, "Missing ROMs", rows, ["Back"])
 
 # ---------------------------------------------------------------- ticks

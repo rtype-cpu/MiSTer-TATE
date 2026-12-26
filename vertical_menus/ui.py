@@ -693,7 +693,7 @@ ESC_NOTE = "\n\nOnce installed and running,\npress Esc on a keyboard to\nget bac
 def install_help(st, checks):
     """the Install button's help before the first Install: what it brings"""
     menus = " and ".join(m.upper() for m in ("cw", "ccw") if checks[m])
-    return f"- the {menus} games" + ("\n- TATE Arcade, a frontend\n- it replaces MiSTer's menu" + "\n- no TATE folder in MiSTer" * (mode_of(checks) == "only") + ESC_NOTE if checks["arcade"] else "")
+    return f"- the {menus} games" + "\n- no game starts without ROMs" * no_roms() + ("\n- TATE Arcade, a frontend\n- it replaces MiSTer's menu" + "\n- no TATE folder in MiSTer" * (mode_of(checks) == "only") + ESC_NOTE if checks["arcade"] else "")
 
 def exit_help(st, checks):
     """the Exit button's help: what stays, what is dropped"""
@@ -1030,8 +1030,8 @@ def arcade_moved(st, checks):
 
 def waiting(st, checks):
     """the reminder to press Install: what update_all or new game data left to do, else ticks that aren't installed yet.
-    None before the first Install: the menu says "Not installed" then"""
-    if not any(m["installed"] for m in st["state"]["menus"].values()): return ""
+    Before the first Install the menu says "Not installed": only that there are no ROMs"""
+    if not any(m["installed"] for m in st["state"]["menus"].values()): return "No ROMs: run update_all first" if no_roms() else ""
     c = st["state"].get("changes", {}); n, off = c.get("todo", 0), c.get("to_official", 0)
     if n and n == off: return f"Official core flips: {n}"
     if n: return f"update_all changed {n} games"
@@ -1605,7 +1605,8 @@ def update_record():
 
 def updated_page(scr, rec, st):
     """after an update: the versions, the games it added, changed and removed, the notes. True = Install now, which is only
-    there when Install has something to do: new game data, a newer TATE Arcade, or menus written by a script whose entries differ"""
+    there when Install has something to do: new game data, a newer TATE Arcade, or menus written by a script whose entries differ.
+    Before the first Install the Setup page comes first: its choices aren't made yet"""
     v = V.versions(); lists = changed_games(rec.get("backup")) if rec.get("data") else None
     counts = [len(x) for x in lists] if lists else rec.get("counts") or [0, 0, 0]; news = _notes[0] or {}; notes = []
     if rec.get("script") and news.get("version") == v.get("script") and news.get("notes"): notes += [{"h": "SCRIPT " + v["script"]}, news["notes"], {"gap": .5}]
@@ -1615,8 +1616,8 @@ def updated_page(scr, rec, st):
     if rec.get("data"):
         rows += [{"gap": .5}, {"h": "GAMES IN THE LIST"}, {"k": "New", "v": f"+{counts[0]}", "c": S.OK}, {"k": "Changed", "v": counts[1]}, {"k": "Removed", "v": f"-{counts[2]}" if counts[2] else "0", "c": S.BAD if counts[2] else None}]
         if rec.get("official"): rows.append(f"- {rec['official']} games move to an official core")
-    menus = bool(rec.get("data")) or st["state"]["old_menus"]; install = menus or bool(rec.get("arcade")); close = "Later" if install else "OK"
-    rows += [{"gap": .5}, f"- Install applies it to the {'list' if st['state'].get('arcade_only') else 'folders'}" if menus else "- Install gets the new TATE Arcade" if install else "- it works at once: no Install needed"]
+    inst = any(m["installed"] for m in st["state"]["menus"].values()); menus = bool(rec.get("data")) or st["state"]["old_menus"]; install = inst and (menus or bool(rec.get("arcade"))); close = "Later" if install else "OK"
+    rows += [{"gap": .5}, "- the Setup page comes next" if not inst else f"- Install applies it to the {'list' if st['state'].get('arcade_only') else 'folders'}" if menus else "- Install gets the new TATE Arcade" if install else "- it works at once: no Install needed"]
     buttons = ["Install now"] * install + ["Notes"] * bool(notes) + [close]
     while True:
         b = page(scr, "Updated", rows, buttons, back="later")

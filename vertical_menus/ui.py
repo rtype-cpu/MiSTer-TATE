@@ -276,7 +276,7 @@ def fix_entries():
 
 def stock_dead(f, g, p):
     """the official file doesn't work without this fix (as vm.gfix_dead / gfix_waiting, going by the catalogue)"""
-    return f.get("without") == "broken" or bool(f.get("without") and not (g.get("modcore") and p in ("osd", "dip", "nvram")))
+    return f.get("without") == "broken" or bool(f.get("without") not in (None, "", "nofix") and not (g.get("modcore") and p in ("osd", "dip", "nvram")))
 
 COUNT_VER = "3:"      # how tally counts (3: as Install when a game's replacement or a folder for the alternates is missing); in the record of the last Install's count
 def hides_alts(checks):
@@ -318,6 +318,7 @@ def tally(checks):
             if f and not gfix and (f["type"] == "derive_patch" or f["type"] == "replace_file" and g["mra"].startswith("@own/")): continue     # the fix is the only file
             if f and f["type"] == "derive_patch" and not derive_zip(f): continue     # made from the user's own ROM: not without it, as Install
             if f and f["type"] != "nvram" and not (gfix and (mod or not (f.get("to_rbf") or "").startswith("RT-"))) and stock_dead(f, g, p): p = "broken"
+            if f and p in OK and memo(("rom", "upside", f["id"], gfix), lambda: V.gfix_upside(f, V.src_path(g["mra"])) and (not gfix or V.gfix_state(f)[0] not in ("needed", "unknown"))): p = "nofix"
             if p in ("parked", "horizontal", "one-way"): continue
             rbf = g.get("rbf") or g["core"]
             if p in OK and (g.get("need_zip") or (not g.get("modcore") and (rbf.startswith("RT-") or rbf == "jtslap"))): p = "other"    # no such official core

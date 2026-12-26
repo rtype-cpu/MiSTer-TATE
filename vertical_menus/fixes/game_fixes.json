@@ -1,5 +1,5 @@
 {
-  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update). without (optional, \"broken\", or \"broken-official\" = only on the official core): when the fix is off or can't be used and the official file is still a known-broken one, the menus list the game under Other / Doesn't start.",
+  "_about": "Machine-readable checks for each load fix. check_fixes.py reads this. States: NEEDED = the known-broken file is on the card (fix still needed); APPLIED = our fixed file is on the card; CHANGED = neither: update_all brought a different version, so re-test the game before applying anything; MISSING = file not on the card. Type nvram: fix_file is a start-up save the TATE script puts in config/nvram when the game has no save yet (never over one); the MRA itself is not changed. Only fixes with crt_verified set ship. Fields used by the TATE script: entry (games.csv mra), group (fixes listed together in help), fixed_test (md5:<hex> / re:<regex> / rbf:<name> / rbf!=<name>, ';' = any: the official file is fixed upstream), crt_verified (date; empty = not shipped). menus (optional list, \"cw\" / \"ccw\": the fix is used only in these TATE menus, the other menu keeps the official file until it is checked there; check_fixes.py ignores it, because the official file is the same for both). The script never edits _Arcade: the TATE menus get a fixed copy. Type core_fault: a fault in the official core with no fix yet, logged only (nothing is applied; NEEDED = the same MRA is still on the card, it can't show a core update). without (optional, \"broken\", or \"broken-official\" = only on the official core): when the fix is off or can't be used and the official file is still a known-broken one, the menus list the game under Other / Doesn't start. without \"nofix\": when the fix is off or can't be used and the MRA on the card still names from_rbf, the game is listed under Other / Upside down.",
   "fixes": [
     {
       "id": "ckong2_ckongfix",
@@ -3938,6 +3938,151 @@
       "upstream_ref": "",
       "second_mister_verified": "2026-12-23",
       "crt_verified": "2026-12-23"
+    },
+    {
+      "id": "mrviking_segasys1",
+      "group": "segasys1_flip",
+      "games": "Mister Viking [mrviking]",
+      "file": "_Arcade/Mister Viking (315-5041).mra",
+      "entry": "Mister Viking (315-5041).mra",
+      "type": "replace_file",
+      "menus": [
+        "cw"
+      ],
+      "broken_md5": [
+        "9dfb2791fcfc2ea9ea01e6d53e20d8fe"
+      ],
+      "fixed_md5": "3b09903a026920eaa439c8788cedf578",
+      "fix_file": "files/segasys1/Mister Viking (315-5041).mra",
+      "from_rbf": "jtsys1",
+      "without": "nofix",
+      "requires": [
+        "_Arcade/cores/SEGASYS1_*.rbf"
+      ],
+      "source": "Other file: the jtcores database's, for its jtsys1 core. Fix: the MiSTer distribution's MRA for its segasys1 core",
+      "problem": "Upside down in CW: jtcores also offers this MRA, for a core that has no option to turn the picture. The MiSTer distribution's segasys1 core has one",
+      "upstream_check": "Not needed when the MRA on the MiSTer is the distribution's (APPLIED, or rbf segasys1). Look again when jtsys1 gets a flip option",
+      "fixed_test": "rbf:segasys1",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, full pass row 1567: this MRA on segasys1 with Flip Screen on, upright"
+    },
+    {
+      "id": "raflesia_segasys1",
+      "group": "segasys1_flip",
+      "games": "Rafflesia [raflesia]",
+      "file": "_Arcade/Rafflesia (315-5162).mra",
+      "entry": "Rafflesia (315-5162).mra",
+      "type": "replace_file",
+      "menus": [
+        "cw"
+      ],
+      "broken_md5": [
+        "ef5a3551795872610a2b14bea406ca9c"
+      ],
+      "fixed_md5": "d65e1f2ebe6189081b8209c28ed4a49d",
+      "fix_file": "files/segasys1/Rafflesia (315-5162).mra",
+      "from_rbf": "jtsys1",
+      "without": "nofix",
+      "requires": [
+        "_Arcade/cores/SEGASYS1_*.rbf"
+      ],
+      "source": "Other file: the jtcores database's, for its jtsys1 core. Fix: the MiSTer distribution's MRA for its segasys1 core",
+      "problem": "Upside down in CW: jtcores also offers this MRA, for a core that has no option to turn the picture. The MiSTer distribution's segasys1 core has one",
+      "upstream_check": "Not needed when the MRA on the MiSTer is the distribution's (APPLIED, or rbf segasys1). Look again when jtsys1 gets a flip option",
+      "fixed_test": "rbf:segasys1",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, full pass row 1568: this MRA on segasys1 with Flip Screen on, upright"
+    },
+    {
+      "id": "starjacks_segasys1",
+      "group": "segasys1_flip",
+      "games": "Star Jacker (Stern Electronics) [starjacks]",
+      "file": "_Arcade/_alternatives/_Star Jacker/Star Jacker (Stern Electronics).mra",
+      "entry": "_alternatives/_Star Jacker/Star Jacker (Stern Electronics).mra",
+      "type": "replace_file",
+      "menus": [
+        "cw"
+      ],
+      "broken_md5": [
+        "02e88a18455bad161e55174698dd720d"
+      ],
+      "fixed_md5": "8f8d0a7f038a721156d2ae7b00719075",
+      "fix_file": "files/segasys1/Star Jacker (Stern Electronics).mra",
+      "from_rbf": "jtsys1",
+      "without": "nofix",
+      "requires": [
+        "_Arcade/cores/SEGASYS1_*.rbf"
+      ],
+      "source": "Other file: the jtcores database's, for its jtsys1 core. Fix: the MiSTer distribution's MRA for its segasys1 core",
+      "problem": "Upside down in CW: jtcores also offers this MRA, for a core that has no option to turn the picture. The MiSTer distribution's segasys1 core has one",
+      "upstream_check": "Not needed when the MRA on the MiSTer is the distribution's (APPLIED, or rbf segasys1). Look again when jtsys1 gets a flip option",
+      "fixed_test": "rbf:segasys1",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, full pass row 1565: this MRA on segasys1 with Flip Screen on, upright"
+    },
+    {
+      "id": "swat_segasys1",
+      "group": "segasys1_flip",
+      "games": "Swat [swat]",
+      "file": "_Arcade/Swat (315-5048).mra",
+      "entry": "Swat (315-5048).mra",
+      "type": "replace_file",
+      "menus": [
+        "cw"
+      ],
+      "broken_md5": [
+        "a7330111993fcde919984ab88ed05051"
+      ],
+      "fixed_md5": "463cfa69c7001ac15db46d08aea06dce",
+      "fix_file": "files/segasys1/Swat (315-5048).mra",
+      "from_rbf": "jtsys1",
+      "without": "nofix",
+      "requires": [
+        "_Arcade/cores/SEGASYS1_*.rbf"
+      ],
+      "source": "Other file: the jtcores database's, for its jtsys1 core. Fix: the MiSTer distribution's MRA for its segasys1 core",
+      "problem": "Upside down in CW: jtcores also offers this MRA, for a core that has no option to turn the picture. The MiSTer distribution's segasys1 core has one",
+      "upstream_check": "Not needed when the MRA on the MiSTer is the distribution's (APPLIED, or rbf segasys1). Look again when jtsys1 gets a flip option",
+      "fixed_test": "rbf:segasys1",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, full pass row 1571: this MRA on segasys1 with Flip Screen on, upright"
+    },
+    {
+      "id": "wmatch_segasys1",
+      "group": "segasys1_flip",
+      "games": "Water Match [wmatch]",
+      "file": "_Arcade/Water Match (315-5064).mra",
+      "entry": "Water Match (315-5064).mra",
+      "type": "replace_file",
+      "menus": [
+        "cw"
+      ],
+      "broken_md5": [
+        "7e2be34026f13e98485cda92d5937f56"
+      ],
+      "fixed_md5": "bbe68ab882b7de67e853480bf62af15b",
+      "fix_file": "files/segasys1/Water Match (315-5064).mra",
+      "from_rbf": "jtsys1",
+      "without": "nofix",
+      "requires": [
+        "_Arcade/cores/SEGASYS1_*.rbf"
+      ],
+      "source": "Other file: the jtcores database's, for its jtsys1 core. Fix: the MiSTer distribution's MRA for its segasys1 core",
+      "problem": "Upside down in CW: jtcores also offers this MRA, for a core that has no option to turn the picture. The MiSTer distribution's segasys1 core has one",
+      "upstream_check": "Not needed when the MRA on the MiSTer is the distribution's (APPLIED, or rbf segasys1). Look again when jtsys1 gets a flip option",
+      "fixed_test": "rbf:segasys1",
+      "upstream_ref": "",
+      "second_mister_verified": "",
+      "crt_verified": "2026-12-13",
+      "evidence": "cabinet 2026-12-13, full pass row 1573: this MRA on segasys1 with Flip Screen on, upright"
     }
   ]
 }

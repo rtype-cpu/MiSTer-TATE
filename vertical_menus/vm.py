@@ -995,12 +995,12 @@ def relearn():
     if done == ver: return
     try: old = list(csv.DictReader(open(LEARN, encoding="utf-8", errors="replace")))
     except (OSError, csv.Error): return
-    known = {g["mra"] for g in games()[:_games_base[0]]}; copy_of_known = known_copies(); out = []; changed = []
+    known = {g["mra"] for g in games()[:_games_base[0]]}; copy_of_known = known_copies(); same = other_case(); out = []; changed = []
     for r in old:
         rel = r.get("mra") or ""
         if not rel or rel in known: continue
         if not src_path(rel): out.append(r); continue          # not on the MiSTer now: kept as it was
-        if copy_of_known(rel): changed.append(f"{rel}: a second copy of a listed game, dropped"); continue
+        if copy_of_known(rel) or same(rel): changed.append(f"{rel}: a second copy of a listed game, dropped"); continue
         try: n = learn_row(rel)
         except OSError: out.append(r); continue
         if (n["cw"], n["fix"], n.get("ccw", "")) != (r.get("cw"), r.get("fix"), r.get("ccw", "")):
@@ -1033,12 +1033,21 @@ def game_keys(g):
     """(set name, core) pairs that mean this listed game: its MRA can name the core it lists or the one it runs on"""
     return {(g["setname"].lower(), c.lower()) for c in (g["core"], g.get("rbf") or "") if g["setname"] and c}
 
+def other_case():
+    """a test for an MRA path: the file of a listed game under a name that differs only in upper and lower case (two databases can
+    spell it differently; the MiSTer's storage takes both for one file)"""
+    low = {g["mra"].lower(): g["mra"] for g in games()[:_games_base[0]]}
+    def is_listed(rel):
+        g = low.get(rel.lower()); a, b = (src_path(rel), src_path(g)) if g and g != rel else (None, None)
+        return bool(a and b) and os.path.samefile(a, b)
+    return is_listed
+
 def new_in(now):
     """the MRAs in now (vertical_now, every) the list should have and hasn't: those with a vertical tag of a game it doesn't know, and for
     each listed game whose MRA isn't on this MiSTer (renamed, moved, never there) one other MRA of the same set and core, tag or not.
     A second copy of a listed game that is there isn't new. Judged by what is there, never by what was: a first Install, a later
     one and the check give the same answer"""
-    known = {g["mra"] for g in games()}; have, own = listed_there(); new = []; gone = {}
+    known = {g["mra"] for g in games()}; have, own = listed_there(); new = []; gone = {}; same = other_case()
     def key(r):
         v = now[r]
         if len(v) >= 5: return (str(v[3]).lower(), str(v[4]).lower())
@@ -1059,7 +1068,7 @@ def new_in(now):
                 if gone.get(k): take(g["mra"], k); break
     cand = []
     for r in sorted(now):
-        if r in known or os.path.basename(r).lower() in own or not (now[r][2] or len(now[r]) >= 5): continue
+        if r in known or os.path.basename(r).lower() in own or not (now[r][2] or len(now[r]) >= 5) or same(r): continue
         k = key(r)
         if k in gone: cand.append((k, r))
         elif now[r][2] and k not in have: new.append(r)
@@ -1294,7 +1303,7 @@ def is_fb(g):
 #   unknown   the official file changed (CHANGED) and doesn't pass fixed_test: the fixed copy is kept, logged for review
 #   blocked   a needed core is missing (NO-CORE): the official file is used
 #   off       the "Game fixes" tick is off: the official file is used
-# "without" (optional): when the official file is used and is still a known-broken one, the game goes to Other / Doesn't start
+# "without" (optional; "nofix" is told at gfix_upside): when the official file is used and is still a known-broken one, the game goes to Other / Doesn't start
 # instead of the list: "broken" = always, "broken-official" = only where the entry stays on the official core.
 # nvram: a start-up save (fix_file) for a game that waits at a first-start screen without one. Only put in when the game has no
 # save; a save that is there is never changed. Our own copies ("[CW flip]") have their own save name: handled like the other
@@ -1437,8 +1446,12 @@ def gfix_test(rule, text, digest):
 
 def gfix_dead(f, src, g, menu, scaler):
     """without our fixed copy the game belongs in Other / Doesn't start: the fix says so ("without") and the file is a known-broken one"""
-    if not f.get("without") or not src or not os.path.isfile(src) or md5(src) not in f.get("broken_md5", []): return False
+    if f.get("without") in (None, "", "nofix") or not src or not os.path.isfile(src) or md5(src) not in f.get("broken_md5", []): return False
     return f["without"] == "broken" or not (g.get("modcore") and place(g, menu, scaler) in ("osd", "dip", "nvram"))     # "broken-official": works on our core
+
+def gfix_upside(f, src):
+    """without our copy the game can't be turned: the fix says so (without "nofix") and the file names that other core"""
+    return f.get("without") == "nofix" and bool(src) and mra_tag(read_text(src), "rbf").lower() == f["from_rbf"].lower()
 
 def gfix_waiting(g, r, src, menu, scaler):
     """a fix that isn't checked yet (not at all, or not in this menu) doesn't go in; when the official file doesn't work without it,
@@ -2271,6 +2284,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             elif st != "needed": src = None         # an own entry with no official file to fall back on
             fixed = st in ("needed", "unknown") and use is not None
             if fixed and use != src_path(g["mra"]): g = dict(g, gfixed=True)      # a fixed (patched) copy: counts as the script's own files
+            if not fixed and gfix_upside(r, src): g = dict(g, fix="none-known", scaler_bits="")     # Other / Upside down
             if not fixed and gfix_dead(r, src, g, menu, scaler): g = dict(g, fix="broken")     # no fixed copy, and the official file doesn't work: Other / Doesn't start
         if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
         try: read_text(src)

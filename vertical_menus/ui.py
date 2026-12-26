@@ -185,7 +185,7 @@ def install_rows(checks, report, saved, held=False):
     warns = [l[len("WARNING:"):].strip() for l in dict.fromkeys(lines) if l.startswith("WARNING")]; bad = len(errs) + len(warns)
     rows = [(f"! Installed, {bad} problem{'s' * (bad > 1)}", S.WARN) if bad else ("\u221a Installed, no errors", S.OK)]
     if took(lines): rows.append({"k": "Time", "v": took(lines)})
-    miss = []; on = []; M = ""; back = wait = 0; none = False; only = mode_of(checks) == "only"
+    miss = []; away = []; on = []; M = ""; back = wait = 0; none = False; only = mode_of(checks) == "only"
     for l in lines:
         m = re.match(r"(.+): (\d+) already (CW|CCW), (\d+) by settings, (\d+) via modified cores$", l)
         if m:
@@ -194,6 +194,8 @@ def install_rows(checks, report, saved, held=False):
                      {"k": "By settings", "v": f"+{bs:,}"}, {"k": "By modified cores", "v": f"+{cu:,}"}]
         m = re.match(r"(?:Other folder|Not in the list): \d+ games \((\d+) with missing ROMs", l)
         if m: miss.append((M, int(m.group(1))))
+        m = re.match(r"(\d+) games kept: their ROMs are on a drive", l)
+        if m: away.append((M, int(m.group(1))))
         none = none or l.startswith("No ROMs found")
         m = re.match(r"(_.+): removed \d+ files$", l)
         if m: rows += [{"gap": .5}, (f"{shown_dir(m.group(1))} removed", S.BAD)]
@@ -209,6 +211,7 @@ def install_rows(checks, report, saved, held=False):
     if none: rows += [{"gap": .5}, {"h": "MISSING ROMS"}, ("! No ROMs found", S.WARN), "- every game stays in the list", "- run update_all, or connect their drive", "- then Install again"] \
                      + (["- TATE Arcade stays off: with ROMs here, pick it under Mode"] if held else [])
     elif miss: rows += [{"gap": .5}, {"h": "MISSING ROMS"}] + [{"k": f"{M}: left out" if only else f"{M}: moved to Other", "v": f"{n:,}", "c": S.WARN} for M, n in miss] + ["- got their ROMs? Install puts them back in the list"]
+    if away: rows += [{"gap": .5}, {"h": "ROM DRIVE AWAY"}] + [{"k": f"{M}: kept", "v": f"{n:,}", "c": S.WARN} for M, n in away] + ["- connect the drive to play them", "- no longer used? Scan now, then Install"]
     rows += [{"gap": .5}, {"h": "PROBLEMS"}] + [("- " + w, S.WARN) for w in warns] + [("- " + e, S.BAD) for e in errs]
     if not bad: rows.append("- none")
     if bad: rows += saved + ["- report it at " + ISSUES]
@@ -357,6 +360,7 @@ def scanned(checks):
 def scan_roms(scr, checks, fresh=False):
     """check every game's ROM zips now (read-only: the MRAs and the zips they name); fresh = Scan now: look again"""
     if fresh:
+        V.forget_away()
         for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-3]]: del _cache[k]     # k[-3]: the romcheck flag (k[-1] is noalt)
     global _progress
     if scanned(checks) is None:

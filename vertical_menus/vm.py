@@ -1166,9 +1166,24 @@ def save_romcache():
         except OSError: return          # a full or read-only card: the scan is only a cache, the menu goes on
     _rc_dirty = False
 
+AWAY_KEPT = set()      # MRAs whose ROMs are on a USB drive or share that isn't there now: their games stay
 def rom_problem(src, extra=()):
-    """romfiles.problem of an MRA file; extra: more folders with zips"""
-    return romfiles.problem(_mra_needs(src), romdirs() + [os.path.dirname(src)] + [x for x in extra if x not in romdirs()], _zip_list)
+    """romfiles.problem of an MRA file; extra: more folders with zips. None as well when what is missing here was in the zips of a
+    drive or share that isn't there now (forget_away ends that)"""
+    need = _mra_needs(src); dirs = romdirs() + [os.path.dirname(src)] + [x for x in extra if x not in romdirs()]
+    why = romfiles.problem(need, dirs, _zip_list); AWAY_KEPT.discard(src)
+    if not why: return None
+    zips = _romcache()["zips"]; away = [d for d in romfiles.AWAY if d not in romdirs()]
+    seen = lambda p: os.path.dirname(p) in away and bool(p in zips and zips[p][1] is not None)
+    if romfiles.problem(need, dirs + away, lambda p: (set(zips[p][1]), set(zips[p][2])) if seen(p) else _zip_list(p), lambda p: seen(p) or os.path.isfile(p)): return why
+    AWAY_KEPT.add(src); return None
+
+def forget_away():
+    """Scan now: what the zips of a drive or share that isn't there held counts no more"""
+    global _rc_dirty
+    zips = _romcache()["zips"]
+    for p in [p for p in zips if os.path.dirname(p) in romfiles.AWAY and os.path.dirname(p) not in romdirs()]: del zips[p]; _rc_dirty = True
+    AWAY_KEPT.clear(); save_romcache()
 
 def no_roms():
     """not one vertical game here has its ROMs (none copied yet, or their drive or share is away): then no game is moved for it,
@@ -2173,7 +2188,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if roms and no_roms():
         roms = False; say("No ROMs found: every game stays in the menu (Only games with ROMs)")
     if adult is None: adult = adult_on()
-    noroms = []; needzip = []
+    noroms = []; needzip = []; away = 0
     ini_add = []; entries = []; made = []; missing = []
     if mod is None: mod = modsel()
     if mras is None: mras = mras_on()
@@ -2265,6 +2280,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         if rbf and not g.get("modcore"): corewant.add(rbf)
         nz = g.get("need_zip") or ""                   # a zip most cards lack: checked whatever the "Only games with ROMs" tick says
         why = rom_problem(src, romfiles.AWAY if nz else ()) if roms or nz else None
+        away += src in AWAY_KEPT and bool(roms or nz)
         if why and nz: needzip.append(f"{g['name']}: {nz}")
         if why:                                        # Other / Missing ROMs
             other_link(e, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
@@ -2490,6 +2506,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     say(f"{told}: {cnt['upright']} already {M}, {cnt['bysettings']} by settings, {cnt['custom']} via modified cores")
     say(f"  {'Not in the list' if listed else 'Other folder'}: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
+    if away: say(f"  {away} games kept: their ROMs are on a drive that isn't there now")
     if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")
     if nocore: say(f"  {len(nocore)} games with no core on this MiSTer ({', '.join(sorted({x[1] for x in nocore}))}; they come back when Install finds one)")
     if org: say(f"  Organized folders: {len(org)} groups")

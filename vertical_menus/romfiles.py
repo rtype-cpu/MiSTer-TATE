@@ -37,9 +37,9 @@ def needs(mra):
 def zip_sets(p):
     l = zip_list(p); return l and (set(l[0]), set(l[1]))
 
-def problem(need, dirs, listed=zip_sets):
+def problem(need, dirs, listed=zip_sets, there=os.path.isfile):
     """None when everything needs() found is on this MiSTer, else what is missing (first problem found). dirs: the folders with zips;
-    listed(path): zip_list of a zip as sets, None if unreadable"""
+    listed(path): zip_list of a zip as sets, None if unreadable; there(path): is this zip here"""
     if need is None: return None
     for f in need["files"]:
         if not os.path.isfile(os.path.join(ROOT, f)): return "missing " + f
@@ -47,7 +47,7 @@ def problem(need, dirs, listed=zip_sets):
         lists = []
         for z in zips:
             cands = [os.path.join(ROOT, "games", z.lstrip("/"))] if "/" in z else [os.path.join(d, z) for d in dirs]
-            p = next((c for c in cands if os.path.isfile(c)), None)
+            p = next((c for c in cands if there(c)), None)
             if p:
                 zl = listed(p)
                 if zl is None: return "unreadable zip " + os.path.relpath(p, ROOT)

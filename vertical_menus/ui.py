@@ -91,7 +91,7 @@ METER = {"cores": "CORES", "other": "CHECK", "build": "", "cfg": "CFG", "clean":
 LOGCOL = {"add": (0x55FF55, "+ "), "old": (0xA8A8A8, "- "), "del": (0xFF5555, "- "), "org": (0x00A800, "+ "), "core": (0x55FF55, "\u221a "),
           "ok": (0x55FF55, "\u221a ")}
 def meter_of(key):
-    """the meter a checklist line counts on: build:cw -> CW, rm:ccw -> -CCW, cores:cw (modified cores) -> MODS, cfg:cw -> CFG,
+    """the meter a checklist line counts on: build:cw -> CW, arcade:cw (the list alone) -> ARCADE, rm:ccw -> -CCW, cores:cw (modified cores) -> MODS, cfg:cw -> CFG,
     rm:ini:cw -> -INI"""
     k, _, menu = key.partition(":")
     if k == "rm": k = menu.partition(":")[0]; return "-" + {"arcade": "TATE", "cores": "MODS"}.get(k, METER.get(k, k.upper()))

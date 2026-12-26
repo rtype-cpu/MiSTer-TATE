@@ -2174,7 +2174,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     _renamed.clear()
     ownsn_seed(m, menu)
     M = menu.upper()
-    PROG.item(f"build:{menu}"); PROG.step(f"{M}: reading the game list")
+    PROG.item(f"build:{menu}", f"arcade:{menu}"); PROG.step(f"{M}: reading the game list")
     _jmenu[0] = menu
     if listed:      # a folder from before stays until TATE Arcade has the list (folder_drop): its names count as free here
         e = {"links": {}, "files": {}, "src": {}}      # the record of the entries: here, not in m
@@ -3813,7 +3813,7 @@ def install_jobs(t, m, need, only, authors):
         if x not in menus:
             if installed(m, x) and not only: items.append((f"rm:{x}", "Remove " + name(x)))
             continue
-        items += [(f"build:{x}", "Build the game list" if only else "Build " + dir_name(x)), (f"cfg:{x}", "Save per-game settings")]
+        items += [(f"arcade:{x}", "Build the game list") if only else (f"build:{x}", "Build " + dir_name(x)), (f"cfg:{x}", "Save per-game settings")]
         if not modcores_on(t): items += [(f"rm:cores:{x}", "Take out modified cores")] * ours
         elif not only: items.append((f"cores:{x}", "Copy modified cores"))
         if scaler_on(t): items.append((f"ini:{x}", "MiSTer.ini lines"))

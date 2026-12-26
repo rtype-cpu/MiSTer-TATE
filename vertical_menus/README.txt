@@ -84,6 +84,9 @@ TATE Arcade
     Take over idle games  on (the default): a game that a player started from the list and left makes way too, after the same
                           time. Off: it stays up until somebody holds Start
     Game sound            off (the default): silent until a button is pressed. The volume set in MiSTer stays as it is
+  Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu until the next
+                          restart, with no keyboard. The list tells it after 4 seconds, and letting go stays in the list.
+                          Players can do it too. A game then starts when Start is let go
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
   Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public
                           libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine).
@@ -99,6 +102,7 @@ TATE Arcade
   Theme                   its colours and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout
   MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
+  With Hold Start for MiSTer on, holding Start in the list for 10 seconds opens it too.
   With TATE Arcade only that menu has no TATE folder: pick another Mode and press Install to add one.
   Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.
   Super Attract Mode's start line in linux/user-startup.sh is paused while TATE Arcade is on, and put back when it is off.

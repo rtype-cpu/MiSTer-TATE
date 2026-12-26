@@ -3472,6 +3472,11 @@ def arcade_attract(key, t=None):
     t = settings()["ticks"] if t is None else t; default, values = arcade.ATTRACT[key]
     return t[key] if t.get(key) in values else default
 
+def arcade_hold(t=None):
+    """holding Start in its list opens MiSTer's menu"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade_hold", False))
+
 def arcade_menu(m, t):
     """the menu it lists: the one Screen names when it is installed, else the CW one, else the CCW one (None: neither)"""
     if _list[0]: return _list[0]["menu"]
@@ -3601,10 +3606,12 @@ def arcade_apply(m, t):
     if arcade_attract("arcade_attract", t):
         if arcade.attracts(): attract = "".join(f"{k[7:]} = {yes(v) if isinstance(v, bool) else v}\n" for k in arcade.ATTRACT for v in [arcade_attract(k, t)])
         else: say("WARNING: Attract mode waits for the new TATE Arcade: Install again later")
+    hold = arcade_hold(t)
+    if hold and not arcade.holds(): say("WARNING: Hold Start for MiSTer waits for the new TATE Arcade: Install again later")
     arcade.pictures_stop(); was = m.get("arcade") or {}; auto = arcade_auto(t, m)
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + attract)
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + attract)
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}

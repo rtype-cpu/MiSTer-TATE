@@ -112,6 +112,9 @@ controls. It is off by default.
 Press **Esc** on a keyboard while the list is showing, then **Y**. MiSTer's menu stays until the next restart. With
 *TATE Arcade only* it has no CW or CCW folder: to add one, pick another *Mode* and press Install.
 
+No keyboard? Turn on *Hold Start for MiSTer*, under *Options*, *TATE Arcade*, and press Install. Holding Start for 10 seconds
+in the list then opens MiSTer's menu too, also until the next restart. It is off by default, because players can do it as well.
+
 To take TATE Arcade out for good, open MiSTer's menu that way, run **rt-tate-setup** from Scripts and press
 **Remove**. Without a keyboard, use SSH:
 

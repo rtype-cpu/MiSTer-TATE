@@ -104,6 +104,12 @@ def attracts():
         with open(MAIN, "rb") as f: return imports("menu.py", b"attract") and b"/tmp/kiosk_input" in f.read()
     except OSError: return False
 
+def holds():
+    """the program here can open MiSTer's menu when Start is held in the list"""
+    try:
+        with open(os.path.join(DIR, "menu.py"), "rb") as f: return b"hold_menu" in f.read()
+    except OSError: return False
+
 def lists():
     """the program here can start games without a menu folder, and its main program sets their flip"""
     try:

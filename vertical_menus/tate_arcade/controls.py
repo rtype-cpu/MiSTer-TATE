@@ -129,10 +129,12 @@ class Controls:
         self.next_scan = 0
         self.direction = None
         self.repeat_at = 0
+        self.hold_after = 0     # seconds: Start held this long isn't a press. 0: Start counts as soon as it goes down
+        self.start_down = None  # when Start went down, and on which device
 
     def open(self):
         self.next_scan = 0
-        self.direction = None
+        self.direction = self.start_down = None
         self._scan()
 
     def close(self):
@@ -162,7 +164,9 @@ class Controls:
                 self.direction = None
                 continue
             for action, down in changes:
-                if down:
+                if action == "start" and self.hold_after:
+                    pressed += self._hold(by_fd[fd], down)
+                elif down:
                     pressed.append(action)
                 if action in DIRECTIONS:
                     if down:
@@ -175,6 +179,20 @@ class Controls:
             self.repeat_at = time.monotonic() + REPEAT_RATE
         return pressed
 
+    def start_held(self):
+        """How long Start has been down, in seconds."""
+        return time.monotonic() - self.start_down[0] if self.start_down else 0
+
+    def _hold(self, path, down):
+        """With hold_after, Start is pressed when it is let go in time."""
+        if down:
+            self.start_down = self.start_down or (time.monotonic(), path)
+        elif self.start_down and self.start_down[1] == path:
+            short = self.start_held() < self.hold_after
+            self.start_down = None
+            return ["start"] if short else []
+        return []
+
     def _scan(self):
         self.next_scan = time.monotonic() + RESCAN
         for path in glob.glob("/dev/input/event*"):
@@ -185,4 +203,6 @@ class Controls:
                     continue
 
     def _drop(self, path):
+        if self.start_down and self.start_down[1] == path:
+            self.start_down = None
         os.close(self.devices.pop(path).fd)

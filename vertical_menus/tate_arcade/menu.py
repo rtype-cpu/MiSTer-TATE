@@ -28,6 +28,7 @@ DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
 HOLD_START = 5              # seconds: MiSTer_kiosk ends a game once Start was held this long (HOLD_EXIT_MS)
+HOLD_SHOW, HOLD_MENU = 4, 10    # seconds: Start held in the list tells what comes, then opens MiSTer's menu ("hold_menu")
 LOAD_TIMEOUT = 8
 ATTRACT_TIMEOUT = 20        # nobody waits for these games, and a large one takes longer
 QUESTION_TIMEOUT = 20
@@ -181,6 +182,9 @@ class Menu:
         theme = importlib.import_module("looks." + config.get("look", "neon")).Look()
         self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
         self.controls = Controls()
+        self.hold_menu = config.getboolean("hold_menu", False)
+        if self.hold_menu:
+            self.controls.hold_after = HOLD_SHOW
         self.camera = Camera(pictures, self.screen.clockwise)
         self.no_screen = self.loaded = 0
         place, alternates = config["games"], config.getboolean("alternates", False)
@@ -247,12 +251,16 @@ class Menu:
             moved = False
             while self.still_here() and not os.path.exists(UNLOCK):
                 actions = self.controls.wait(SETTLE if moved else 0.3)
+                if self.controls.start_held() >= HOLD_SHOW:
+                    self.leave_by_start()
+                    moved = False
+                    continue
                 if moved and not actions:
                     self.browser.settled()
                 elif not actions and self.look.pictures.renew():
                     self.browser.draw()
                 moved = bool(actions)
-                if actions:
+                if actions or self.controls.start_held():
                     self.attract.at_list()
                 elif self.attract.due():
                     game = self.attract.next_game(self.playing)
@@ -273,6 +281,24 @@ class Menu:
             console_mode(KD_TEXT)
         if self.still_here():
             send("kiosk_fb 0")
+
+    def leave_by_start(self):
+        """Start is held in the list: MiSTer's menu opens when it stays down, and letting go stays in the list."""
+        shown = None
+        while self.still_here() and self.controls.start_held():
+            left = HOLD_MENU - int(self.controls.start_held())
+            if left <= 0:
+                open(UNLOCK, "w").close()
+                return
+            if left != shown:
+                shown = left
+                self.look.message("MISTER'S MENU", "KEEP HOLDING START: %d" % left, "LET GO: BACK TO THE LIST")
+                self.screen.show()
+            self.controls.wait(0.1)
+        self.browser.draw()
+        self.browser.settled()
+        self.screen.show()
+        self.attract.at_list()
 
     def offer_stock_menu(self):
         """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's menu; anything else goes back."""

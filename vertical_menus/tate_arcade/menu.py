@@ -197,7 +197,8 @@ class Menu:
         self.browser = Browser(games, self.look, selected)
         self.playing = games[selected]      # the game on the screen, or the last one that was
         self.back = False                   # a game was up since the list was
-        self.attract = Attract(config, games, self.has_roms)
+        self.current = None                 # what is_listed() read last
+        self.attract = Attract(config, games, lambda game: self.is_listed(game) and self.has_roms(game))
         if not at_menu():
             self.attract.go_on()
 
@@ -340,6 +341,25 @@ class Menu:
         if game:
             self.camera.finish()
             self.attract.started(self.load(game, ATTRACT_TIMEOUT))
+
+    def is_listed(self, game):
+        """False when Install has taken the game out of the list since this program started: the list that runs keeps its games
+        until the next start, but attract mode shows none that the settings leave out now. In doubt it is listed."""
+        try:
+            settings = configparser.ConfigParser(interpolation=None)
+            settings.read(self.path)
+            place, alternates = settings["menu"]["games"], settings["menu"].getboolean("alternates", False)
+            if not os.path.isfile(place):
+                return (os.path.exists(game.path) and game.path.startswith(place + "/")
+                        and (alternates or game_list.ALTERNATES not in game.path[len(place):].split("/")))
+            from copies import Copies
+            wrote = place, alternates, os.stat(place).st_mtime_ns
+            if self.current is None or self.current[0] != wrote:
+                self.current = wrote, set(Copies(place).paths(alternates))
+            return game.path in self.current[1]
+        except Exception as error:
+            print("Could not read the list again: %r" % error, flush=True)
+            return True
 
     def has_roms(self, game):
         """False when something that the game loads isn't on this MiSTer, by the same rules as the setup script's "Only games with

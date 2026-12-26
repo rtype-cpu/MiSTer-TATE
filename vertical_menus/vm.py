@@ -308,9 +308,12 @@ class Progress:
     def plan(self, items):
         """the checklist ui.py shows: [(key, line)], each line at most 26 characters; item(key) makes one current
         (the lines above it count as done, also any skipped)"""
+        self.keys = [k for k, _ in items]
         if self.on: print("\x01L " + json.dumps(items), flush=True)
-    def item(self, key):
-        if self.on: print(f"\x01I {key}", flush=True)
+    def item(self, *keys):
+        """the first of these jobs that the checklist has, also as one that takes something out ("rm:sam"), is the current one"""
+        k = next((x for key in keys for x in (key, "rm:" + key) if x in getattr(self, "keys", ())), None)
+        if self.on and k: print(f"\x01I {k}", flush=True)
     def log(self, kind, text):
         """a line for the Install screen's live log ("\x01G kind text": add, old, del, org, core, ok), at most ~8 a second (a sample
         of a long list), so it never slows the work"""
@@ -550,9 +553,12 @@ def finish_pending(m, menu=None):
     if r is None: PROG.add(len(left))
     else: PROG.add(max(0, len(left) - r)); PROG.tick(max(0, r - len(left)))
     if left:
-        if menu: PROG.item(f"clean:{menu}")
+        left.sort(key=in_organized, reverse=True)       # those of the organized folders first: a job of their own when these were turned off
+        if menu: PROG.item(f"clean:{menu}" if not in_organized(left[0]) else f"rm:org:{menu}", f"clean:{menu}")
         PROG.step("Cleaning up old entries", count=len(left))
+    rest = next((p for p in left if not in_organized(p)), None)
     for p in left:
+        if menu and p == rest: PROG.item(f"clean:{menu}")
         try:
             if os.path.islink(p) or os.path.isfile(p): os.remove(p)
         except OSError: pass
@@ -2470,12 +2476,12 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if unk: say(f"  {len(unk)} game fixes: official file changed, not known to be fixed: the fixed copy kept (see update.log)")
     unv = [g["mra"] for g in rows(mod, mras=mras) if g["fix"] == "nvram" and os.path.isfile(nv_src(g)) and not nv_verified(g)]
     if unv: ulog(*[f"{menu}: save not verified on a CRT, game left in Other: {x}" for x in unv])
-    if used and not listed: PROG.item(f"cores:{menu}"); PROG.step(f"{M}: copying modified cores"); copy_cores(m, used)
+    PROG.item(f"cores:{menu}")
+    if used and not listed: PROG.step(f"{M}: copying modified cores"); copy_cores(m, used)
     lost = [] if listed else sorted(f for f in used if not os.path.isfile(os.path.join(ARC, "cores", f)))      # an entry must not name a core that isn't there
     if lost: say(f"  WARNING: {len(lost)} modified cores are not in _Arcade/cores, their games won't start: {', '.join(lost)}. Run Install again."); ulog(f"{menu}: cores missing after Install: {', '.join(lost)}")
     remove_cores(m, keep={f for v in m["modused"].values() for f in v})
-    if scaler: PROG.item(f"ini:{menu}")
-    PROG.step(f"{M}: writing MiSTer.ini")
+    PROG.item(f"ini:{menu}"); PROG.step(f"{M}: writing MiSTer.ini")
     if ini_add: ini_sections(m, menu, ini_add)
     elif m["ini"].get(menu): del m["ini"][menu]; ini_update(m)      # none needed any more: our sections for this menu go
     dropped = sorted(set(old_ini) - set(ini_add))       # games that no longer need the scaler: only their sections go
@@ -3796,6 +3802,38 @@ def install_checks(t):
 
 SAVES_USED = set()      # the .CFG and .nvm files this Install's entries use
 
+def install_jobs(t, m, need, only, authors):
+    """the Install screen's checklist: a job for each part that is selected, and one ("rm:") for each that isn't but has something to
+    take out. m: the manifest from before; authors: the ones to add, None when nothing changes"""
+    menus = [x for x in DIRS if t.get(x)]; name = lambda x: m.get("dirs", {}).get(x) or DIRS[x]
+    ours = bool(m["rbfs"] or any(m["modused"].values())); arc = arcade_on(t) and bool(menus) and not arcade_cant(arcade_hdmi(t))
+    items = [("cores", "Download modified cores")] * bool(need) + [("arcadeget", "TATE Arcade's files")] * arc
+    if m["hidden"] or os.path.isdir(HID): items.append(("other", "Show hidden games again"))
+    for x in DIRS:
+        if x not in menus:
+            if installed(m, x) and not only: items.append((f"rm:{x}", "Remove " + name(x)))
+            continue
+        items += [(f"build:{x}", "Build the game list" if only else "Build " + dir_name(x)), (f"cfg:{x}", "Save per-game settings")]
+        if not modcores_on(t): items += [(f"rm:cores:{x}", "Take out modified cores")] * ours
+        elif not only: items.append((f"cores:{x}", "Copy modified cores"))
+        if scaler_on(t): items.append((f"ini:{x}", "MiSTer.ini lines"))
+        elif m["ini"].get(x): items.append((f"rm:ini:{x}", "Take out MiSTer.ini lines"))
+        if only: continue
+        if org_groups(): items.append((f"org:{x}", "Organized folders"))
+        elif any(mm == x and in_organized(p) for k in ("links", "files") for p, mm in m[k].items()): items.append((f"rm:org:{x}", "Take out organized folders"))
+        if PROG.clean.get(x): items.append((f"clean:{x}", "Clean up old entries"))
+    if t.get("sam"): items.append(("sam", "SAM game list"))
+    elif m.get("sam"): items.append(("rm:sam", "Take TATE games out of SAM"))
+    if arc: items.append(("arcade", "TATE Arcade"))
+    elif m.get("arcade"): items.append(("rm:arcade", "Turn TATE Arcade off"))
+    if only:
+        items += [(f"rm:{x}", "Remove " + name(x)) for x in DIRS if x != only and installed(m, x)]
+        if folder_there(m, only): items.append((f"clean:{only}", "Take out " + name(only)))
+    if authors is not None: items.append(("auth", "Core author .inis") if authors else ("rm:auth", "Take out author .inis"))
+    return items + [("seen", "Save the game list")]
+
+def in_organized(p): return f"/{ORG_DIR}/" in p.replace(os.sep, "/")
+
 def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
     t = settings()["ticks"]; _list[0] = None; only = None
@@ -3822,25 +3860,7 @@ def apply(jobs=True):
     PROG.tail = max(20, PROG.total // 25); PROG.add(PROG.tail)      # ~4 % for the steps after the menus
     auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
     auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
-    items = [("cores", "Download modified cores" if need else "Check cores"), ("other", "Check other games")]
-    if arcade_on(t): items.insert(1, ("arcadeget", "TATE Arcade's files"))
-    for menu in DIRS:
-        if menu == only:
-            items += [(f"build:{menu}", "Build the game list"), (f"cfg:{menu}", "Save per-game settings")] + ([(f"ini:{menu}", "MiSTer.ini lines")] if t.get("scaler") else [])
-        elif t.get(menu):
-            items.append((f"build:{menu}", "Build " + dir_name(menu))); items.append((f"cfg:{menu}", "Save per-game settings"))
-            if modcores_on(t): items.append((f"cores:{menu}", "Copy modified cores"))
-            if t.get("scaler"): items.append((f"ini:{menu}", "MiSTer.ini lines"))
-            if ng: items.append((f"org:{menu}", "Organized folders"))
-            if PROG.clean.get(menu): items.append((f"clean:{menu}", "Clean up old entries"))
-        elif installed(m0, menu) and not only: items.append((f"rm:{menu}", "Remove " + (m0.get("dirs", {}).get(menu) or DIRS[menu])))
-    if t.get("sam"): items.append(("sam", "SAM game list"))
-    if arcade_on(t) or m0.get("arcade"): items.append(("arcade", "TATE Arcade"))
-    if only:
-        items += [(f"rm:{x}", "Remove " + (m0.get("dirs", {}).get(x) or DIRS[x])) for x in DIRS if x != only and installed(m0, x)]
-        if folder_there(m0, only): items.append((f"clean:{only}", "Take out " + (m0.get("dirs", {}).get(only) or DIRS[only])))
-    if auth: items.append(("auth", "Core author .inis"))
-    items.append(("seen", "Save the game list")); PROG.plan(items)
+    PROG.plan(install_jobs(t, m0, need, only, set(auth_want or ()) - set(auth_now) if auth else None))
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
     if not modcores_on(t): drop_core_parts()
@@ -3859,9 +3879,9 @@ def apply(jobs=True):
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and (ng > 0 or menu == only), newdir=newdir_on(t), coinstart=coinstart_on(t), listed=menu == only, show_alts=bool(t.get("arcade_all")))      # folders without the organized ones: alternates stay in _Alternatives
         elif installed(m, menu) and not only: m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     if only and not _list[0]["record"]: raise SystemExit("TATE Arcade has no game to list. Nothing was changed. Add ROMs, then Install again, or pick another Mode.")
-    PROG.item("sam" if t.get("sam") else "auth" if auth else "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
+    PROG.item("sam", "arcade", "auth", "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
-    if arcade_on(t) or m.get("arcade"): PROG.item("arcade")
+    PROG.item("arcade")
     on = arcade_apply(m, t)
     if only and on:         # it starts from the list now: what it doesn't need any more goes last
         save_manifest(m); used = _list[0]["used"]
@@ -3877,7 +3897,7 @@ def apply(jobs=True):
         elif os.path.islink(cl) and m.get("corelinks", {}).get(cl) not in (None, menu): m["corelinks"][cl] = menu
     for p in [p for p, mm in m["cfgs"].items() if t.get(mm) and p not in SAVES_USED and not os.path.lexists(p)]:
         del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)     # gone, and no entry uses it now: not "missing"
-    if auth: PROG.item("auth")
+    PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
     save_manifest(m)

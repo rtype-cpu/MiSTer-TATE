@@ -1216,13 +1216,14 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=None, buttons=BUTTONS, tit
     F.draw_buttons(scr, by, buttons, btn, active=not on_item)
     at = f"{DESC['pg'] + 1}/{n}"      # of a long help text the word "help" has no room beside its page numbers
     F.hint_bar(scr, [("A", verb(key, text_of(key)) if on_item else "press")] * (not (on_item and greyed(key, text_of(key), st, checks))) + [("B", "exit" if main else "back")]
-               + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>", at if n > 9 else "help " + at)] if on_item and n > 1 else []))
+               + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>" if DESC["pg"] else ">", at if n > 9 else "help " + at)] if on_item and n > 1 else []))
     scr.flush()
 
 def page_key(raw, on_item):
-    """Right/Left on an item line and PgDn/PgUp anywhere page the help text, wrapping round"""
+    """Right/Left on an item line and PgDn/PgUp anywhere page the help text. All but Left go round"""
     import fbmenu as F
     if raw in F.KEY_PGDN or (on_item and raw in F.KEY_RIGHT): DESC["pg"] = (DESC["pg"] + 1) % DESC["n"]; return True
+    if on_item and raw in F.KEY_LEFT and DESC["pg"] == 0 and DESC["n"] > 1: return True
     if raw in F.KEY_PGUP or (on_item and raw in F.KEY_LEFT): DESC["pg"] = (DESC["pg"] - 1) % DESC["n"]; return True
     return False
 
@@ -1676,7 +1677,7 @@ def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=No
         if raw in F.KEY_LEFT and focus == n: btn = (btn - 1) % len(buttons); continue
         if raw in F.KEY_RIGHT and focus == n: btn = (btn + 1) % len(buttons); continue
         if raw in F.KEY_BACK: return None
-        if focus < n and raw in F.KEY_LEFT and DESC["pg"] == 0: return None      # Left goes back (on a later help page: the page before)
+        if focus < n and raw in F.KEY_LEFT and DESC["n"] == 1: return None      # Left goes back where it has no help page to turn
         if focus < n and raw in F.KEY_RIGHT and items[focus] in OPENS: raw = b"\r"  # Right opens, like A
         if page_key(raw, focus < n): continue
         if raw not in F.KEY_OK: continue

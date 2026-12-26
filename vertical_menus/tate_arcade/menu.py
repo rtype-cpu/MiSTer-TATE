@@ -27,6 +27,7 @@ HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an 
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
+HOLD_START = 5              # seconds: MiSTer_kiosk ends a game once Start was held this long (HOLD_EXIT_MS)
 LOAD_TIMEOUT = 8
 ATTRACT_TIMEOUT = 20        # nobody waits for these games, and a large one takes longer
 QUESTION_TIMEOUT = 20
@@ -316,7 +317,7 @@ class Menu:
 
     def start(self, game, attract=False):
         """Starts a game from the list, for a player or for attract mode."""
-        self.look.message("LOADING", game.title)
+        self.look.message("LOADING", game.title, "HOLD START %d S: BACK" % HOLD_START)
         self.screen.show()
         self.controls.close()
         if not attract:

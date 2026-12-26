@@ -255,9 +255,12 @@ class Layout:
         self.tile(x, y, self.tile_width, self.tile_height, letter, selected,
                   self.theme.text if letter in first else self.theme.faint, self.letter_scale)
 
-    def message(self, heading, text):
-        self.notice(self.message_y, self.message_height, heading, self.message_scale, self.message_text_y,
-                    split_lines(text.upper(), self.line_chars - 2), 12)
+    def message(self, heading, text, hint=""):
+        """A page with a heading and the title of a game, and with a hint in a line of its own at the bottom."""
+        self.notice(self.message_y, self.message_height + (16 if hint else 0), heading, self.message_scale,
+                    self.message_text_y, split_lines(text.upper(), self.line_chars - 2), 12)
+        if hint:
+            self.screen.center(self.message_y + self.message_height - 6, hint, self.theme.info)
 
     def question(self, heading, lines):
         self.notice(self.question_y, 40 + 14 * len(lines), heading, 1, 38, lines, 14)

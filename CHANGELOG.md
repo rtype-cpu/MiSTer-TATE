@@ -1,5 +1,57 @@
 # Changelog
 
+## Script 1.8.0 (2026-12-26)
+
+Press Install once after this update. It downloads the modified cores again, about 95 MB. Mode, on the main page, picks what to install: TATE Arcade only, TATE Arcade + menus, or Menus only. An update keeps what is installed. Attract mode, under Options, TATE Arcade, shows the games one after the other while nobody plays; it is off by default. TATE Arcade also works with direct_video=2: please test and report any issues. smojeFPGA is a new choice under Extra core authors. Nearly every game has a preview picture. Super Attract Mode is now always paused while TATE Arcade is on. Changing Screen type while the list is running no longer leaves MiSTer's own menu on the screen. Install keeps the games of a ROM drive or network share that is disconnected, if it found them there before. Setup page titles are no longer cut off at the top of a CRT.
+
+## Game data 2026.12.26.1 (2026-12-26)
+
+22 games for three of the *Extra core authors*: 15 for the new BurgerTime core of rmonic79, three for the core of smojeFPGA and four Flying Shark bootlegs for a core of Rodimus. In the BurgerTime group, Lock'n'Chase, Treasure Island, Disco No.1, Pro Tennis and Super Doubles Tennis are the board versions, without the long tape load of the DECO Cassette ones.
+
+Added (22):
+
+[BurgerTime core](https://github.com/rmonic79/rm-BurgerTime_MiSTer) by rmonic79:
+- rm Disco No.1
+- rm Disco No.1 (Rev.F)
+- rm Dommy
+- rm Eggs (USA)
+- rm Lock'n'Chase
+- rm Minky Monkey
+- rm Minky Monkey (Japan)
+- rm Pro Tennis (Japan)
+- rm Rock Duck (prototype)
+- rm Scrambled Egg
+- rm Super Doubles Tennis
+- rm Tennis (bootleg of Pro Tennis)
+- rm Treasure Island (Data East)
+- rm World Tennis
+- rm Zoar
+
+[NYNY core](https://github.com/smojeFPGA/Arcade-NYNY_MiSTer) by smojeFPGA:
+- New York! New York!
+- New York! New York! (Gottlieb)
+- Waga Seishun no Arcadia
+
+[Toaplan68K core](https://github.com/RodimusFVC/Arcade-Toaplan68K_MiSTer) by Rodimus:
+- Flyin' Shark (Bootleg Of Hishou Zame)
+- Flying Shark (Bootleg With 8741)
+- Flying Shark (World, Bootleg)
+- Hishou Zame (Japan, Bootleg)
+
+Changed (8):
+
+Core patched by this project:
+- Monaco GP: the [Sega82 core](https://github.com/RodimusFVC/Arcade-Sega82_MiSTer) by Rodimus drew a white road and green land. This project patched it to show the right colours: a grey road, yellow land and green strips.
+
+Rotation fixed by this project, with no core patched. Two databases offer these games with different cores, so they could be upside down after update_all:
+- Mister Viking, Rafflesia, Swat, Water Match and Star Jacker (Stern), in CW: when the MiSTer has Jotego's MRA, this project adds its own copy of the official one, which uses the official [SEGASYS1 core](https://github.com/MiSTer-devel/Arcade-SEGASYS1_MiSTer) and its flip. The [jtsys1 core](https://github.com/jotego/jtcores) by Jotego has no flip option.
+- Cosmo Police Galivan, in CW: fixed the same way, with the official [Galivan core](https://github.com/MiSTer-devel/Arcade-Galivan_MiSTer) and its flip, when the MiSTer has the MRA from [asturur's cores](https://github.com/asturur/Mister-cores).
+- Bomb Jack, in CCW: Install checks whether the MRA uses the official [BombJack core](https://github.com/MiSTer-devel/Arcade-BombJack_MiSTer) or [Jotego's](https://github.com/jotego/jtcores), and sets the flip that belongs to it.
+
+## Cores pack 2026.12.26.1 (2026-12-26)
+
+One new modified core: the Sega82 core by Rodimus, patched by this project to fix the colours of Monaco GP. The pack now has 69.
+
 ## Script 1.7.0 (2026-12-25)
 
 Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. HDMI and direct video are new: please test and report any issues. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus.

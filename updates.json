@@ -2,31 +2,31 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.7.0",
-  "content": "2a9f979da7ac150797ceaeeb00ab88c3ef3ff1172922b89f3050b43b238e9968",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.25-105306/MiSTer-TATE-script-1.7.0.zip",
-  "size": 178350,
-  "sha256": "953f9ee42fff6ea98ae7acd47172ac34b9554fb6009bdd1834e0e34db982aaef",
-  "notes": "Press Install once after this update. TATE Arcade can run on an HDMI screen that is turned CW or CCW: set Screen type under Options, TATE Arcade. With direct_video=1 it should work in theory. HDMI and direct video are new: please test and report any issues. 140 more games for the cores of Rodimus, one of the Extra core authors. The list no longer stays black after another program reloads the menu or this script closes over SSH. Install and Remove say when a restart is needed. Two DECO multigame tapes are out of the menus."
+  "version": "1.8.0",
+  "content": "aeed2e2c8dbc675a7d7d053cbd091bb014f1f26288b6c1bb3ac39a16102cd989",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-script-1.8.0.zip",
+  "size": 197115,
+  "sha256": "1aedb474231e903e60a0d04f3aec33e94b065f78bad249391a3583040b311dfa",
+  "notes": "Press Install once after this update. It downloads the modified cores again, about 95 MB. Mode, on the main page, picks what to install: TATE Arcade only, TATE Arcade + menus, or Menus only. An update keeps what is installed. Attract mode, under Options, TATE Arcade, shows the games one after the other while nobody plays; it is off by default. TATE Arcade also works with direct_video=2: please test and report any issues. smojeFPGA is a new choice under Extra core authors. Nearly every game has a preview picture. Super Attract Mode is now always paused while TATE Arcade is on. Changing Screen type while the list is running no longer leaves MiSTer's own menu on the screen. Install keeps the games of a ROM drive or network share that is disconnected, if it found them there before. Setup page titles are no longer cut off at the top of a CRT."
  },
  "data": {
-  "version": "2026.12.25.1",
-  "content": "db733977529e9efd24d886cb0be6d798ebabddb3c15c9e72c35333f11705324b",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.25-105306/MiSTer-TATE-data-2026.12.25.1.zip",
-  "size": 417779,
-  "sha256": "7c1f64dec65276b28f2019bc63642c1debddd0bf821d5684cbc71078c6502026",
-  "min_script": "1.7.0",
-  "rows": 2201,
-  "new_games": 140,
-  "changed_games": 4,
+  "version": "2026.12.26.1",
+  "content": "2a6fe4a343de8a9081d302f4e97655e38a6a5550fd1f9f8acf1c6915420d6b77",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-data-2026.12.26.1.zip",
+  "size": 430717,
+  "sha256": "43a9600ea27eb74c0f5e92043e13dc1b6c600f55343fadaa167eaf9b2852db0b",
+  "min_script": "1.8.0",
+  "rows": 2223,
+  "new_games": 22,
+  "changed_games": 1,
   "removed_games": 0
  },
  "cores": {
-  "version": "2026.12.19.1",
-  "content": "dcee8580c94e7818d72521d745a31e45822638556cd5a2913c1df4ea30efeaf5",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.19-165350/MiSTer-TATE-cores-2026.12.19.1.zip",
-  "size": 92706135,
-  "sha256": "9acfde4ffd91d85c6b662aac2af5e604acb6435b7bbcb727370c5e5fc43e6888",
+  "version": "2026.12.26.1",
+  "content": "e5681a28b83d9a65591d10cc39ad11cfd902849685cd34eb59758966edd446e0",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-cores-2026.12.26.1.zip",
+  "size": 94675071,
+  "sha256": "6d11920214d52ad5ceae57f57fd8671938985538e77539005646a35113c62f49",
   "files": [
    "RT-Argus_20261213b.rbf",
    "RT-AtariTetris-AddFlip_20261210.rbf",
@@ -63,6 +63,7 @@
    "RT-SSV_20261210.rbf",
    "RT-ScooterShooter_20261213b.rbf",
    "RT-Scramble-Shade_20261213.rbf",
+   "RT-Sega82-MonacoGP_20261225.rbf",
    "RT-SegaVCO-AddFlip_20261210.rbf",
    "RT-SegaVICZ80-AddFlip_20261210.rbf",
    "RT-SkySmasher_20261212.rbf",
@@ -99,10 +100,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.25.1",
-  "content": "b201f001abfaa55adced0ebe2997bfc26805746a9167e24c2bc0007b756d4a1b",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.25-105306/MiSTer-TATE-arcade-2026.12.25.1.zip",
-  "size": 1063032,
-  "sha256": "b474b2da7fa8b4141a6fb50f796dc139add18577eb21fe18fcb031b911e79d8d"
+  "version": "2026.12.26.1",
+  "content": "a7af473afcc1460b10889f0e72b71b119f8f5f713c2d461f80c9a0d0b75dcf19",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-arcade-2026.12.26.1.zip",
+  "size": 1073133,
+  "sha256": "bc94734de647ad646c8346597d6dfa3fb0f90659cb9796e8af6efa9113fca38a"
  }
 }

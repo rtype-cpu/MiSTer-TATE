@@ -882,10 +882,11 @@ def init_checks(st):
         checks["organize"] = True; default_mode(checks, not st["cant"])      # main() looks for ROMs after this
     elif V.arcade_on(): checks.update(arcade=True, arcade_only=V.arcade_only())      # picked, but Install couldn't get it: still to install
     # the menus follow the saved Screen line (CW: CW menu, CCW: CCW menu, Normal: CW menu) unless both are on or they were picked
-    # by hand in an earlier version: the saved "menus_by_hand" setting, or installed menus that differ from what Screen would give
+    # by hand in an earlier version: the saved "menus_by_hand" setting, or installed menus that differ from what Screen would give.
+    # TATE Arcade only has one list, and that follows Screen
     want = follow(st["rot"])
     inst = sm["cw"]["installed"] or sm["ccw"]["installed"]
-    st["hand_menus"] = inst and (bool(V.settings().get("menus_by_hand")) or any(sm[m]["installed"] != want[m] for m in want))
+    st["hand_menus"] = inst and not s.get("arcade_only") and (bool(V.settings().get("menus_by_hand")) or any(sm[m]["installed"] != want[m] for m in want))
     if not st["hand_menus"]: checks.update(want)      # nothing installed: no earlier pick to keep
     return checks
 

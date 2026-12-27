@@ -2517,7 +2517,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         say(f"  MiSTer.ini: {len(dropped)} scaler sections no longer needed taken out ({', '.join(dropped[:6])}{', ...' if len(dropped) > 6 else ''})")
         ulog(*[f"MiSTer.ini: [{x}] no longer needs the scaler, its section taken out" for x in dropped])
     if listed:
-        org = {}; new = new_folder(m, menu, d, store, entries, seen_now, False); PROG.tick(PROG.clean.pop(menu, 0))
+        org = {}; new = new_folder(m, menu, d, store, entries, seen_now, newdir, links=False); PROG.tick(PROG.clean.pop(menu, 0))
         _pending.clear(); _names.clear()
         _list[0] = list_made(m, e, menu, d, entries, made, sorted(used), later)
     else:
@@ -2547,7 +2547,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if cnt.get("althid"): say(f"  {cnt['althid']} alternate versions {'left out' if listed else 'only in the Organized folders'} (Hide alternate versions)"
                               + (f"; {cnt['altfall']} games keep one, having no main version here" if cnt.get("altfall") else ""))
     if cnt.get("hz50"): say(f"  {cnt['hz50']} 50 Hz games left out (Hide 50 Hz games)")
-    if new: say(f"  {NEW_DIR}: {len(new)} games")
+    if new: say(f"  {'New since last Install' if listed else NEW_DIR}: {len(new)} games")
     if cnt["missing"]: say(f"  not on this MiSTer: {cnt['missing']}")
     if unread:
         say(f"  WARNING: {len(unread)} MRA file{'s' * (len(unread) > 1)} can't be read, left out: {', '.join(unread[:5])}{', ...' if len(unread) > 5 else ''}")
@@ -2624,15 +2624,16 @@ def keep_fallbacks(m, d, store, entries):
     prune_dirs(store)
     return out, hid, fallback
 
-def new_folder(m, menu, d, store, entries, seen_now, on):
+def new_folder(m, menu, d, store, entries, seen_now, on, links=True):
     """the New games folder: links to the menu's games whose official MRA no Install before found on this MiSTer (update_all brought
-    it), refilled at each Install; nothing on the first Install. Tick changes add nothing: the record only grows"""
+    it), refilled at each Install; nothing on the first Install. Tick changes add nothing: the record only grows. links: False without
+    a menu folder, where the new games are only named"""
     prev = m.setdefault("seen_mras", {}).get(menu)
     old = set(prev or ()); m["seen_mras"][menu] = sorted(old | seen_now)
     new = [] if prev is None else [(dst, g) for dst, g, _ in entries if not dst.startswith(store + os.sep)
                                    and g["mra"] in seen_now and g["mra"] not in old]
     if not on: new = []
-    for dst, g in new: link(m, menu, dst, os.path.join(d, NEW_DIR, os.path.basename(dst)))
+    for dst, g in new if links else (): link(m, menu, dst, os.path.join(d, NEW_DIR, os.path.basename(dst)))
     m.setdefault("newgames", {})[menu] = sorted(os.path.basename(x)[:-4] for x, _ in new)
     return new
 

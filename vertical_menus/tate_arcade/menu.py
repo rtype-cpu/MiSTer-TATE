@@ -98,7 +98,8 @@ class Browser:
 
     def show(self, game):
         """Selects the game: on the open tab when it is there, else on the first tab that has it."""
-        self.letter = None
+        self.letter = None          # the one picked on the letter page, None: the list is shown
+        self.on_tabs = False        # the stick is on the tabs of the letter page
         if game not in self.games:
             self.places[self.tab] = self.selected
             self._open_tab(next(tab for tab, (_, games) in enumerate(self.tabs) if game in games))
@@ -114,7 +115,12 @@ class Browser:
         if self.letter is None:
             self.look.list_page(self.games, self.selected, [name for name, _ in self.tabs], self.tab)
         else:
-            self.look.letter_page(self.first, self.letter)
+            self.look.letter_page(self.first, None if self.on_tabs else self.letter, [name for name, _ in self.tabs], self.tab)
+
+    @property
+    def pages(self):
+        """The directions that change the whole page, so that a held stick repeats them slower."""
+        return ("left", "right") if self.letter is None or self.on_tabs else ()
 
     def press(self, action):
         """Returns the game to start, if any."""
@@ -125,15 +131,21 @@ class Browser:
         elif action == "button" and self.look.letter_columns:
             self.letter = game_list.LETTERS.index(self.games[self.selected].letter)
             self.draw()
-        elif action in ("left", "right") and len(self.tabs) > 1:
-            self.places[self.tab] = self.selected
-            self._open_tab((self.tab + (1 if action == "right" else -1)) % len(self.tabs))
-            self.draw()
+        elif action == "tab" and not self.look.stick_tabs:
+            self._turn_tab(1)
+        elif action in ("left", "right") and self.look.stick_tabs and len(self.tabs) > 1:
+            self._turn_tab(1 if action == "right" else -1)
         else:
             step = {"up": -1, "down": 1, "left": -self.look.page_size, "right": self.look.page_size}.get(action)
             if step:
                 self._select(step)
         return None
+
+    def _turn_tab(self, step):
+        if len(self.tabs) > 1:
+            self.places[self.tab] = self.selected
+            self._open_tab((self.tab + step) % len(self.tabs))
+            self.draw()
 
     def settled(self):
         """The stick has been still for a moment."""
@@ -152,9 +164,18 @@ class Browser:
     def _press_letters(self, action):
         count, columns = len(game_list.LETTERS), self.look.letter_columns
         if action in ("start", "button"):
-            self.selected = self.first.get(game_list.LETTERS[self.letter], self.selected)
-            self.letter = None
+            if not self.on_tabs:
+                self.selected = self.first.get(game_list.LETTERS[self.letter], self.selected)
+            self.letter, self.on_tabs = None, False
             self.draw()
+            return
+        if action == "tab" or self.on_tabs and action in ("left", "right"):
+            self._turn_tab(-1 if action == "left" else 1)
+            return
+        if self.on_tabs or action == "up" and self.letter < columns and len(self.tabs) > 1:
+            if action == ("down" if self.on_tabs else "up"):
+                self.on_tabs = not self.on_tabs
+                self.draw()
             return
         step = {"up": -columns, "down": columns, "left": -1, "right": 1}.get(action)
         if not step:
@@ -181,7 +202,7 @@ class Menu:
         self.direct = ""                    # what it picked for this visit
         theme = importlib.import_module("looks." + config.get("look", "neon")).Look()
         self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
-        self.controls = Controls()
+        self.controls = Controls(config.get("repeat", "normal"))
         self.hold_menu = config.getboolean("hold_menu", False)
         if self.hold_menu:
             self.controls.hold_after = HOLD_SHOW
@@ -250,6 +271,7 @@ class Menu:
             self.screen.show()
             moved = False
             while self.still_here() and not os.path.exists(UNLOCK):
+                self.controls.stick.pages = self.browser.pages
                 actions = self.controls.wait(SETTLE if moved else 0.3)
                 if self.controls.start_held() >= HOLD_SHOW:
                     self.leave_by_start()

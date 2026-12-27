@@ -14,7 +14,7 @@ SIZES = {
     (240, 320): dict(
         name="crt", left=8, inner=224, head_y=24, head_scale=1, count_y=24, help_y=274,
         row_height=14, row_step=15, tab_y=38, tab_width=53, tab_height=12, tab_step=57,
-        letters_head_y=44, letters_y=68, letter_scale=2,
+        letters_head_y=57, letters_y=72, letter_scale=2,
         tile_width=34, tile_height=28, tile_step_x=38, tile_step_y=37,
         message_y=118, message_height=74, message_scale=1, message_text_y=36, question_y=104,
         picture_size=(120, 160)),
@@ -28,6 +28,8 @@ SIZES = {
 TYPES = ("ALL", None), ("SHMP", "shoot"), ("ACT", "act"), ("PUZ", "puzzle")
 LONG_NAMES = {"ALL": "ALL GAMES", "SHMP": "SHOOTERS", "ACT": "ACTION", "PUZ": "PUZZLE"}
 TILE_COLUMNS = 6
+BUTTON = 13                 # a round button's size, with its letter in the middle
+BUTTON_EDGE = 4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4
 
 
 def split_lines(title, chars, most=2):
@@ -64,6 +66,7 @@ def squeeze(text, room, others=()):
 class Layout:
     """What all layouts share. A layout has to give page_size, list_page and move."""
     letter_columns = TILE_COLUMNS
+    stick_tabs = False          # left and right step through the tabs, not the pages
     crt = tall = {}
 
     def __init__(self, screen, theme, pictures):
@@ -97,7 +100,7 @@ class Layout:
         return self.line_chars - 1
 
     def groups(self, games):
-        """[(tab name, its games)], what left and right step through."""
+        """[(tab name, its games)], what button B steps through."""
         tabs = [(name, chosen) for name, chosen in (
             (name, [game for game in games if type in (None, game.type)]) for name, type in TYPES) if chosen]
         return tabs if len(tabs) > 1 else [("ALL", games)]
@@ -105,11 +108,15 @@ class Layout:
     def paint(self):
         """What never changes on the list page."""
         self.head("TATE ARCADE")
-        self.help("START:PLAY", "BUTTON:A-Z")
 
     def open_page(self, games, selected, tabs, tab):
         self.games, self.selected, self.tabs, self.tab = games, selected, tabs, tab
         self.screen.restore(self.page)
+        self.hints()
+
+    def hints(self):
+        """What the controls do on the list page."""
+        self.help("START:PLAY", "A-Z")
 
     # Parts of a page
 
@@ -122,9 +129,27 @@ class Layout:
     def right(self, y, text, color, background=None):
         self.text(self.right_end - len(text) * 8, y, text, color, background)
 
-    def help(self, left, right):
+    def help(self, left, a):
+        """The line at the bottom. a: what button A does. B is there when there are categories."""
         self.text(self.left, self.help_y, left, self.theme.help)
-        self.right(self.help_y, right, self.theme.help)
+        end = self.right_end
+        if len(self.tabs) > 1:
+            end = self.key(end, "B", "CATEGORY")
+            end -= (end - self.left - len(left + a) * 8 - BUTTON - 4) // 2
+        self.key(end, "A", a)
+
+    def key(self, end, button, text):
+        """A button and what it does, on the bottom line, up to end. Returns where it begins."""
+        start = end - len(text) * 8 - BUTTON - 4
+        self.button(start, self.help_y, button)
+        self.text(start + BUTTON + 4, self.help_y, text, self.theme.help)
+        return start
+
+    def button(self, x, y, name, scale=1):
+        """A round button. y is the line of the text beside it."""
+        for row, edge in enumerate(BUTTON_EDGE):
+            self.screen.fill(x + edge * scale, y + (row - 3) * scale, (BUTTON - 2 * edge) * scale, scale, self.theme.chosen)
+        self.text(x + 3 * scale, y, name, self.theme.chosen_text, None, scale)
 
     def wipe(self, x, y, width, height):
         self.screen.restore(self.page, x, y, width, height)
@@ -157,18 +182,20 @@ class Layout:
             self.tile(self.left + index * self.tab_step, self.tab_y, self.tab_width, self.tab_height, name, index == self.tab,
                       self.theme.tab_text)
 
-    def head_right(self, text):
-        self.wipe(self.right_end - 72, self.count_y, 72, 8)
+    def head_right(self, text, room=13):
+        self.wipe(self.right_end - room * 8, self.count_y, room * 8, 8)
         self.right(self.count_y, text, self.theme.count)
 
     def count(self):
         self.head_right("%d/%d" % (self.selected + 1, len(self.games)))
 
     def tab_heading(self):
-        """The name of the chosen tab, for layouts with no room for tabs."""
+        """The name of the chosen tab, for layouts with no room for tabs. Returns where it ends."""
         name = self.tabs[self.tab]
-        self.wipe(self.left, self.head_y, 88 * self.head_scale, 8 * self.head_scale)
-        self.head("TATE ARCADE" if name == "ALL" else LONG_NAMES[name])
+        text = "TATE ARCADE" if name == "ALL" else LONG_NAMES[name]
+        self.wipe(self.left, self.head_y - 3 * self.head_scale, (92 + BUTTON) * self.head_scale, BUTTON * self.head_scale)
+        self.head(text)
+        return self.left + (len(text) * 8 + 4) * self.head_scale
 
     def left_out(self, room):
         """What the name in the list leaves out, when the game beside it has the same name there."""
@@ -238,14 +265,18 @@ class Layout:
         self.listed = False
         self.screen.restore(self.empty)
 
-    def letter_page(self, first, selected):
+    def letter_page(self, first, selected, tabs, tab):
+        """selected: the letter's position, None while the stick is on the tabs."""
         s = self.screen
+        self.tabs, self.tab = tabs, tab
         self.clear_page()
         self.head("TATE ARCADE")
-        s.center(self.letters_head_y, "PICK A LETTER", self.theme.text)
+        if len(tabs) > 1:
+            self.tab_line()
+        s.center(self.letters_head_y, "PICK A CATEGORY" if selected is None else "PICK A LETTER", self.theme.text)
         for position in range(len(game_list.LETTERS)):
             self.letter_tile(first, position, position == selected)
-        self.help("STICK:MOVE", "BUTTON:GO")
+        self.help("STICK:MOVE", "GO")
 
     def letter_tile(self, first, position, selected):
         letter = game_list.LETTERS[position]
@@ -312,7 +343,7 @@ class Paged(Layout):
 
 
 class List(Paged):
-    """A tab for each type of game, and the picture beside the names, or above them on a tall screen."""
+    """A tab for each category, and the picture beside the names, or above them on a tall screen."""
     crt = dict(page_size=11, picture_place=(110, 60), list_y=58, list_width=97, title_y=229, info_y=253)
     tall = dict(page_size=13, picture_place=(84, 72), list_y=388, list_width=328, title_y=342, info_y=368)
     tall_plain = dict(page_size=30, list_y=118, title_y=72, info_y=98)
@@ -335,6 +366,9 @@ class List(Paged):
     def left_out(self, room):
         """Nothing: the whole title is below the names, or above them on a tall screen."""
         return ""
+
+    def count(self):
+        self.head_right("PAGE < %d/%d >" % (self.selected // self.page_size + 1, (len(self.games) - 1) // self.page_size + 1), 16)
 
     def details(self):
         self.count()
@@ -359,7 +393,7 @@ class Numbers(Paged):
 
     def heading(self):
         self.tab_line()
-        self.head_right("%d IN 1" % len(self.games))
+        self.head_right("< %d IN 1 >" % len(self.games))
 
     def game_row(self, index):
         y, chosen = self.list_y + index % self.page_size * self.row_step, index == self.selected
@@ -374,6 +408,7 @@ class Numbers(Paged):
 class Letters(Paged):
     """All letters on top: left and right change the letter, up and down the game."""
     letter_columns = 0
+    stick_tabs = True
     crt = dict(page_size=9, picture_place=(110, 100), list_y=98, list_width=97, letter_step_x=25, letter_step_y=19,
                letter_width=24, letter_height=17)
     tall = dict(page_size=28, picture_place=(152, 142), list_y=140, list_width=130, letter_step_x=37, letter_step_y=30,
@@ -385,7 +420,11 @@ class Letters(Paged):
 
     def paint(self):
         self.head("TATE ARCADE")
-        self.help("START:PLAY", "< > LETTER")
+        self.text(self.left, self.help_y, "START:PLAY", self.theme.help)
+        self.right(self.help_y, "< > LETTER", self.theme.help)
+
+    def hints(self):
+        """Nothing: what the controls do is the same for all letters."""
 
     def heading(self):
         now = self.tabs[self.tab]
@@ -447,6 +486,9 @@ class Centered(Layout):
         self.selected = selected
         self.around()
 
+    def count(self):
+        self.head_right("< %d/%d >" % (self.selected + 1, len(self.games)))
+
     def near(self, step):
         """The name that many places further, going round at the ends. Empty where a short list would repeat itself."""
         count = len(self.games)
@@ -467,15 +509,17 @@ class Showcase(Centered):
     tall = dict(picture_place=(36, 52), picture_size=HDMI_LARGE["showcase"], info_y=452, list_y=472, side=3,
                 arrow_places=(5, 331), arrow_y=232, arrow_size=24)
 
+    def paint(self):
+        """Nothing: the heading changes with the tab."""
+
     def heading(self):
         self.tab_heading()
         self.framed_picture()
-        if len(self.tabs) > 1:
-            for x, arrow in zip(self.arrow_places, "<>"):
-                self.tile(x, self.arrow_y, self.arrow_size, self.arrow_size, arrow, False, self.theme.tab_text)
+        for x, arrow in zip(self.arrow_places, "<>"):
+            self.tile(x, self.arrow_y, self.arrow_size, self.arrow_size, arrow, False, self.theme.tab_text)
 
     def around(self):
-        self.count()
+        Layout.count(self)
         self.info_centered(self.info_y, self.theme.info)
         self.passing_rows(self.row_step, True)
 
@@ -505,9 +549,10 @@ class Marquee(Centered):
                 s.fill(bulb, line, 4, 2, 0xFFFFFF)
         s.center(self.start_y, "PRESS START", t.title, self.behind, self.start_scale)
 
+    def hints(self):
+        self.help(LONG_NAMES[self.tabs[self.tab]], "A-Z")
+
     def heading(self):
-        name = LONG_NAMES[self.tabs[self.tab]]
-        self.help("< " + name + " >" if len(self.tabs) > 1 else name, "BUTTON:A-Z")
         self.widths = dict.fromkeys(self.names, 0)
         self.sign_width = self.sign_lines = 0
 
@@ -584,7 +629,9 @@ class CloseUp(Centered):
         elif not self.listed:
             s.restore(self.page)
         self.listed = True
-        self.tab_heading()
+        after = self.tab_heading()
+        if len(self.tabs) > 1:
+            self.button(after, self.head_y, "B", self.head_scale)       # no line at the bottom to say it
         self.around()
 
     def paint_picture(self, picture):

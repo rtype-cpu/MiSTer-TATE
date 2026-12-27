@@ -87,6 +87,9 @@ TATE Arcade
   Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu until the next
                           restart, with no keyboard. The list tells it after 4 seconds, and letting go stays in the list.
                           Players can do it too. A game then starts when Start is let go
+  Stick repeat            how fast a held stick goes on: Normal (the default, 9 games a second), Slow (5), Fast (16) or Off (one
+                          step for each push). Pages repeat slower than games: 3, 2 or 5 a second. A short push is always
+                          one step
   Games to show           main: the menu's own list; all: its alternate versions too. Hidden games stay out of both
   Preview pictures        a picture of each game in the list. They come after Install, in the background, from the public
                           libretro-thumbnails collection (about 15 MB and 3 minutes, once; a restart meanwhile is fine).
@@ -96,8 +99,8 @@ TATE Arcade
                           On HDMI the pictures are larger, and larger still for Showcase and Close-up: after a change between
                           those layouts and the others they are downloaded again, and the old ones are shown until then
   Layout                  where things go in the list: List (the default), Showcase, Letters, Numbers, Marquee or Close-up.
-                          In Letters, left and right change the letter; in the others, the type of game. Numbers and
-                          Marquee have no pictures; Showcase and Close-up need Preview pictures
+                          In Letters, left and right change the letter; in the others, the page, and button B changes the
+                          category. Numbers and Marquee have no pictures; Showcase and Close-up need Preview pictures
                           On HDMI each has a tall version with more names, larger pictures or larger letters
   Theme                   its colours and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout

@@ -12,9 +12,10 @@ FILES = ("MiSTer_kiosk", "start.sh", "menu.py", "screen.py", "controls.py", "gam
          "looks/neon.py", "font8x8.bin")          # what every version has: an older one stays in use while the newest can't be downloaded
 THEMED = ("layouts.py", "theme.py", "looks/sunset.py", "looks/playtime.py", "looks/seventies.py", "looks/cellophane.py",
           "looks/maze.py")                       # what a version with layouts and themes has besides
-# what menu.ini can name, the default first: layouts.LAYOUTS and the modules in looks/
+# what menu.ini can name, the default first: layouts.LAYOUTS, the modules in looks/ and controls.REPEATS
 PICKS = {"arcade_layout": {"list": "List", "showcase": "Showcase", "letters": "Letters", "numbers": "Numbers", "marquee": "Marquee", "closeup": "Close-up"},
-         "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"}}
+         "arcade_look": {"neon": "Neon", "sunset": "Sunset", "playtime": "Playtime", "seventies": "Seventies", "cellophane": "Cellophane", "maze": "Maze"},
+         "arcade_repeat": {"normal": "Normal", "slow": "Slow", "fast": "Fast", "off": "Off"}}
 # attract mode: what menu.ini can say (without "arcade_"), as (the default, every value). The timers are in minutes, 0: never
 ATTRACT = {"arcade_attract": (False, (False, True)), "arcade_attract_start": (5, (1, 2, 5, 10, 15, 30)), "arcade_attract_change": (3, (1, 2, 3, 5, 10)),
            "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_left": (True, (False, True)), "arcade_attract_sound": (False, (False, True))}
@@ -108,6 +109,12 @@ def holds():
     """the program here can open MiSTer's menu when Start is held in the list"""
     try:
         with open(os.path.join(DIR, "menu.py"), "rb") as f: return b"hold_menu" in f.read()
+    except OSError: return False
+
+def repeats():
+    """the program here can repeat a held stick at more than one speed"""
+    try:
+        with open(os.path.join(DIR, "controls.py"), "rb") as f: return b"REPEATS" in f.read()
     except OSError: return False
 
 def lists():

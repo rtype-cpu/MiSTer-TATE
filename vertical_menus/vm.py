@@ -3394,7 +3394,7 @@ def arcade_pics_on(t=None):
     return bool(t.get("arcade_pics", True))
 
 def arcade_pick(key, t=None):
-    """the layout ("arcade_layout") or theme ("arcade_look") of its list"""
+    """the layout ("arcade_layout"), theme ("arcade_look") or stick repeat ("arcade_repeat") of its list"""
     t = settings()["ticks"] if t is None else t; names = list(arcade.PICKS[key])
     return t[key] if t.get(key) in names else names[0]
 
@@ -3599,9 +3599,10 @@ def arcade_apply(m, t):
     if not n:
         say("WARNING: TATE Arcade has no game to list, so it is off. Add ROMs, then Install again."); return arcade_off(m)
     if not arcade.themed():       # an older program, kept because the newest couldn't be downloaded
-        first = {k: arcade_pick(k, {}) for k in picks}
-        if picks != first: say("WARNING: The picked layout and theme wait for the new TATE Arcade: Install again later")
-        picks = first
+        first = {k: arcade_pick(k, {}) for k in picks if k != "arcade_repeat"}
+        if any(picks[k] != first[k] for k in first): say("WARNING: The picked layout and theme wait for the new TATE Arcade: Install again later")
+        picks.update(first)
+    if picks["arcade_repeat"] != arcade_pick("arcade_repeat", {}) and not arcade.repeats(): say("WARNING: Stick repeat waits for the new TATE Arcade: Install again later")
     yes = lambda b: "yes" if b else "no"; attract = ""; own = arcade_pictures()[1] if arcade_pics_on(t) else ""
     if arcade_attract("arcade_attract", t):
         if arcade.attracts(): attract = "".join(f"{k[7:]} = {yes(v) if isinstance(v, bool) else v}\n" for k in arcade.ATTRACT for v in [arcade_attract(k, t)])
@@ -3610,7 +3611,7 @@ def arcade_apply(m, t):
     if hold and not arcade.holds(): say("WARNING: Hold Start for MiSTer waits for the new TATE Arcade: Install again later")
     arcade.pictures_stop(); was = m.get("arcade") or {}; auto = arcade_auto(t, m)
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
-    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\n"
+    put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\nrepeat = {picks['arcade_repeat']}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + attract)
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),

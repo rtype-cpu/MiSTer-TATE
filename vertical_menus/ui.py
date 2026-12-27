@@ -437,14 +437,14 @@ def option_items(checks):
 GROUPS = {"o_games": ["romcheck", "romscan", "romlist", "noadult", "no50", "noalt"],
           "o_cores": ["modcores", "fbflips", "mras", "gamefixes", "scaler", "coinstart"],
           "o_folders": ["name_cw", "name_ccw", "names_reset", "noorg", "newdir"],
-          "o_arcade": ["arcade_back", "arcade_hold", "o_attract", "arcade_all", "arcade_pics", "arcade_layout", "arcade_look"],
+          "o_arcade": ["arcade_back", "arcade_hold", "o_attract", "arcade_repeat", "arcade_all", "arcade_pics", "arcade_layout", "arcade_look"],
           "o_attract": list(A.ATTRACT),
           "o_updates": ["checkupd", "autoupd", "status"]}
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the ticks counted per game
 BUTTONS = ["Install", "Remove", "Exit"]
 NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW", "o_arcade": "TATE Arcade",
          "arcade_hdmi": "Screen type", "o_attract": "Attract mode", "arcade_all": "Games to show", "arcade_pics": "Preview pictures",
-         "arcade_layout": "Layout", "arcade_look": "Theme", "arcade_back": "Get MiSTer back", "arcade_hold": "Hold Start for MiSTer",
+         "arcade_layout": "Layout", "arcade_look": "Theme", "arcade_repeat": "Stick repeat", "arcade_back": "Get MiSTer back", "arcade_hold": "Hold Start for MiSTer",
          "arcade_attract": "Attract mode", "arcade_attract_start": "Start after", "arcade_attract_change": "Change every",
          "arcade_attract_resume": "Resume after", "arcade_attract_left": "Take over idle games", "arcade_attract_sound": "Game sound",
          "o_games": "Games", "o_cores": "Cores and fixes", "o_folders": "Folders", "o_updates": "Updates and status",
@@ -463,7 +463,7 @@ HEADS = {"o_folders": "FOLDERS", "arcade_all": "LIST", "arcade_attract_start": "
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH FOLDER"}     # a section starts at this line
 SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "both": "Add the other folder too", "o_arcade": "Frontend for MiSTer",
          "arcade_hdmi": "Pick CRT or HDMI", "o_attract": "Show games when left alone", "arcade_all": "Pick what the list shows", "arcade_pics": "A picture of each game",
-         "arcade_layout": "Where things go in the list", "arcade_look": "Colours and art of the list",
+         "arcade_layout": "Where things go in the list", "arcade_look": "Colours and art of the list", "arcade_repeat": "Speed while the stick is held",
          "arcade_back": "How to leave or remove it", "arcade_hold": "MiSTer's menu by stick",
          "arcade_attract": "Show games when left alone", "arcade_attract_start": "Wait before the first game", "arcade_attract_change": "Time each game is shown",
          "arcade_attract_resume": "Wait after someone played", "arcade_attract_left": "When a player walks away",
@@ -782,6 +782,7 @@ def describe(key, st, checks, cnt):
         "arcade_pics": "- 15 MB, downloaded once\n- they come after Install\n- off: longer names fit",
         "arcade_layout": f"- {len(A.PICKS['arcade_layout'])} to pick from\n- every theme fits each one" + ("\n- a new one can load the\n  pictures again, larger" if checks["arcade_hdmi"] else ""),
         "arcade_look": f"- {len(A.PICKS['arcade_look'])} to pick from\n- the layout stays the same",
+        "arcade_repeat": "- a push: one game or page\n- held: it repeats\n- pages repeat slower",
         "scaler": ("- direct_video sends games\n  past MiSTer's scaler\n- those games are " + ("left out" if only else "in Other") + "\f" + scaler_list(checks) if V.direct_video(*V.GENERAL_SECTIONS) and not checks["scaler"] else
                    "- for games that can't flip\n" + "\x02For a 15 kHz CRT only\n" * (not why_not("scaler", st, checks)) + f"- {number(checks, {m: cnt[m]['scaler'] for m in ('cw', 'ccw')}, 'more games')}\n"
                    "- keeps any 15 kHz mode\n- else adds one for the CRT\n- off: those games " + ("left out" if only else "in Other") + "\f" + scaler_list(checks)),
@@ -1699,19 +1700,21 @@ def arcade_back(scr, only, hold):
     page(scr, "Get MiSTer back", [{"h": "FOR NOW"}, "- press Esc on a keyboard", "- answer Y: MiSTer's menu"] + ["- or hold Start for 10 s"] * hold + ["- the next restart undoes it"] + [{"gap": .5}, {"h": "NO TATE FOLDER"}, "- MiSTer's menu has none now", "- to add it: change Mode"] * only + [{"gap": .5}, {"h": "FOR GOOD"}, "- open MiSTer's menu as above",
                                   "- open Scripts", "- run rt-tate-setup.sh", "- press Remove", {"gap": .5}, {"h": "NO KEYBOARD"}, "- over SSH, run Scripts/rt-tate-setup.sh arcade off"], ["Back"])
 
-PICK_HELP = {      # each layout and theme: its short line, then the help below it
-    "list": ("The picture and the names", "- the default\n- a tab for each type"),
+PICK_HELP = {      # each layout, theme and stick repeat: its short line, then the help below it
+    "list": ("The picture and the names", "- the default\n- a tab for each category"),
     "showcase": ("The picture in the middle", "- full names\n- one game at a time"),
     "letters": ("All letters on top", "- left, right: the letter\n- up, down: the game"),
     "numbers": ("A numbered list", "- like an x-in-1 board\n- longer names, no pictures"),
     "marquee": ("One name on a lit sign", "- no pictures\n- slow in a long list"),
     "closeup": ("The picture fills the screen", "- full names below\n- pictures at twice the size"),
+    "normal": ("9 games a second", "- the default\n- starts after half a second"), "slow": ("5 games a second", "- for a sensitive stick"),
+    "fast": ("16 games a second", "- easy to overshoot"), "off": ("One step for each push", "- holding the stick does\n  nothing more"),
     "neon": ("Violet, cyan and pink", "- the default"), "sunset": ("Purple sky, striped sun", ""), "playtime": ("Bright, for children", "- sky, a cloud and hills"),
     "seventies": ("Brown with three stripes", ""), "cellophane": ("White, red and green", "- like early space shooters"), "maze": ("Black with blue walls", "")}
 NEED_PICTURES = ("showcase", "closeup")
 
 def pick_screen(scr, st, checks, cnt, key):
-    """TATE Arcade's layout or theme"""
+    """TATE Arcade's layout, theme or stick repeat"""
     names = A.PICKS[key]
     xl = {k: (lambda k=k: ("(*) " if checks[key] == k else "( ) ") + names[k]) for k in names}
     xl.update(_back="Back to TATE Arcade", _stat=lambda: f"Now: {names[checks[key]]}")

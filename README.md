@@ -70,7 +70,7 @@ vertical games.
 | Control | In the list | In a game |
 | --- | --- | --- |
 | Stick up / down | Pick a game | |
-| Stick left / right | Page up / page down | |
+| Stick left / right | Previous page / next page | |
 | Button B | Next category: all games, shooters, action, puzzle | |
 | Button A and the others | Jump to a letter | |
 | Start | Play | Hold 5 seconds to leave |
@@ -93,7 +93,7 @@ The preview pictures come after Install, in the background: up to 15 MB from the
 For the few games that are in neither, the MiSTer takes a picture itself the first time it is played for longer than a minute.
 
 *Layout* and *Theme*, under *Options*, *TATE Arcade*, change how the list looks. There are six of each, and every
-theme works in every layout. In the *Letters* layout, left and right change the letter in place of the page, and there are no categories.
+theme works in every layout. In the *Letters* layout, left and right go to the previous and the next letter, and there are no categories.
 Press Install to apply a change. Players can't change either from the list.
 
 ![The six layouts, each in the six themes](docs/tate-arcade-themes.png)

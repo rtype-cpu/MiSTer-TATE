@@ -99,8 +99,9 @@ TATE Arcade
                           On HDMI the pictures are larger, and larger still for Showcase and Close-up: after a change between
                           those layouts and the others they are downloaded again, and the old ones are shown until then
   Layout                  where things go in the list: List (the default), Showcase, Letters, Numbers, Marquee or Close-up.
-                          In Letters, left and right change the letter; in the others, the page, and button B changes the
-                          category. Numbers and Marquee have no pictures; Showcase and Close-up need Preview pictures
+                          In Letters, left and right change the letter; in the others, left is the previous page and right
+                          the next page, and button B changes the category. Numbers and Marquee have no pictures; Showcase
+                          and Close-up need Preview pictures
                           On HDMI each has a tall version with more names, larger pictures or larger letters
   Theme                   its colours and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout

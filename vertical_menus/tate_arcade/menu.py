@@ -124,6 +124,8 @@ class Browser:
 
     def press(self, action):
         """Returns the game to start, if any."""
+        if self.letter is None and action in ("left", "right"):
+            self.look.flash(action)
         if self.letter is not None:
             self._press_letters(action)
         elif action == "start":
@@ -272,7 +274,8 @@ class Menu:
             moved = False
             while self.still_here() and not os.path.exists(UNLOCK):
                 self.controls.stick.pages = self.browser.pages
-                actions = self.controls.wait(SETTLE if moved else 0.3)
+                actions = self.controls.wait(min(SETTLE if moved else 0.3, self.look.flash_left()))
+                self.look.flash_end()
                 if self.controls.start_held() >= HOLD_SHOW:
                     self.leave_by_start()
                     moved = False

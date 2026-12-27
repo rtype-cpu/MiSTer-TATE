@@ -6,6 +6,9 @@ stick has stopped, when the game's picture is worth reading.
 There are two sizes: 240x320 for a CRT, and 360x640 for an HDMI screen turned on its side. SIZES has the places that all
 layouts share, and each layout adds its own in crt and tall. fit makes them all attributes of the layout.
 """
+import math
+import time
+
 import games as game_list
 from pictures import HDMI_LARGE
 from theme import mix
@@ -29,6 +32,8 @@ TYPES = ("ALL", None), ("SHMP", "shoot"), ("ACT", "act"), ("PUZ", "puzzle")
 LONG_NAMES = {"ALL": "ALL GAMES", "SHMP": "SHOOTERS", "ACT": "ACTION", "PUZ": "PUZZLE"}
 TILE_COLUMNS = 6
 BUTTON = 13                 # a round button's size, with its letter in the middle
+ARROW = 13                  # the size of the boxed arrows beside the page number
+FLASH = 0.12                # seconds an arrow is lit after a push
 BUTTON_EDGE = 4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4
 
 
@@ -73,6 +78,7 @@ class Layout:
         self.screen, self.theme, self.pictures = screen, theme, pictures
         self.shown = self.columns = None
         self.games, self.selected, self.tabs, self.tab = [], 0, [], 0
+        self.lit, self.lit_until = None, math.inf       # the arrow that is lit: "left" or "right"
         self.fit()
 
     def fit(self):
@@ -112,7 +118,9 @@ class Layout:
     def open_page(self, games, selected, tabs, tab):
         self.games, self.selected, self.tabs, self.tab = games, selected, tabs, tab
         self.screen.restore(self.page)
+        self.listed = True
         self.hints()
+        self.draw_arrows()
 
     def hints(self):
         """What the controls do on the list page."""
@@ -182,12 +190,64 @@ class Layout:
             self.tile(self.left + index * self.tab_step, self.tab_y, self.tab_width, self.tab_height, name, index == self.tab,
                       self.theme.tab_text)
 
-    def head_right(self, text, room=13):
-        self.wipe(self.right_end - room * 8, self.count_y, room * 8, 8)
+    def head_right(self, text):
+        self.wipe(self.right_end - 72, self.count_y, 72, 8)
         self.right(self.count_y, text, self.theme.count)
 
     def count(self):
         self.head_right("%d/%d" % (self.selected + 1, len(self.games)))
+
+    # The arrows for the stick's left and right
+
+    def place(self):
+        """(where in the list, out of how many), between the arrows."""
+        return self.selected + 1, len(self.games)
+
+    def place_width(self):
+        return len("%d/%d" % ((self.place()[1],) * 2)) * 8
+
+    def draw_place(self):
+        width, end = self.place_width(), self.right_end - ARROW - 4
+        text = "%d/%d" % self.place()
+        self.wipe(end - width, self.count_y, width, 8)
+        self.text(end - (width + len(text) * 8) // 2, self.count_y, text, self.theme.count)
+
+    def arrows(self):
+        """Where the arrows are: (x of the left one, x of the right one, y, size)."""
+        right = self.right_end - ARROW
+        return right - self.place_width() - 8 - ARROW, right, self.count_y - 3, ARROW
+
+    def draw_arrows(self):
+        for way in ("left", "right"):
+            self.draw_arrow(way)
+
+    def draw_arrow(self, way):
+        left, right, y, size = self.arrows()
+        x, lit = left if way == "left" else right, way == self.lit
+        self.wipe(x, y, size, size)
+        (self.theme.bar if lit else self.theme.tile_back)(self.screen, x, y, size, size)
+        width = (size + 2) // 3
+        x, y = x + (size - width) // 2, y + size // 2
+        for column in range(width):
+            half = column if way == "left" else width - 1 - column
+            self.screen.fill(x + column, y - half, 1, 2 * half + 1, self.theme.chosen_text if lit else self.theme.tab_text)
+
+    def flash(self, way):
+        """Lights an arrow for a moment. flash_end puts it out."""
+        old, self.lit, self.lit_until = self.lit, way, time.monotonic() + FLASH
+        if old != way:
+            self.draw_arrow(way)
+            if old:
+                self.draw_arrow(old)
+
+    def flash_left(self):
+        return max(0, self.lit_until - time.monotonic())
+
+    def flash_end(self):
+        if self.lit and not self.flash_left():
+            old, self.lit, self.lit_until = self.lit, None, math.inf
+            if self.listed:
+                self.draw_arrow(old)
 
     def tab_heading(self):
         """The name of the chosen tab, for layouts with no room for tabs. Returns where it ends."""
@@ -308,6 +368,9 @@ class Layout:
 class Paged(Layout):
     """A page of games that stays while the stick moves in it."""
 
+    def place(self):
+        return self.selected // self.page_size + 1, (len(self.games) - 1) // self.page_size + 1
+
     @property
     def name_width(self):
         return self.list_width
@@ -367,11 +430,8 @@ class List(Paged):
         """Nothing: the whole title is below the names, or above them on a tall screen."""
         return ""
 
-    def count(self):
-        self.head_right("PAGE < %d/%d >" % (self.selected // self.page_size + 1, (len(self.games) - 1) // self.page_size + 1), 16)
-
     def details(self):
-        self.count()
+        self.draw_place()
         self.wipe(self.left, self.title_y, self.inner, 19)
         for line, text in enumerate(split_lines(self.games[self.selected].title.upper(), self.line_chars)):
             self.text(self.left, self.title_y + line * 11, text, self.theme.title, self.behind)
@@ -391,9 +451,12 @@ class Numbers(Paged):
     def name_chars(self):
         return self.line_chars - 2 - self.digits
 
+    def paint(self):
+        """Nothing: the heading changes with the tab."""
+
     def heading(self):
         self.tab_line()
-        self.head_right("< %d IN 1 >" % len(self.games))
+        self.head("%d IN 1" % len(self.games))
 
     def game_row(self, index):
         y, chosen = self.list_y + index % self.page_size * self.row_step, index == self.selected
@@ -402,6 +465,7 @@ class Numbers(Paged):
         self.text(self.left + 1, y + 3, number, *self.row_colors(chosen, self.theme.title))
 
     def details(self):
+        self.draw_place()
         self.info(self.info_y)
 
 
@@ -421,7 +485,11 @@ class Letters(Paged):
     def paint(self):
         self.head("TATE ARCADE")
         self.text(self.left, self.help_y, "START:PLAY", self.theme.help)
-        self.right(self.help_y, "< > LETTER", self.theme.help)
+        self.right(self.help_y, "LETTER", self.theme.help)
+
+    def arrows(self):
+        right = self.right_end - 6 * 8 - 4 - ARROW
+        return right - 2 - ARROW, right, self.help_y - 3, ARROW
 
     def hints(self):
         """Nothing: what the controls do is the same for all letters."""
@@ -486,9 +554,6 @@ class Centered(Layout):
         self.selected = selected
         self.around()
 
-    def count(self):
-        self.head_right("< %d/%d >" % (self.selected + 1, len(self.games)))
-
     def near(self, step):
         """The name that many places further, going round at the ends. Empty where a short list would repeat itself."""
         count = len(self.games)
@@ -515,11 +580,12 @@ class Showcase(Centered):
     def heading(self):
         self.tab_heading()
         self.framed_picture()
-        for x, arrow in zip(self.arrow_places, "<>"):
-            self.tile(x, self.arrow_y, self.arrow_size, self.arrow_size, arrow, False, self.theme.tab_text)
+
+    def arrows(self):
+        return (*self.arrow_places, self.arrow_y, self.arrow_size)
 
     def around(self):
-        Layout.count(self)
+        self.count()
         self.info_centered(self.info_y, self.theme.info)
         self.passing_rows(self.row_step, True)
 
@@ -557,7 +623,7 @@ class Marquee(Centered):
         self.sign_width = self.sign_lines = 0
 
     def around(self):
-        self.count()
+        self.draw_place()
         for place in self.names:
             self.passing_name(place)
         name = plain(self.games[self.selected].title)
@@ -632,6 +698,7 @@ class CloseUp(Centered):
         after = self.tab_heading()
         if len(self.tabs) > 1:
             self.button(after, self.head_y, "B", self.head_scale)       # no line at the bottom to say it
+        self.draw_arrows()
         self.around()
 
     def paint_picture(self, picture):
@@ -656,7 +723,7 @@ class CloseUp(Centered):
         return [column[:above][::-1] + column + column[height - below:][::-1] for column in columns] if above or below else columns
 
     def around(self):
-        self.count()
+        self.draw_place()
         self.passing_rows(self.list_step)
         self.info(self.info_y)
 

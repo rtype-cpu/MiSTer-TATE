@@ -38,7 +38,7 @@
 4. Set **Screen** to match the monitor, CW or CCW.
 5. Check **Mode** ([below](#install-modes)), and press **Install**. It shows what it will install and asks first.
 
-The first Install downloads about 95 MB, most of it modified cores. It takes a few minutes, depending on the connection,
+The first Install downloads about 98 MB, most of it modified cores. It takes a few minutes, depending on the connection,
 and longer with the CW and CCW folders. After
 update_all, run this script again and press **Install** to pick up new games. **Remove** takes everything out again.
 
@@ -207,6 +207,9 @@ the CRT so far, 23 of those in CW only.
 four Flying Shark bootlegs with Rodimus. All 22 were seen on the CRT in CW, and 17 of them in CCW as well.
 
 Three more came with Rodimus after that: Digger, Wanted and Cannon Ball. All three were seen on the CRT in CW and CCW.
+
+The newest 287 come with RT-Cores, counting alternate versions. At least one game on each of its 120 cores was seen on a CRT
+in both CW and CCW. The other versions use the same setting on the same core.
 
 ### Why not update_all's rotation folders?
 

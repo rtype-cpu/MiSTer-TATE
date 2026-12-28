@@ -21,13 +21,13 @@ def vm(*a, ticks=None):
 
 def vm_live(scr, title, *a, ticks=None, draw=None):
     """vm.py with the progress screen: its "\x01P done total step" lines move the bar (never backwards), "\x01L" (the checklist)
-    and "\x01I key" (the current line) draw the checklist (draw(state) instead of the meters when given), the rest is its report. A reader thread, so the
+    and "\x01I key" (the current line) draw the checklist (draw(state) instead of jobs_page when given), the rest is its report. A reader thread, so the
     elapsed time still moves during a long quiet step"""
     import threading, queue
     env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
     working(True)       # until the next question: a second copy started meanwhile leaves this one alone
-    show = draw or (lambda st: meters(scr, title, st))
+    show = draw or (lambda st: jobs_page(scr, title, st))
     p = subprocess.Popen(VM + list(a), cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, env=env, bufsize=1)
     q = queue.Queue()
@@ -52,10 +52,7 @@ def vm_live(scr, title, *a, ticks=None, draw=None):
             except ValueError: pass
         elif line.startswith("\x01I "):
             keys = [k for k, _ in st["items"] or []]; k = line[3:].strip()
-            if k in keys:
-                i = keys.index(k)
-                for j in range(max(0, st["cur"]), i): st["log"].append(("ok", st["items"][j][1]))       # the lines it finished
-                st["cur"] = max(st["cur"], i)
+            if k in keys: st["cur"] = max(st["cur"], keys.index(k))
         elif line.startswith("\x01G "):
             g = line[3:].rstrip("\n").split(" ", 1) + [""]; st["log"] = (st["log"] + [(g[0], g[1])])[-40:]
         elif line:
@@ -86,59 +83,46 @@ def plain_step(st):
     items, cur = st["items"] or [], st["cur"]
     if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{int(100 * st['f']):>3}%] {items[cur][1]}", flush=True)
 
-METER = {"cores": "CORES", "other": "CHECK", "build": "", "cfg": "CFG", "clean": "CLEAN", "ini": "INI", "org": "ORG",
-         "sam": "SAM", "arcadeget": "ARCADE", "auth": "AUTH", "seen": "LIST", "script": "SCRIPT", "dl": "GET", "sha": "CHECK", "unpack": "UNPACK"}
 LOGCOL = {"add": (0x55FF55, "+ "), "old": (0xA8A8A8, "- "), "del": (0xFF5555, "- "), "org": (0x00A800, "+ "), "core": (0x55FF55, "\u221a "),
           "ok": (0x55FF55, "\u221a ")}
-def meter_of(key):
-    """the meter a checklist line counts on: build:cw -> CW, arcade:cw (the list alone) -> ARCADE, rm:ccw -> -CCW, cores:cw (modified cores) -> MODS, cfg:cw -> CFG,
-    rm:ini:cw -> -INI"""
-    k, _, menu = key.partition(":")
-    if k == "rm": k = menu.partition(":")[0]; return "-" + {"arcade": "TATE", "cores": "MODS"}.get(k, METER.get(k, k.upper()))
-    if k == "cores" and menu: return "MODS"
-    if k == "build": return menu.upper()
-    return METER.get(k, k.upper()[:6])
+JOB_SHORT = {"Save per-game settings": "Per-game settings", "Take out modified cores": "Remove modified cores", "Take out MiSTer.ini lines": "Remove .ini lines",
+             "Take out organized folders": "Remove organized"}
+def job_lines(items, w):
+    """the checklist's lines, at most w characters: a job done for both menus says which, and one that gets too long has a shorter name (for both menus alike)"""
+    menu = [k.split(":")[-1] if k.split(":")[-1] in V.DIRS and k.split(":")[:-1] not in (["build"], ["rm"]) else "" for k, _ in items]
+    both = len(set(menu) - {""}) > 1; tail = [f" ({m.upper()})" if m and both else "" for m in menu]
+    names = [re.sub(r"^(Build|Remove|Take out) _", r"\1 ", t) for _, t in items]       # a folder as the MiSTer's menu shows it
+    long = {t for t, e in zip(names, tail) if len(t + e) > w}
+    return [(JOB_SHORT.get(t, t) if t in long else t)[:w - len(e)] + e for t, e in zip(names, tail)]
 
-def meters(scr, title, st):
-    """the Install / Remove / Updating screen: a meter per job (green with a tick when done,
-    red for a menu being removed, the current one light blue with a spinner), what it is doing now, TOTAL, a rule, then a live
-    log of the games and files as they go; a yellow problem count; "Don't turn off the MiSTer" """
+def jobs_page(scr, title, st):
+    """the Install / Remove screen: a line per job (a tick when done, the running one white with its count, the waiting ones grey),
+    one bar for all of it, then a live log of the games and files as they go; a yellow problem count; "Don't turn off the MiSTer".
+    More jobs than fit: the list moves along with the running one"""
     import fbmenu as F
-    items, cur = st["items"] or [], st["cur"]
     if isinstance(scr, Plain): return plain_step(st)
-    W, R = scr.cols, scr.rows; GREEN, GREY, RED = 0x55FF55, 0x606060, 0xFF5555
-    F.panel(scr, "\u2550 " + title.upper() + " \u2550", V.mmss(time.monotonic() - st["t0"]), F.WHITE)
-    names = list(dict.fromkeys(meter_of(k) for k, _ in items))
-    cnt = re.search(r"([\d,.]+) (?:/|of) ([\d,.]+)( MB)?$", st["step"] or "")
-    try: part = min(1.0, float(cnt.group(1).replace(",", "")) / max(1e-9, float(cnt.group(2).replace(",", "")))) if cnt else None
-    except ValueError: part = None
-    bw = W - 13; r = 2
-    def meter(r, name, fr, active, fin):
-        if active: scr.text(0, r, "|/-\\"[st["spin"] % 4], F.HEAD)
-        rm = name.startswith("-")
-        scr.text(1, r, name[:6], GREEN if fin else RED if rm else F.WHITE if active or name == "TOTAL" else GREY)
-        scr.box(7, r + .2, 7 + bw, r + .8, 0x303030)
-        if fr is not None and fr > 0: scr.box(7, r + .2, 7 + int(bw * min(1, fr) + .5), r + .8, 0x00A800 if fin else RED if rm else F.METER if active else F.WHITE)
-        elif fr is None and active:            # no count for this job: a block that moves along the meter
-            p = st["spin"] % max(1, bw - 2); scr.box(7 + p, r + .2, 7 + p + 3, r + .8, F.METER)
-        scr.text(W - 5, r, "   \u221a" if fin else f"{int(100 * fr):>3}%" if fr is not None else "", GREEN if fin else F.WHITE if active else GREY)
-    for nm in names:
-        idx = [i for i, (k, _) in enumerate(items) if meter_of(k) == nm]
-        fin = st["done"] or all(i < cur for i in idx); act = not fin and cur in idx
-        if fin: fr = 1.0
-        elif act: fr = (sum(1 for i in idx if i < cur) + (part if part is not None else 0)) / len(idx) if part is not None else None
-        else: fr = sum(1 for i in idx if i < cur) / len(idx)     # a meter shared by both menus: half full after the first
-        if r < R - 6: meter(r, nm, fr, act, fin); r += 1
-    now = items[cur][1] if 0 <= cur < len(items) else ""
-    step = re.sub(r"^(CW|CCW): ", "", st["step"] or ""); step = re.sub(r"\s+[\d,.]+ (/|of) [\d,.]+( MB)?$", "", step).replace("linking files, ", "Organized: ")
-    say = "Downloading " + cnt.group(0) if cnt and cnt.group(3) else (step[:1].upper() + step[1:]) if step and step != "Done" and (step != "Starting" or not now) else now
-    scr.text(1, r, ("\u25ba " + say)[:W - 2] if say and not st["done"] else "", F.HEAD); r += 1
-    f = st["f"] if st["done"] else min(st["f"], 0.99)
-    meter(r, "TOTAL", f, False, st["done"]); r += 1
-    F.rule(scr, r + 0.4); r += 1
-    bottom = R - 2 - (1 if st["probs"] else 0)
-    for j, (kind, txt) in enumerate(st["log"][-max(0, bottom - r + 1):] if bottom >= r else []):
-        col, mark = LOGCOL.get(kind, (F.HELP, "  ")); scr.text(1, r + j, (mark + txt)[:W - 2], col)
+    items = st["items"] or [("", st["step"] or "Starting")]; cur = st["cur"] if st["items"] else 0; n = len(items); W, R = scr.cols, scr.rows
+    F.panel(scr, title, V.mmss(time.monotonic() - st["t0"]), F.WHITE)
+    cnt = re.search(r"([\d,.]+) (?:/|of) ([\d,.]+)( MB)?$", st["step"] or ""); lines = job_lines(items, W - 4)
+    last = R - 1 - bool(st["probs"])                # the row after the log
+    show = min(n, last - 3); top = max(0, min(n - show, cur - show * 2 // 3)); y = 1 + min(.5, (last - 3 - show) / 2)
+    for i in range(top, top + show):
+        fin = st["done"] or i < cur; run = i == cur and not fin; t = lines[i]
+        scr.text(1, y, "\u221a" if fin else "|/-\\"[st["spin"] % 4] if run else "", 0x55FF55 if fin else F.HEAD)
+        scr.text(3, y, t, F.WHITE if run else F.HELP if fin else S.SOFT)
+        if run and cnt:
+            try: part = f"{int(100 * min(.99, float(cnt.group(1).replace(',', '')) / max(1e-9, float(cnt.group(2).replace(',', ''))))):>3}%"
+            except ValueError: part = ""
+            wide = 2 * len(cnt.group(2)) + len(cnt.group(0)) - len(cnt.group(1)) - len(cnt.group(2))      # at its longest: a job doesn't change from the count to % halfway
+            v = cnt.group(0) if 4 + len(t) + wide < W else part if 3 + len(t) + len(part) < W else ""; scr.text(W - 1 - len(v), y, v, F.HEAD)
+        y += 1
+    y += min(.5, max(0, last - 2 - y)); f = 1.0 if st["done"] else min(st["f"], 0.99)
+    scr.text(1, y, "TOTAL", F.WHITE); scr.box(7, y + .1, W - 6, y + .9, 0x303030)
+    if f > 0: scr.box(7, y + .1, 7 + (W - 13) * f, y + .9, 0x00A800 if st["done"] else F.METER)
+    scr.text(W - 5, y, f"{int(100 * f):>3}%", F.WHITE); y += 1
+    y += min(.5, max(0, last - 1 - y)); room = int(last - y + .01)
+    for j, (kind, txt) in enumerate(st["log"][-room:] if room > 0 else []):
+        col, mark = LOGCOL.get(kind, (F.HELP, "  ")); scr.text(1, y + j, (mark + txt)[:W - 2], col)
     if st["probs"]: scr.text(1, R - 2, f"{st['probs']} problem{'s' if st['probs'] > 1 else ''} so far"[:W - 2], F.YEL)
     scr.text(1, R - 1, "Don't turn off the MiSTer"[:W - 2], F.YEL)
     scr.flush()

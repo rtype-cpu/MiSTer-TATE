@@ -4349,7 +4349,7 @@ def prune_backups(keep=None, n=2):
 def update_part(name, up=None):
     """download and install the script or the game data; returns what the menu shows"""
     up = up or latest(); part = up[name]; tmp = os.path.join(HERE, f".{name}.zip"); v = versions()
-    PROG.plan([("dl", "Download"), ("sha", "Check sha256"), ("unpack", "Unpack")])      # the Updating screen's meters
+    PROG.plan([("dl", "Download"), ("sha", "Check sha256"), ("unpack", "Unpack")])      # the Updating screen's steps
     try:
         download(part, tmp, "Downloading the " + ("script" if name == "script" else "game data"))
         PROG.item("unpack"); PROG.step("Unpacking")

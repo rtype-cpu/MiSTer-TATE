@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.8.2 (2026-12-29)
+
+New controls in the frontend game list: stick right goes to the next page and left to the previous page, button A opens the A-Z screen, and button B goes to the next category. New option Stick repeat, under Options, TATE Arcade: the default, Normal, is slower than before and easier with a sensitive stick. New loading screens in the look of the theme, and no more noise on the screen after a game. The setup's menus react much faster, and one push of the stick moves one line. Install asks before it starts, has a clearer screen, and doesn't replace a newer version with an older one. 57 games moved to the right category.
+
 ## Script 1.8.1 (2026-12-27)
 
 New option Hold Start for MiSTer, under Options, TATE Arcade: Start held for 10 seconds in the frontend game list opens MiSTer's normal main menu until the next restart, with no keyboard. It is off by default. Press Install after turning it on.

@@ -2,12 +2,12 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.8.1",
-  "content": "a5f9d7b9c0fef9e440335e5d4290948043ebc1c775a90e742c21dcb1c1175d57",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.27-105337/MiSTer-TATE-script-1.8.1.zip",
-  "size": 197534,
-  "sha256": "84e8db03a7514aecad3d3c5ef2d2db334bad98c2d97677910a5c2f0ee1546e2f",
-  "notes": "Press Install once after this update: it brings the new TATE Arcade and 3 new games for the cores of Rodimus. New option Hold Start for MiSTer, under Options, TATE Arcade: Start held for 10 seconds in the frontend game list opens MiSTer's normal main menu until the next restart, with no keyboard. It is off by default. Press Install after turning it on."
+  "version": "1.8.2",
+  "content": "a0bba3517cfdaf80b274fb6316c3390ea0b37cb90822393db6f68fe7ea497b6c",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-004128/MiSTer-TATE-script-1.8.2.zip",
+  "size": 200997,
+  "sha256": "b564e1173c8047b5550b33f2b12dcd8ad965b2ddfda6d004bcede228abccd757",
+  "notes": "New controls in the frontend game list: stick right goes to the next page and left to the previous page, button A opens the A-Z screen, and button B goes to the next category. New option Stick repeat, under Options, TATE Arcade: the default, Normal, is slower than before and easier with a sensitive stick. New loading screens in the look of the theme, and no more noise on the screen after a game. The setup's menus react much faster, and one push of the stick moves one line. Install asks before it starts, has a clearer screen, and doesn't replace a newer version with an older one. 57 games moved to the right category."
  },
  "data": {
   "version": "2026.12.27.1",
@@ -100,10 +100,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.27.1",
-  "content": "dbbf4bbc144b333793bbfecd6a8d12f6c2e9d9e0ef7189a293aa2d205cc3cbe0",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.27-105337/MiSTer-TATE-arcade-2026.12.27.1.zip",
-  "size": 1073705,
-  "sha256": "3364c016be48421ce58ddfcf4f7ed6f0d196bad5ebf6005173a40645f0f59a43"
+  "version": "2026.12.29.1",
+  "content": "d3c415df5fe268d2a44bfc3d9da0a8ebeca56c2c2ffc5fb871ad4b3615f5f83c",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-004128/MiSTer-TATE-arcade-2026.12.29.1.zip",
+  "size": 1084016,
+  "sha256": "c79e27e7f4a001c1cee5f269cb0e16b4a208b897493efc83f2718531a2175872"
  }
 }

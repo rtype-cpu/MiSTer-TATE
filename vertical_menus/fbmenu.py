@@ -9,10 +9,10 @@ cursor bar, buttons and a line of key hints, in the colours and with the art of 
 The page is drawn upright into a buffer in character cells, then turned in one go.
 Keys: Up/Down/Left/Right (the joystick sends arrow keys), Enter/A, Esc/Backspace.
 """
-import os, sys, select, time
+import glob, math, os, re, select, struct, sys, threading, time
 from array import array
-try: import termios, tty
-except ImportError: termios = tty = None   # not on Windows (offline tests only)
+try: import fcntl, termios, tty
+except ImportError: fcntl = termios = tty = None   # not on Windows (offline tests only)
 from fbfont import W as GW, H as GH, GLYPHS
 try: from fbfont import EXTRA
 except ImportError: EXTRA = {}
@@ -271,20 +271,138 @@ def raw_off():
     finally: _raw = None
 
 def pending():
-    """True when a key is already waiting: draw only when none is, so a held or quickly pressed key never lags behind the picture"""
-    return bool(_buf) or bool(select.select([sys.stdin.fileno()], [], [], 0)[0])
+    """True when a key is already waiting: draw only when none is, so a quickly pressed key never lags behind the picture"""
+    if threading.get_ident() != _reader[0]: return bool(_got or _buf) or _waits(sys.stdin.fileno())       # the start-up thread only looks
+    _take(); keep = bytearray()
+    while _buf:
+        k = _key()
+        if k is None: break
+        if not PUSHES.sent(k): keep += k
+    _buf[:0] = keep
+    return bool(_buf or _got)
 
 def flush_keys():
-    """drop every key pressed so far: after Install, Remove or an update, keys pressed while it ran must not act on the next screen"""
+    """drop every key pressed so far: after Install, Remove or an update, keys pressed while it ran must not act on the next screen.
+    A stick still held counts again once it is let go and pushed"""
     del _buf[:]
     try:
         fd = sys.stdin.fileno()
         if termios is not None:
             try: termios.tcflush(fd, termios.TCIFLUSH)
             except Exception: pass
-        while select.select([fd], [], [], 0)[0]:
+        while _waits(fd):
             if not os.read(fd, 4096): break
     except (OSError, ValueError): pass
+    PUSHES.read(); PUSHES.clear(); del _got[:]
+
+_got = []               # the keys PUSHES gave that weren't asked for yet
+_reader = [threading.get_ident()]
+def _waits(fd): return bool(select.select([fd], [], [], 0)[0])
+def _take():
+    """read what is there, without waiting. The terminal first: whatever it has, PUSHES has too"""
+    fd = sys.stdin.fileno()
+    if _waits(fd): _buf.extend(os.read(fd, 64))
+    _got.extend(PUSHES.read())
+
+# The terminal gives a held stick as 20 presses a second and doesn't say when it is let go. On the MiSTer's own console the stick, A
+# and B come from the input devices instead, and the terminal's copy of them is dropped. The rules are those of TATE Arcade's list
+# with "Stick repeat" on Normal (tate_arcade/controls.py): a push is one step, and one still held repeats
+STEP, SIDE = (0.45, 0.11), (0.55, 0.3)      # seconds until a held direction counts again, then between repeats: up and down, left and right
+BOUNCE = 0.03           # seconds: a switch that closes again this soon after it opened was never let go
+TURN = 0.12             # seconds: a second direction counts once it is held this long after the first was let go
+EVENT = struct.Struct("llHHi")
+EVIOCGKEY, EVIOCGBIT_KEY = 0x80604518, 0x80604521       # the keys that are down, the keys it has: 96 bytes, a bit for each
+ARROWS = {103: b"\x1b[A", 108: b"\x1b[B", 105: b"\x1b[D", 106: b"\x1b[C"}
+SENDS = {**ARROWS, 28: b"\r", 1: b"\x1b"}
+
+def on_console():
+    try: return bool(re.match(r"/dev/tty\d+$", os.ttyname(sys.stdin.fileno())))
+    except (OSError, ValueError, AttributeError): return False
+
+def key_bits(fd, what):
+    bits = fcntl.ioctl(fd, what, bytes(96)); return {k for k in range(256) if bits[k >> 3] >> (k & 7) & 1}
+
+class Pushes:
+    """the arrow keys, Enter and Esc of every input device that has them (MiSTer sends the stick, A and B as such a device)"""
+    def __init__(self):
+        self.fds = {}; self.scan_at = 0; self.on = None
+        self.copies = []        # (key, when) for each one the terminal gets too
+        self.let_go = {}        # (device, key): when
+        self.clear()
+
+    def clear(self): self.held = []; self.way = None; self.next = math.inf
+
+    def scan(self):
+        self.scan_at = time.monotonic() + 2
+        if self.on is None: self.on = fcntl is not None and on_console()
+        for path in glob.glob("/dev/input/event*") if self.on else ():
+            if path in self.fds: continue
+            try: fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError: continue
+            try: ok = ARROWS.keys() <= key_bits(fd, EVIOCGBIT_KEY)
+            except OSError: ok = False
+            if ok: self.fds[path] = fd
+            else: os.close(fd)
+
+    def read(self):
+        """the keys pressed since the last time, in order"""
+        if time.monotonic() >= self.scan_at: self.scan()
+        out = []
+        for path, fd in list(self.fds.items()):
+            while True:
+                try: data = os.read(fd, EVENT.size * 64)
+                except BlockingIOError: break
+                except OSError: self.drop(path); break       # unplugged
+                if not data: break
+                for sec, usec, kind, code, value in EVENT.iter_unpack(data):
+                    if kind == 1 and code in SENDS and self.change((path, code), value, sec + usec / 1e6): out.append(SENDS[code])
+        return out
+
+    def change(self, key, value, when):
+        """value: 1 pressed, 0 let go, 2 repeated by the device. True when it counts"""
+        if value: self.copies.append((SENDS[key[1]], time.monotonic()))
+        if value == 2: return False
+        if not value:
+            self.let_go[key] = when
+            if key in self.held: self.held.remove(key); self.released()
+            return False
+        new = not 0 <= when - self.let_go.get(key, -math.inf) < BOUNCE
+        if key[1] not in ARROWS: return new
+        if key not in self.held: self.held.append(key)
+        if self.way: return False
+        self.way = key[1]; self.next = time.monotonic() + self.wait(0)
+        return new
+
+    def wait(self, again): return (SIDE if self.way in (105, 106) else STEP)[again]
+
+    def released(self):
+        if self.way not in [k for _, k in self.held]:
+            self.way = None; self.next = time.monotonic() + TURN if self.held else math.inf
+
+    def drop(self, path):
+        os.close(self.fds.pop(path)); self.held = [k for k in self.held if k[0] != path]; self.released()
+
+    def due(self):
+        """the key of the direction that counts again now, or None"""
+        if time.monotonic() < self.next: return None
+        for k in list(self.held):       # its "let go" can be lost when nothing was read for long
+            try: down = k[1] in key_bits(self.fds[k[0]], EVIOCGKEY)
+            except (OSError, KeyError): down = True
+            if not down: self.held.remove(k)
+        self.released()
+        if not self.held: return None
+        again = self.way is not None; self.way = self.way or self.held[-1][1]
+        self.next = time.monotonic() + self.wait(again)
+        return ARROWS[self.way]
+
+    def sent(self, k):
+        """this key from the terminal is the copy of one read here"""
+        now = time.monotonic(); self.copies = [c for c in self.copies if now - c[1] < 1]
+        for i, c in enumerate(self.copies):
+            if c[0] == k: del self.copies[i]; return True
+        return False
+
+PUSHES = Pushes()
 
 def _key():
     """one key from _buf: a byte, or a whole ESC [ ... sequence (arrows, PgUp/PgDn); a lone ESC is Esc"""
@@ -313,23 +431,28 @@ def read_key(wake=False, timeout=None):
     fd = sys.stdin.fileno(); own = _raw is None
     wfd = _wake_fd() if wake else None
     if own: old = termios.tcgetattr(fd); tty.setraw(fd)
-    came = True
+    came = True; woken = False; _reader[0] = threading.get_ident(); end = math.inf if timeout is None else time.monotonic() + timeout
     try:
         while True:
+            _take()
             if _buf:
                 k = _key()
+                if k is not None and PUSHES.sent(k): continue
                 if k is not None and not (k == b"\x1b" and len(_buf) == 0 and select.select([fd], [], [], 0.05)[0]): return k
-                if k == b"\x1b": _buf[:0] = k                                       # more of the sequence came: read it first
-                elif k is not None: return k
-            ready = select.select([fd] + ([wfd] if wfd is not None else []), [], [], 0.05 if _buf else timeout)[0]
+                if k is not None: _buf[:0] = k                                      # more of the sequence came: read it first
+            elif _got: return _got.pop(0)
+            elif woken: return WAKE
+            else:
+                k = PUSHES.due()
+                if k: return k
+            now = time.monotonic(); evs = list(PUSHES.fds.values())
+            nap = 0.05 if _buf else max(0, min(end, PUSHES.next, PUSHES.scan_at if PUSHES.on else math.inf) - now)
+            ready = select.select([fd, *evs] + ([wfd] if wfd is not None else []), [], [], None if nap == math.inf else nap)[0]
             if wfd is not None and wfd in ready:
-                os.read(wfd, 64)
-                if not _buf and fd not in ready: return WAKE
-            if fd not in ready:
+                os.read(wfd, 64); woken = True
+            if not ready:
                 if _buf: k = bytes(_buf); _buf.clear(); return k                      # an unfinished sequence: give it as it is
-                if timeout is not None: came = False; return None
-                continue
-            _buf.extend(os.read(fd, 64))
+                if time.monotonic() >= end: came = False; return None
     finally:
         if came:
             last_key[0] = time.time()

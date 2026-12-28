@@ -26,6 +26,7 @@ TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the pict
 HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an HDMI screen answers, else "0"
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 PICTURE = "/tmp/kiosk_picture"               # MiSTer_kiosk's note: the framebuffer's size in the menu. With it the list may be drawn behind a game
+LOADING = "/tmp/kiosk_loading"              # tells MiSTer_kiosk to show our page while it copies the ROMs, and holds the percentage then
 FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
@@ -37,6 +38,7 @@ QUESTION_TIMEOUT = 20
 SETTLE = 0.12
 SCREEN_TRIES = 20
 SIZE_TIMEOUT = 1
+COPY_TIMEOUT = 30           # seconds without news of the copying
 
 
 def read(path):
@@ -283,6 +285,20 @@ class Menu:
         finally:
             self.screen.close()
 
+    def draw_page_behind(self, game):
+        """Draws the loading page while the game before it is still up. Returns False when it can't."""
+        if not self.behind or not menu_size():
+            return False
+        self.behind = "page"        # no game: the list is drawn over it once one runs
+        try:
+            self.screen.open(layouts.SIZES, self.look.theme.back)
+            self.look.fit()
+            self.loading_page(game, "READING FILES")
+            return True
+        except (ScreenError, OSError) as error:
+            print("Could not draw behind the game: %r" % error, flush=True)
+            return False
+
     def leave_console(self):
         if self.behind:
             self.behind = None
@@ -413,12 +429,11 @@ class Menu:
 
     def start(self, game, attract=False):
         """Starts a game from the list, for a player or for attract mode."""
-        self.look.loading(game.title, "READING FILES", "HOLD START %d S: BACK" % HOLD_START)
-        self.screen.show()
+        self.loading_page(game, "READING FILES")
         self.controls.close()
         if not attract:
             self.camera.start(game)
-        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT, self.show_progress)
+        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT, page=True)
         self.attract.started(core, by_player=not attract)
         if not core:
             self.look.message("COULD NOT START", game.title)
@@ -426,6 +441,10 @@ class Menu:
             time.sleep(3)
             self.controls.open()
             self.browser.draw()
+
+    def loading_page(self, game, step):
+        self.look.loading(game.title, step, "HOLD START %d S: BACK" % HOLD_START)
+        self.screen.show()
 
     def show_progress(self, share):
         if self.look.progress(share):
@@ -441,7 +460,9 @@ class Menu:
         game = self.attract.next_game(self.playing) if self.attract.due() else None
         if game:
             self.camera.finish()
-            self.attract.started(self.load(game, ATTRACT_TIMEOUT))
+            drawn = self.draw_page_behind(game)
+            self.attract.started(self.load(game, ATTRACT_TIMEOUT, page=drawn))
+            self.screen.close()
 
     def is_listed(self, game):
         """False when Install has taken the game out of the list since this program started: the list that runs keeps its games
@@ -477,8 +498,9 @@ class Menu:
             print("Could not look for the ROMs of %s: %r" % (game.path, error), flush=True)
             return True
 
-    def load(self, game, timeout, progress=lambda share: None):
-        """Reads a game's files, then has MiSTer load it. Returns the name of its core, "" when it didn't: without that core MiSTer stays where it is."""
+    def load(self, game, timeout, page=False):
+        """Reads a game's files, then has MiSTer load it. page: the loading page is drawn. Returns the name of its core, "" when it
+        didn't: without that core MiSTer stays where it is."""
         before = core_loaded()
         path = game.path
         if self.copies:
@@ -487,18 +509,25 @@ class Menu:
             except Exception as error:      # whatever is wrong with one game: the others still start
                 print("Could not make %s: %r" % (path, error), flush=True)
                 return ""
-        read_ahead(path, progress)
+        read_ahead(path, self.show_progress if page else lambda share: None)
         if self.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(path)
         elif self.hdmi_too and read(HDMI_SCREEN) == "1":
             with open(TURNED_GAME, "w") as f:
                 f.write(path + ("\n1" if self.screen.clockwise else "\n2"))
+        page = page and bool(menu_size())
+        if page:
+            self.loading_page(game, "LOADING ROMS")
+            with open(LOADING, "w") as f:
+                f.write("hdmi" if self.screen.hdmi else "crt")
         sent = send("load_core " + path)
         deadline = time.monotonic() + (timeout if sent else 0)
         core = ""
         while core in ("", "MENU") or core_loaded() == before:
             if time.monotonic() > deadline:
+                if page and os.path.exists(LOADING):
+                    os.remove(LOADING)
                 return ""
             time.sleep(0.2)
             core = read(CORE_NAME)
@@ -507,7 +536,22 @@ class Menu:
         self.playing = game
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
+        if page:
+            self.follow_copying()
         return core
+
+    def follow_copying(self):
+        """Moves the bar while MiSTer_kiosk copies the ROMs. It takes the file away once the game runs, also when it didn't show the page."""
+        before, deadline = None, 0
+        while os.path.exists(LOADING) and not at_menu():
+            percent = read(LOADING)
+            if percent != before:
+                before, deadline = percent, time.monotonic() + COPY_TIMEOUT
+            elif time.monotonic() > deadline:
+                return
+            if percent.isdigit():
+                self.show_progress(int(percent) / 100)
+            time.sleep(0.1)
 
 
 def read_ahead(path, progress):

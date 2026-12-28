@@ -45,8 +45,9 @@ class Screen:
         self.dirty = []         # what changed: (first column, last column + 1, start, end), the last two in bytes of a column
         self.glyphs = {}
 
-    def open(self, sizes=(CRT_SIZE,), border=0, path="/dev/fb0"):
-        """sizes: what the layouts can draw. border: the color around the picture on HDMI."""
+    def open(self, sizes=(CRT_SIZE,), border=0, path="/dev/fb0", keep=False):
+        """sizes: what the layouts can draw. border: the color around the picture on HDMI. keep: when the picture shown last is still
+        there, it stays instead of going black first."""
         self.close()
         with open(path, "r+b") as f:
             var = fcntl.ioctl(f, FBIOGET_VSCREENINFO, bytes(160))
@@ -67,8 +68,19 @@ class Screen:
             self.top = (height - self.width * repeat) // 2
             self.left = (width - self.height * along) // 2 * 4
             self.map = mmap.mmap(f.fileno(), self.stride * height)
+        if keep and self._still_there():
+            self.dirty = []
+            return
         self.map[:] = self._pixel(border if self.hdmi else 0) * (self.stride * height // 4)
         self.dirty = [(0, self.width, 0, self.line_bytes)]
+
+    def _still_there(self):
+        return all(self.map[place:place + self.line_bytes] == column for x, column in enumerate(self.columns)
+                   for place in (self._line(x) * self.stride + self.left,))
+
+    def _line(self, x):
+        """The first framebuffer line of a column."""
+        return self.top + (self.width - 1 - x if self.clockwise else x) * self.repeat
 
     def close(self):
         if self.map:
@@ -165,8 +177,7 @@ class Screen:
             size = end - start
             for x in range(first, last):
                 pixels = self.columns[x][start:end]
-                line = self.width - 1 - x if self.clockwise else x
-                to = (self.top + line * self.repeat) * self.stride + self.left + start
+                to = self._line(x) * self.stride + self.left + start
                 for place in range(to, to + self.repeat * self.stride, self.stride):
                     self.map[place:place + size] = pixels
         self.dirty.clear()

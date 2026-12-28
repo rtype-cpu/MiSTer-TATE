@@ -353,6 +353,29 @@ class Layout:
         if hint:
             self.screen.center(self.message_y + self.message_height - 6, hint, self.theme.info)
 
+    def loading(self, text, hint):
+        """The page of a game that starts. progress fills its bar."""
+        self.notice(self.message_y, self.message_height + 32, "LOADING", self.message_scale,
+                    self.message_text_y, split_lines(text.upper(), self.line_chars - 2), 12)
+        self.screen.center(self.message_y + self.message_height + 12, hint, self.theme.info)
+        self.filled = 0
+        x, y, width, height = self.gauge
+        self.screen.frame(x - 4, y - 4, width + 8, height + 8, self.theme.info)
+
+    @property
+    def gauge(self):
+        return self.left + 16, self.message_y + self.message_height - 6, self.inner - 32, 6
+
+    def progress(self, share):
+        """Returns True when there is something new to show."""
+        x, y, width, height = self.gauge
+        filled = int(width * share)
+        if filled <= self.filled:
+            return False
+        self.screen.fill(x + self.filled, y, filled - self.filled, height, self.theme.warning)
+        self.filled = filled
+        return True
+
     def question(self, heading, lines):
         self.notice(self.question_y, 40 + 14 * len(lines), heading, 1, 38, lines, 14)
 

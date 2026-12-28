@@ -25,6 +25,8 @@ SETTINGS = "/tmp/kiosk_settings"            # the settings of the list that runs
 TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the picture of the game named in it
 HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an HDMI screen answers, else "0"
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
+PICTURE = "/tmp/kiosk_picture"               # MiSTer_kiosk's note: the framebuffer's size in the menu. With it the list may be drawn behind a game
+FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
 HOLD_START = 5              # seconds: MiSTer_kiosk ends a game once Start was held this long (HOLD_EXIT_MS)
@@ -34,6 +36,7 @@ ATTRACT_TIMEOUT = 20        # nobody waits for these games, and a large one take
 QUESTION_TIMEOUT = 20
 SETTLE = 0.12
 SCREEN_TRIES = 20
+SIZE_TIMEOUT = 1
 
 
 def read(path):
@@ -69,6 +72,13 @@ def core_loaded():
         return os.stat(CORE_NAME).st_mtime_ns
     except OSError:
         return 0
+
+
+def menu_size():
+    """True while the framebuffer has the size of MiSTer's menu, False while a game has another one or MiSTer is setting it. None: this
+    MiSTer_kiosk is from before it told the size, and shows the list only when asked."""
+    note = read(PICTURE).split()[:2]
+    return read(FRAMEBUFFER).split()[2:4] == note if note else None
 
 
 def set_console(request, value):
@@ -226,6 +236,7 @@ class Menu:
         self.playing = games[selected]      # the game on the screen, or the last one that was
         self.back = False                   # a game was up since the list was
         self.current = None                 # what is_listed() read last
+        self.behind = None                  # the game whose place in the list is drawn behind it, for when it is left
         self.attract = Attract(config, games, lambda game: self.is_listed(game) and self.has_roms(game))
         if not at_menu():
             self.attract.go_on()
@@ -237,6 +248,7 @@ class Menu:
                 console_keyboard(unlocked)
                 if unlocked:
                     self.attract.end()
+                    self.leave_console()
                 if at_menu():
                     if os.path.exists(TURNED_GAME):
                         os.remove(TURNED_GAME)
@@ -245,9 +257,36 @@ class Menu:
                         self.visit()
                 else:
                     self.watch_game()
-                time.sleep(0.3)
+                    if not unlocked:
+                        self.draw_behind()
+                time.sleep(0.1 if self.behind else 0.3)
         finally:
+            self.leave_console()
             console_keyboard(True)
+
+    def draw_behind(self):
+        """Draws the list while a game is up. MiSTer_kiosk shows it as soon as the menu is loaded, long before it takes commands again."""
+        if self.behind is self.playing or not menu_size():
+            return
+        try:
+            self.screen.open(layouts.SIZES, self.look.theme.back)
+            self.look.fit()
+            console_mode(KD_GRAPHICS)
+            self.behind = self.playing
+            self.browser.show(self.playing)
+            self.browser.draw()
+            self.browser.settled()
+            self.screen.show()
+        except (ScreenError, OSError) as error:
+            print("Could not draw behind the game: %r" % error, flush=True)
+            self.behind = self.playing      # once is enough: the list is drawn when it is back
+        finally:
+            self.screen.close()
+
+    def leave_console(self):
+        if self.behind:
+            self.behind = None
+            console_mode(KD_TEXT)
 
     def still_here(self):
         """MiSTer's menu is the one of this visit. When it is loaded again or its picture goes out another way, the screen
@@ -346,14 +385,20 @@ class Menu:
     def take_screen(self):
         if not send("kiosk_fb 1"):
             return False
-        time.sleep(0.3)
+        drawn, self.behind = self.behind is not None, None
+        if self.may_change or menu_size() is None:
+            time.sleep(0.3)
+        else:
+            deadline = time.monotonic() + SIZE_TIMEOUT
+            while not menu_size() and time.monotonic() < deadline:
+                time.sleep(0.02)
         try:
             if self.may_change:
                 self.direct = read(DIRECT_VIDEO)
                 if not self.direct:
                     raise ScreenError("MiSTer didn't say how its picture goes out")
                 self.screen.hdmi = self.hdmi and self.direct == "0"
-            self.screen.open(layouts.SIZES, self.look.theme.back)
+            self.screen.open(layouts.SIZES, self.look.theme.back, keep=drawn)
             self.look.fit()
         except (ScreenError, OSError) as error:
             print(error, flush=True)
@@ -368,12 +413,12 @@ class Menu:
 
     def start(self, game, attract=False):
         """Starts a game from the list, for a player or for attract mode."""
-        self.look.message("LOADING", game.title, "HOLD START %d S: BACK" % HOLD_START)
+        self.look.loading(game.title, "HOLD START %d S: BACK" % HOLD_START)
         self.screen.show()
         self.controls.close()
         if not attract:
             self.camera.start(game)
-        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT)
+        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT, self.show_progress)
         self.attract.started(core, by_player=not attract)
         if not core:
             self.look.message("COULD NOT START", game.title)
@@ -381,6 +426,10 @@ class Menu:
             time.sleep(3)
             self.controls.open()
             self.browser.draw()
+
+    def show_progress(self, share):
+        if self.look.progress(share):
+            self.screen.show()
 
     def watch_game(self):
         """A game is on the screen. Attract mode may have the next one start, straight from this one."""
@@ -428,8 +477,8 @@ class Menu:
             print("Could not look for the ROMs of %s: %r" % (game.path, error), flush=True)
             return True
 
-    def load(self, game, timeout):
-        """Has MiSTer load a game. Returns the name of its core, "" when it didn't: without that core MiSTer stays where it is."""
+    def load(self, game, timeout, progress=lambda share: None):
+        """Reads a game's files, then has MiSTer load it. Returns the name of its core, "" when it didn't: without that core MiSTer stays where it is."""
         before = core_loaded()
         path = game.path
         if self.copies:
@@ -438,6 +487,7 @@ class Menu:
             except Exception as error:      # whatever is wrong with one game: the others still start
                 print("Could not make %s: %r" % (path, error), flush=True)
                 return ""
+        read_ahead(path, progress)
         if self.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(path)
@@ -458,6 +508,15 @@ class Menu:
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
         return core
+
+
+def read_ahead(path, progress):
+    try:
+        from preload import preload     # here: it needs the setup script's romfiles, which an older one doesn't have
+    except ImportError as error:
+        print("Can't read games ahead: %r" % error, flush=True)
+    else:
+        preload(path, progress)
 
 
 if __name__ == "__main__":

@@ -316,14 +316,15 @@ def tally(checks):
                 if stock_dead(f, g, p): p = "broken"
                 f = None
             if noadult and g.get("adult"): continue
-            if not on_card(g["mra"]) and not (f and gfix and f["type"] in ("replace_file", "derive_patch")): continue     # the MRA isn't on this MiSTer: not in the menu, as Install
+            if not on_card(g["mra"]) and not (f and gfix and f["type"] in ("replace_file", "derive_patch") and fix_made(f, g)): continue     # the MRA isn't on this MiSTer: not in the menu, as Install
             if f and not gfix and (f["type"] == "derive_patch" or f["type"] == "replace_file" and g["mra"].startswith("@own/")): continue     # the fix is the only file
             if f and f["type"] == "derive_patch" and not derive_zip(f): continue     # made from the user's own ROM: not without it, as Install
             if f and f["type"] != "nvram" and not (gfix and (mod or not (f.get("to_rbf") or "").startswith("RT-"))) and stock_dead(f, g, p): p = "broken"
             if f and p in OK and memo(("rom", "upside", f["id"], gfix), lambda: V.gfix_upside(f, V.src_path(g["mra"])) and (not gfix or V.gfix_state(f)[0] not in ("needed", "unknown"))): p = "nofix"
             if p in ("parked", "horizontal", "one-way"): continue
             rbf = g.get("rbf") or g["core"]
-            if p in OK and (g.get("need_zip") or (not g.get("modcore") and (rbf.startswith("RT-") or rbf == "jtslap"))): p = "other"    # no such official core
+            if p in OK and (g.get("need_zip") and rom_missing(g, zips=V.romfiles.AWAY) or (not g.get("modcore") and (rbf.startswith("RT-") or rbf == "jtslap"))): p = "other"    # no such official core
+            if p in OK and memo(("rom", "core", g["mra"], p, mod, g.get("rbf")), lambda: V.no_core(g, p, cores())): p = "other"
             if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None):      # Only games with ROMs: Other / Missing ROMs, as Install
                 miss[menu].append(os.path.basename(g["mra"])[:-4])
                 if not no_roms(): p = "other"
@@ -348,6 +349,14 @@ def tally(checks):
     _cache[key] = out
     if roms: _cache[("missing",) + key[1:-3]] = miss; V.save_romcache()
     return out
+
+def fix_made(f, g):
+    """this game fix gives an MRA of its own on this MiSTer"""
+    return memo(("rom", "made", f["id"], g.get("modcore")), lambda: V.gfix_state(f, True, V.gfix_core(f, g))[0] in ("needed", "unknown"))
+
+def cores():
+    """the cores in _Arcade/cores that Install judges the games by: without the modified ones it put there"""
+    return memo(("rom", "cores"), lambda: V.core_files({os.path.basename(p).lower() for p in V.record("rbfs")}))
 
 def counted(checks):
     """the menus whose numbers count here: the selected ones, both when none is"""
@@ -377,7 +386,7 @@ def scanned(checks):
 def scan_roms(scr, checks, fresh=False):
     """check every game's ROM zips now (read-only: the MRAs and the zips they name); fresh = Scan now: look again"""
     if fresh:
-        V.forget_away()
+        V.forget_away(); V.look_again()
         for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-3]]: del _cache[k]     # k[-3]: the romcheck flag (k[-1] is noalt)
     global _progress
     if scanned(checks) is None:
@@ -411,15 +420,15 @@ def derive_zip(f):
     z = (f.get("derive") or {}).get("zip") or ""
     return bool(z) and any(os.path.isfile(os.path.join(r, z)) for r in V.romdirs())      # SD, USB or network share
 
-def rom_missing(g, fix=None):
+def rom_missing(g, fix=None, zips=()):
     """Only games with ROMs: the game's MRA (a corrected copy's, for a replace_file game fix) loads something that isn't on this
     MiSTer (vm.rom_problem, as Install checks it). Kept for the session (a recount looks up
-    ~28,000 files on the card, 2-11 s); Install, Remove and Scan now forget it"""
-    ck = ("rom", g["mra"], id(fix) if fix and fix["type"] == "replace_file" else 0)
+    ~28,000 files on the card, 2-11 s); Install, Remove and Scan now forget it. zips: more folders with zips"""
+    ck = ("rom", g["mra"], id(fix) if fix and fix["type"] == "replace_file" else 0, bool(zips))
     if ck in _cache: return _cache[ck]
     src = V.gfix_state(fix, True, V.gfix_core(fix, g))[2] if fix and fix["type"] == "replace_file" else None
     src = src or V.src_path(g["mra"])
-    _cache[ck] = r = bool(src and os.path.isfile(src) and V.rom_problem(src))
+    _cache[ck] = r = bool(src and V.is_file(src) and V.rom_problem(src, zips))
     return r
 
 def no_roms():
@@ -542,7 +551,13 @@ def warm_up(checks):
     A background thread; anything it hasn't finished is simply worked out when asked (same result, nothing shared is changed half-way)"""
     if os.environ.get("VM_NOWARM"): return       # lag tests: compare with no start-up work
     c = dict(checks)
-    jobs = [lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time
+    def files():
+        """the start took the files it knows as unchanged (vm.look_once): those that aren't are counted again"""
+        if not V.look_changed(): return
+        for k in [k for k in _cache if k[0] in ("tally", "missing", "rom")]: _cache.pop(k, None)
+        tally(c)
+        import fbmenu as F; F.wake()
+    jobs = [files, lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time
             lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
             lambda: modcore_table(c), lambda: fb_table(c),
             lambda: memo(("help", "gamefixes", bool(c["gamefixes"])), lambda: gamefix_help(bool(c["gamefixes"]))),
@@ -562,9 +577,10 @@ def recount():
     """forget every count: the game list changed (new games learned at Install, new game data)"""
     V._games = None; V._flipinfo = None
     for k in [k for k in _cache if k[0] in ("tally", "rows", "missing", "help", "rom")]: del _cache[k]
-    _cache.pop("oncard", None)
+    _cache.pop("oncard", None); V.look_again()
 
 def forget_help():
+    V.look_again()
     for k in [k for k in _cache if k[0] in ("help", "rom")]: del _cache[k]
 
 def core_name(k): return (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "").replace("DataEast", "")[:18]      # RT-<core>: all ours
@@ -2298,6 +2314,7 @@ def main():
     def stop(sig, frame): stopped.append(sig); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, stop)
     s = V.settings(); scr = open_screen(s["menu_rot"]); dropped = False
+    V.look_once(not isinstance(scr, Plain) and not os.environ.get("VM_NOWARM"))      # warm_up asks for what this takes for granted
     try:
         found = [("Settings", ROT_NAME.get(s["menu_rot"], "CW"), None)]
         tick = lambda n=0: loading(scr, found, n)
@@ -2316,7 +2333,7 @@ def main():
         found.append(("Installed", " + ".join(m.upper() for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]) or "none yet", None)); tick()
         tally(checks)
         cnt = lambda: tally(checks); at, btn = "rotate", 0     # the line with the cursor, None on the buttons. The Screen line starts highlighted
-        vm("started")       # the menu came up: a script update needs no rollback
+        V.started()       # the menu came up: a script update needs no rollback
         warm = [not isinstance(scr, Plain)]
         if not warm[0]: check_later(st)
         flush_keys()

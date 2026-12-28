@@ -619,11 +619,11 @@ def load_manifest():
 
 _RECORD = [None, {}]        # the state of the record's files, and the small parts of it as read then
 def record(part):
-    """a small part of the record ("arcade", "dirs", "newgames"), to look at: the setup asks for them on every page, and the whole
+    """a small part of the record ("arcade", "dirs", "newgames", "rbfs"), to look at: the setup asks for them on every page, and the whole
     record is several MB. It is read again when its files have changed; what this gives is a copy"""
     now = [file_state(f) for f in (MAN, MAN + ".bak", JOURNAL)]
     if now[0] is None or now != _RECORD[0]:
-        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames")}
+        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames", "rbfs")}
     return copy.deepcopy(_RECORD[1][part])
 
 def file_state(p):
@@ -1187,13 +1187,15 @@ def _romcache():
         if _rc.get("v") != RC_FORMAT: _rc.update(v=RC_FORMAT, mras={})
     return _rc
 
-def _stamp(p):
+def _stamp(p, known=None):
+    """a file's size and date. known: the one in the cache, good enough while look_once is on (look_changed asks later)"""
+    if known and _LOOK["on"] and not _LOOK.get("asked"): _LOOK["kept"][p] = known[0]; return known[0]
     st = os.stat(p); return f"{st.st_size}:{int(st.st_mtime)}"
 
 def _zip_list(p):
     """(crcs, lower-case names) of a zip's entries as sets, or None if unreadable; cached by size + mtime"""
     global _rc_dirty
-    key = _stamp(p); c = _romcache()["zips"].get(p)
+    c = _romcache()["zips"].get(p); key = _stamp(p, c)
     if not c or c[0] != key: _romcache()["zips"][p] = c = [key, *(romfiles.zip_list(p) or (None, None))]; _rc_dirty = True; _zsets.pop(p, None)
     if c[1] is None: return None
     if p not in _zsets: _zsets[p] = (set(c[1]), set(c[2]))
@@ -1202,7 +1204,7 @@ def _zip_list(p):
 def _mra_needs(src):
     """romfiles.needs of an MRA file, cached by size + mtime"""
     global _rc_dirty
-    key = _stamp(src); c = _romcache()["mras"].get(src)
+    c = _romcache()["mras"].get(src); key = _stamp(src, c)
     if c and c[0] == key: return c[1]
     try:
         with open(src, "rb") as f: need = romfiles.needs(f.read())
@@ -1222,11 +1224,11 @@ def rom_problem(src, extra=()):
     """romfiles.problem of an MRA file; extra: more folders with zips. None as well when what is missing here was in the zips of a
     drive or share that isn't there now (forget_away ends that)"""
     need = _mra_needs(src); dirs = romdirs() + [os.path.dirname(src)] + [x for x in extra if x not in romdirs()]
-    why = romfiles.problem(need, dirs, _zip_list); AWAY_KEPT.discard(src)
+    why = romfiles.problem(need, dirs, _zip_list, is_file); AWAY_KEPT.discard(src)
     if not why: return None
     zips = _romcache()["zips"]; away = [d for d in romfiles.AWAY if d not in romdirs()]
     seen = lambda p: os.path.dirname(p) in away and bool(p in zips and zips[p][1] is not None)
-    if romfiles.problem(need, dirs + away, lambda p: (set(zips[p][1]), set(zips[p][2])) if seen(p) else _zip_list(p), lambda p: seen(p) or os.path.isfile(p)): return why
+    if romfiles.problem(need, dirs + away, lambda p: (set(zips[p][1]), set(zips[p][2])) if seen(p) else _zip_list(p), lambda p: seen(p) or is_file(p)): return why
     AWAY_KEPT.add(src); return None
 
 def forget_away():
@@ -1256,6 +1258,15 @@ def have_core(rbf, files):
     """would the MiSTer find a core for this <rbf>? Its own rule: <rbf> or Arcade-<rbf>, then . or _, case ignored"""
     if not rbf or files is None: return True
     return rbf.lower() in _core_heads(files)
+
+def no_core(g, fix, files):
+    """Install finds no core for this game's entry (it goes to Other). files: core_files(), without the ones Install put there.
+    The game data's name for the core comes first, so few MRAs are read"""
+    if (g.get("modcore") and g["modcore"].lower().startswith(((g.get("rbf") or g["core"]).lower() + "_",))) or have_core(g.get("rbf") or g["core"], files): return False
+    src = src_path(g["mra"]); root = author_root(g["mra"])
+    if not src or root and author_core(root.split("/")[1], mra_tag(read_text(src), "rbf") or g["core"]): return False
+    rbf = entry_rbf(g, src, fix).lower()
+    return not have_core(rbf, files) and not (g.get("modcore") and g["modcore"].lower().startswith((rbf + "_", rbf + ".")))
 
 _HEADS = [None, None]
 def _core_heads(files):
@@ -1724,13 +1735,42 @@ def made_mra(name):
     except (OSError, ValueError, TypeError, AttributeError): return None
     return out
 
+_LOOK = {"on": False, "dirs": {}, "kept": {}}
+def look_once(on=True):
+    """the setup counts games: each folder is listed once instead of asking the card for every game and zip (a lookup in a folder of
+    thousands of files is slow there), and a file listed in the caches counts as unchanged until look_changed has asked"""
+    _LOOK.update(on=on, dirs={}, kept={})
+
+def look_again():
+    """an Install, Remove or Scan now: the folders are listed again. The files changed since are found by their size and date"""
+    _LOOK["dirs"].clear(); _LOOK["kept"].clear(); _LOOK["asked"] = True
+
+def is_file(p):
+    if not _LOOK["on"]: return os.path.isfile(p)
+    d, b = os.path.split(p); s = _LOOK["dirs"].get(d)
+    if s is None:
+        try: s = {x.lower() for x in os.listdir(d)}
+        except OSError: s = set()
+        _LOOK["dirs"][d] = s
+    return b.lower() in s
+
+def look_changed():
+    """the files look_once took as unchanged that aren't: they are read again when next asked for. How many"""
+    n = 0
+    for p, key in list(_LOOK["kept"].items()):
+        if YIELD: YIELD()
+        try: now = _stamp(p)
+        except OSError: now = ""
+        if now != key: n += 1; _LOOK["kept"].pop(p, None); [_romcache()[k].pop(p, None) for k in ("mras", "zips")]
+    return n
+
 def src_path(rel):
     """the game's MRA where it is now: in _Arcade, or in the hidden folder; one of ours: shipped, or made here"""
     if rel.startswith("@own/"):
         p = os.path.join(OWN, rel[5:]); return p if os.path.isfile(p) else made_mra(rel[5:])
     for base in (ARC,) if author_root(rel) else (ARC, HID):
         p = os.path.join(base, rel)
-        if os.path.isfile(p): return p
+        if is_file(p): return p
     return None
 
 def gen_setname(g, menu):

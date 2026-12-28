@@ -3213,7 +3213,7 @@ def revert():
 DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
 AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
-    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 168, 168, 111, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
+    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 173, 173, 114, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
     ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),

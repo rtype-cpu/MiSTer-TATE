@@ -1369,11 +1369,12 @@ def undo_name(u):
 
 def before_install(st):
     """what is installed now, for Undo last install: the settings the setup installed it with. "open" until the Install that follows
-    has finished, so the tries after one that stopped partway keep what was there before the first"""
+    has finished, so the tries after one that stopped partway keep what was there before the first. None when settings.json doesn't know"""
     s = V.settings(); sm = st["state"]["menus"]; old = undoable()
     if old and old.get("open"): return old
     u = {"open": True, "ticks": {}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours"), "authors_offered": s.get("authors_offered", [])}
     if any(sm[m]["installed"] for m in sm):
+        if not s["ticks"]: return None
         u.update({k: s[k] for k in ("ticks", "organize", "names", "before_only") if k in s})
         u["menu_rot"] = st["state"].get("arcade_menu") or next(m for m in ("cw", "ccw") if sm[m]["installed"])
     return u
@@ -1439,7 +1440,7 @@ def do_install(scr, checks, st):
             if "before_only" in st: s["before_only"] = st["before_only"]
             if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **shown_games(checks)}
             else: s.pop("tally_at_install", None)
-            s["undo"] = {k: v for k, v in undo_new.items() if k != "open"}
+            if undo_new: s["undo"] = {k: v for k, v in undo_new.items() if k != "open"}
             save_settings(scr, s); _cache.pop("at_install", None)
             held = st["arcade_auto"] and not checks["arcade"] and not st["cant"]
             rows = install_rows(checks, report, kept_report("Install", report), held); st["arcade_auto"] = False

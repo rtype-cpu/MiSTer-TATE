@@ -770,8 +770,8 @@ def describe(key, st, checks, cnt):
     if key == "gamefixes": on = bool(checks["gamefixes"]); return memo(("help", "gamefixes", on), lambda: gamefix_help(on))
     if key == "onemap":
         names = memo(("help", "onemap"), V.map_names)
-        return ("- all games use the button map\n  made in MiSTer's main menu\n- maps of single games are set\n  aside, back when it is off\n"
-                f"- games with their own map: {len(names) or 'none'}" + "".join(("\f" if i % 6 == 0 else "\n") + "- " + n for i, n in enumerate(names)))
+        return ("- all games use the button\n  map of MiSTer's main menu\n- maps of single games are\n  set aside until it is off\n"
+                f"- games with own maps: {len(names) or 'none'}" + "".join(("\f" if i % 6 == 0 else "\n") + "- " + n for i, n in enumerate(names)))
     if key == "fbflips":
         tot, ncores, table = fb_table(checks)
         return ("- for boards with no flip\n- 1 frame (1/60 s) late\n"

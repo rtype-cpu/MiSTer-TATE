@@ -188,6 +188,12 @@ list. Both can be changed under *Options*, *Games*.
 the main button on A, and none for Pause, Service, Test, cheats and save states. A button map saved for a game still
 comes first. It can be turned off.
 
+*One button layout*, on the same page, is off by default. With it on, Install sets the button maps saved for single games
+aside, and all games in these menus use the button map made in MiSTer's normal main menu. Turn it off and press Install, or use
+*Remove*, and the saved maps are back as they were.
+
+*Undo last install*, under *Options*, goes back to the selections of the Install before the last one.
+
 ### Tested on a real cabinet
 
 The entries of both menus were loaded on a MiSTer driving a 15 kHz CRT, and a webcam photographed the screen:

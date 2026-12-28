@@ -18,7 +18,7 @@ Menu
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
-                          Fix game buttons (all below)
+                          Fix game buttons, One button layout (all below)
     Extra core authors    arcade cores outside the official list (below)
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
                           download that was cut off goes on from there), Auto-update at start (saved at once),
@@ -28,7 +28,10 @@ Menu
                           decade, maker, genre, core, players, fix), New games folder
       Both CW and CCW     adds the menu for the other direction too
       Super Attract Mode  SAM plays only the TATE games
-  Install                 asks first, then applies the selections (they are saved only here)
+    Undo last install     there after an Install: installs with the selections of the one before. After a first Install it
+                          removes what that added
+  Install                 asks first, then applies the selections (they are saved only here). B cancels it while it still
+                          prepares and nothing has changed: the page says "B cancel" as long as it works
   Remove                  takes out what Install added
   Exit                    leaves at once without installing; changes not installed are dropped
 The button at the end of a line says what it is set to (ON, OFF) or what A does there. The menu is drawn in one of
@@ -155,10 +158,18 @@ Fix game buttons (selected unless turned off)
     a game button that had none = a free one; turning left and right = L and R
   These are the buttons set up in the MiSTer's own main menu (Define joystick buttons), so they follow that setup on any pad
   or panel. An input that was in the way moves to a free button. Pause and the others can still be set by hand: Define
-  joystick buttons in the game's own menu. A button map saved for a game is never read or changed, and still comes first.
+  joystick buttons in the game's own menu. A button map saved for a game is never read or changed, and still comes first,
+  unless One button layout is on.
   A game shown by a link to the official MRA gets a copy with the same name instead when its list changes; the official MRA
   stays as it is. Combat Hawk, Gun.Smoke, Turbo, Turbo Tag, Tutankham and Tank Cocktail keep their own layout
   (groups.json, "layout"); only Coin, Start, Pause and the like are changed there. Games whose inputs aren't known stay as they are.
+
+One button layout (off unless turned on)
+  All games in the menus use the main button map (Define joystick buttons in MiSTer's normal main menu). Install moves the button
+  maps saved for single games from config/inputs to config/inputs/rt-tate_set_aside, unopened. Turned off, or with Remove, the
+  maps go back where they were. A map saved for the same game since then stays, and the older one is kept in
+  rt-tate_set_aside/older. Maps of other games, autofire settings and the maps of a controller without a main map aren't touched.
+  The help pages name the games that have a map of their own.
 
 Game fixes
   Fixes for games that don't load or run right with their MiSTer files (not flips), from

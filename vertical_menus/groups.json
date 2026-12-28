@@ -1314,7 +1314,9 @@
 "progolfa": "progolf",
 "fgoala": "fgoal",
 "pinboa": "pinbo",
-"pinbos": "pinbo"
+"pinbos": "pinbo",
+"futflasha": "futflash",
+"laserbasa": "laserbas"
 },
 "system": {
 "005": "Other boards",
@@ -3567,7 +3569,11 @@
 "pinbo": "Jaleco boards",
 "pinboa": "Jaleco boards",
 "pinbos": "Jaleco boards",
-"lasso": "Other boards"
+"lasso": "Other boards",
+"futflash": "Other boards",
+"futflasha": "Other boards",
+"laserbas": "Other boards",
+"laserbasa": "Other boards"
 },
 "layout": {
 "combh": "left, centre and right shot",

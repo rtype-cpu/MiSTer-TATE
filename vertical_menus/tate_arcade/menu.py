@@ -413,7 +413,7 @@ class Menu:
 
     def start(self, game, attract=False):
         """Starts a game from the list, for a player or for attract mode."""
-        self.look.loading(game.title, "HOLD START %d S: BACK" % HOLD_START)
+        self.look.loading(game.title, "READING FILES", "HOLD START %d S: BACK" % HOLD_START)
         self.screen.show()
         self.controls.close()
         if not attract:

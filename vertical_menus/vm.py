@@ -40,7 +40,7 @@ It never edits files that update_all / downloader own (it only moves them when h
 touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before changing it.
 Set VM_ROOT to test against another folder than /media/fat.
 """
-import csv, errno, functools, hashlib, json, os, re, shutil, sys, time
+import copy, csv, errno, functools, hashlib, json, os, re, shutil, sys, time
 import arcade, mracopy, romfiles
 from mracopy import mra_tag, nocom, sub1
 
@@ -603,6 +603,21 @@ def load_manifest():
     if lost: recover(m)
     return m
 
+_RECORD = [None, {}]        # the state of the record's files, and the small parts of it as read then
+def record(part):
+    """a small part of the record ("arcade", "dirs", "newgames"), to look at: the setup asks for them on every page, and the whole
+    record is several MB. It is read again when its files have changed; what this gives is a copy"""
+    now = [file_state(f) for f in (MAN, MAN + ".bak", JOURNAL)]
+    if now[0] is None or now != _RECORD[0]:
+        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames")}
+    return copy.deepcopy(_RECORD[1][part])
+
+def file_state(p):
+    """changes when the file is written or replaced (None: not there)"""
+    try: x = os.stat(p)
+    except OSError: return None
+    return x.st_ino, x.st_size, x.st_mtime_ns
+
 def journal_merge(m):
     """the entries an Install stopped part way made after its last save: ours, so into the record (those still on the card)"""
     n = 0
@@ -753,7 +768,7 @@ def save_manifest(m, sync=False):
         f.write(json.dumps(out, separators=(",", ":")))       # compact, one write: saved several times per Install
         if sync: f.flush(); os.fsync(f.fileno())
     if os.path.exists(MAN): os.replace(MAN, MAN + ".bak")       # the save before, in case this one is cut off or damaged
-    os.replace(tmp, MAN)
+    os.replace(tmp, MAN); _RECORD[0] = None
     journal_close()
     try: os.remove(JOURNAL)          # everything made so far is in the record now
     except OSError: pass
@@ -2642,7 +2657,7 @@ def org_groups():
 
 def new_since_install():
     """{menu: [names]} in the New games folders the last Install filled"""
-    return {k: v for k, v in load_manifest().get("newgames", {}).items() if v}
+    return {k: v for k, v in record("newgames").items() if v}
 
 def organize(m, menu, d, entries):
     """sub-folders by year, maker, ... that link to the menu's own entries (no extra MRA copies)"""
@@ -3170,9 +3185,14 @@ def dl_inis():
 
 def authors_where():
     """{db_id: the downloader .ini (name) that sets the author up outside this script}, for those that are"""
+    inis = [p for p in dl_inis() if not os.path.basename(p).lower().startswith(AUTH_PRE)]; now = [(p, file_state(p)) for p in inis]
+    if now != _AUTHORS[0]: _AUTHORS[:] = now, authors_in(inis)
+    return dict(_AUTHORS[1])
+
+_AUTHORS = [None, {}]       # the state of those files, and what was found in them: the setup asks on every page
+def authors_in(inis):
     found = {}
-    for p in dl_inis():
-        if os.path.basename(p).lower().startswith(AUTH_PRE): continue
+    for p in inis:
         try: text = open(p, encoding="utf-8", errors="replace").read()
         except OSError: continue
         keys = {x.strip().lower() for x in re.findall(r"(?m)^\s*\[([^\]]+)\]", text)}
@@ -3421,7 +3441,7 @@ def arcade_auto(t=None, m=None):
     HDMI screen the scaler's. The list for a CRT shows on both, one for HDMI not on the CRT. MiSTer_kiosk tells whether an HDMI
     screen answers, and then the games stay unrotated there: a CRT never gets what the scaler turns. When it was on for a CRT before
     there was this choice, or for HDMI, only a pick of Auto by hand counts: the tick is None then"""
-    t = settings()["ticks"] if t is None else t; v = arcade_setup(); was = (load_manifest() if m is None else m).get("arcade") or {}
+    t = settings()["ticks"] if t is None else t; v = arcade_setup(); was = record("arcade") if m is None else m.get("arcade") or {}
     return v is not None and t.get("arcade_hdmi") is None and ("arcade_hdmi" in t or was.get("auto", not was.get("on"))) and not (arcade_direct() or ini_int(v.get("vga_scaler")) or crt_named(v) or arcade_hdmi(t, m))
 
 def arcade_direct():
@@ -3442,7 +3462,7 @@ def arcade_hdmi(t=None, m=None):
     t = settings()["ticks"] if t is None else t
     if arcade_direct(): return False        # drawn as on a CRT: the picture has the same size
     if "arcade_hdmi" in t: return bool(t["arcade_hdmi"])
-    a = (load_manifest() if m is None else m).get("arcade") or {}
+    a = record("arcade") if m is None else m.get("arcade") or {}
     return bool(a.get("hdmi")) and arcade_hdmi_ini(True) if a.get("on") else arcade_hdmi_ini() and not t.get("scaler")
 
 def arcade_picture(v, hdmi=False):
@@ -4179,7 +4199,7 @@ def check_update(timeout=20, connect=10):
                                                  for k in ("script", "data", "cores")},
             "script": sc, "data": da and not blocked, "data_blocked": blocked,
             "cores": vkey(up["cores"]["version"]) > vkey(have["cores"]),
-            "arcade": arcade_newer(up) and bool(load_manifest().get("arcade", {}).get("on"))}
+            "arcade": arcade_newer(up) and bool(record("arcade").get("on"))}
 
 def download(part, dst, what=None, inside=False):
     """one part's zip into dst, checked against its sha256 (ValueError: damaged). The bar follows the file's size as it

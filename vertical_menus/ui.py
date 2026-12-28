@@ -903,7 +903,7 @@ def init_checks(st):
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "names": dict(s.get("names") or V.DIRS),
-              "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_only": s.get("arcade_only", False), "arcade_pics": V.arcade_pics_on(), "arcade_hdmi": V.arcade_hdmi(), "hdmi_ini": V.arcade_hdmi_ini(kept=V.arcade_on_hdmi(V.load_manifest())), "open_screen": V.arcade_auto({"arcade_hdmi": None}),
+              "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_only": s.get("arcade_only", False), "arcade_pics": V.arcade_pics_on(), "arcade_hdmi": V.arcade_hdmi(), "hdmi_ini": V.arcade_hdmi_ini(kept=V.arcade_on_hdmi({"arcade": V.record("arcade")})), "open_screen": V.arcade_auto({"arcade_hdmi": None}),
               "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), "arcade_hold": V.arcade_hold(), **{k: V.arcade_pick(k) for k in A.PICKS}, **{k: V.arcade_attract(k) for k in A.ATTRACT}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     checks["hand_type"] = V.settings()["ticks"].get("arcade_hdmi") is not None or checks["open_screen"] and not V.arcade_auto()      # on for a CRT since before there was Auto: as picked
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
@@ -1325,7 +1325,7 @@ def do_install(scr, checks, st):
         out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
         ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
-        now_on = bool(ok and V.load_manifest().get("arcade", {}).get("on")); again_on = now_on or bool(ok and st["state"].get("arcade") and A.running())
+        now_on = bool(ok and V.record("arcade").get("on")); again_on = now_on or bool(ok and st["state"].get("arcade") and A.running())
         newdata = version is not None      # data_first: this menu still holds the old groups and fixes
         recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
         if ok:
@@ -1793,7 +1793,7 @@ def set_name(scr, checks, menu, raw):
     if not n.startswith("_"): n = "_" + n
     other = checks["names"]["ccw" if menu == "cw" else "cw"]
     bad = "Type a name first." if len(n) < 2 else V.name_problem(menu, n, other)
-    ours = {x.lower() for x in (V.DIRS[menu], checks["names"][menu], V.load_manifest().get("dirs", {}).get(menu)) if x}
+    ours = {x.lower() for x in (V.DIRS[menu], checks["names"][menu], V.record("dirs").get(menu)) if x}
     if not bad and os.path.isdir(os.path.join(V.ROOT, n)) and n.lower() not in ours:     # the card ignores capitals: "_[ Tate CW ]" is this menu's own folder
         bad = f"{n} is already a folder on this MiSTer. Pick another name."
     if bad: trouble(scr, "Folder name", [bad], ["- nothing", "- the old name stays"], ["- pick another name"]); return False

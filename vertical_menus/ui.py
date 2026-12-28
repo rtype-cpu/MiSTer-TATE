@@ -2323,13 +2323,14 @@ def loading(scr, found, n):
 def main():
     one_copy()
     stopped = []
-    def stop(sig, frame): stopped.append(sig); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
+    def stop(sig, frame): stopped.append(sig); V.stopped(); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, stop)
     s = V.settings(); scr = open_screen(s["menu_rot"]); dropped = False
     V.look_once(not isinstance(scr, Plain) and not os.environ.get("VM_NOWARM"))      # warm_up asks for what this takes for granted
     try:
         found = [("Settings", ROT_NAME.get(s["menu_rot"], "CW"), None)]
         tick = lambda n=0: loading(scr, found, n)
+        V.stopped(back=True)
         tick(); found.append(("Update check", *auto_update(scr, tick)))      # restarts the menu when it updated something
         rec = update_record(); tick()
         st = {"rot": s["menu_rot"]}; load_state(st, start=True)

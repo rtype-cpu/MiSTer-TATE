@@ -567,7 +567,7 @@ def finish_pending(m, menu=None):
     return len(left)
 
 # what each part of the record is: a dict of anything, of lists, of text; or a list
-_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam")
+_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam", "made_by")
 _MAN_LISTS = ("later", "ini", "src", "missing", "nocore", "corewant", "modused", "linkused", "nvshared", "seen_mras", "newgames")
 _MAN_NEED = ("ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata", "files", "links", "corelinks", "cfgs")
 def man_bad(m):
@@ -3833,6 +3833,13 @@ def first_learn():
     if not learned_ok(): write_learned([])      # nothing learned: an empty one, so a lost one shows
     save_seen(every)
 
+def made_newer(m):
+    """what is installed was made with a newer script or newer game data than this one: says which. None when it wasn't"""
+    if not any(installed(m, x) for x in DIRS): return None
+    have = versions(); made = m.get("made_by") or {}
+    return next((f"{what} {made[k]} made this install, and this is the older {have[k]}" for k, what in (("script", "Script"), ("data", "Game data"))
+                 if have[k] and vkey(made.get(k)) > vkey(have[k])), None)
+
 def install_checks(t):
     """before Install changes anything: the things it can't work without, each with what to do"""
     if games_damaged():
@@ -3840,6 +3847,8 @@ def install_checks(t):
                          "Use Check for updates to download it again.")
     if (t.get("cw") or t.get("ccw")) and not os.path.isdir(os.path.join(ARC, "cores")):
         raise SystemExit("No cores found in _Arcade/cores. Nothing was changed. Run update_all first, then Install.")
+    newer = made_newer(load_manifest())
+    if newer: raise SystemExit(f"{newer}. Nothing was changed. Use Check for updates, then Install again.")
     for d in (HERE, ROOT):
         p = os.path.join(d, ".vm-write-test")
         try: put(p, b"x"); os.remove(p)
@@ -3946,6 +3955,7 @@ def apply(jobs=True):
     PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
+    m["made_by"] = {k: v for k, v in versions().items() if k in ("script", "data")}
     save_manifest(m)
     save_mra_cache()
     PROG.tick(PROG.tail // 3); PROG.item("seen"); PROG.step("Saving the game list")

@@ -522,12 +522,10 @@ class Menu:
             with open(TURNED_GAME, "w") as f:
                 f.write(path + ("\n1" if self.screen.clockwise else "\n2"))
         page = page and bool(menu_size())
-        if page:
-            self.loading_page(game, "LOADING ROMS")
         if read(PICTURE):
             with open(LOADING, "w") as f:
                 f.write("none" if not page else ("hdmi" if self.screen.hdmi else "crt") + (" large" if large else ""))
-        core = self.wait_for_core(before, timeout, page and (2 if sent_apart(path) else 1)) if send("load_core " + path) else ""
+        core = self.wait_for_core(before, timeout, game if page else None, 2 if sent_apart(path) else 1) if send("load_core " + path) else ""
         if not core:
             if os.path.exists(LOADING):
                 os.remove(LOADING)
@@ -539,10 +537,11 @@ class Menu:
             f.write(game.path)
         return core
 
-    def wait_for_core(self, before, timeout, steps):
+    def wait_for_core(self, before, timeout, game, steps):
         """Returns the name of the core once the game runs, "" when it doesn't come. MiSTer names the core only after it has copied the
         ROMs, which can take much longer than the timeout. MiSTer_kiosk tells how far it is, and takes the file away once the
-        game runs. steps: how many of its two numbers the bar shows, 0 without a bar."""
+        game runs. game: whose LOADING ROMS is drawn, None for no page. That waits for MiSTer_kiosk's first news: by then the menu is
+        off the screen, and it comes back with the new page. steps: how many of the two numbers the bar shows."""
         news, deadline, copied = None, time.monotonic() + timeout, None
         while True:
             coming = os.path.exists(LOADING)
@@ -551,8 +550,10 @@ class Menu:
                 return core
             done = read(LOADING).split()
             if len(done) == 2 and done[0].isdigit() and done != news:
+                if game and not news:
+                    self.loading_page(game, "LOADING ROMS")
                 news, deadline = done, time.monotonic() + COPY_TIMEOUT
-                if steps:
+                if game:
                     share = sum(map(int, done[:steps])) / (100 * steps)
                     self.show_progress(COPIED * share)
                     if share >= 0.99 and not copied:
@@ -561,7 +562,7 @@ class Menu:
                 self.show_progress(1 - (1 - COPIED) * math.exp((copied - time.monotonic()) / START_PACE))
             if time.monotonic() > deadline:
                 return ""
-            time.sleep(0.1)
+            time.sleep(0.1 if news else 0.02)
 
 
 def sent_apart(path):

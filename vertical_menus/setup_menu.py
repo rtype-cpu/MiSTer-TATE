@@ -318,14 +318,15 @@ def tally(checks, again=False):
     mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = V.scaler_on(checks), bool(checks["noadult"])
     roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = hides_alts(checks)      # as vm.apply
     key = ("tally", mod, mras, gfix, sc, noadult, roms, no50, noalt)
-    if key in _cache and not again: return _cache[key]
-    keep = {m: alt_keep(tally(dict(checks, noalt=False, no50=False))[m]["sets"]) for m in ("cw", "ccw")} if noalt else None
+    got = _cache.get(key); since = _forgot[0]
+    if got is not None and not again: return got
+    kept = {m: alt_keep(tally(dict(checks, noalt=False, no50=False))[m]["sets"]) for m in ("cw", "ccw")} if noalt else None
     ship, waiting = fix_entries(); out = {}; rs = _cache.get(("rows", mod, mras)); miss = {"cw": [], "ccw": []}
-    if rs is None: rs = _cache[("rows", mod, mras)] = V.rows(mod, mras=mras, pack=True)
+    if rs is None: rs = keep(("rows", mod, mras), V.rows(mod, mras=mras, pack=True), since)
     prog = _progress if roms and not noalt else None; step = max(1, len(rs) // 25); n = 0     # the scan's bar: every ~4 %
     for menu in ("cw", "ccw"):
         c = {"main": 0, "alts": 0, "scaler": 0, "adult": 0, "other": 0, "modcores": 0, "fbflips": 0, "mras": 0, "gamefixes": 0, "rt": 0, "gfile": 0,
-             "hz50": 0, "hz50names": [], "sets": [], "altfall": keep[menu][1] if keep else 0, "althid": 0}; shown = []
+             "hz50": 0, "hz50names": [], "sets": [], "altfall": kept[menu][1] if kept else 0, "althid": 0}; shown = []
         for g in rs:
             ui_yield()
             if prog and n % step == 0: prog(n // 2, len(rs))      # both menus: games checked (the second pass reads the cache)
@@ -352,7 +353,7 @@ def tally(checks, again=False):
             if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None):      # Only games with ROMs: Other / Missing ROMs, as Install
                 miss[menu].append(os.path.basename(g["mra"])[:-4])
                 if not no_roms(): p = "other"
-            if p in OK and keep and g["mra"] not in keep[menu][0]:     # Hide alternate versions: not in the main list
+            if p in OK and kept and g["mra"] not in kept[menu][0]:     # Hide alternate versions: not in the main list
                 c["althid"] += 1; continue
             if p in OK: c["sets"].append((g["setname"], g["mra"], "main" if g.get("kind") in ("main", "main-" + menu) else "alternative"))     # as vm.install's main list / _Alternatives
             if p in OK and g["setname"] in HZ50:     # a 50 Hz game that would be in the menu: counted, and left out with Hide 50 Hz games
@@ -370,8 +371,8 @@ def tally(checks, again=False):
                 c["other"] += 1; c["scaler"] += p == "scaler-off"
         own = alt_keep(c["sets"])[0]; c["alts"] = sum(x not in own for x in shown)      # as vm.keep_fallbacks: a game with no main version has one alternate in the main list
         out[menu] = c
-    _cache[key] = out
-    if roms: _cache[("missing",) + key[1:-3]] = miss; V.save_romcache()
+    if roms: keep(("missing",) + key[1:-3], miss, since); V.save_romcache()
+    keep(key, out, since)
     return out
 
 def fix_made(f, g):
@@ -411,7 +412,7 @@ def scan_roms(scr, checks, fresh=False):
     """check every game's ROM zips now (read-only: the MRAs and the zips they name); fresh = Scan now: look again"""
     if fresh:
         V.forget_away(); V.look_again()
-        for k in [k for k in _cache if k[0] == "rom" or k[0] == "tally" and k[-3]]: del _cache[k]     # k[-3]: the romcheck flag (k[-1] is noalt)
+        drop("rom"); drop("tally", only=lambda k: k[-3])      # k[-3]: the romcheck flag (k[-1] is noalt)
     global _progress
     if scanned(checks) is None:
         if isinstance(scr, Plain): print("Looking for ROM files...", flush=True)
@@ -449,11 +450,11 @@ def rom_missing(g, fix=None, zips=()):
     MiSTer (vm.rom_problem, as Install checks it). Kept for the session (a recount looks up
     ~28,000 files on the card, 2-11 s); Install, Remove and Scan now forget it. zips: more folders with zips"""
     ck = ("rom", g["mra"], id(fix) if fix and fix["type"] == "replace_file" else 0, bool(zips))
-    if ck in _cache: return _cache[ck]
+    got = _cache.get(ck); since = _forgot[0]
+    if got is not None: return got
     src = V.gfix_state(fix, True, V.gfix_core(fix, g))[2] if fix and fix["type"] == "replace_file" else None
     src = src or V.src_path(g["mra"])
-    _cache[ck] = r = bool(src and V.is_file(src) and V.rom_problem(src, zips))
-    return r
+    return keep(ck, bool(src and V.is_file(src) and V.rom_problem(src, zips)), since)
 
 def no_roms():
     """vm.no_roms, kept and forgotten as rom_missing"""
@@ -525,6 +526,18 @@ NAME_RULES = f'Starts with _ (added by itself), up to {V.NAME_MAX} characters, n
 
 # ---------------------------------------------------------------- help texts
 _cache = {}
+_forgot = [0]       # how often something was forgotten
+def drop(*kinds, only=lambda k: True):
+    """forget what is kept of these kinds. The start-up thread may be adding to it: gone through as a list, and what it began before is not kept (keep)"""
+    _forgot[0] += 1
+    for k in list(_cache):
+        if k[0] in kinds and only(k): _cache.pop(k, None)
+
+def keep(key, value, since):
+    """value, kept under key unless something was forgotten since then (_forgot[0] when working it out began)"""
+    if since == _forgot[0]: _cache[key] = value
+    return value
+
 ORDER = V.ORDER
 
 def organize_help(checks, top=999):
@@ -557,8 +570,9 @@ def on_modcore(g, p):
 
 def memo(key, fn):
     """help pages that read the card's files (game fixes ~1.4 s on the MiSTer): once per visit of the menu; Install and Remove clear them"""
-    if key not in _cache: _cache[key] = fn()
-    return _cache[key]
+    since = _forgot[0]
+    try: return _cache[key]
+    except KeyError: return keep(key, fn(), since)
 
 _WARM = [None]        # the start-up thread's id: its long loops stop while keys come (ui_yield)
 def ui_yield():
@@ -582,8 +596,7 @@ def warm_up(checks, last=False):
             was = tally(c)
             if tally(c, again=True) != was: F.wake()
         if V.look_changed():
-            for k in [k for k in _cache if k[0] in ("tally", "missing", "rom")]: _cache.pop(k, None)
-            tally(c); F.wake()
+            drop("tally", "missing", "rom"); tally(c); F.wake()
         keep_count(c)
     jobs = [files, lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time
             lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
@@ -605,12 +618,10 @@ def warm_up(checks, last=False):
 def recount():
     """forget every count: the game list changed (new games learned at Install, new game data)"""
     V._games = None; V._flipinfo = None
-    for k in [k for k in _cache if k[0] in ("tally", "rows", "missing", "help", "rom")]: del _cache[k]
-    _cache.pop("oncard", None); V.look_again()
+    drop("tally", "rows", "missing", "help", "rom"); _cache.pop("oncard", None); V.look_again()
 
 def forget_help():
-    V.look_again()
-    for k in [k for k in _cache if k[0] in ("help", "rom")]: del _cache[k]
+    V.look_again(); drop("help", "rom")
 
 def core_name(k): return (k[3:] if k.startswith("RT-") else k).replace("-AddFlip", "").replace("DataEast", "")[:18]      # RT-<core>: all ours
 
@@ -637,24 +648,24 @@ def per_core(games):
 
 def modcore_table(checks):
     """the games on a modified core: ({menu: number}, the table of the cores; * = added flip)"""
-    ms = counted(checks); key = ("help", "modcore", *ms)
-    if key not in _cache:
+    ms = counted(checks)
+    def table():
         ex = V.extra_cores(); per = per_core(modcore_games(ms))
         rows = sorted(per.items(), key=lambda kv: (-kv[1]["cw"], -kv[1]["ccw"], kv[0].lower()))
-        _cache[key] = ({m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}, "\n".join(core_lines(rows, ms, lambda k: "*" * (k in ex)) + ["* adds a flip the board never had"]))
-    return _cache[key]
+        return ({m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}, "\n".join(core_lines(rows, ms, lambda k: "*" * (k in ex)) + ["* adds a flip the board never had"]))
+    return memo(("help", "modcore", *ms), table)
 
 def fb_table(checks):
     """the games whose flip stores the picture in a frame buffer: ({menu: number}, number of cores, the table and pages of games)"""
-    ms = counted(checks); key = ("help", "fb", *ms)
-    if key not in _cache:
+    ms = counted(checks)
+    def table():
         fb = [x for x in modcore_games(ms) if V.is_fb(x[2])]; per = per_core(fb); games = {}
         for _, menu, g in fb:
             n = (re.sub(r"\s*\[[^]]*\]", "", g.get("name") or os.path.basename(g["mra"])[:-4]), " " + menu.upper() if len(ms) == 2 else ""); games[n] = games.get(n, 0) + 1
         gl = [n[:40 - len(end)] + end for (n, m), c in sorted(games.items(), key=lambda kv: kv[0][0].lower()) for end in [f"{f' x{c}' if c > 1 else ''}{m}"]]
-        _cache[key] = ({m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}, len(per), "\n".join(core_lines(sorted(per.items(), key=lambda kv: kv[0].lower()), ms))
-                       + "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(gl[i:i + 9]) for i in range(0, len(gl), 9)))
-    return _cache[key]
+        return ({m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}, len(per), "\n".join(core_lines(sorted(per.items(), key=lambda kv: kv[0].lower()), ms))
+                + "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(gl[i:i + 9]) for i in range(0, len(gl), 9)))
+    return memo(("help", "fb", *ms), table)
 
 def scaler_list(checks):
     """games the scaler ini option moves into each menu's main list, one short name a line"""
@@ -677,8 +688,8 @@ def scaler_list(checks):
 
 def mra_help(checks):
     """Modified MRAs: modified MRAs on official cores and which games use one"""
-    ms = counted(checks); key = ("help", "mras", *ms)
-    if key in _cache: return _cache[key]
+    ms = counted(checks); key = ("help", "mras", *ms); got = _cache.get(key); since = _forgot[0]
+    if got: return got
     if "mra" not in _cache:
         own = []
         for menu in ("cw", "ccw"):
@@ -695,9 +706,8 @@ def mra_help(checks):
             e[1] |= (g.get("flip_impl") or "").startswith("rom-patch")
     lines = [f"{n[:28]}{'*' if v[1] else ''}" + (" " + "/".join(sorted(v[0], reverse=True))) * (len(ms) == 2) for n, v in sorted(games.items(), key=lambda kv: kv[0].lower())]
     pages = "".join("\fGames" + (" (cont.)" if i else "") + ":\n" + "\n".join(lines[i:i + 9]) for i in range(0, len(lines), 9))
-    _cache[key] = (f"- the official cores run them\n- {number(checks, tot)}\n"
-        "- *: patched as it loads\n- no ROM data included" + pages)
-    return _cache[key]
+    return keep(key, f"- the official cores run them\n- {number(checks, tot)}\n"
+        "- *: patched as it loads\n- no ROM data included" + pages, since)
 
 def modsel(checks):
     """rows() mode from the ticks: False, True or "nofb" (see vm.modsel)"""
@@ -1463,8 +1473,9 @@ def do_install(scr, checks, st):
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
         now_on = bool(ok and V.record("arcade").get("on")); again_on = now_on or bool(ok and st["state"].get("arcade") and A.running())
         newdata = version is not None      # data_first: this menu still holds the old groups and fixes
-        if not ok and NOTHING in report: keep_undo(scr, undo)
-        recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
+        same = not ok and NOTHING in report
+        if same: keep_undo(scr, undo)
+        else: recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
         if ok:
             s = V.settings(); s.update(ticks_of(checks)); s.pop("before_only", None); s["rot_at_install"] = st["rot"]
             if "before_only" in st: s["before_only"] = st["before_only"]
@@ -1481,7 +1492,8 @@ def do_install(scr, checks, st):
             if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps([checks, st.get("before_only")])      # a failed Install: the choices not installed yet stay
             restart(scr)
         if ok: return True
-        forget_help(); load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
+        if not same: forget_help()
+        load_state(st)      # what it did get to shows; the ticks stay "not installed yet"
         if not again: return False
 
 def other_tool_page(scr, o):
@@ -1793,7 +1805,7 @@ def check_later(st):
 
 def installed_now(st, checks):
     """after an Install: the ticks are what is installed"""
-    forget_help()
+    forget_help(); keep_count(checks)      # the next start shows it at once
     load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
 
 # ---------------------------------------------------------------- list screens (framebuffer)

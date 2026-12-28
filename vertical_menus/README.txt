@@ -28,7 +28,7 @@ Menu
                           decade, maker, genre, core, players, fix), New games folder
       Both CW and CCW     adds the menu for the other direction too
       Super Attract Mode  SAM plays only the TATE games
-  Install                 applies the selections at once (they are saved only here)
+  Install                 asks first, then applies the selections (they are saved only here)
   Remove                  takes out what Install added
   Exit                    leaves at once without installing; changes not installed are dropped
 The button at the end of a line says what it is set to (ON, OFF) or what A does there. The menu is drawn in one of

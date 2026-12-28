@@ -1299,8 +1299,19 @@ def open_screen(rot):
     except Exception: return Plain()
 
 # ---------------------------------------------------------------- actions
+def ask_install(scr, st, checks):
+    """the question before every Install: what it makes, and what differs from now. The cursor is on Back, so a stray press starts nothing"""
+    mode = mode_of(checks); only = mode == "only"; was = [m for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]]
+    if only and not st["state"].get("arcade_only") and was: return ask_only(scr, st, checks)
+    menus = [arcade_menu(st, checks)] if only else [m for m in ("cw", "ccw") if checks[m]]; g = give(st, checks); word = "list" if only else "folder"
+    both = lambda ms: " and ".join(m.upper() for m in ms) or "none"
+    rows = [{"k": "Mode", "v": MODES[mode]}, {"k": "Screen", "v": ROT_NAME.get(st["rot"], "Normal")}] + [{"k": f"{m.upper()} {word}", "v": f"{g[m][0]:,} games" if g.get(m) else "-"} for m in menus]
+    if was and was != menus: rows += [{"gap": .5}, (f"! Now {both(was)}, changes to {both(menus)}", S.WARN)]
+    return page(scr, "Install now?", rows + [{"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"], ["Install", "Back"], sel=1, fresh=True) == 0
+
 def do_install(scr, checks, st):
     """True once installed (False: nothing to do, cancelled or failed)"""
+    if not ask_install(scr, st, checks): return False
     while True:
         sm = st["state"]["menus"]
         t = ticks_of(checks)
@@ -1311,7 +1322,6 @@ def do_install(scr, checks, st):
             o = q(scr, menus) if menus else []
             if o is None: return False
             opts += o
-        if t["ticks"]["arcade_only"] and not st["state"].get("arcade_only") and any(m["installed"] for m in sm.values()) and not ask_only(scr, st, checks): return False
         out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
         ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
@@ -1347,7 +1357,7 @@ def ask_only(scr, st, checks):
     sm = st["state"]["menus"]; keep = arcade_menu(st, checks)
     goes = [f"- the {m.upper()} folder in MiSTer" for m in ("cw", "ccw") if sm[m]["installed"]] + ["- the TATE games in SAM"] * bool(st["state"].get("sam"))
     stays = [f"- every {keep.upper()} game, in the list"] + ["- alternates: Games to show"] * (not checks["arcade_all"] and not checks["noalt"]) + ["- high scores and saves", "- changed settings", "- button maps"]
-    return page(scr, "TATE Arcade only", [{"h": "GOES"}, *goes, {"gap": .5}, {"h": "STAYS"}, *stays, {"gap": .5}, {"h": "TO GO BACK"}, "- pick another Mode", "- press Install"], ["Install", "Back"], back="back") == 0
+    return page(scr, "TATE Arcade only", [{"h": "GOES"}, *goes, {"gap": .5}, {"h": "STAYS"}, *stays, {"gap": .5}, {"h": "TO GO BACK"}, "- pick another Mode", "- press Install"], ["Install", "Back"], sel=1, fresh=True) == 0
 
 def save_settings(scr, s):
     """settings.json written; on full, read-only or failing storage a note instead of a crash. True once saved"""

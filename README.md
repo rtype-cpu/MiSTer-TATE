@@ -35,7 +35,7 @@
    and copy it to `/media/fat/Scripts/`.
 3. Run **rt-tate-setup** from the Scripts menu, with the MiSTer online.
 4. Set **Screen** to match the monitor, CW or CCW.
-5. Check **Mode** ([below](#install-modes)), and press **Install**.
+5. Check **Mode** ([below](#install-modes)), and press **Install**. It shows what it will install and asks first.
 
 The first Install downloads about 95 MB, most of it modified cores. It takes a few minutes, depending on the connection,
 and longer with the CW and CCW folders. After

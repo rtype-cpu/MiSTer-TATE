@@ -76,11 +76,12 @@ def draw(scr, title, rows, buttons=(), sel=0, top=0, right="", rcol=None, logo=F
     scr.flush()
     return top, last, n
 
-def ask(scr, title, rows, buttons, sel=0, **o):
-    """the page with its buttons: the number of the one pressed, or None for B"""
+def ask(scr, title, rows, buttons, sel=0, fresh=False, **o):
+    """the page with its buttons: the number of the one pressed, or None for B. fresh: what was pressed before the page was there doesn't count"""
     top = 0; r = None; lines = lines_of(rows, scr.cols)      # once: a long list stays quick to scroll
     while True:
         if r is None or not F.pending(): r = draw(scr, title, rows, buttons, sel, top, lines=lines, **o); top = r[0]
+        if fresh: fresh = False; F.flush_keys()
         k = F.read_key(); first, last, n = r
         if k in F.KEY_DOWN + F.KEY_PGDN: top = max(top + 1, last - 1) if last < n else top; r = None
         elif k in F.KEY_UP + F.KEY_PGUP: top = max(0, top - max(1, last - first - 1)); r = None

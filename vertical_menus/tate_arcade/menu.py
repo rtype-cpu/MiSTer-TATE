@@ -27,7 +27,7 @@ TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the pict
 HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an HDMI screen answers, else "0"
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 PICTURE = "/tmp/kiosk_picture"               # MiSTer_kiosk's note: the framebuffer's size in the menu. With it the list may be drawn behind a game
-LOADING = "/tmp/kiosk_loading"              # tells MiSTer_kiosk to show our page while it copies the ROMs, and holds its two percentages then
+LOADING = "/tmp/kiosk_loading"              # asks MiSTer_kiosk to show our page while it copies the ROMs. It answers with two percentages
 FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
@@ -39,7 +39,7 @@ QUESTION_TIMEOUT = 20
 SETTLE = 0.12
 SCREEN_TRIES = 20
 SIZE_TIMEOUT = 1
-COPY_TIMEOUT = 30           # seconds without news of the copying
+COPY_TIMEOUT = 60           # seconds without news of the copying
 
 
 def read(path):
@@ -520,42 +520,38 @@ class Menu:
         page = page and bool(menu_size())
         if page:
             self.loading_page(game, "LOADING ROMS")
+        if read(PICTURE):
             with open(LOADING, "w") as f:
-                f.write("hdmi" if self.screen.hdmi else "crt")
-        sent = send("load_core " + path)
-        deadline = time.monotonic() + (timeout if sent else 0)
-        core = ""
-        while core in ("", "MENU") or core_loaded() == before:
-            if time.monotonic() > deadline:
-                if page and os.path.exists(LOADING):
-                    os.remove(LOADING)
-                return ""
-            time.sleep(0.2)
-            core = read(CORE_NAME)
+                f.write("none" if not page else "hdmi" if self.screen.hdmi else "crt")
+        core = self.wait_for_core(before, timeout, page and (2 if sent_apart(path) else 1)) if send("load_core " + path) else ""
+        if not core:
+            if os.path.exists(LOADING):
+                os.remove(LOADING)
+            return ""
         if self.copies:
             self.copies.keep_only(path)
         self.playing = game
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
-        if page:
-            self.follow_copying(sent_apart(path))
         return core
 
-    def follow_copying(self, two_steps):
-        """Moves the bar while MiSTer_kiosk copies the ROMs. It takes the file away once the game runs, also when it didn't show the page."""
-        before, deadline = None, 0
-        while os.path.exists(LOADING) and not at_menu():
-            done = read(LOADING)
-            if done != before:
-                before, deadline = done, time.monotonic() + COPY_TIMEOUT
-                try:
-                    files, sent = map(int, done.split())
-                except ValueError:      # still what load wrote
-                    pass
-                else:
-                    self.show_progress((files + sent) / 200 if two_steps else files / 100)
-            elif time.monotonic() > deadline:
-                return
+    def wait_for_core(self, before, timeout, steps):
+        """Returns the name of the core once the game runs, "" when it doesn't come. MiSTer names the core only after it has copied the
+        ROMs, which can take much longer than the timeout. MiSTer_kiosk tells how far it is, and takes the file away once the
+        game runs. steps: how many of its two numbers the bar shows, 0 without a bar."""
+        news, deadline = None, time.monotonic() + timeout
+        while True:
+            coming = os.path.exists(LOADING)
+            core = read(CORE_NAME)
+            if core not in ("", "MENU") and core_loaded() != before and not coming:
+                return core
+            done = read(LOADING).split()
+            if len(done) == 2 and done != news:
+                news, deadline = done, time.monotonic() + COPY_TIMEOUT
+                if steps:
+                    self.show_progress(sum(map(int, done[:steps])) / (100 * steps))
+            if time.monotonic() > deadline:
+                return ""
             time.sleep(0.1)
 
 

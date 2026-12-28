@@ -1376,7 +1376,7 @@ def before_install(st):
     if any(sm[m]["installed"] for m in sm):
         if not s["ticks"]: return None
         u.update({k: s[k] for k in ("ticks", "organize", "names", "before_only") if k in s})
-        u["menu_rot"] = st["state"].get("arcade_menu") or next(m for m in ("cw", "ccw") if sm[m]["installed"])
+        u["menu_rot"] = st["state"].get("arcade_menu") or next(m for m in (s.get("rot_at_install"), s["menu_rot"], "cw", "ccw") if m in sm and sm[m]["installed"])
     return u
 
 def keep_undo(scr, u):
@@ -1401,6 +1401,7 @@ def undo_install(scr, st, checks):
             s = V.settings(); s.update(t); s["ticks"] = u["ticks"]
             for k in ("undo", "before_only", "tally_at_install"): s.pop(k, None)
             if "before_only" in u: s["before_only"] = u["before_only"]
+            s["rot_at_install"] = s["menu_rot"]
             save_settings(scr, s); _cache.pop("at_install", None); load_state(st)
             if st["rot"] != s["menu_rot"]:
                 st["rot"] = s["menu_rot"]
@@ -1436,7 +1437,7 @@ def do_install(scr, checks, st):
         if not ok and NOTHING in report: keep_undo(scr, undo)
         recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
         if ok:
-            s = V.settings(); s.update(ticks_of(checks)); s.pop("before_only", None)
+            s = V.settings(); s.update(ticks_of(checks)); s.pop("before_only", None); s["rot_at_install"] = st["rot"]
             if "before_only" in st: s["before_only"] = st["before_only"]
             if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **shown_games(checks)}
             else: s.pop("tally_at_install", None)

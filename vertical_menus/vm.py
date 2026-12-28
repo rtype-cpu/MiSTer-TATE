@@ -1184,10 +1184,32 @@ def _romcache():
     """romcheck_cache.json: {"v": RC_FORMAT, "zips": {path: [size:mtime, crcs, names]}, "mras": {path: [size:mtime, needs]}}"""
     global _rc
     if _rc is None:
-        try: _rc = json.load(open(ROMCACHE, encoding="utf-8")); _rc["zips"]; _rc["mras"]
-        except Exception: _rc = {"zips": {}, "mras": {}}
-        if _rc.get("v") != RC_FORMAT: _rc.update(v=RC_FORMAT, mras={})
+        try: d = _read_romcache()
+        except Exception: d = {"zips": {}, "mras": {}}
+        if d.get("v") != RC_FORMAT: d.update(v=RC_FORMAT, mras={})
+        if _rc is None: _rc = d       # the menu may have read it while the start-up thread did
     return _rc
+
+RC_LINE = 32      # paths in one line of the file, which is 3 MB: read line by line, so that a key pressed meanwhile doesn't wait for all of it
+def _read_romcache():
+    global _rc_dirty
+    with open(ROMCACHE, encoding="utf-8") as f:
+        head = f.readline()
+        if not head.endswith("{\n"):       # all in one line, as up to 1.8.2: saved in lines the next time
+            d = json.loads(head); d["zips"]; d["mras"]; _rc_dirty = True; return d
+        d = json.loads(head + "}}"); part = d["zips"]
+        for line in f:
+            if YIELD: YIELD()
+            if line[:1] == '"': part.update(json.loads("{" + line.rstrip(",\n") + "}"))
+            elif "mras" in line: part = d["mras"] = {}
+        if not line.startswith("}}"): raise ValueError("cut short")
+    return d
+
+def _romcache_text():
+    def lines(d):
+        e = [f"{json.dumps(k)}: {json.dumps(v)}" for k, v in list(d.items())]
+        return ",\n".join(", ".join(e[i:i + RC_LINE]) for i in range(0, len(e), RC_LINE))
+    return f'{{"v": {RC_FORMAT}, "zips": {{\n{lines(_rc["zips"])}\n}}, "mras": {{\n{lines(_rc["mras"])}\n}}}}\n'
 
 def _stamp(p, known=None):
     """a file's size and date. known: the one in the cache, good enough while look_once is on (look_changed asks later)"""
@@ -1217,7 +1239,7 @@ def _mra_needs(src):
 def save_romcache():
     global _rc_dirty
     if _rc_dirty:
-        try: put_atomic(ROMCACHE, json.dumps(_rc))
+        try: put_atomic(ROMCACHE, _romcache_text())
         except OSError: return          # a full or read-only card: the scan is only a cache, the menu goes on
     _rc_dirty = False
 
@@ -4248,7 +4270,7 @@ def state(changes=True):
 REPO = "rtype-cpu/MiSTer-TATE"
 UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
 VERSIONS = os.path.join(HERE, "versions.json")
-KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "last_refresh.txt",
+KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "counts.json", "last_refresh.txt",
         "versions.json", "other_tool_games.txt", "sam_dates.json"}
 LAUNCHER, OLD_LAUNCHERS = "rt-tate-setup.sh", ("vertical_menus.sh", "mister-tate.sh")     # the Scripts-menu file and its earlier names
 UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)

@@ -7,6 +7,7 @@ vertical_menus/update.log
 vertical_menus/learned.csv
 vertical_menus/seen.json
 vertical_menus/romcheck_cache.json
+vertical_menus/counts.json
 vertical_menus/last_refresh.txt
 vertical_menus/other_tool_games.txt
 vertical_menus/backup/

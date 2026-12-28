@@ -6,6 +6,7 @@ import importlib
 import os
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 import games as game_list
 import layouts
@@ -26,7 +27,7 @@ TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the pict
 HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an HDMI screen answers, else "0"
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 PICTURE = "/tmp/kiosk_picture"               # MiSTer_kiosk's note: the framebuffer's size in the menu. With it the list may be drawn behind a game
-LOADING = "/tmp/kiosk_loading"              # tells MiSTer_kiosk to show our page while it copies the ROMs, and holds the percentage then
+LOADING = "/tmp/kiosk_loading"              # tells MiSTer_kiosk to show our page while it copies the ROMs, and holds its two percentages then
 FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
@@ -537,21 +538,34 @@ class Menu:
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
         if page:
-            self.follow_copying()
+            self.follow_copying(sent_apart(path))
         return core
 
-    def follow_copying(self):
+    def follow_copying(self, two_steps):
         """Moves the bar while MiSTer_kiosk copies the ROMs. It takes the file away once the game runs, also when it didn't show the page."""
         before, deadline = None, 0
         while os.path.exists(LOADING) and not at_menu():
-            percent = read(LOADING)
-            if percent != before:
-                before, deadline = percent, time.monotonic() + COPY_TIMEOUT
+            done = read(LOADING)
+            if done != before:
+                before, deadline = done, time.monotonic() + COPY_TIMEOUT
+                try:
+                    files, sent = map(int, done.split())
+                except ValueError:      # still what load wrote
+                    pass
+                else:
+                    self.show_progress((files + sent) / 200 if two_steps else files / 100)
             elif time.monotonic() > deadline:
                 return
-            if percent.isdigit():
-                self.show_progress(int(percent) / 100)
             time.sleep(0.1)
+
+
+def sent_apart(path):
+    """True when MiSTer first puts the game's main ROM together and then sends it. One with an address goes straight into memory."""
+    try:
+        roms = [rom for rom in ET.parse(path).iter("rom") if rom.get("index", "0") == "0"]
+        return not any(rom.get("address") for rom in roms)
+    except (OSError, ET.ParseError):
+        return True
 
 
 def read_ahead(path, progress):

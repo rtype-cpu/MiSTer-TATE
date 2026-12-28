@@ -3149,7 +3149,7 @@ def revert():
 DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
 AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
-    ("rtype-cpu/MiSTer-RT-Cores", "RT-Cores", "rtype-cpu", 26, 26, 12, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores/db/db.json.zip"),
+    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 156, 156, 106, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
     ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
@@ -3166,8 +3166,9 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 149, 147, 60, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip"),
     ("smojeFPGA/MiSTer_smojeFPGA", "smojeFPGA", "smojeFPGA", 2, 2, 1, "https://raw.githubusercontent.com/smojeFPGA/MiSTer_smojeFPGA/db/db.json.zip")]
 AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
+AUTH_FORMER = {"rtype-cpu/MiSTer-RT-Cores-DB": ("rtype-cpu/mister-rt-cores", "https://raw.githubusercontent.com/rtype-cpu/mister-rt-cores/db/db.json.zip")}     # the names a database had before, lower case: an .ini with one of them sets the author up as well
 
-AUTH_ON = ("rtype-cpu/MiSTer-RT-Cores",)     # selected by default, until an Install or Remove has settled it: from then on the user's choice stands (settings.json "authors_offered")
+AUTH_ON = ("rtype-cpu/MiSTer-RT-Cores-DB",)     # selected by default, until an Install or Remove has settled it: from then on the user's choice stands (settings.json "authors_offered")
 
 def auth_text(a):
     return (f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n"
@@ -3201,7 +3202,7 @@ def authors_in(inis):
         keys = {x.strip().lower() for x in re.findall(r"(?m)^\s*\[([^\]]+)\]", text)}
         keys |= {x.strip("\"' ").lower() for x in re.findall(r"(?mi)^\s*db_url\s*=\s*(\S+)", text)}
         for a in AUTHORS:
-            if a[0] not in found and (a[0].lower() in keys or a[6].lower() in keys): found[a[0]] = os.path.relpath(p, ROOT)
+            if a[0] not in found and keys & {a[0].lower(), a[6].lower(), *AUTH_FORMER.get(a[0], ())}: found[a[0]] = os.path.relpath(p, ROOT)
     return found
 
 def authors_state():

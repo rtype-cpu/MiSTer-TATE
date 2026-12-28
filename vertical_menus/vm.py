@@ -582,7 +582,7 @@ def finish_pending(m, menu=None):
 
 # what each part of the record is: a dict of anything, of lists, of text; or a list
 _MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam", "made_by")
-_MAN_LISTS = ("later", "ini", "src", "missing", "nocore", "corewant", "modused", "linkused", "nvshared", "seen_mras", "newgames")
+_MAN_LISTS = ("later", "ini", "src", "missing", "nocore", "corewant", "modused", "linkused", "nvshared", "seen_mras", "newgames", "mapsets")
 _MAN_NEED = ("ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata", "files", "links", "corelinks", "cfgs")
 def man_bad(m):
     """the parts of a record that have the wrong type (a file saved by hand, or damaged)"""
@@ -619,11 +619,11 @@ def load_manifest():
 
 _RECORD = [None, {}]        # the state of the record's files, and the small parts of it as read then
 def record(part):
-    """a small part of the record ("arcade", "dirs", "newgames", "rbfs"), to look at: the setup asks for them on every page, and the whole
+    """a small part of the record ("arcade", "dirs", "newgames", "rbfs", "mapsets"), to look at: the setup asks for them on every page, and the whole
     record is several MB. It is read again when its files have changed; what this gives is a copy"""
     now = [file_state(f) for f in (MAN, MAN + ".bak", JOURNAL)]
     if now[0] is None or now != _RECORD[0]:
-        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames", "rbfs")}
+        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames", "rbfs", "mapsets")}
     return copy.deepcopy(_RECORD[1][part])
 
 def file_state(p):
@@ -1384,6 +1384,11 @@ def newdir_on(t=None):
     """More settings "New games folder" (on unless unticked)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("newdir", True))
+
+def onemap_on(t=None):
+    """the "One button layout" tick (off unless picked)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("onemap", False))
 
 def coinstart_on(t=None):
     """"Fix game buttons" (on unless unticked)"""
@@ -2518,6 +2523,8 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     vis = [(g, how) for dst, g, how in entries if not ((noalt or listed and not show_alts) and dst.startswith(astore + os.sep))]      # alternates that aren't shown don't count
     cnt["upright"] = sum(1 for g, how in vis if how == "as-is" and not own(g)); cnt["custom"] = sum(1 for g, _ in vis if own(g))
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
+    m.setdefault("mapsets", {})[menu] = sorted({(x["copy"].get("setname") or mra_tag(read_text(x["src"]), "setname") or "").lower() for (dst, _, _), x in zip(entries, made)
+                                                if not (listed and not show_alts and dst.startswith(astore + os.sep))} - {""})
     PROG.item(f"cfg:{menu}")
     if listed: _defer.clear(); _defer_root[0] = None
     else: flush_deferred()
@@ -3119,6 +3126,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     if not rebuild:
         adopt_later(m); listed = m.get("listed", {}).pop(menu, None)
         if "later" in m: m["later"] = {p: x for p, x in m["later"].items() if x[0] != menu}
+    if not rebuild: m.get("mapsets", {}).pop(menu, None)
     if not rebuild and (mine or listed): ownsn_off(m, menu)        # first: a Remove stopped part way has it too
     if not rebuild: PROG.item(f"rm:{menu}")
     if not rebuild and mine: PROG.step(f"Removing {DIRS_SHORT.get(menu, menu)}", None if planned else len(mine))
@@ -3177,7 +3185,7 @@ def revert():
     had = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
     PROG.add(len(m["links"]) + len(m["files"]))       # both menus counted at the start: the bar doesn't jump back
     for menu in DIRS: remove_menu(m, menu, planned=True)
-    sam_off(m); arcade_remove(m)
+    button_maps(m, False); sam_off(m); arcade_remove(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
     if boot_hook(m): say("linux/user-startup.sh: the script's old boot-check line taken out")
@@ -3341,10 +3349,63 @@ def uninstall(parts):
         say("Scripts: removed rt-tate-setup.sh and Scripts/vertical_menus")
 
 def remove(menu):
-    m = load_manifest(); moved_menus(m); remove_menu(m, menu)
+    m = load_manifest(); moved_menus(m); remove_menu(m, menu); button_maps(m, onemap_on())
     if m.get("sam", {}).get("menu") == menu: sam_off(m)
     if m.get("arcade", {}).get("menu") == menu: arcade_off(m)
     save_manifest(m)
+
+# ---------------------------------------------------------------- One button layout: the saved button maps of single games
+# MiSTer keeps the button map of a controller in config/inputs/input_<controller>_v4.map (older ones: _v3, or in config itself), and
+# one made while a game runs in <setname>_input_<controller>_v4.map, which then counts instead for that game. With the tick, the ones
+# of the games in the menus are moved into a folder that MiSTer doesn't look in, so these games go by the controller's own map. They
+# are only moved, never opened. The folder is beside them, so they outlive the script, and it is the record of what is set aside.
+# Maps with extra functions (advanced_input, _jk) stay.
+INPUTS = os.path.join(CFG, "inputs")
+ASIDE = os.path.join(INPUTS, "rt-tate_set_aside")
+GAME_MAP = re.compile(r"(?P<set>.+?)(?<!_advanced)_input_(?P<pad>.+)_v\d+\.map$", re.I)
+def map_files():
+    """[(the map's place now, its own place, setname, controller)] of the single-game maps, first those set aside"""
+    out = []
+    for d, home in ((ASIDE, INPUTS), (os.path.join(ASIDE, "config"), CFG), (INPUTS, INPUTS), (CFG, CFG)):
+        try: names = sorted(os.listdir(d))
+        except OSError: continue
+        for f in names:
+            x = GAME_MAP.match(f)
+            if x: out.append((os.path.join(d, f), os.path.join(home, f), x["set"].lower(), x["pad"].lower()))
+    return out
+
+def map_names(own=None):
+    """the games of the menus that have a map of their own, by name. own: map_files() so far"""
+    sets = {x for v in record("mapsets").values() for x in v}; titles = {}
+    for g in games():
+        for s in {g["setname"].lower(), *(gen_setname(g, x).lower() for x in DIRS)}: titles.setdefault(s, g["name"])
+    return sorted({titles[s] for now, home, s, _ in (map_files() if own is None else own) if s in titles and (now != home or not sets or s in sets)}, key=str.lower)
+
+def button_maps(m, on):
+    """on: the maps of the menus' games are set aside; all others that were come back. A map made since at the same place is the newer
+    one and counts; the older goes to "older" and is never deleted"""
+    want = {x for v in m.get("mapsets", {}).values() for x in v} if on else set(); own = map_files(); back = []; aside = []
+    def move(src, dst):
+        if os.path.lexists(dst):
+            old = os.path.join(ASIDE, "older"); os.makedirs(old, exist_ok=True); n = 1
+            while os.path.lexists(os.path.join(old, f"{n}_{os.path.basename(dst)}")): n += 1
+            os.rename(src if src.startswith(ASIDE + os.sep) else dst, os.path.join(old, f"{n}_{os.path.basename(dst)}"))
+            if not os.path.lexists(src): return False
+        os.makedirs(os.path.dirname(dst), exist_ok=True); os.rename(src, dst); return True
+    mains = {x["pad"].lower() for d in (INPUTS, CFG) if os.path.isdir(d) for x in (re.match(r"input_(?P<pad>.+)_v\d+\.map$", f, re.I) for f in os.listdir(d)) if x}
+    left = 0
+    for now, home, s, pad in own:
+        if now != home and s not in want:
+            if move(now, home): back.append((now, home, s, pad))
+        elif now == home and s in want:
+            if pad not in mains: left += 1; continue          # no map of the controller to go by: its buttons would do nothing
+            if move(now, os.path.join(ASIDE, *(["config"] if os.path.dirname(home) == CFG else []), os.path.basename(home))): aside.append((now, home, s, pad))
+    for d in (os.path.join(ASIDE, "config"), ASIDE):
+        try: os.rmdir(d)
+        except OSError: pass        # not there, or still holds some
+    for what, x in (("set aside", aside), ("put back", back)):
+        if x: say(f"button maps {what}: {len(x)}"); ulog(f"button maps {what}: {len(x)}", *[f"  {os.path.basename(h)}" for _, h, _, _ in x])
+    if left: say(f"button maps left: {left} (their controller has no main map)")
 
 # ---------------------------------------------------------------- Super Attract Mode: its systems and its arcade game list
 # SAM (samd from 2026-12-11) plays only the games in SAM_Gamelists/arcade_gamelist_custom.txt when it has a line; a line with "/"
@@ -3961,6 +4022,8 @@ def install_jobs(t, m, need, only, authors):
         if org_groups(): items.append((f"org:{x}", "Organized folders"))
         elif any(mm == x and in_organized(p) for k in ("links", "files") for p, mm in m[k].items()): items.append((f"rm:org:{x}", "Take out organized folders"))
         if PROG.clean.get(x): items.append((f"clean:{x}", "Clean up old entries"))
+    if onemap_on(t) and menus: items.append(("maps", "One button layout"))
+    elif any(now != home for now, home, _, _ in map_files()): items.append(("maps", "Put button maps back"))
     if t.get("sam"): items.append(("sam", "SAM game list"))
     elif m.get("sam"): items.append(("rm:sam", "Take TATE games out of SAM"))
     if arc: items.append(("arcade", "TATE Arcade"))
@@ -4037,6 +4100,7 @@ def apply(jobs=True):
         elif os.path.islink(cl) and m.get("corelinks", {}).get(cl) not in (None, menu): m["corelinks"][cl] = menu
     for p in [p for p, mm in m["cfgs"].items() if t.get(mm) and p not in SAVES_USED and not os.path.lexists(p)]:
         del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)     # gone, and no entry uses it now: not "missing"
+    PROG.item("maps"); button_maps(m, onemap_on(t))
     PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
@@ -4155,7 +4219,7 @@ def state(changes=True):
     out["modcores_added"] = len(m["rbfs"]) or sum(map(len, m["modused"].values())); out["arcade_only"] = bool(m.get("listed"))
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
-    out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
+    out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["onemap"] = onemap_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
     out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu"); out["arcade_hdmi"] = arcade_on_hdmi(m)
     out["installed_at"] = m.get("installed_at", "")
     out["old_menus"] = any(x["installed"] for x in out["menus"].values()) and m.get("menus_rev") != MENUS_REV      # written by another version of the script, whose entries differ

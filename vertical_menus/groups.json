@@ -1310,7 +1310,11 @@
 "zerotime": "galaxian",
 "zerotimemc": "galaxian",
 "zigzagb2": "zigzagb",
-"zipzapa": "zipzap"
+"zipzapa": "zipzap",
+"progolfa": "progolf",
+"fgoala": "fgoal",
+"pinboa": "pinbo",
+"pinbos": "pinbo"
 },
 "system": {
 "005": "Other boards",
@@ -3553,7 +3557,17 @@
 "blockch": "Other boards",
 "tvgm8080": "Other boards",
 "micon2": "Other boards",
-"smiconk": "Other boards"
+"smiconk": "Other boards",
+"koikoi": "Other boards",
+"koikoip2": "Other boards",
+"progolf": "Data East boards",
+"progolfa": "Data East boards",
+"fgoal": "Taito boards",
+"fgoala": "Taito boards",
+"pinbo": "Jaleco boards",
+"pinboa": "Jaleco boards",
+"pinbos": "Jaleco boards",
+"lasso": "Other boards"
 },
 "layout": {
 "combh": "left, centre and right shot",

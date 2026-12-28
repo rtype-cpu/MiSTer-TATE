@@ -1390,11 +1390,14 @@ def undo_install(scr, st, checks):
     u = undoable(); t = {k: u[k] for k in ("organize", "names", "authors", "authors_offered") if k in u}
     t["ticks"] = u["ticks"] or dict.fromkeys(("cw", "ccw", "arcade", "arcade_only", "sam", "scaler"), False)
     if u.get("menu_rot") and V.settings()["menu_rot"] in V.DIRS: t["menu_rot"] = u["menu_rot"]
-    rows = [{"h": "GOES BACK TO"}, "- " + undo_name(u), {"gap": .5}, {"h": "STAYS"}, "- original games and ROMs", {"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"]
+    def lost(c): return sum(c[m]["changed"] for m in c if m in V.DIRS and st["state"]["menus"][m]["installed"] and not t["ticks"].get(m))
+    busy(scr, "Reading..."); n = lost(json.loads(vm("cfgcheck")))
+    gone = [{"gap": .5}, {"h": "CHANGED SETTINGS"}, {"k": "Deleted", "v": f"{n:,}"}, "- a backup is kept"] * bool(n)
+    rows = [{"h": "GOES BACK TO"}, "- " + undo_name(u), *gone, {"gap": .5}, {"h": "STAYS"}, "- original games and ROMs", {"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"]
     if page(scr, "Undo last install?", rows, ["Undo", "Back"], sel=1, fresh=True) != 0: return None
     while True:
         c = json.loads(vm("cfgcheck")); sm = st["state"]["menus"]
-        opts = (["--delete-cfg"] if any(c[m]["changed"] for m in sm if sm[m]["installed"] and not t["ticks"].get(m)) else []) + (["--cfg-back"] if any(c[m]["back"] for m in sm if t["ticks"].get(m)) else [])
+        opts = ["--delete-cfg"] * bool(lost(c)) + (["--cfg-back"] if any(c[m]["back"] for m in sm if t["ticks"].get(m)) else [])
         was_on = A.running(); out = vm_live(scr, "Undoing", "apply", *opts, ticks=t); ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]; recount(); forget_help()
         if ok:
@@ -1406,7 +1409,7 @@ def undo_install(scr, st, checks):
             if st["rot"] != s["menu_rot"]:
                 st["rot"] = s["menu_rot"]
                 if hasattr(scr, "turn"): scr.turn(st["rot"])
-            checks.clear(); checks.update(init_checks(st)); on = bool(V.record("arcade").get("on")); done = [("\u221a Last install undone", S.OK), {"gap": .5}, {"h": "INSTALLED NOW"}, "- " + undo_name(u)]
+            checks.clear(); checks.update(init_checks(st)); on = bool(V.record("arcade").get("on")); done = [("\u221a Last install undone", S.OK), {"gap": .5}, {"h": "INSTALLED NOW"}, "- " + undo_name(u), *gone]
             if not on and not was_on: page(scr, "Undo finished", done, ["OK"])
             elif page(scr, "Undo finished", done + arcade_rows(on, mode_of(checks) == "only"), ["Restart now", "Later"], back="later") == 0: reboot(scr)
         again = not ok and install_failed(scr, report, ["Try again", "Back"]) == 0

@@ -244,7 +244,7 @@ class Menu:
         self.back = False                   # a game was up since the list was
         self.current = None                 # what is_listed() read last
         self.behind = None                  # the game whose place in the list is drawn behind it, for when it is left
-        self.attract = Attract(config, games, lambda game: self.is_listed(game) and self.has_roms(game))
+        self.attract = Attract(config, games, lambda game: self.is_listed(game) and self.check_roms(game, self.all_there))
         if not at_menu():
             self.attract.go_on()
 
@@ -436,12 +436,13 @@ class Menu:
         """Starts a game from the list, for a player or for attract mode."""
         self.loading_page(game, "READING FILES")
         self.controls.close()
-        if not attract:
+        found = attract or self.check_roms(game, self.can_start)
+        if found and not attract:
             self.camera.start(game)
-        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT, page=True)
+        core = self.load(game, ATTRACT_TIMEOUT if attract else LOAD_TIMEOUT, page=True) if found else ""
         self.attract.started(core, by_player=not attract)
         if not core:
-            self.look.message("COULD NOT START", game.title)
+            self.look.message("COULD NOT START" if found else "ROMS NOT FOUND", game.title)
             self.screen.show()
             time.sleep(3)
             self.controls.open()
@@ -488,18 +489,27 @@ class Menu:
             print("Could not read the list again: %r" % error, flush=True)
             return True
 
-    def has_roms(self, game):
-        """False when something that the game loads isn't on this MiSTer, by the same rules as the setup script's "Only games with
-        ROMs". In doubt it has them."""
+    @staticmethod
+    def all_there(romfiles, mra, folders):
+        """Everything that the game loads is on this MiSTer, by the same rules as the setup script's "Only games with ROMs"."""
+        return not romfiles.problem(romfiles.needs(mra), folders)
+
+    @staticmethod
+    def can_start(romfiles, mra, folders):
+        """MiSTer finds enough to start the game."""
+        return romfiles.can_start(mra, folders)
+
+    def check_roms(self, game, check):
+        """What check says about the game's MRA. In doubt its ROMs are there."""
         try:
-            import romfiles     # here: the setup script's, one folder up, and only attract mode needs it
+            import romfiles     # here: the setup script's, one folder up
             if self.copies:
                 mra = self.copies.source(self.copies.games[game.path])
             else:
                 with open(game.path, "rb") as f:
                     mra = f.read()
-            return not romfiles.problem(romfiles.needs(mra), romfiles.zip_dirs() + [os.path.dirname(game.path)])
-        except Exception as error:      # also an older setup script, which has no romfiles
+            return check(romfiles, mra, romfiles.zip_dirs() + [os.path.dirname(game.path)])
+        except Exception as error:      # also an older setup script, whose romfiles has less or isn't there
             print("Could not look for the ROMs of %s: %r" % (game.path, error), flush=True)
             return True
 

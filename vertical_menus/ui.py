@@ -2247,6 +2247,7 @@ def main():
         o = st["state"].get("other_tool")
         if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
             other_tool_page(scr, o)
+        turned = False
         while True:
             items = main_items(st, checks); n = len(items); focus = items.index(at) if at in items else n
             if isinstance(scr, Plain):
@@ -2259,7 +2260,8 @@ def main():
                 else: continue
             else:
                 import fbmenu as F
-                if not F.pending(): draw_main(scr, st, checks, focus, btn, cnt)
+                if turned or not F.pending(): draw_main(scr, st, checks, focus, btn, cnt)
+                if turned: turned = False; flush_keys()       # pressed before the turned page was there: not meant for it
                 if warm[0]: warm[0] = False; check_later(st); warm_up(checks)
                 raw = next_key(scr, wake=True)
                 if raw == F.WAKE: continue          # update_all's changes came in: drawn again
@@ -2275,6 +2277,7 @@ def main():
                 s = V.settings(); s["menu_rot"] = st["rot"] = ROT_NEXT.get(st["rot"], "cw"); save_settings(scr, s)
                 if not st["hand_menus"]: checks.update(follow(st["rot"]))      # the menu for this turn, not the other (Both CW and CCW: they stay)
                 if st["arcade_auto"]: default_mode(checks, arcade_default(st))
+                turned = True
                 if hasattr(scr, "turn"): scr.turn(st["rot"])       # the same screen turned (HDMI: the page size stays as it is)
                 else: scr.close(); scr = open_screen(st["rot"])
             elif at == "arcade_hdmi": (plain_act if isinstance(scr, Plain) else options_act)(scr, st, checks, cnt, at)

@@ -40,7 +40,7 @@ It never edits files that update_all / downloader own (it only moves them when h
 touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before changing it.
 Set VM_ROOT to test against another folder than /media/fat.
 """
-import csv, errno, hashlib, json, os, re, shutil, sys, time
+import csv, errno, functools, hashlib, json, os, re, shutil, sys, time
 import arcade, mracopy, romfiles
 from mracopy import mra_tag, nocom, sub1
 
@@ -2781,11 +2781,12 @@ def is31(v):
     return w >= 640 and h >= 480
 
 BOM = "\xef\xbb\xbf"       # how a byte order mark (Notepad's "UTF-8 with BOM") looks in the file as read here
+@functools.lru_cache(maxsize=4)        # the setup asks about ten times for each page it draws, nearly always for the same text
 def ini_blocks(text):
     """MiSTer.ini's sections as Main_MiSTer reads them (cfg.cpp), our own block left out: [names] in file order, each with its
     (key, value) lines. A [name] line starts one (the ] may be missing, spaces inside the brackets are kept); a "+name" line
     makes the lines after it reach that name too (MiSTer: a + header counts while no section matches); a key ends at = or
-    a space; ; starts a comment"""
+    a space; ; starts a comment. What it gives is kept for the next call: only read it"""
     out = []; cur = None
     if text.startswith(BOM): text = text[3:]          # MiSTer skips it
     for l in strip_blocks(text).splitlines():

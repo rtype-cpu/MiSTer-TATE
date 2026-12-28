@@ -4552,12 +4552,6 @@ def autoupdate(only_check=False, timeout=5, connect=3):
     except Exception as e: return {"ok": False, "why": "failed", "error": str(e)[:300]}
     return {"ok": True, "part": None, "data_blocked": r["data_blocked"]}
 
-def stopped(back=False):
-    """ended from outside (a second copy, a closed connection) before the menu came up: the rollback marker is put aside, as the launcher
-    would take it for a new script that doesn't start. back: the next start has it again"""
-    try: os.replace(*(UPDATED + ".stopped", UPDATED) if back else (UPDATED, UPDATED + ".stopped"))
-    except OSError: pass
-
 def started():
     """the menu came up: after a script update the rollback marker goes; the launcher's old name goes once the new one is there"""
     if os.path.exists(UPDATED): os.remove(UPDATED)

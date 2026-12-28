@@ -3,11 +3,20 @@
 what the highlighted line does under it, Install / Remove / Exit and a line of key hints, in one of the art styles of fbart.py.
 Drawn on the framebuffer, turned as chosen with "Screen" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1)."""
-import threading
-import json, os, random, re, signal, subprocess, sys, time
+import os, signal, sys, time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+MARK, PIDF = os.path.join(HERE, ".updated"), os.path.join(HERE, ".ui.pid")
+def mark_aside():
+    """a start that is ended from outside (a second copy, a closed connection) before the menu came up isn't a new version that fails, but
+    the launcher would take it for one: the rollback marker is put aside, main() puts it back. After two minutes it is one that hangs"""
+    age = lambda p: time.time() - os.path.getmtime(p) if os.path.exists(p) else 1e9
+    try:
+        if min(age(MARK), age(PIDF)) < 120: os.replace(MARK, MARK + ".stopped")
+    except OSError: pass
+def ended(sig, frame): mark_aside(); os._exit(128 + sig)
+if __name__ == "__main__": signal.signal(signal.SIGTERM, ended); signal.signal(signal.SIGHUP, ended)      # loading the rest takes a while on the MiSTer
+import json, random, re, subprocess, threading
 import vm as V
 import arcade as A
 import fbsheet as S
@@ -2257,7 +2266,6 @@ def plain_authors(checks):
         elif k in ("b", "x", ""): return
 
 # ---------------------------------------------------------------- main
-PIDF = os.path.join(HERE, ".ui.pid")
 _WORK = [None]
 def working(on):
     """held from the start of an Install, Remove or update until the next question, so its results (the ticks) are saved
@@ -2300,6 +2308,7 @@ def one_copy():
                     fcntl.flock(lk, fcntl.LOCK_EX)
                 fcntl.flock(lk, fcntl.LOCK_UN)
         except ImportError: pass
+        mark_aside()      # here too: the other copy may not have its handler yet
         for sg, wait in ((signal.SIGTERM, 50), (signal.SIGKILL, 20)):
             try: os.kill(pid, sg)
             except OSError: break
@@ -2323,14 +2332,15 @@ def loading(scr, found, n):
 def main():
     one_copy()
     stopped = []
-    def stop(sig, frame): stopped.append(sig); V.stopped(); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
+    def stop(sig, frame): stopped.append(sig); mark_aside(); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, stop)
     s = V.settings(); scr = open_screen(s["menu_rot"]); dropped = False
     V.look_once(not isinstance(scr, Plain) and not os.environ.get("VM_NOWARM"))      # warm_up asks for what this takes for granted
     try:
         found = [("Settings", ROT_NAME.get(s["menu_rot"], "CW"), None)]
         tick = lambda n=0: loading(scr, found, n)
-        V.stopped(back=True)
+        try: os.replace(MARK + ".stopped", MARK)
+        except OSError: pass
         tick(); found.append(("Update check", *auto_update(scr, tick)))      # restarts the menu when it updated something
         rec = update_record(); tick()
         st = {"rot": s["menu_rot"]}; load_state(st, start=True)

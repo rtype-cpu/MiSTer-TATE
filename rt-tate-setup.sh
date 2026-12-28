@@ -126,9 +126,8 @@ updating() { [ -f "$DIR/.updated" ] && grep -q '"state": "swapping"' "$DIR/.upda
 
 if updating; then rollback cut || { echo "  The previous script could not be put back: see Scripts/vertical_menus/backup"; exit 1; }; fi
 python3 "$DIR/ui.py" "$@"; rc=$?
-# the menu clears .updated as soon as it is on screen: still there = the new script never came up (also with exit code 0),
-# unless it was ended from outside (129: the connection closed, 143: a second copy took over)
-if [ -f "$DIR/.updated" ] && [ $rc != 129 ] && [ $rc != 143 ]; then
+# the menu clears .updated as soon as it is on screen: still there = the new script never came up (also with exit code 0)
+if [ -f "$DIR/.updated" ]; then
     rollback || { echo "  The previous script could not be put back: see Scripts/vertical_menus/backup"; exit 1; }
     exec python3 "$DIR/ui.py" "$@"
 fi

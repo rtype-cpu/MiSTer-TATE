@@ -426,7 +426,7 @@ def no_roms():
     """vm.no_roms, kept and forgotten as rom_missing"""
     return memo(("rom", "none"), V.no_roms)
 
-OPTIONS = ["o_arcade", "o_games", "o_cores", "authors", "o_updates", "o_folders", "both", "sam"]
+OPTIONS = ["o_arcade", "o_games", "o_cores", "authors", "o_updates", "o_folders", "both", "sam", "undo"]
 MENU_LINES = ("o_folders", "both", "sam")      # these are about the CW and CCW folders: not there with TATE Arcade only
 def main_items(st, checks):
     """the main menu's lines. Screen type is TATE Arcade's: without it there only when it decides whether TATE Arcade can run"""
@@ -434,7 +434,7 @@ def main_items(st, checks):
 
 def option_items(checks):
     """the Options lines that do something in this mode"""
-    mode = mode_of(checks); return [it for it in OPTIONS if not (mode == "only" and it in MENU_LINES or mode == "menus" and it == "o_arcade")]
+    mode = mode_of(checks); return [it for it in OPTIONS if not (mode == "only" and it in MENU_LINES or mode == "menus" and it == "o_arcade" or it == "undo" and not undoable())]
 
 GROUPS = {"o_games": ["romcheck", "romscan", "romlist", "noadult", "no50", "noalt"],
           "o_cores": ["modcores", "fbflips", "mras", "gamefixes", "scaler", "coinstart"],
@@ -454,14 +454,14 @@ NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW"
          "coinstart": "Fix game buttons",
          "romcheck": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "noadult": "Hide adult games", "no50": "Hide 50 Hz games",
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
-         "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status"}
+         "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status", "undo": "Undo last install"}
 SHORTER = {"noalt": "Hide alternates", "fbflips": "Frame-buffer flips", "sam": "Super Attract"}      # where the name has no room beside the line's button
 MODES = {"only": "TATE Arcade only", "plus": "TATE Arcade + menus", "menus": "Menus only"}
 OPENS = ("mode", "options", "romlist", *GROUPS, "name_cw", "name_ccw", "custom", "authors", *A.PICKS, "arcade_back")       # lines that open a screen
 TIMERS = tuple(k for k, (default, _) in A.ATTRACT.items() if not isinstance(default, bool))
 CHANGES = ("arcade_all", "arcade_hdmi", *TIMERS)                                # lines that step to the next value
-RUNS = ("romscan", "names_reset", "checkupd", "status")              # lines that do something at once
-HEADS = {"o_folders": "FOLDERS", "arcade_all": "LIST", "arcade_attract_start": "TIMERS", "arcade_attract_sound": "SOUND", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
+RUNS = ("romscan", "names_reset", "checkupd", "status", "undo")              # lines that do something at once
+HEADS = {"o_folders": "FOLDERS", "undo": "INSTALL", "arcade_all": "LIST", "arcade_attract_start": "TIMERS", "arcade_attract_sound": "SOUND", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH FOLDER"}     # a section starts at this line
 SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "both": "Add the other folder too", "o_arcade": "Frontend for MiSTer",
          "arcade_hdmi": "Pick CRT or HDMI", "o_attract": "Show games when left alone", "arcade_all": "Pick what the list shows", "arcade_pics": "A picture of each game",
@@ -479,7 +479,7 @@ SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "b
          "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder", "names_reset": "Go back to the default names",
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
          "sam": "Play only TATE games in SAM", "authors": "Pick core authors",
-         "checkupd": "Check for updates now", "autoupd": "Check updates at start", "status": "See versions and counts",
+         "checkupd": "Check for updates now", "autoupd": "Check updates at start", "status": "See versions and counts", "undo": "Back to the one before",
          "Install": "Install selected options", "Remove": "Remove what Install added", "Back": "Back to Setup",
          "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type a name"}
@@ -794,6 +794,7 @@ def describe(key, st, checks, cnt):
         "organize": organize_help(checks),
         "sam": sam_help(st, games),
         "status": "- versions, games, settings",
+        "undo": "- goes back to:\n  " + undo_name(undoable()) + "\n- asks before it starts",
         "options": "- TATE Arcade's look\n" * checks["arcade"] + "- games, cores and fixes\n" + "- folders, SAM\n" * (not only) + "- updates and status",
         "authors": f"- {authors_added(checks)} of {len(V.AUTHORS)} added\n- more cores, more games",
         "coinstart": "- main button on A\n- Coin: Select, Start: Start\n- no Pause, Service, cheats\n- official games unchanged\n- saved maps are kept",
@@ -1333,6 +1334,62 @@ def ask_install(scr, st, checks):
     if was and was != menus: rows += [{"gap": .5}, (f"! Now {both(was)}, changes to {both(menus)}", S.WARN)]
     return page(scr, "Install now?", rows + author_rows(checks) + [{"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"], ["Install", "Back"], sel=1, fresh=True) == 0
 
+def undoable():
+    """what was installed before the last Install, as settings.json keeps it (see before_install), or None"""
+    u = V.settings().get("undo"); return u if isinstance(u, dict) and isinstance(u.get("ticks"), dict) else None
+
+def undo_name(u):
+    """what Undo last install goes back to, in a few words"""
+    if not u or not u["ticks"]: return "nothing installed"
+    t = u["ticks"]; menus = " + ".join(m.upper() for m in ("cw", "ccw") if t.get(m))
+    return f"{MODES[mode_of(t)]}, {u.get('menu_rot', 'cw').upper() if mode_of(t) == 'only' else menus}"
+
+def before_install(st):
+    """what is installed now, for Undo last install: the settings the setup installed it with. "open" until the Install that follows
+    has finished, so the tries after one that stopped partway keep what was there before the first"""
+    s = V.settings(); sm = st["state"]["menus"]; old = undoable()
+    if old and old.get("open"): return old
+    u = {"open": True, "ticks": {}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours"), "authors_offered": s.get("authors_offered", [])}
+    if any(sm[m]["installed"] for m in sm):
+        u.update({k: s[k] for k in ("ticks", "organize", "names", "before_only") if k in s})
+        u["menu_rot"] = st["state"].get("arcade_menu") or next(m for m in ("cw", "ccw") if sm[m]["installed"])
+    return u
+
+def keep_undo(scr, u):
+    s = V.settings(); s.pop("undo", None)
+    if u: s["undo"] = u
+    save_settings(scr, s)
+
+def undo_install(scr, st, checks):
+    """Options, Undo last install: an Install with the settings of the one before; nothing was there before: everything it made goes.
+    True once done"""
+    u = undoable(); t = {k: u[k] for k in ("organize", "names", "authors", "authors_offered") if k in u}
+    t["ticks"] = u["ticks"] or dict.fromkeys(("cw", "ccw", "arcade", "arcade_only", "sam", "scaler"), False)
+    if u.get("menu_rot") and V.settings()["menu_rot"] in V.DIRS: t["menu_rot"] = u["menu_rot"]
+    rows = [{"h": "GOES BACK TO"}, "- " + undo_name(u), {"gap": .5}, {"h": "STAYS"}, "- original games and ROMs", {"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"]
+    if page(scr, "Undo last install?", rows, ["Undo", "Back"], sel=1, fresh=True) != 0: return None
+    while True:
+        c = json.loads(vm("cfgcheck")); sm = st["state"]["menus"]
+        opts = (["--delete-cfg"] if any(c[m]["changed"] for m in sm if sm[m]["installed"] and not t["ticks"].get(m)) else []) + (["--cfg-back"] if any(c[m]["back"] for m in sm if t["ticks"].get(m)) else [])
+        was_on = A.running(); out = vm_live(scr, "Undoing", "apply", *opts, ticks=t); ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
+        version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]; recount(); forget_help()
+        if ok:
+            s = V.settings(); s.update(t); s["ticks"] = u["ticks"]
+            for k in ("undo", "before_only", "tally_at_install"): s.pop(k, None)
+            if "before_only" in u: s["before_only"] = u["before_only"]
+            save_settings(scr, s); _cache.pop("at_install", None); load_state(st)
+            if st["rot"] != s["menu_rot"]:
+                st["rot"] = s["menu_rot"]
+                if hasattr(scr, "turn"): scr.turn(st["rot"])
+            checks.clear(); checks.update(init_checks(st)); on = bool(V.record("arcade").get("on")); done = [("\u221a Last install undone", S.OK), {"gap": .5}, {"h": "INSTALLED NOW"}, "- " + undo_name(u)]
+            if not on and not was_on: page(scr, "Undo finished", done, ["OK"])
+            elif page(scr, "Undo finished", done + arcade_rows(on, mode_of(checks) == "only"), ["Restart now", "Later"], back="later") == 0: reboot(scr)
+        again = not ok and install_failed(scr, report, ["Try again", "Back"]) == 0
+        if version is not None: restart(scr)        # this menu still holds the old groups and fixes
+        if ok: return True
+        load_state(st)
+        if not again: return None
+
 def do_install(scr, checks, st):
     """True once installed (False: nothing to do, cancelled or failed)"""
     if not ask_install(scr, st, checks): return False
@@ -1341,22 +1398,25 @@ def do_install(scr, checks, st):
         t = ticks_of(checks)
         gone = [m for m in ("cw", "ccw") if sm[m]["installed"] and not checks[m]]; new = [m for m in ("cw", "ccw") if checks[m]]
         busy(scr, "Reading...")             # at once (reading the settings files takes a moment): a second press waits for the question
-        opts = []
+        opts = []; undo = undoable(); undo_new = before_install(st)
         for q, menus in ((ask_settings, gone), (ask_back, new)):
             o = q(scr, menus) if menus else []
             if o is None: return False
             opts += o
+        keep_undo(scr, undo_new)
         out = vm_live(scr, "Installing", "apply", *opts, ticks=t)      # the new ticks go in only once Install has run (a crash leaves them pending)
         ok = _last_rc[0] == 0 and bool((result_of(out) or {}).get("ok"))
         version, report = marked(out, V.NEWDATA); report = marked(report, V.RESULT)[1]
         now_on = bool(ok and V.record("arcade").get("on")); again_on = now_on or bool(ok and st["state"].get("arcade") and A.running())
         newdata = version is not None      # data_first: this menu still holds the old groups and fixes
+        if not ok and NOTHING in report: keep_undo(scr, undo)
         recount()       # Install may have taken in new games update_all brought (learned.csv): counted again
         if ok:
             s = V.settings(); s.update(ticks_of(checks)); s.pop("before_only", None)
             if "before_only" in st: s["before_only"] = st["before_only"]
             if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **shown_games(checks)}
             else: s.pop("tally_at_install", None)
+            s["undo"] = {k: v for k, v in undo_new.items() if k != "open"}
             save_settings(scr, s); _cache.pop("at_install", None)
             held = st["arcade_auto"] and not checks["arcade"] and not st["cant"]
             rows = install_rows(checks, report, kept_report("Install", report), held); st["arcade_auto"] = False
@@ -1711,6 +1771,7 @@ def options_screen(scr, st, checks, cnt):
 def options_act(scr, st, checks, cnt, it):
     if it in GROUPS: (plain_group if isinstance(scr, Plain) else group_screen)(scr, st, checks, cnt, it)
     elif it == "both": set_both(scr, st, checks)
+    elif it == "undo": return undo_install(scr, st, checks)
     else: group_act(scr, st, checks, cnt, it)
 
 def arcade_back(scr, only, hold):
@@ -2017,7 +2078,7 @@ def remove_parts(scr, st, checks):
         g, k = goes(), stays()
         args = (["arcade"] if sel["rm_arcade"] else []) + (["menus"] if sel["rm_menus"] or sel["rm_cfg"] else []) + (["--delete-cfg"] if sel["rm_cfg"] else []) + (["authors"] if sel["rm_auth"] else []) + (["script"] if sel["rm_script"] else [])
         out = vm_live(scr, "Removing", "uninstall", *args); there = os.path.isfile(os.path.join(HERE, "vm.py"))
-        if there: load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
+        if there: keep_undo(scr, None); load_state(st); checks.clear(); checks.update(init_checks(st)); forget_help()
         lines = [l.strip() for l in out.splitlines() if l.strip()]
         if _last_rc[0]:
             why, todo = storage_error(out) or (report_errors(lines) or lines[-3:] or [f"Exit code {_last_rc[0]}"], [])
@@ -2111,8 +2172,8 @@ def plain_list(title, items, checks, st, extra):
     return input("Choice: ").strip().lower()
 
 def plain_options(scr, st, checks, cnt):
-    items = option_items(checks)
     while True:
+        items = option_items(checks)
         k = plain_list("Options", items, checks, st, " (Install applies the changes)\n b  Back")
         if k in ("b", "x", ""): return
         if k.isdecimal() and int(k) < len(items): plain_act(scr, st, checks, cnt, items[int(k)])

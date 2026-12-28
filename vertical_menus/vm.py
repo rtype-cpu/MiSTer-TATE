@@ -498,6 +498,20 @@ class fast_card:
 
 def _stopped(sg, frame): raise SystemExit(128 + sg)
 
+CANCELLED = "Install was cancelled. Nothing was changed."
+_can_cancel = [False]
+def cancellable(on):
+    """from True to False an Install only prepares (checks, downloads): B in the setup (SIGUSR1) ends it there. The menu learns it from
+    "\x01C 1" and "\x01C 0"; a press that comes later than that does nothing"""
+    import signal
+    if not PROG.on or not hasattr(signal, "SIGUSR1"): return
+    def cancel(sg, frame):
+        if _can_cancel[0]: _can_cancel[0] = False; raise SystemExit(CANCELLED)
+    if on: signal.signal(signal.SIGUSR1, cancel)
+    _can_cancel[0] = on
+    if not on: signal.signal(signal.SIGUSR1, signal.SIG_IGN)       # stays ignored in the fresh process data_first starts
+    print(f"\x01C {int(on)}", flush=True)
+
 def card_left_async():
     """a job killed outright left the card async: put it back, unless a job is running now (it holds the lock)"""
     try:
@@ -3926,12 +3940,11 @@ def apply(jobs=True):
         rot = settings().get("menu_rot", "cw"); only = rot if t.get(rot) else next(x for x in DIRS if t.get(x))
         t = dict(t, sam=False, **{x: x == only for x in DIRS}); why = arcade_cant(arcade_hdmi(t))
         if why: raise SystemExit(f"TATE Arcade can't show its picture on this MiSTer: {why}. Nothing was changed. Pick another Mode{' or Screen type' * (not arcade_cant(not arcade_hdmi(t)))}.")
-    install_checks(t); data_first(t)
+    install_checks(t); cancellable(True); data_first(t)
     if LOCKED[0]:
         for p in stale_tmps():
             try: os.remove(p)
             except OSError: pass
-    moved_menus(load_manifest())
     other_tool_report(t); core_clash_report(t)
     ng = len(org_groups())
     for menu in DIRS:
@@ -3948,8 +3961,10 @@ def apply(jobs=True):
     PROG.plan(install_jobs(t, m0, need, only, set(auth_want or ()) - set(auth_now) if auth else None))
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
-    if not modcores_on(t): drop_core_parts()
     arcade_get(t)
+    cancellable(False)
+    if not modcores_on(t): drop_core_parts()
+    moved_menus(load_manifest())
     if jobs: update_jobs()
     m = load_manifest()
     if not (t.get("cw") or t.get("ccw")) and t.get("hide"): t = dict(t, hide=False)   # never hide everything
@@ -4466,6 +4481,7 @@ def data_first(t):
     files = (up.get("cores") or {}).get("files") or []; d = up.get("data") or {}; v = versions()
     if not files or not set(need) - set(files) or vkey(d.get("version")) <= vkey(v.get("data")): return
     if vkey(d.get("min_script")) > vkey(v.get("script")): return     # needs a newer script first: Check for updates
+    cancellable(False)
     say(f"Game data {d['version']} is needed for the newer modified cores: downloading it first...")
     try: u = update_part("data", up)
     except Exception as e:
@@ -4509,7 +4525,8 @@ def get_cores(need):
     except Exception as e: download_error(e); raise SystemExit("Downloading the modified cores failed. Nothing was changed. "
                                             + what_next(e, "Try Install again: it goes on from where this download stopped."))
     finally:
-        if os.path.exists(tmp): os.remove(tmp)
+        for p in [tmp] + [os.path.join(MODC, f + ".tmp") for f in need]:
+            if os.path.exists(p): os.remove(p)
     left = {f for f in need if not core_ok(os.path.join(MODC, f))}
     drop_old_cores(part.get("files") or [])
     v = versions(); v["cores"] = part["version"]; save_versions(v)

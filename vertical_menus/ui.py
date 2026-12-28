@@ -4,7 +4,7 @@ what the highlighted line does under it, Install / Remove / Exit and a line of k
 Drawn on the framebuffer, turned as chosen with "Screen" (kept in settings.json);
 falls back to plain console text without a framebuffer (or with VM_PLAIN=1)."""
 import threading
-import json, os, random, re, subprocess, sys, time
+import json, os, random, re, signal, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -22,7 +22,7 @@ def vm(*a, ticks=None):
 def vm_live(scr, title, *a, ticks=None, draw=None):
     """vm.py with the progress screen: its "\x01P done total step" lines move the bar (never backwards), "\x01L" (the checklist)
     and "\x01I key" (the current line) draw the checklist (draw(state) instead of jobs_page when given), the rest is its report. A reader thread, so the
-    elapsed time still moves during a long quiet step"""
+    elapsed time still moves during a long quiet step. Between "\x01C 1" and "\x01C 0" B ends it: vm.py has changed nothing yet"""
     import threading, queue
     env = dict(os.environ, VM_PROGRESS="1", PYTHONUNBUFFERED="1")
     if ticks is not None: env["VM_TICKS"] = json.dumps(ticks)
@@ -35,12 +35,14 @@ def vm_live(scr, title, *a, ticks=None, draw=None):
         for line in p.stdout: q.put(line)
         q.put(None)
     threading.Thread(target=reader, daemon=True).start()
-    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.monotonic(), "log": [], "spin": 0, "done": False}
+    out = []; st = {"f": 0.0, "step": "Starting", "items": None, "cur": -1, "probs": 0, "t0": time.monotonic(), "log": [], "spin": 0, "done": False, "cancel": ""}
     drawn = 0.0; show(st)
     while True:
-        try: line = q.get(timeout=1)
+        try: line = q.get(timeout=0.2 if st["cancel"] == "can" else 1)
         except queue.Empty: line = ""
         if line is None: break
+        if st["cancel"] == "can" and pressed_back(scr): p.send_signal(signal.SIGUSR1); st["cancel"] = "asked"
+        elif not line and time.time() - drawn < 1: continue
         if line.startswith("\x01P "):
             f = line.rstrip("\n").split(" ", 3) + [""]
             try: st["f"] = max(st["f"], min(1.0, int(f[1]) / max(1, int(f[2]))))
@@ -53,6 +55,9 @@ def vm_live(scr, title, *a, ticks=None, draw=None):
         elif line.startswith("\x01I "):
             keys = [k for k, _ in st["items"] or []]; k = line[3:].strip()
             if k in keys: st["cur"] = max(st["cur"], keys.index(k))
+        elif line.startswith("\x01C "):
+            if line[3:4] == "1": flush_keys(); st["cancel"] = "can"      # what was pressed before the screen offers it doesn't count
+            else: st["cancel"] = ""
         elif line.startswith("\x01G "):
             g = line[3:].rstrip("\n").split(" ", 1) + [""]; st["log"] = (st["log"] + [(g[0], g[1])])[-40:]
         elif line:
@@ -65,6 +70,14 @@ def vm_live(scr, title, *a, ticks=None, draw=None):
     if st["items"] and p.returncode == 0 and not isinstance(scr, Plain): st["cur"] = len(st["items"]); st["done"] = True; st["f"] = 1.0; show(st)
     flush_keys()        # keys pressed while it ran: dropped, not acted on in the next window
     return "".join(out).strip()
+
+def pressed_back(scr):
+    """B among the keys that came while a job runs; the others are dropped"""
+    if isinstance(scr, Plain): return False
+    import fbmenu as F
+    while F.pending():
+        if F.read_key(timeout=0) in F.KEY_BACK: return True
+    return False
 
 def marked(out, mark):
     """what follows vm.py's marked line (None: no such line), and the output without that line"""
@@ -124,7 +137,8 @@ def jobs_page(scr, title, st):
     for j, (kind, txt) in enumerate(st["log"][-room:] if room > 0 else []):
         col, mark = LOGCOL.get(kind, (F.HELP, "  ")); scr.text(1, y + j, (mark + txt)[:W - 2], col)
     if st["probs"]: scr.text(1, R - 2, f"{st['probs']} problem{'s' if st['probs'] > 1 else ''} so far"[:W - 2], F.YEL)
-    scr.text(1, R - 1, "Don't turn off the MiSTer"[:W - 2], F.YEL)
+    if st.get("cancel") == "can": F.hint_bar(scr, [("B", "cancel")])
+    else: scr.text(1, R - 1, ("Cancelling..." if st.get("cancel") else "Don't turn off the MiSTer")[:W - 2], F.YEL)
     scr.flush()
 
 _last_rc = [0]
@@ -230,6 +244,10 @@ NOTHING = "Nothing was changed."       # vm.py says so when it stopped before th
 def install_failed(scr, report, buttons):
     """Install stopped: why, what it left, what to do. The number of the button"""
     lines = [l.strip() for l in report.splitlines() if l.strip()]; saved = kept_report("Install", report)
+    if V.CANCELLED in lines:
+        page(scr, "Install", [("Install was cancelled", S.WARN), {"gap": .5}, {"h": "WHAT CHANGED"},
+             "- only the game data was updated" if any(l.startswith("Game data updated to") for l in lines) else "- nothing"], ["OK"])
+        return None
     stop = next((l for l in reversed(lines) if NOTHING in l), None)
     if stop:
         full = storage_error("\n".join(lines))
@@ -1252,7 +1270,7 @@ def back_to_menu(wrapper):
     except OSError:
         return
     try:
-        os.setsid(); import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        os.setsid(); signal.signal(signal.SIGHUP, signal.SIG_IGN)
         if os.fork(): os._exit(0)
         import fcntl, struct
         fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
@@ -2193,7 +2211,6 @@ def one_copy():
                     fcntl.flock(lk, fcntl.LOCK_EX)
                 fcntl.flock(lk, fcntl.LOCK_UN)
         except ImportError: pass
-        import signal
         for sg, wait in ((signal.SIGTERM, 50), (signal.SIGKILL, 20)):
             try: os.kill(pid, sg)
             except OSError: break
@@ -2218,7 +2235,6 @@ def main():
     one_copy()
     stopped = []
     def stop(sig, frame): stopped.append(sig); raise SystemExit(128 + sig)     # ended from outside: the screen and console are put back
-    import signal
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, stop)
     s = V.settings(); scr = open_screen(s["menu_rot"]); dropped = False
     try:

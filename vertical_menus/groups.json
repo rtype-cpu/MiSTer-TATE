@@ -1316,7 +1316,8 @@
 "pinboa": "pinbo",
 "pinbos": "pinbo",
 "futflasha": "futflash",
-"laserbasa": "laserbas"
+"laserbasa": "laserbas",
+"grchampb": "grchamp"
 },
 "system": {
 "005": "Other boards",
@@ -3573,7 +3574,9 @@
 "futflash": "Other boards",
 "futflasha": "Other boards",
 "laserbas": "Other boards",
-"laserbasa": "Other boards"
+"laserbasa": "Other boards",
+"grchamp": "Taito boards",
+"grchampb": "Taito boards"
 },
 "layout": {
 "combh": "left, centre and right shot",

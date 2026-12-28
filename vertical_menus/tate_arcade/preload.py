@@ -63,10 +63,12 @@ def files_of(path):
 
 
 def preload(path, show=lambda share: None):
-    """show is called with the share that is read, from 0 to 1."""
+    """show is called with the share that is read, from 0 to 1. Returns how many bytes of ROMs the game has, packed."""
+    roms = 0
     try:
         parts = files_of(path)
         total = min(MOST, sum(length for _, _, length in parts))
+        roms = sum(length for name, _, length in parts if not name.lower().endswith(".rbf"))
         end, done = time.monotonic() + LONGEST, 0
         show(0)
         for name, start, length in parts:
@@ -78,8 +80,9 @@ def preload(path, show=lambda share: None):
                     if not size:
                         break
                     if done >= MOST or time.monotonic() > end:
-                        return
+                        return roms
                     show(min(1, done / total))
         show(1)
     except Exception as error:      # whatever is wrong with one game: MiSTer starts it as before, or says why not
         print("Could not read %s ahead: %r" % (path, error), flush=True)
+    return roms

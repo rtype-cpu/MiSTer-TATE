@@ -40,6 +40,7 @@ SETTLE = 0.12
 SCREEN_TRIES = 20
 SIZE_TIMEOUT = 1
 COPY_TIMEOUT = 60           # seconds without news of the copying
+LARGE = 6000000             # bytes of packed ROMs that take MiSTer more than a second to copy
 
 
 def read(path):
@@ -510,7 +511,7 @@ class Menu:
             except Exception as error:      # whatever is wrong with one game: the others still start
                 print("Could not make %s: %r" % (path, error), flush=True)
                 return ""
-        read_ahead(path, self.show_progress if page else lambda share: None)
+        large = read_ahead(path, self.show_progress if page else lambda share: None) >= LARGE
         if self.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(path)
@@ -522,7 +523,7 @@ class Menu:
             self.loading_page(game, "LOADING ROMS")
         if read(PICTURE):
             with open(LOADING, "w") as f:
-                f.write("none" if not page else "hdmi" if self.screen.hdmi else "crt")
+                f.write("none" if not page else ("hdmi" if self.screen.hdmi else "crt") + (" large" if large else ""))
         core = self.wait_for_core(before, timeout, page and (2 if sent_apart(path) else 1)) if send("load_core " + path) else ""
         if not core:
             if os.path.exists(LOADING):
@@ -546,7 +547,7 @@ class Menu:
             if core not in ("", "MENU") and core_loaded() != before and not coming:
                 return core
             done = read(LOADING).split()
-            if len(done) == 2 and done != news:
+            if len(done) == 2 and done[0].isdigit() and done != news:
                 news, deadline = done, time.monotonic() + COPY_TIMEOUT
                 if steps:
                     self.show_progress(sum(map(int, done[:steps])) / (100 * steps))
@@ -565,12 +566,14 @@ def sent_apart(path):
 
 
 def read_ahead(path, progress):
+    """Returns the size of the game's ROMs, 0 when it isn't known."""
     try:
         from preload import preload     # here: it needs the setup script's romfiles, which an older one doesn't have
     except ImportError as error:
         print("Can't read games ahead: %r" % error, flush=True)
     else:
-        preload(path, progress)
+        return preload(path, progress)
+    return 0
 
 
 if __name__ == "__main__":

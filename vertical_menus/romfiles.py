@@ -63,7 +63,8 @@ def problem(need, dirs, listed=zip_sets, there=os.path.isfile):
 
 def can_start(mra, dirs):
     """False when MiSTer can't put the game's main ROM (index 0) together. As MiSTer does it: a part is found by its crc or else by its
-    name, and one complete ROM is enough where an MRA has several for other versions of the zips. In doubt it can"""
+    name, one ROM is enough where an MRA has several for other versions of the zips, and one without an md5 starts with parts missing: then
+    it can't only when none is there. In doubt it can"""
     try: roms = [r for r in ET.fromstring(mra).iter("rom") if (r.get("index") or "0").strip() == "0"]
     except Exception: return True
     zips = {}
@@ -74,6 +75,7 @@ def can_start(mra, dirs):
         try: code = int(crc or "0", 16)
         except ValueError: code = 0
         return any(code and code in crcs or name.lower() in names for crcs, names in zips[z])
-    def whole(rom):
-        return all(any(has(z, p.get("name"), p.get("crc")) for z in (p.get("zip") or rom.get("zip") or "").split("|") if z) for p in rom.iter("part") if p.get("name"))
-    return not roms or any(whole(r) for r in roms)
+    def enough(rom):
+        there = [any(has(z, p.get("name"), p.get("crc")) for z in (p.get("zip") or rom.get("zip") or "").split("|") if z) for p in rom.iter("part") if p.get("name")]
+        return all(there) or (rom.get("md5") or "none").lower() == "none" and any(there)
+    return not roms or any(map(enough, roms))

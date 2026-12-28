@@ -23,7 +23,8 @@
   - Hide adult games, 50 Hz games and alternate versions
   - Folders by A-Z, year and more, plus a folder of games new since the last Install
   - Play only TATE games in Super Attract Mode
-  - Add more core authors to update_all
+  - Add more core authors to update_all. [RT-Cores](https://github.com/rtype-cpu/MiSTer-RT-Cores), the new arcade cores of
+    this project, is on by default; turn it off under *Options*, *Extra core authors*
 - **One script** to install, update and remove it all. Official cores and MRAs are never changed.
 
 ![The setup script's main page](docs/setup.png)

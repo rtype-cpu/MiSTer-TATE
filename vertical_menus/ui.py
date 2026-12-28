@@ -894,7 +894,7 @@ def ticks_of(checks):
     if auto_screen(checks):
         if auto_hdmi_now(checks) or not V.arcade_auto({}): t["arcade_hdmi"] = None       # Auto again: Install doesn't keep the screen it is set up for
     elif checks["open_screen"] or checks["arcade_hdmi"] != auto_hdmi(checks) or checks["arcade_hdmi"] != auto_hdmi_now(checks): t["arcade_hdmi"] = checks["arcade_hdmi"]       # only a pick by hand, or one that MiSTer.ini doesn't give by itself
-    return {"ticks": t, "organize": list(ORDER) if checks["organize"] else [], "names": dict(checks["names"]), "authors": sorted(checks["authors"])}
+    return {"ticks": t, "organize": list(ORDER) if checks["organize"] else [], "names": dict(checks["names"]), "authors": sorted(checks["authors"]), "authors_offered": list(V.AUTH_ON)}
 
 def init_checks(st):
     """the ticks as installed (and that as the baseline Exit compares with); a first run gets the defaults"""
@@ -908,6 +908,7 @@ def init_checks(st):
     checks["hand_type"] = V.settings()["ticks"].get("arcade_hdmi") is not None or checks["open_screen"] and not V.arcade_auto()      # on for a CRT since before there was Auto: as picked
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
+    checks["authors"] = sorted({*checks["authors"], *V.authors_default()})      # the same for these
     screen_facts(st, checks); st["arcade_auto"] = bool(s.get("first_run")); st.pop("before_only", None); kept = V.settings().get("before_only")
     if s.get("arcade_only") and isinstance(kept, dict): st["before_only"] = kept
     if st["arcade_auto"]:      # never installed: Organized folders on (an install keeps its own), TATE Arcade only where it can run
@@ -1299,6 +1300,11 @@ def open_screen(rot):
     except Exception: return Plain()
 
 # ---------------------------------------------------------------- actions
+def author_rows(checks):
+    """the questions before an Install: the core authors it adds to update_all"""
+    st = V.authors_state(); new = [a[1] for a in V.AUTHORS if a[0] in checks["authors"] and not st[a[0]]]
+    return [{"gap": .5}, {"h": "ADDED TO UPDATE_ALL"}, *(["- " + n for n in new] if len(new) < 4 else [f"- {len(new)} core authors"])] if new else []
+
 def ask_install(scr, st, checks):
     """the question before every Install: what it makes, and what differs from now. The cursor is on Back, so a stray press starts nothing"""
     mode = mode_of(checks); only = mode == "only"; was = [m for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]]
@@ -1307,7 +1313,7 @@ def ask_install(scr, st, checks):
     both = lambda ms: " and ".join(m.upper() for m in ms) or "none"
     rows = [{"k": "Mode", "v": MODES[mode]}, {"k": "Screen", "v": ROT_NAME.get(st["rot"], "Normal")}] + [{"k": f"{m.upper()} {word}", "v": f"{g[m][0]:,} games" if g.get(m) else "-"} for m in menus]
     if was and was != menus: rows += [{"gap": .5}, (f"! Now {both(was)}, changes to {both(menus)}", S.WARN)]
-    return page(scr, "Install now?", rows + [{"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"], ["Install", "Back"], sel=1, fresh=True) == 0
+    return page(scr, "Install now?", rows + author_rows(checks) + [{"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"], ["Install", "Back"], sel=1, fresh=True) == 0
 
 def do_install(scr, checks, st):
     """True once installed (False: nothing to do, cancelled or failed)"""
@@ -1357,7 +1363,7 @@ def ask_only(scr, st, checks):
     sm = st["state"]["menus"]; keep = arcade_menu(st, checks)
     goes = [f"- the {m.upper()} folder in MiSTer" for m in ("cw", "ccw") if sm[m]["installed"]] + ["- the TATE games in SAM"] * bool(st["state"].get("sam"))
     stays = [f"- every {keep.upper()} game, in the list"] + ["- alternates: Games to show"] * (not checks["arcade_all"] and not checks["noalt"]) + ["- high scores and saves", "- changed settings", "- button maps"]
-    return page(scr, "TATE Arcade only", [{"h": "GOES"}, *goes, {"gap": .5}, {"h": "STAYS"}, *stays, {"gap": .5}, {"h": "TO GO BACK"}, "- pick another Mode", "- press Install"], ["Install", "Back"], sel=1, fresh=True) == 0
+    return page(scr, "TATE Arcade only", [{"h": "GOES"}, *goes, {"gap": .5}, {"h": "STAYS"}, *stays, *author_rows(checks), {"gap": .5}, {"h": "TO GO BACK"}, "- pick another Mode", "- press Install"], ["Install", "Back"], sel=1, fresh=True) == 0
 
 def save_settings(scr, s):
     """settings.json written; on full, read-only or failing storage a note instead of a crash. True once saved"""

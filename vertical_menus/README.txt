@@ -385,6 +385,8 @@ Extra core authors (Options)
   Arcade cores outside the official list. Install writes one file per selected author,
   /media/fat/downloader/rt-tate_<author>.ini (the folder is made if it isn't there); Downloader and
   update_all read every .ini in that folder. Then run update_all, and Install again for their games.
+  RT-Cores, the new arcade cores of this project, is selected by default. Install adds it once; taken off
+  the list or removed, it stays off.
   An author already set up in downloader.ini or any other downloader .ini (same db_id or db_url) shows
   as already set up and is never touched. Remove deletes only the rt-tate_*.ini files, and the folder only
   if Install made it and it is empty.

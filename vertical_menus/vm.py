@@ -782,10 +782,10 @@ def settings():
     try: s = json.load(open(SET))
     except Exception: s = {}
     if not isinstance(s, dict): s = {}      # saved by hand as a list or a number: the defaults
-    for k, d in (("menu_rot", "cw"), ("organize", []), ("ticks", {}), ("names", {}), ("authors", [])):
+    for k, d in (("menu_rot", "cw"), ("organize", []), ("ticks", {}), ("names", {}), ("authors", []), ("authors_offered", [])):
         if k in s and not isinstance(s[k], type(d)): del s[k]      # "ticks": null and the like
     if s.get("menu_rot") not in (None, "cw", "ccw", "0"): del s["menu_rot"]
-    for k in ("organize", "authors"):
+    for k in ("organize", "authors", "authors_offered"):
         if k in s: s[k] = [x for x in s[k] if isinstance(x, str)]
     if "names" in s: s["names"] = {k: v for k, v in s["names"].items() if isinstance(v, str)}
     if not isinstance(s.get("tally_at_install", {}), dict): del s["tally_at_install"]
@@ -3149,6 +3149,7 @@ def revert():
 DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
 AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
+    ("rtype-cpu/MiSTer-RT-Cores", "RT-Cores", "rtype-cpu", 0, 0, 2, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores/db/db.json.zip"),
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
     ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
@@ -3165,6 +3166,8 @@ AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (mai
     ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 149, 147, 60, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip"),
     ("smojeFPGA/MiSTer_smojeFPGA", "smojeFPGA", "smojeFPGA", 2, 2, 1, "https://raw.githubusercontent.com/smojeFPGA/MiSTer_smojeFPGA/db/db.json.zip")]
 AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
+
+AUTH_ON = ("rtype-cpu/MiSTer-RT-Cores",)     # selected by default, until an Install or Remove has settled it: from then on the user's choice stands (settings.json "authors_offered")
 
 def auth_text(a):
     return (f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n"
@@ -3206,6 +3209,11 @@ def authors_state():
     w = authors_where()
     return {a[0]: "theirs" if a[0] in w else "ours" if os.path.isfile(auth_file(a[0])) else "" for a in AUTHORS}
 
+def authors_default():
+    """the authors that are on by default and that no Install or Remove has settled yet; not those set up already"""
+    done = settings().get("authors_offered", []); st = authors_state()
+    return [k for k in AUTH_ON if k not in done and not st[k]]
+
 def authors_apply(m, want):
     """our downloader .ini files for exactly these authors (those not set up elsewhere)"""
     st = authors_state(); want = set(want or ()); added, gone = [], []
@@ -3237,7 +3245,7 @@ def authors_remove(m):
             os.remove(auth_file(a[0]))
             n += 1
     had = os.path.isdir(DL_DIR); dl_dir_drop(m)
-    s = settings(); s["authors"] = []; save_settings(s)
+    s = settings(); s["authors"] = []; s["authors_offered"] = list(AUTH_ON); save_settings(s)      # taken out by hand: not selected again
     if n: say(f"downloader: removed {n} rt-tate_*.ini" + (" and the folder Install made" if had and not os.path.isdir(DL_DIR) else ""))
 
 def uninstall(parts):

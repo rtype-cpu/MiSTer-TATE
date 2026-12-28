@@ -3,6 +3,7 @@ import configparser
 import errno
 import fcntl
 import importlib
+import math
 import os
 import sys
 import time
@@ -40,6 +41,8 @@ SETTLE = 0.12
 SCREEN_TRIES = 20
 SIZE_TIMEOUT = 1
 COPY_TIMEOUT = 60           # seconds without news of the copying
+COPIED = 0.8                # how full the bar of LOADING ROMS is then. The rest is for the game's own start, which nobody can measure:
+START_PACE = 3              # it fills more and more slowly, two thirds of it in so many seconds
 LARGE = 6000000             # bytes of packed ROMs that take MiSTer more than a second to copy
 
 
@@ -540,7 +543,7 @@ class Menu:
         """Returns the name of the core once the game runs, "" when it doesn't come. MiSTer names the core only after it has copied the
         ROMs, which can take much longer than the timeout. MiSTer_kiosk tells how far it is, and takes the file away once the
         game runs. steps: how many of its two numbers the bar shows, 0 without a bar."""
-        news, deadline = None, time.monotonic() + timeout
+        news, deadline, copied = None, time.monotonic() + timeout, None
         while True:
             coming = os.path.exists(LOADING)
             core = read(CORE_NAME)
@@ -550,7 +553,12 @@ class Menu:
             if len(done) == 2 and done[0].isdigit() and done != news:
                 news, deadline = done, time.monotonic() + COPY_TIMEOUT
                 if steps:
-                    self.show_progress(sum(map(int, done[:steps])) / (100 * steps))
+                    share = sum(map(int, done[:steps])) / (100 * steps)
+                    self.show_progress(COPIED * share)
+                    if share >= 0.99 and not copied:
+                        copied = time.monotonic()
+            if copied:
+                self.show_progress(1 - (1 - COPIED) * math.exp((copied - time.monotonic()) / START_PACE))
             if time.monotonic() > deadline:
                 return ""
             time.sleep(0.1)

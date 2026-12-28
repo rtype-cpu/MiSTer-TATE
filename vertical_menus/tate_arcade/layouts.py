@@ -49,6 +49,18 @@ def split_lines(title, chars, most=2):
     return lines + [title[:chars]]
 
 
+def whole_lines(title, chars, most=2):
+    """Like split_lines, but nothing is cut in the middle: from a title that is too long the brackets at its end go first, then words."""
+    rest = title
+    while rest:
+        lines = split_lines(rest, chars, len(rest))
+        if len(lines) <= most and rest.count("(") <= rest.count(")"):
+            return lines
+        bracket = "(" in rest and (rest.endswith(")") or rest.count("(") > rest.count(")"))
+        rest = rest[:rest.rfind("(") if bracket else rest.rfind(" ") + 1].rstrip(" -:,&/")
+    return split_lines(title, chars, most)
+
+
 def plain(title):
     """Without the version in brackets."""
     return title.split(" (")[0].upper()
@@ -356,7 +368,7 @@ class Layout:
     def loading(self, text, step, hint):
         """The page of a game that starts. step: what is going on. progress fills the bar below it."""
         self.notice(self.message_y, self.message_height + 48, "LOADING", self.message_scale,
-                    self.message_text_y, split_lines(text.upper(), self.line_chars - 2), 12)
+                    self.message_text_y, whole_lines(text.upper(), self.line_chars - 2), 12)
         self.screen.center(self.message_y + self.message_height - 8, step, self.theme.text)
         self.screen.center(self.message_y + self.message_height + 28, hint, self.theme.info)
         self.filled = 0

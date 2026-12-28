@@ -75,8 +75,8 @@ vertical games.
 | Button A | Open the A-Z screen | |
 | Start | Play | Hold 5 seconds to leave |
 
-On the A-Z screen, pick a letter to jump to its games, or push the stick up to the top row to pick a category. A and B are the
-ones set in MiSTer's *Define joystick buttons*.
+On the A-Z screen, pick a letter to jump to its games, or push the stick up to the top row to pick a category. A is the
+button for *Menu: OK* in MiSTer's *Define joystick buttons*, and B the one for *Menu: Back*.
 
 A held stick repeats. If it runs past the game you want, set *Stick repeat*, under *Options*, *TATE Arcade*, to *Slow* or
 *Off*, and press Install. A short push is always one step.

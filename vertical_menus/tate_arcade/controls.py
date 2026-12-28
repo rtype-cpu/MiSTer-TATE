@@ -29,6 +29,7 @@ TURN = 0.12                 # seconds: a second direction counts once it is held
 # Positions in MiSTer's main button map.
 MAP_NAMES = {0: "right", 1: "left", 2: "down", 3: "up", 10: "coin", 11: "start"}
 MAP_A, MAP_B = 4, 5
+MAP_MENU = 23               # "Menu: OK" in the low half, "Menu: Back" in the high half
 AXES = {0: ("left", "right"), 1: ("up", "down"), 16: ("left", "right"), 17: ("up", "down")}
 KEYS = {103: "up", 108: "down", 105: "left", 106: "right", 2: "start", 28: "start", 6: "coin",
         29: "button", 56: "tab", 57: "button",
@@ -50,10 +51,12 @@ def load_map(folder, vendor, product):
     if not found:
         return {}
     with open(os.path.join(folder, max(found)[1]), "rb") as f:
-        data = f.read(12 * 4)
-    codes = struct.unpack("<%dI" % (len(data) // 4), data[:len(data) // 4 * 4])
-    names = MAP_NAMES if codes[MAP_A:MAP_A + 1] == codes[MAP_B:MAP_B + 1] else {MAP_B: "tab", **MAP_NAMES}
-    return {codes[i] & 0xFFFF: action for i, action in names.items() if i < len(codes) and codes[i]}
+        data = f.read(24 * 4).ljust(24 * 4, b"\0")
+    codes = struct.unpack("<24I", data)
+    actions = {codes[i] & 0xFFFF: action for i, action in MAP_NAMES.items() if codes[i]}
+    ok = codes[MAP_MENU] & 0xFFFF or codes[MAP_A] & 0xFFFF
+    back = next((code for code in (codes[MAP_MENU] >> 16, codes[MAP_B] & 0xFFFF, codes[MAP_A] & 0xFFFF) if code not in (0, ok)), 0)
+    return {back: "tab", **actions} if back else actions
 
 
 class Device:

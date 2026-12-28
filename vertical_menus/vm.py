@@ -500,13 +500,15 @@ def _stopped(sg, frame): raise SystemExit(128 + sg)
 
 CANCELLED = "Install was cancelled. Nothing was changed."
 _can_cancel = [False]
+class Cancelled(SystemExit): pass
+
 def cancellable(on):
     """from True to False an Install only prepares (checks, downloads): B in the setup (SIGUSR1) ends it there. The menu learns it from
     "\x01C 1" and "\x01C 0"; a press that comes later than that does nothing"""
     import signal
     if not PROG.on or not hasattr(signal, "SIGUSR1"): return
     def cancel(sg, frame):
-        if _can_cancel[0]: _can_cancel[0] = False; raise SystemExit(CANCELLED)
+        if _can_cancel[0]: _can_cancel[0] = False; raise Cancelled(CANCELLED)
     if on: signal.signal(signal.SIGUSR1, cancel)
     _can_cancel[0] = on
     if not on: signal.signal(signal.SIGUSR1, signal.SIG_IGN)       # stays ignored in the fresh process data_first starts
@@ -3650,13 +3652,14 @@ def arcade_part(up, only=False):
     tmp = os.path.join(HERE, ".arcade.zip")
     if not part: return "The MiSTer may be offline." if up is None else "It isn't published yet."
     try:
-        PROG.step("Downloading TATE Arcade"); download(part, tmp, "Downloading TATE Arcade", inside=True)
+        PROG.step("Downloading TATE Arcade"); download(part, tmp, "Downloading TATE Arcade", inside=True); cancellable(False)
         _MARKER.clear(); unpack(tmp, only=lambda f: f.startswith("vertical_menus/tate_arcade/"), marker=arcade.SWAP)
         os.chmod(arcade.MAIN, 0o755)
         if not arcade.whole(): raise ValueError("a file is missing")
         for p in arcade.programs():       # on the storage before the record and MiSTer.ini name them: MiSTer can't start from a damaged program
             with open(p, "rb") as o: os.fsync(o.fileno())
         os.remove(arcade.SWAP)
+    except Cancelled: raise
     except (Exception, SystemExit) as e: download_error(e); return FULL if f"Errno {errno.ENOSPC}" in str(e) else "The download failed."
     finally:
         if os.path.exists(tmp): os.remove(tmp)

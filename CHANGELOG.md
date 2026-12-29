@@ -1,5 +1,22 @@
 # Changelog
 
+## Script 1.9.0 (2026-12-29)
+
+Press Install once after this update. It downloads the modified cores again, about 98 MB. RT-Cores, the new arcade cores of this project, is a new choice under Extra core authors, and is on by default. New option One button layout, under Options, Cores and fixes: every game in these menus uses the button map made in MiSTer's normal main menu. It is off by default. New option Even game volume, under Options, TATE Arcade: in games started from TATE Arcade, loud ones are turned down, and quiet ones up when their core can do that. It is on by default. New option Start adds a coin, on the same page: in games started from TATE Arcade, Start puts a coin in first. It is off by default. New option Start at power-on, on the same page, on by default. Off: the MiSTer starts as a normal one, and TATE_Arcade in the Scripts menu opens the list; hold Start for 10 seconds in the list to get the normal MiSTer back. Undo last install, under Options, goes back to the selections of the Install before. Button B cancels an Install while it is still preparing. The frontend game list says ROMS NOT FOUND when a game's ROMs are missing. The box shown while Start is held has the look of TATE Arcade. The setup opens about three times as fast.
+
+## Game data 2026.12.29.1 (2026-12-29)
+
+333 games for the 126 cores of [RT-Cores](https://github.com/rtype-cpu/MiSTer-RT-Cores), one of the *Extra core authors*, counting alternate versions. These are brand new cores for MiSTer. As far as is known, no other core developer has released them for MiSTer yet. That page lists the cores, their games and the ROMs they need. To get them, press Install, run update_all, then press Install again. 18 more games with known faults, such as missing sound, come with RT-Cores Beta, a separate line that is off by default.
+
+Changed (5):
+
+Core patched by this project:
+- Solite Spirits and the four versions of 1945k III: the [1945kIII core](https://github.com/shmupfan/Arcade-1945kIII_MiSTer) by shmupfan could freeze during play on some MiSTers. This project patched it to correct its memory timing.
+
+## Cores pack 2026.12.29.1 (2026-12-29)
+
+One new modified core: the 1945kIII core by shmupfan, patched by this project against freezes. The pack now has 70.
+
 ## Script 1.8.2 (2026-12-29)
 
 New controls in the frontend game list: stick right goes to the next page and left to the previous page, button A opens the A-Z screen, and button B goes to the next category. New option Stick repeat, under Options, TATE Arcade: the default, Normal, is slower than before and easier with a sensitive stick. New loading screens in the look of the theme, and no more noise on the screen after a game. The setup's menus react much faster, and one push of the stick moves one line. Install asks before it starts, has a clearer screen, and doesn't replace a newer version with an older one. 57 games moved to the right category.

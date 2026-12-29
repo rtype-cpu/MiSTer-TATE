@@ -2,32 +2,33 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.8.2",
-  "content": "a0bba3517cfdaf80b274fb6316c3390ea0b37cb90822393db6f68fe7ea497b6c",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-004128/MiSTer-TATE-script-1.8.2.zip",
-  "size": 200997,
-  "sha256": "b564e1173c8047b5550b33f2b12dcd8ad965b2ddfda6d004bcede228abccd757",
-  "notes": "New controls in the frontend game list: stick right goes to the next page and left to the previous page, button A opens the A-Z screen, and button B goes to the next category. New option Stick repeat, under Options, TATE Arcade: the default, Normal, is slower than before and easier with a sensitive stick. New loading screens in the look of the theme, and no more noise on the screen after a game. The setup's menus react much faster, and one push of the stick moves one line. Install asks before it starts, has a clearer screen, and doesn't replace a newer version with an older one. 57 games moved to the right category."
+  "version": "1.9.0",
+  "content": "fa5eb4b00a82eb9169b3681c3888dab163fd5cb41c460e4270257e81cee64661",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-134500/MiSTer-TATE-script-1.9.0.zip",
+  "size": 220362,
+  "sha256": "61ba08d01d4b3fd90926948cca56fec954afbb134d19abcafac061fc3912bb30",
+  "notes": "Press Install once after this update. It downloads the modified cores again, about 98 MB. RT-Cores, the new arcade cores of this project, is a new choice under Extra core authors, and is on by default. New option One button layout, under Options, Cores and fixes: every game in these menus uses the button map made in MiSTer's normal main menu. It is off by default. New option Even game volume, under Options, TATE Arcade: in games started from TATE Arcade, loud ones are turned down, and quiet ones up when their core can do that. It is on by default. New option Start adds a coin, on the same page: in games started from TATE Arcade, Start puts a coin in first. It is off by default. New option Start at power-on, on the same page, on by default. Off: the MiSTer starts as a normal one, and TATE_Arcade in the Scripts menu opens the list; hold Start for 10 seconds in the list to get the normal MiSTer back. Undo last install, under Options, goes back to the selections of the Install before. Button B cancels an Install while it is still preparing. The frontend game list says ROMS NOT FOUND when a game's ROMs are missing. The box shown while Start is held has the look of TATE Arcade. The setup opens about three times as fast."
  },
  "data": {
-  "version": "2026.12.27.1",
-  "content": "cb020ca0e3c865b223a8a365b3422f1e622c68fd02b7a0c124134da820958011",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.27-105337/MiSTer-TATE-data-2026.12.27.1.zip",
-  "size": 430896,
-  "sha256": "3b03e450cd757ce2c43e0f27f9ec9cdc8ced40e08ad687c24b14526ad068f16f",
-  "min_script": "1.8.0",
-  "rows": 2226,
-  "new_games": 3,
-  "changed_games": 0,
+  "version": "2026.12.29.1",
+  "content": "dd1e1cbdd23f48e795ad7ba50793f981ef403a766c1f28801162a4c3c2513d17",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-134500/MiSTer-TATE-data-2026.12.29.1.zip",
+  "size": 459850,
+  "sha256": "8d39d0c016e57b3d61d0bf74fc32e2158a278bf19e59d908e7c2986363fa33aa",
+  "min_script": "1.9.0",
+  "rows": 2581,
+  "new_games": 355,
+  "changed_games": 5,
   "removed_games": 0
  },
  "cores": {
-  "version": "2026.12.26.1",
-  "content": "e5681a28b83d9a65591d10cc39ad11cfd902849685cd34eb59758966edd446e0",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.26-171312/MiSTer-TATE-cores-2026.12.26.1.zip",
-  "size": 94675071,
-  "sha256": "6d11920214d52ad5ceae57f57fd8671938985538e77539005646a35113c62f49",
+  "version": "2026.12.29.1",
+  "content": "de0f52d2fde1be3d33cfb7af0eb20b4538477d01b0d22c2481b66f5f4682fccd",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-134500/MiSTer-TATE-cores-2026.12.29.1.zip",
+  "size": 95883979,
+  "sha256": "c2c23e98718908283d906c80196b3c9f71c00d44fd777c9e603c217c433bc178",
   "files": [
+   "RT-1945kIII_20261229.rbf",
    "RT-Argus_20261213b.rbf",
    "RT-AtariTetris-AddFlip_20261210.rbf",
    "RT-AtomiswaveDV1-AddFlip_20261210.rbf",
@@ -100,10 +101,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.29.1",
-  "content": "d3c415df5fe268d2a44bfc3d9da0a8ebeca56c2c2ffc5fb871ad4b3615f5f83c",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-004128/MiSTer-TATE-arcade-2026.12.29.1.zip",
-  "size": 1084016,
-  "sha256": "c79e27e7f4a001c1cee5f269cb0e16b4a208b897493efc83f2718531a2175872"
+  "version": "2026.12.29.2",
+  "content": "be6479a3852c923f4de744e6d5f699f87f6dc8202a9f85133b260ffe2ce14df2",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-134500/MiSTer-TATE-arcade-2026.12.29.2.zip",
+  "size": 1088621,
+  "sha256": "e96d5f0b8be637dceafac3dcbd660754a83b93460b0cd00e3cf943d912f51e38"
  }
 }

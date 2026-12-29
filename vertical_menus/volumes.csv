@@ -287,10 +287,10 @@ calibr50,jtcal50,-1
 calipso,scramble,-2
 cannballv,tomsvr_ys8,-2
 cannonbp,rodimus-pacman,0
-capbowl,arcade-itech8,1
-capbowl2,arcade-itech8,1
-capbowl3,arcade-itech8,1
-capbowl4,arcade-itech8,1
+capbowl,arcade-itech8,0
+capbowl2,arcade-itech8,0
+capbowl3,arcade-itech8,0
+capbowl4,arcade-itech8,0
 caractn,burningrubber,0
 caractn2,burningrubber,0
 carnival,segavicz80,-1
@@ -334,7 +334,7 @@ ckongpt2b,crazykong,-2
 ckongpt2b2,crazykong,-2
 ckongpt2j,crazykong,-2
 ckongpt2jeu,crazykong,-2
-clbowl,arcade-itech8,1
+clbowl,arcade-itech8,0
 cleansweept,galaxian,0
 clubpacm,pacman,-2
 colony7,defender,0
@@ -853,8 +853,8 @@ hotnight,tomsvr_comad,0
 hotpinbl,tomsvr_galpin,0
 hotshock,rodimus-galaxian,1
 housepty,druaga,-1
-hstennis,arcade-itech8,1
-hstennis10,arcade-itech8,1
+hstennis,arcade-itech8,0
+hstennis10,arcade-itech8,0
 hunchbak,bazset_cvs,-2
 huncholy,bazset_cvs,-3
 hustler,rodimus-galaxian,1
@@ -862,11 +862,11 @@ hwrace,taitosj,-1
 ikari,arcade-snktriplez80,0
 ikari,ikariwarriors,2
 ikarijp,ikariwarriors,2
-imago,rodimus-galaxian,1
+imago,rodimus-galaxian,0
 imgfight,iremm72,0
 imgfightj,iremm72,0
 indianbt,rodimus-spaceinvaders,-1
-intrepid,rodimus-taitosj,2
+intrepid,rodimus-taitosj,1
 invaders,spaceinvaders,-2
 invadpt2,spaceinvaders,-1
 invds,segavicdual,-2
@@ -1053,8 +1053,8 @@ megazonei,jtmzone,0
 megazonei_vccwc,jtmzone,0
 megazonej,jtmzone,0
 megazonej_vccwc,jtmzone,0
-megrescu,sms,1
-megrescu_rtc,sms,1
+megrescu,sms,0
+megrescu_rtc,sms,0
 megrescu_rtg,rt-smssyse-gameflip,0
 mercs,jtcps1,-1
 mercsj,jtcps1,-1
@@ -1100,7 +1100,7 @@ mrflea,pacificnovelty,0
 mrjong,mrjong,0
 mrjong,rt-mrjong-hadjust,0
 mrkougar,rodimus-galaxian,-1
-mrsdyna,universal,1
+mrsdyna,universal,0
 mrtnt,pacman,-1
 mrviking,segasys1,0
 mspacman,pacman,0
@@ -1352,7 +1352,7 @@ qberta,qbert,-1
 qbertj,qbert,-1
 qbertqub,qbert,-1
 qberttst,qbert,-1
-quarterb,tomsvr_leland,1
+quarterb,tomsvr_leland,0
 quarterba,tomsvr_leland,0
 quarterbc,tomsvr_leland,0
 quester,jtshouse,0
@@ -1694,8 +1694,8 @@ theends,scramble,-2
 theglobp,pacman,0
 thepit,rodimus-taitosj,0
 thndblst,iremm92,0
-thunderl,seta,1
-thunderla,seta,1
+thunderl,seta,0
+thunderla,seta,0
 tigerh,jtslap,-2
 tigerhb1,slapfight,-2
 tigerhj,jtslap,-2
@@ -1933,7 +1933,7 @@ zerotimemc,galaxian,-1
 zigzagb,zigzag,-2
 zigzagb2,zigzag,-2
 zingzip,seta,0
-zipzap,expro02b96,1
+zipzap,expro02b96,0
 zipzapa,expro02b96,-1
 zoar,rmburgertime,-2
 zodiack,vastar,0

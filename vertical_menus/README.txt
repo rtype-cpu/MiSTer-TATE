@@ -18,7 +18,7 @@ Menu
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
-                          Fix game buttons, One button layout, Even game volume
+                          Fix game buttons, One button layout
                           (all below)
     Extra core authors    arcade cores outside the official list (below)
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
@@ -91,6 +91,11 @@ TATE Arcade
   Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu until the next
                           restart, with no keyboard. The list tells it after 4 seconds, and letting go stays in the list.
                           Players can do it too. A game then starts when Start is let go
+  Even game volume        on by default, and only for games started from TATE Arcade. It takes each game's volume from a list of
+                          measured games (volumes.csv): loud games down in steps of 6 dB, quiet ones up by 6 or 12 dB when
+                          their core has MiSTer's volume boost. The steps leave a few dB between games, and a quiet game on a
+                          core without the boost stays quiet. Games that weren't measured, and the master volume, stay as they
+                          are. A game that has a volume of its own keeps it. Nothing is written to MiSTer's config folder
   Stick repeat            how fast a held stick goes on: Normal (the default, 9 games a second), Slow (5), Fast (16) or Off (one
                           step for each push). Pages repeat slower than games: 3, 2 or 5 a second. A short push is always
                           one step
@@ -171,16 +176,6 @@ One button layout (off unless turned on)
   maps go back where they were. A map saved for the same game since then stays, and the older one is kept in
   rt-tate_set_aside/older. Maps of other games, autofire settings and the maps of a controller without a main map aren't touched.
   The help pages name the games that have a map of their own.
-
-Even game volume (off unless turned on)
-  Install sets MiSTer's volume of each game (config/<setname>_volume.cfg) in the menus from a list of measured games
-  (volumes.csv): loud games down in steps of 6 dB, quiet ones up by 6 or 12 dB when their core has MiSTer's volume boost.
-  The steps leave a few dB between games, and a quiet game on a core without the boost stays quiet. Games that weren't
-  measured stay as they are. The master volume isn't touched.
-  A game that has a volume of its own keeps it, and its TATE copies get the same. A volume changed later stays as well, also
-  after new measurements. A 0 counts as no volume: MiSTer writes it when only the master volume is changed.
-  A game shown by a link to the official MRA uses the same volume file as in MiSTer's own menus.
-  Turned off, or with Remove, each file is as before (volumes.json keeps what was there).
 
 Game fixes
   Fixes for games that don't load or run right with their MiSTer files (not flips), from

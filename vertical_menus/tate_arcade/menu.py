@@ -3,6 +3,7 @@ import configparser
 import errno
 import fcntl
 import importlib
+import json
 import math
 import os
 import sys
@@ -29,6 +30,8 @@ HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an 
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 PICTURE = "/tmp/kiosk_picture"               # MiSTer_kiosk's note: the framebuffer's size in the menu. With it the list may be drawn behind a game
 ALIVE = "/tmp/kiosk_alive"                  # tells MiSTer_kiosk that the list doesn't hang: it opens MiSTer's menu when this stands still
+VOLUME = "/tmp/kiosk_volume"                 # the game about to start and its volume, in steps of 6 dB, for MiSTer_kiosk
+VOLUMES = "volumes.json"                    # the setup script's: {path in the games' folder: steps}
 LOADING = "/tmp/kiosk_loading"              # asks MiSTer_kiosk to show our page while it copies the ROMs. It answers with two percentages
 FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
@@ -246,6 +249,7 @@ class Menu:
         if os.path.isfile(place):
             from copies import Copies       # here: it needs the setup script's part of it, a menu folder doesn't
             self.copies = Copies(place)
+        self.folder = self.copies.list["folder"] if self.copies else place
         paths = self.copies.paths(alternates) if self.copies else game_list.in_folder(place, alternates)
         games = game_list.load(paths, pictures.details())
         if not games:
@@ -272,8 +276,9 @@ class Menu:
                     self.attract.end()
                     self.leave_console()
                 if at_menu():
-                    if os.path.exists(TURNED_GAME):
-                        os.remove(TURNED_GAME)
+                    for note in (TURNED_GAME, VOLUME):
+                        if os.path.exists(note):
+                            os.remove(note)
                     self.camera.finish()
                     if not unlocked:
                         self.visit()
@@ -551,6 +556,7 @@ class Menu:
         elif self.hdmi_too and read(HDMI_SCREEN) == "1":
             with open(TURNED_GAME, "w") as f:
                 f.write(path + ("\n1" if self.screen.clockwise else "\n2"))
+        self.tell_volume(game, path)
         page = page and bool(menu_size())
         if read(PICTURE):
             with open(LOADING, "w") as f:
@@ -566,6 +572,22 @@ class Menu:
         with open(LAST_GAME, "w") as f:
             f.write(game.path)
         return core
+
+    def tell_volume(self, game, path):
+        """Even game volume: MiSTer_kiosk takes it for this start of the game, unless the user has set the game's own."""
+        try:
+            with open(os.path.join(HERE, VOLUMES), encoding="utf-8") as f:
+                steps = json.load(f).get(os.path.relpath(game.path, self.folder), 0)
+        except FileNotFoundError:
+            steps = 0
+        except Exception as error:
+            print("Could not read the volumes: %r" % error, flush=True)
+            steps = 0
+        if steps:
+            with open(VOLUME, "w") as f:
+                f.write("%s\n%d" % (path, steps))
+        elif os.path.exists(VOLUME):
+            os.remove(VOLUME)
 
     def wait_for_core(self, before, timeout, game, steps):
         """Returns the name of the core once the game runs, "" when it doesn't come. MiSTer names the core only after it has copied the

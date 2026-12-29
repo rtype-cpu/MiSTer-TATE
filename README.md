@@ -99,6 +99,10 @@ Press Install to apply a change. Players can't change either from the list.
 
 ![The six layouts, each in the six themes](docs/tate-arcade-themes.png)
 
+*Even game volume*, on the same page, brings loud and quiet games close together. It is on by default, and only affects games
+started from TATE Arcade. Loud games are turned down, and quiet ones are turned up when their core can do that. MiSTer has steps
+of 6 dB, which leaves small differences. A volume you set for a game stays.
+
 **Set up the controls first.** An arcade stick or control board has to be set up in MiSTer's own menu
 (*Define joystick buttons*) before TATE Arcade can use it. Standard gamepads work without that.
 
@@ -191,11 +195,6 @@ comes first. It can be turned off.
 *One button layout*, on the same page, is off by default. With it on, Install sets the button maps saved for single games
 aside, and all games in these menus use the button map made in MiSTer's normal main menu. Turn it off and press Install, or use
 *Remove*, and the saved maps are back as they were.
-
-*Even game volume*, on the same page, is off by default. With it on, Install sets MiSTer's volume of each measured game in
-these menus: loud games are turned down, and quiet ones are turned up when their core can do that. MiSTer has steps of 6 dB,
-which leaves small differences. A volume you set for a game stays. Games in their original form also have the new volume when
-started from MiSTer's own menus. Turn it off and press Install, or use *Remove*, and the volumes are back as they were.
 
 *Undo last install*, under *Options*, goes back to the selections of the Install before the last one.
 

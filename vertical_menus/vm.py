@@ -205,7 +205,6 @@ ALT_STORE = ".Alternates"                      # Hide alternate versions: the hi
                                                # so the Organized folders can still link to them
 SEEN = os.path.join(HERE, "seen.json")          # vertical MRAs already in the folders we watch at the last apply
 VOLUMES = os.path.join(HERE, "volumes.csv")     # set name, core, 6 dB steps: what brings each measured game near the same loudness
-VOLREC = os.path.join(HERE, "volumes.json")     # the volume files "Even game volume" wrote, and what was there before
 OFFICIAL = os.path.join(HERE, "official_flips.csv")   # official cores known to flip a game we run on a modified core
 SCAN_LIMIT = 300                                # seconds: the update check gives up (and changes nothing) after this
 DIRS = {"cw": "_[ TATE CW ]", "ccw": "_[ TATE CCW ]"}      # default top-level folders in /media/fat (More settings can rename them)
@@ -585,7 +584,7 @@ def finish_pending(m, menu=None):
     return len(left)
 
 # what each part of the record is: a dict of anything, of lists, of text; or a list
-_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam", "made_by", "volsets")
+_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam", "made_by")
 _MAN_LISTS = ("later", "ini", "src", "missing", "nocore", "corewant", "modused", "linkused", "nvshared", "seen_mras", "newgames", "mapsets")
 _MAN_NEED = ("ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata", "files", "links", "corelinks", "cfgs")
 def man_bad(m):
@@ -1415,11 +1414,6 @@ def onemap_on(t=None):
     """the "One button layout" tick (off unless picked)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("onemap", False))
-
-def volumes_on(t=None):
-    """the "Even game volume" tick (off unless picked)"""
-    t = settings()["ticks"] if t is None else t
-    return bool(t.get("volumes", False))
 
 def coinstart_on(t=None):
     """"Fix game buttons" (on unless unticked)"""
@@ -2556,8 +2550,6 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
     m.setdefault("mapsets", {})[menu] = sorted({(x["copy"].get("setname") or mra_tag(read_text(x["src"]), "setname") or "").lower() for (dst, _, _), x in zip(entries, made)
                                                 if not (listed and not show_alts and dst.startswith(astore + os.sep))} - {""})
-    m.setdefault("volsets", {})[menu] = volume_sets([(x["copy"].get("setname") or mra_tag(read_text(x["src"]), "setname") or "", g) for (dst, g, _), x in zip(entries, made)
-                                                     if not (listed and not show_alts and dst.startswith(astore + os.sep))]) if volumes_on() else {}
     PROG.item(f"cfg:{menu}")
     if listed: _defer.clear(); _defer_root[0] = None
     else: flush_deferred()
@@ -3159,7 +3151,7 @@ def remove_menu(m, menu, quiet=False, keep_cfg=False, keep_cores=False, rebuild=
     if not rebuild:
         adopt_later(m); listed = m.get("listed", {}).pop(menu, None)
         if "later" in m: m["later"] = {p: x for p, x in m["later"].items() if x[0] != menu}
-    if not rebuild: m.get("mapsets", {}).pop(menu, None); m.get("volsets", {}).pop(menu, None)
+    if not rebuild: m.get("mapsets", {}).pop(menu, None)
     if not rebuild and (mine or listed): ownsn_off(m, menu)        # first: a Remove stopped part way has it too
     if not rebuild: PROG.item(f"rm:{menu}")
     if not rebuild and mine: PROG.step(f"Removing {DIRS_SHORT.get(menu, menu)}", None if planned else len(mine))
@@ -3218,7 +3210,7 @@ def revert():
     had = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
     PROG.add(len(m["links"]) + len(m["files"]))       # both menus counted at the start: the bar doesn't jump back
     for menu in DIRS: remove_menu(m, menu, planned=True)
-    button_maps(m, False); volumes(m, False); sam_off(m); arcade_remove(m)
+    button_maps(m, False); sam_off(m); arcade_remove(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
     if boot_hook(m): say("linux/user-startup.sh: the script's old boot-check line taken out")
@@ -3382,7 +3374,7 @@ def uninstall(parts):
         say("Scripts: removed rt-tate-setup.sh and Scripts/vertical_menus")
 
 def remove(menu):
-    m = load_manifest(); moved_menus(m); remove_menu(m, menu); button_maps(m, onemap_on()); volumes(m, volumes_on())
+    m = load_manifest(); moved_menus(m); remove_menu(m, menu); button_maps(m, onemap_on())
     if m.get("sam", {}).get("menu") == menu: sam_off(m)
     if m.get("arcade", {}).get("menu") == menu: arcade_off(m)
     save_manifest(m)
@@ -3439,87 +3431,6 @@ def button_maps(m, on):
     for what, x in (("set aside", aside), ("put back", back)):
         if x: say(f"button maps {what}: {len(x)}"); ulog(f"button maps {what}: {len(x)}", *[f"  {os.path.basename(h)}" for _, h, _, _ in x])
     if left: say(f"button maps left: {left} (their controller has no main map)")
-
-# ---------------------------------------------------------------- Even game volume
-# MiSTer keeps a game's own volume in config/<setname>_volume.cfg, one byte: 1 to 6 = that many steps of 6 dB down, 0x20 / 0x40 = 6 / 12 dB
-# up (only on cores built with the framework's boost; others ignore it). It writes the file whenever any volume is changed in the game,
-# the master volume too, so a 0 doesn't say that somebody set this game. With the tick, Install fills in what volumes.csv has for
-# the games of the menus. A file with another value than 0 or ours is the user's: it stays, and isn't ours from then on.
-VOL = "_volume.cfg"
-def volume_table():
-    """(set name, core) -> 6 dB steps, of the measured games"""
-    out = {}
-    try: f = open(VOLUMES, encoding="utf-8", newline="")
-    except OSError: return out
-    with f:
-        for r in csv.DictReader(f):
-            try: n = int(r["step"])
-            except (KeyError, TypeError, ValueError): continue
-            if -6 <= n <= 2 and r.get("setname") and r.get("core"): out[r["setname"].lower(), r["core"].lower()] = n
-    return out
-
-def volume_sets(entries):
-    """a menu's part of the record: set name an entry starts with -> [the game's own set name, steps]. entries: [(set name, game)].
-    Two games with one set name share the file: the smaller change counts"""
-    table = volume_table(); out = {}
-    for s, g in entries:
-        n = table.get((g["setname"].lower(), g["core"].lower()))
-        if s and n is not None and (s not in out or abs(n) < abs(out[s][1])): out[s] = [g["setname"], n]
-    return out
-
-def volume_record():
-    """file name in lower case -> [our byte, the byte before (None: no file)], a third one while that isn't on the card yet: the byte
-    there now; or "user": theirs, left alone"""
-    try: x = json.load(open(VOLREC, encoding="utf-8"))
-    except (OSError, ValueError): return {}
-    return {k: v for k, v in x.items() if v == "user" or isinstance(v, list) and len(v) in (2, 3)} if isinstance(x, dict) else {}
-
-def volumes(m, on):
-    """on: the measured games of the menus get their volume; every other file of ours goes back to what it was"""
-    rec = volume_record(); want = {}
-    if not on and not rec: return
-    for sets in (m.get("volsets") or {}).values() if on else ():
-        for s, (own, n) in sets.items():
-            f = s[:31] + VOL; k = f.lower()
-            if k not in want or abs(n) < abs(want[k][2]): want[k] = (f, (own[:31] + VOL).lower(), n)
-    try: there = {f.lower(): f for f in os.listdir(CFG) if f.lower().endswith(VOL)}
-    except OSError: there = {}
-    def read(k):
-        """the byte on the card, None without one (an empty file: a write cut off)"""
-        try:
-            with open(os.path.join(CFG, there[k]), "rb") as f: return (f.read(1) or [None])[0]
-        except (KeyError, OSError): return None
-    now = {k: read(k) for k in {*want, *rec, *(own for _, own, _ in want.values())}}
-    def ours(k):
-        x = rec.get(k); return isinstance(x, list) and now[k] in (x[0], *x[2:])
-    new = {}; todo = []; done = left = 0; back = []
-    for k in sorted({*want, *rec}):
-        cur = now[k]; mine = ours(k); x = rec.get(k)
-        if cur is not None and not mine and (cur or x):           # set by the user, before or after ours
-            if k in want: new[k] = "user"; left += 1
-            continue
-        was = x[1] if isinstance(x, list) else cur; byte = 0
-        if k in want:
-            _, own, n = want[k]; byte = -n if n < 0 else (0, 0x20, 0x40)[n]
-            if own != k and now[own] and not ours(own): byte = now[own]          # our copy of a game the user has set: the same for it
-        if byte: new[k] = [byte, was, cur]; done += 1
-        elif isinstance(x, list): new[k] = x; back.append(k)          # until it is put back
-        else: continue
-        if (byte or was) != cur: todo.append((k, byte or was))
-    put_atomic(VOLREC, json.dumps(new))
-    PROG.step("Volume of the games", len(todo)); os.makedirs(CFG, exist_ok=True)
-    for k, byte in todo:
-        p = os.path.join(CFG, there.get(k) or want[k][0])
-        if byte is None: os.remove(p)
-        else:
-            with open(p, "wb") as f: f.write(bytes([byte]))
-        PROG.tick()
-    os.sync()       # once for all: a flush for each of the small files would take long
-    new = {k: v if v == "user" else v[:2] for k, v in new.items() if k not in back}
-    if new: put_atomic(VOLREC, json.dumps(new))
-    else: os.remove(VOLREC)
-    for what, n in (("set", done), ("left", left), ("put back", len(back))):
-        if n: say(f"game volumes {what}: {n}"); ulog(f"game volumes {what}: {n}")
 
 # ---------------------------------------------------------------- Super Attract Mode: its systems and its arcade game list
 # SAM (samd from 2026-12-11) plays only the games in SAM_Gamelists/arcade_gamelist_custom.txt when it has a line; a line with "/"
@@ -3737,6 +3648,23 @@ def arcade_hold(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("arcade_hold", False))
 
+def arcade_volume(t=None):
+    """"Even game volume": games started from its list are near one loudness (on unless unticked)"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade_volume", True))
+
+def volume_table():
+    """(set name, core) -> 6 dB steps, of the measured games"""
+    out = {}
+    try: f = open(VOLUMES, encoding="utf-8", newline="")
+    except OSError: return out
+    with f:
+        for r in csv.DictReader(f):
+            try: n = int(r["step"])
+            except (KeyError, TypeError, ValueError): continue
+            if -6 <= n <= 2 and r.get("setname") and r.get("core"): out[r["setname"].lower(), r["core"].lower()] = n
+    return out
+
 def arcade_menu(m, t):
     """the menu it lists: the one Screen names when it is installed, else the CW one, else the CCW one (None: neither)"""
     if _list[0]: return _list[0]["menu"]
@@ -3820,23 +3748,26 @@ def arcade_pictures():
     return names, own
 
 def arcade_details(m, t, menu):
-    """(folder, {title: [year, maker, players, type, picture]}, games in the main list), the titles as the list shows them.
+    """(folder, {title: [year, maker, players, type, picture]}, games in the main list, {path in the folder: 6 dB steps}), the titles as the list shows them.
     types.json, which comes with the program, has the types that games.csv's category doesn't give. Only a listed game gets a
     picture: none for hidden adult games. null: the MiSTer takes one itself when the game is played (camera.py). "": it can't, the
     core's picture in memory isn't what it shows"""
     types = read_dict(os.path.join(arcade.DIR, "types.json")); pics = arcade_pictures()[0] if arcade_pics_on(t) else {}
     top = os.path.join(ROOT, m.get("dirs", {}).get(menu) or dir_name(menu)); out = {}; n = 0
-    by = {os.path.basename(g["mra"]).lower(): g for g in games()}; listed = arcade_listed(m, t, menu)
+    table = volume_table() if arcade_volume(t) else {}; vols = {}
+    by = {name(g["mra"]).lower(): g for name in (os.path.basename, str) for g in games()}; listed = arcade_listed(m, t, menu)
     for p in sorted(listed or main_list(m, menu), key=lambda p: os.path.dirname(p) == top):      # the main list last: its game counts when an alternate has the same title
         if not p.lower().endswith(".mra"): continue
         main = os.path.dirname(p) == top; n += main
-        src = listed[p][0] if listed else m["src"][p][0] if p in m["src"] else _LINKTO.get(p) or p; g = by.get(os.path.basename(src).lower())
+        src = listed[p][0] if listed else m["src"][p][0] if p in m["src"] else _LINKTO.get(p) or p; g = by.get(src.lower()) or by.get(os.path.basename(src).lower())
         if not g: continue
+        step = table.get((g["setname"].lower(), g["core"].lower()))
+        if step and (main or t.get("arcade_all")): vols[os.path.relpath(p, top).replace(os.sep, "/")] = step
         name = os.path.splitext(os.path.basename(p))[0]; title = re.sub(r"\s*\[[^\]]*\]", "", name).strip() or name; c = g["category"].lower()
         kind = types.get(title) or ("shoot" if re.search(r"shoo|shmup|run (and|&) gun", c) else "puzzle" if "puzzle" in c else "act")
         out[title] = [g["year"], g["manufacturer"].split("|")[0].strip(), (re.match(r"\d+", g["players"]) or [""])[0], kind,
                       pics.get(title, "" if "atomiswave" in g["rbf"].lower() else None) if main or t.get("arcade_all") else None]
-    return top, out, n
+    return top, out, n, vols
 
 def put_changed(p, text):
     """write a file only when its content changes"""
@@ -3856,7 +3787,7 @@ def arcade_apply(m, t):
         if arcade_on(t) and why: say(f"WARNING: TATE Arcade can't show its picture on this MiSTer, so it is off: {why}")
         return arcade_off(m)
     if _list[0]: list_write(m)
-    top, det, n = arcade_details(m, t, menu); shows = arcade.LIST if arcade_listed(m, t, menu) else top; picks = {k: arcade_pick(k, t) for k in arcade.PICKS}
+    top, det, n, vols = arcade_details(m, t, menu); shows = arcade.LIST if arcade_listed(m, t, menu) else top; picks = {k: arcade_pick(k, t) for k in arcade.PICKS}
     if not n:
         say("WARNING: TATE Arcade has no game to list, so it is off. Add ROMs, then Install again."); return arcade_off(m)
     if not arcade.themed():       # an older program, kept because the newest couldn't be downloaded
@@ -3874,6 +3805,7 @@ def arcade_apply(m, t):
         if os.path.exists(p): os.remove(p)
     arcade.pictures_stop(); was = m.get("arcade") or {}; auto = arcade_auto(t, m)
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
+    arcade_volumes(vols)
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\nrepeat = {picks['arcade_repeat']}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + attract)
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
@@ -3888,6 +3820,12 @@ def arcade_apply(m, t):
     say(f"TATE Arcade: on, {n} {menu.upper()} games")
     return True
 
+def arcade_volumes(vols):
+    """the steps its list hands to MiSTer_kiosk when it starts a game: one file for all games, none when there is nothing to change"""
+    p = os.path.join(arcade.DIR, "volumes.json")
+    if vols: put_changed(p, json.dumps(vols, ensure_ascii=False))
+    elif os.path.exists(p): os.remove(p)
+
 def arcade_follow(old, new):
     """the menu folder has a new name: TATE Arcade's list starts from that one, also when Install stops before it writes the settings"""
     p = os.path.join(arcade.DIR, "menu.ini")
@@ -3898,7 +3836,7 @@ def arcade_follow(old, new):
 def arcade_off(m):
     """MiSTer.ini and user-startup.sh without TATE Arcade's lines, SAM's start line back. MiSTer.ini first, for the same reason. While
     its program runs, MiSTer's menu opens in place of the list"""
-    was = m.get("arcade") or {}; arcade.pictures_stop()
+    was = m.get("arcade") or {}; arcade.pictures_stop(); arcade_volumes({})
     if was: m["arcade"] = dict(was, on=False)
     if was or os.path.exists(INI) and arcade.ini_has(ini_read()): ini_update(m)
     old = startup_read(); new = None if old is None else arcade.startup_without(old)
@@ -4142,8 +4080,6 @@ def install_jobs(t, m, need, only, authors):
         if PROG.clean.get(x): items.append((f"clean:{x}", "Clean up old entries"))
     if onemap_on(t) and menus: items.append(("maps", "One button layout"))
     elif any(now != home for now, home, _, _ in map_files()): items.append(("maps", "Put button maps back"))
-    if volumes_on(t) and menus: items.append(("vol", "Even game volume"))
-    elif volume_record(): items.append(("vol", "Put game volumes back"))
     if t.get("sam"): items.append(("sam", "SAM game list"))
     elif m.get("sam"): items.append(("rm:sam", "Take TATE games out of SAM"))
     if arc: items.append(("arcade", "TATE Arcade"))
@@ -4221,7 +4157,6 @@ def apply(jobs=True):
     for p in [p for p, mm in m["cfgs"].items() if t.get(mm) and p not in SAVES_USED and not os.path.lexists(p)]:
         del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)     # gone, and no entry uses it now: not "missing"
     PROG.item("maps"); button_maps(m, onemap_on(t))
-    PROG.item("vol"); volumes(m, volumes_on(t))
     PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
@@ -4340,7 +4275,7 @@ def state(changes=True):
     out["modcores_added"] = len(m["rbfs"]) or sum(map(len, m["modused"].values())); out["arcade_only"] = bool(m.get("listed"))
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
-    out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["onemap"] = onemap_on(); out["volumes"] = volumes_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
+    out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["onemap"] = onemap_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
     out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu"); out["arcade_hdmi"] = arcade_on_hdmi(m)
     out["arcade_stopped"] = out["arcade"] and os.path.exists(arcade.STOPPED)
     out["installed_at"] = m.get("installed_at", "")
@@ -4368,7 +4303,7 @@ REPO = "rtype-cpu/MiSTer-TATE"
 UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
 VERSIONS = os.path.join(HERE, "versions.json")
 KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "counts.json", "last_refresh.txt",
-        "versions.json", "other_tool_games.txt", "sam_dates.json", "volumes.json"}
+        "versions.json", "other_tool_games.txt", "sam_dates.json"}
 LAUNCHER, OLD_LAUNCHERS = "rt-tate-setup.sh", ("vertical_menus.sh", "mister-tate.sh")     # the Scripts-menu file and its earlier names
 UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)
 CACERT = "/etc/ssl/certs/cacert.pem"

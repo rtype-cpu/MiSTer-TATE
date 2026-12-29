@@ -29,6 +29,19 @@
 
 ![The setup script's main page](docs/setup.png)
 
+## Recommended hardware for an arcade machine
+
+These boards connect a MiSTer to an arcade machine with a JAMMA connector. The machine's own 15 kHz monitor, sticks and
+buttons are used.
+
+- **[MiSTercade](https://misteraddons.com/products/mistercade)** by MiSTer Addons: a JAMMA board for a MiSTer with a
+  DE10-Nano. The V1 was tested.
+- **[Multisystem2 Arcade system (JAMMA)](https://heber.co.uk/multisystem2-arcade-system/)** by Heber: a complete MiSTer
+  on one JAMMA board, with no DE10-Nano needed.
+
+Both were used extensively in real cabinets to test this project, most of all the MiSTercade. Other JAMMA boards for the
+MiSTer may work too, but weren't tested.
+
 ## Install
 
 1. Run update_all. This script works from the cores and MRAs already on the MiSTer.

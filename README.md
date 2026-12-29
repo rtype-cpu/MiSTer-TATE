@@ -132,7 +132,8 @@ list, not from MiSTer's own menu.
 ### Getting back to MiSTer's menu
 
 - **With a keyboard:** press **Esc** while the list is showing, then **Y**.
-- **Without one:** turn on *Hold Start for MiSTer* first. It is off by default, because players can use it as well.
+- **Without one:** turn on *Hold Start for MiSTer* first, then hold Start for 10 seconds in the list. It is off by default,
+  because players can use it as well.
 
 MiSTer's menu stays until the next restart, or until you run **TATE_Arcade** from Scripts.
 

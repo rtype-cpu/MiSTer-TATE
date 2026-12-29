@@ -3252,7 +3252,7 @@ DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
 ISSUES = "rtype-cpu/MiSTer-RT-Cores-DB-Issues"      # the RT-Cores games with known faults: never selected by default or by All authors
 AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
-    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 202, 202, 125, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
+    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 202, 202, 126, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
     (ISSUES, "RT-Cores Beta", "rtype-cpu", 16, 16, 10, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/issues.json.zip"),
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),

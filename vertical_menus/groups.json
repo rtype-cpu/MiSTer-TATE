@@ -1141,6 +1141,9 @@
 "superdog": "scramble",
 "superpacm": "superpac",
 "superwngr": "superwng",
+"galpani3hk": "galpani3",
+"galpani3j": "galpani3",
+"galpani3k": "galpani3",
 "superxm": "superx",
 "suprheli": "scobra",
 "swarm": "galaxian",
@@ -3666,7 +3669,11 @@
 "trvmstrc": "Other boards",
 "bking": "Other boards",
 "bking2": "Other boards",
-"bking3": "Other boards"
+"bking3": "Other boards",
+"galpani3": "Kaneko boards",
+"galpani3hk": "Kaneko boards",
+"galpani3j": "Kaneko boards",
+"galpani3k": "Kaneko boards"
 },
 "layout": {
 "combh": "left, centre and right shot",

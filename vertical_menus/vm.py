@@ -198,7 +198,7 @@ SET = os.path.join(HERE, "settings.json")
 LAST = os.path.join(HERE, "last_refresh.txt")
 ULOG = os.path.join(HERE, "update.log")         # what the update handling did (newest last)
 LEARN = os.path.join(HERE, "learned.csv")       # vertical MRAs update_all added since the install, with the fix we could tell
-GRP = os.path.join(HERE, "groups.json")        # setname -> measured ~50 Hz refresh / MAME parent / system / buttons that keep their places, why (Install's Hide 50 Hz, Hide alternates, By System, Fix game buttons)
+GRP = os.path.join(HERE, "groups.json")        # setname -> measured ~50 Hz refresh / MAME parent / system / buttons that keep their places, why / coins a play takes, where it isn't one / how often Start is pressed after a coin, where a later press would pick something (Install's Hide 50 Hz, Hide alternates, By System, Fix game buttons)
 ORG_DIR = "_Organized"                         # in each menu: the By ... folders
 NEW_DIR = "_New since last Install"            # in each menu: links to the games that came since the Install before
 ALT_STORE = ".Alternates"                      # Hide alternate versions: the hidden ones live here (a dot folder: the MiSTer menu doesn't show it),
@@ -1393,7 +1393,7 @@ def _groups():
         with open(GRP, encoding="utf-8") as f: g = json.load(f)
     except (OSError, ValueError): return {}
     return {k: v for k, v in g.items() if isinstance(v, dict)} if isinstance(g, dict) else {}       # a list saved by hand: none
-_G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {}); LAYOUT = _G.get("layout", {}); MAIN_BUTTON = _G.get("main_button", {})
+_G = _groups(); HZ50 = _G.get("hz", {}); PARENT = _G.get("parent", {}); SYSTEM = _G.get("system", {}); LAYOUT = _G.get("layout", {}); MAIN_BUTTON = _G.get("main_button", {}); COINS = _G.get("coins", {}); STARTS = _G.get("starts", {})
 
 def no50_on(t=None):
     """More settings "Hide 50 Hz games" (on unless unticked): the games whose core runs at ~50 Hz (groups.json "hz") stay out"""
@@ -3665,6 +3665,11 @@ def volume_table():
             if -6 <= n <= 2 and r.get("setname") and r.get("core"): out[r["setname"].lower(), r["core"].lower()] = n
     return out
 
+def arcade_coin(t=None):
+    """Start puts a coin in first, in the games it starts"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade_coin", False))
+
 def arcade_menu(m, t):
     """the menu it lists: the one Screen names when it is installed, else the CW one, else the CCW one (None: neither)"""
     if _list[0]: return _list[0]["menu"]
@@ -3803,11 +3808,14 @@ def arcade_apply(m, t):
     if hold and not arcade.holds(): say("WARNING: Hold Start for MiSTer waits for the new TATE Arcade: Install again later")
     for p in (arcade.STOPPED, arcade.MAIN + ".bad"):
         if os.path.exists(p): os.remove(p)
+    coin = arcade_coin(t)
+    if coin and not arcade.coins(): say("WARNING: Start adds a coin waits for the new TATE Arcade: Install again later")
+    coins = " ".join(f"{s}{x}:{COINS.get(s, 1)}" + (f":{STARTS[s]}" if s in STARTS else "") for s in sorted({*COINS, *STARTS}) for x in ("", "_vcw", "_vccw"))       # its copies have set names of their own
     arcade.pictures_stop(); was = m.get("arcade") or {}; auto = arcade_auto(t, m)
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     arcade_volumes(vols)
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\nrepeat = {picks['arcade_repeat']}\n"
-                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + attract)
+                f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + (f"start_coin = yes\ncoins = {coins}\n" if coin else "") + attract)
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}

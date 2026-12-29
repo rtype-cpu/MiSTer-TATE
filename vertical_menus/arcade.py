@@ -113,6 +113,12 @@ def holds():
         with open(os.path.join(DIR, "menu.py"), "rb") as f: return b"hold_menu" in f.read()
     except OSError: return False
 
+def coins():
+    """the program here can put a coin in when Start is pressed, its main program too"""
+    try:
+        with open(MAIN, "rb") as f, open(os.path.join(DIR, "menu.py"), "rb") as g: return b"/tmp/kiosk_start_coin" in f.read() and b"start_coin" in g.read()
+    except OSError: return False
+
 def repeats():
     """the program here can repeat a held stick at more than one speed"""
     try:

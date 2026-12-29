@@ -136,6 +136,16 @@ To take TATE Arcade out for good, open MiSTer's menu that way, run **rt-tate-set
 
 Then restart the MiSTer. With *TATE Arcade only* there is still no CW or CCW folder until another *Mode* is installed.
 
+### Playing without the Coin button
+
+Turn on *Start adds a coin*, under *Options*, *TATE Arcade*, and press Install. Each press of Start in a game then puts a coin
+in first, also on continue screens. It is off by default. It works in games started from the
+TATE Arcade list, not from MiSTer's own menu, and not with *Menus only*.
+
+- For two players: when nothing starts, press Start for player 2 again. That adds the second credit.
+- A press of Start during play adds a credit.
+- It works with a stick or gamepad, not with the keys of a keyboard.
+
 ### While it is on
 
 - MiSTer runs a modified copy of its main program, because the official one can't lock its menu. The

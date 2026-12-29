@@ -91,6 +91,15 @@ TATE Arcade
   Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu until the next
                           restart, with no keyboard. The list tells it after 4 seconds, and letting go stays in the list.
                           Players can do it too. A game then starts when Start is let go
+  Start adds a coin       off by default. On: each press of Start in a game puts a coin in first, and presses Start about
+                          half a second later. It presses Start again 1 and 3 seconds after the coin, for games that are
+                          slow to take it, until the player does something. Games where that would pick a player or a level
+                          get fewer presses (groups.json, "starts").
+                          It works on continue screens too, and Coin still works. The second player's
+                          Start puts one coin in too; when a game needs a credit for each player, press it again. Games that
+                          take two coins for a play get two (groups.json, "coins"). A press during play adds a credit. Games
+                          without a Coin button in their list stay as they are, and so do keys of a keyboard. Only for games
+                          started from the TATE Arcade list, not from MiSTer's own menu, and not in Menus only
   Even game volume        on by default, and only for games started from TATE Arcade. It takes each game's volume from a list of
                           measured games (volumes.csv): loud games down in steps of 6 dB, quiet ones up by 6 or 12 dB when
                           their core has MiSTer's volume boost. The steps leave a few dB between games, and a quiet game on a

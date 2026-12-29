@@ -33,6 +33,7 @@ ALIVE = "/tmp/kiosk_alive"                  # tells MiSTer_kiosk that the list d
 VOLUME = "/tmp/kiosk_volume"                 # the game about to start and its volume, in steps of 6 dB, for MiSTer_kiosk
 VOLUMES = "volumes.json"                    # the setup script's: {path in the games' folder: steps}
 LOADING = "/tmp/kiosk_loading"              # asks MiSTer_kiosk to show our page while it copies the ROMs. It answers with two percentages
+START_COIN = "/tmp/kiosk_start_coin"        # while it is there, MiSTer_kiosk puts a coin in when Start is pressed. The games that differ are in it
 FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
 KDSKBMODE, K_UNICODE, K_OFF = 0x4B45, 3, 4
@@ -103,6 +104,16 @@ def menu_size():
     MiSTer_kiosk is from before it told the size, and shows the list only when asked."""
     note = read(PICTURE).split()[:2]
     return read(FRAMEBUFFER).split()[2:4] == note if note else None
+
+
+def start_coins(on, coins):
+    """coins: "set name:coins" or "set name:coins:how often Start is pressed" for each game that differs."""
+    if on:
+        with open(START_COIN + ".new", "w") as f:
+            f.write("".join(game.replace(":", " ") + "\n" for game in coins.split()))
+        os.replace(START_COIN + ".new", START_COIN)
+    elif os.path.exists(START_COIN):
+        os.remove(START_COIN)
 
 
 def set_console(request, value):
@@ -242,6 +253,7 @@ class Menu:
         self.hold_menu = config.getboolean("hold_menu", False)
         if self.hold_menu:
             self.controls.hold_after = HOLD_SHOW
+        start_coins(config.getboolean("start_coin", False), config.get("coins", ""))
         self.camera = Camera(pictures, self.screen.clockwise)
         self.no_screen = self.loaded = 0
         place, alternates = config["games"], config.getboolean("alternates", False)

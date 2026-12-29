@@ -36,4 +36,4 @@ while [ $fails -lt 3 ]; do
 	if [ $ran -lt $short ]; then fails=$((fails + 1)); else fails=0; fi
 	sleep 1
 done
-tail -n 20 /tmp/kiosk_menu.log > stopped.txt
+{ echo "The game list ended $fails times, last with code $ended after $ran s"; tail -n 20 /tmp/kiosk_menu.log; } > stopped.txt

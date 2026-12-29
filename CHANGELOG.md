@@ -1,5 +1,13 @@
 # Changelog
 
+## Script 1.9.2 (2026-12-29)
+
+Press Install once after this update. Reboot in MiSTer's menu, pressed shortly, opens TATE Arcade again after Esc and Y, or after holding Start for 10 seconds, while Start at power-on is on. Holding it still restarts the MiSTer. The question after Esc says how to come back: TATE_Arcade in Scripts, or Reboot. Even game volume has better values for 41 games.
+
+## Game data 2026.12.29.2 (2026-12-29)
+
+Better values for Even game volume: 41 games play at a different volume, counting alternate versions. No games were added or removed.
+
 ## Script 1.9.1 (2026-12-29)
 
 Removed the line Get MiSTer back from the setup, under Options, TATE Arcade. One button layout, under Options, Cores and fixes, has a clearer description: Same buttons in every game.

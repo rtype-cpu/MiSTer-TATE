@@ -264,7 +264,7 @@ These came later, all from *Extra core authors*:
 
 | Games | From | Seen on a CRT |
 | --- | --- | --- |
-| 333, counting alternate versions | RT-Cores | At least one game on 110 of the 126 cores, in CW and CCW. The other versions use the same setting |
+| 333, counting alternate versions | RT-Cores | At least one game per core was checked on a real CRT in both CW and CCW, for 110 of the 126 cores. The other versions use the same setting |
 | 143 | Rodimus | 31 so far, 23 of those in CW only. All were started on a MiSTer |
 | 22 | rmonic79 (BurgerTime core), smojeFPGA, Rodimus (Flying Shark bootlegs) | All in CW, 17 of them in CCW as well |
 

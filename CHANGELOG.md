@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.9.1 (2026-12-29)
+
+Removed the line Get MiSTer back from the setup, under Options, TATE Arcade. One button layout, under Options, Cores and fixes, has a clearer description: Same buttons in every game.
+
 ## Script 1.9.0 (2026-12-29)
 
 Press Install once after this update. It downloads the modified cores again, about 98 MB. RT-Cores, the new arcade cores of this project, is a new choice under Extra core authors, and is on by default. New option One button layout, under Options, Cores and fixes: every game in these menus uses the button map made in MiSTer's normal main menu. It is off by default. New option Even game volume, under Options, TATE Arcade: in games started from TATE Arcade, loud ones are turned down, and quiet ones up when their core can do that. It is on by default. New option Start adds a coin, on the same page: in games started from TATE Arcade, Start puts a coin in first. It is off by default. New option Start at power-on, on the same page, on by default. Off: the MiSTer starts as a normal one, and TATE_Arcade in the Scripts menu opens the list; hold Start for 10 seconds in the list to get the normal MiSTer back. Undo last install, under Options, goes back to the selections of the Install before. Button B cancels an Install while it is still preparing. The frontend game list says ROMS NOT FOUND when a game's ROMs are missing. The box shown while Start is held has the look of TATE Arcade. The setup opens about three times as fast.

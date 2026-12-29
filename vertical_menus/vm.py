@@ -3340,16 +3340,43 @@ def authors_apply(m, want):
     dl_dir_drop(m)
 
 DL_ZIP = os.path.join(ROOT, "Scripts", ".config", "downloader", "downloader_latest.zip")
+CORES_ASIDE = os.path.join(HERE, ".cores_aside")     # core files moved out of Downloader's reach while it takes a database out
+def shared_cores():
+    """the core files that a game with known faults uses and another vertical game on the card too"""
+    listed = {g["mra"].rsplit("/", 1)[-1].lower() for g in games() if g.get("issues") == "list"}; theirs, others = set(), set()
+    for rel, x in vertical_now(full=True).items():
+        if len(x) > 4 and x[4]: (theirs if rel.rsplit("/", 1)[-1].lower() in listed else others).add(x[4].lower())
+    return [f for f in _dir(os.path.join(ARC, "cores")) if f.lower().endswith(".rbf") and any(have_core(r, [f.lower()]) for r in theirs & others)]
+
+def cores_back():
+    """the cores set aside return to _Arcade/cores (also after a power cut: at the next start or Install)"""
+    for f in _dir(CORES_ASIDE):
+        p = os.path.join(ARC, "cores", f)
+        if os.path.lexists(p): os.remove(os.path.join(CORES_ASIDE, f))
+        else: os.rename(os.path.join(CORES_ASIDE, f), p)
+    if os.path.isdir(CORES_ASIDE): os.rmdir(CORES_ASIDE)
+
 def db_uninstall(db):
-    """Downloader takes out what this database put on the card, offline; a file that another database has too stays.
+    """Downloader takes out what this database put on the card, offline. A file that two databases have belongs to the one it handled
+    last, and goes with it: the cores other games need are set aside meanwhile. What Downloader said goes to update.log.
     False: this card's Downloader can't (an older one would start an update instead: not asked), or it failed"""
     import subprocess, zipfile
     try:
         with zipfile.ZipFile(DL_ZIP) as z:
             if "downloader/uninstall_service.py" not in z.namelist(): return False
-        return subprocess.run([sys.executable, DL_ZIP, "--uninstall", db], cwd=ROOT, env=dict(os.environ, DOWNLOADER_INI_PATH=os.path.join(ROOT, "downloader.ini")),
-                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180).returncode == 0
-    except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError): return False
+        cores_back(); keep = shared_cores()
+        try:
+            if keep: os.makedirs(CORES_ASIDE)
+            for f in keep: os.rename(os.path.join(ARC, "cores", f), os.path.join(CORES_ASIDE, f))
+            p = subprocess.run([sys.executable, DL_ZIP, "--uninstall", db], cwd=ROOT, env=dict(os.environ, DOWNLOADER_INI_PATH=os.path.join(ROOT, "downloader.ini")),
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        finally: cores_back()
+        ulog(f"Downloader --uninstall {db}: result {p.returncode}, cores kept: {', '.join(keep) or 'none'}",
+             *("  " + l for l in p.stdout.decode("utf-8", "replace").splitlines()[-60:] if l.strip()))
+        return p.returncode == 0
+    except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as e:
+        ulog(f"Downloader --uninstall {db} failed: {e}")
+        return False
 
 def auth_drop(a, files=True):
     """one of our .ini files goes; with it the games with known faults that it brought (files False: another .ini has them now)"""
@@ -4168,6 +4195,7 @@ def apply(jobs=True):
         if why: raise SystemExit(f"TATE Arcade can't show its picture on this MiSTer: {why}. Nothing was changed. Pick another Mode{' or Screen type' * (not arcade_cant(not arcade_hdmi(t)))}.")
     install_checks(t); cancellable(True); data_first(t)
     if LOCKED[0]:
+        cores_back()
         for p in stale_tmps():
             try: os.remove(p)
             except OSError: pass
@@ -4676,6 +4704,11 @@ def autoupdate(only_check=False, timeout=5, connect=3):
 def started():
     """the menu came up: after a script update the rollback marker goes; the launcher's old name goes once the new one is there"""
     if os.path.exists(UPDATED): os.remove(UPDATED)
+    if os.path.isdir(CORES_ASIDE):
+        try:
+            import fcntl
+            with open(os.path.join(HERE, ".lock"), "w") as f: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); cores_back()      # not while an Install works with them
+        except (ImportError, OSError): pass
     scripts = os.path.dirname(HERE)
     for old in OLD_LAUNCHERS if os.path.isfile(os.path.join(scripts, LAUNCHER)) else ():
         if os.path.isfile(os.path.join(scripts, old)):

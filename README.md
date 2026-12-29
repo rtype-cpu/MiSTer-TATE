@@ -135,7 +135,7 @@ list, not from MiSTer's own menu.
 - **Without one:** turn on *Hold Start for MiSTer* first, then hold Start for 10 seconds in the list. It is off by default,
   because players can use it as well.
 
-MiSTer's menu stays until the next restart, or until you run **TATE_Arcade** from Scripts.
+**To open the list again,** run **TATE_Arcade** from Scripts. While *Start at power-on* is on, *Reboot* in MiSTer's menu does it too.
 
 **For a MiSTer that plays more than vertical games,** turn off *Start at power-on*. The MiSTer then starts as a normal one, with
 its own menu and settings. Run **TATE_Arcade** from Scripts to open the list, and hold Start for 10 seconds in the list to get

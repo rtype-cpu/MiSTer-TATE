@@ -2,11 +2,12 @@
 # Keeps TATE Arcade running. user-startup.sh starts this at power-on, when TATE Arcade is on.
 # However this ends, MiSTer's own menu can be used until the next restart: MiSTer_kiosk opens it once the file kiosk_unlock is there.
 # That is the case after a list that crashed three times in a row, each time within a minute. stopped.txt has the reason, for the setup.
+# With "ended" in that file, "Reboot" in MiSTer's menu doesn't bring the list back: there is none.
 # A game that attract mode had silent gets its sound back when the list stops.
 # MiSTer_kiosk.old: the main program from before an update, which ran on until this power-on.
 # Preview pictures that are still missing are fetched in the background.
 # ../.arcade_swap is there: the power went off while an update of TATE Arcade was put in place. The version from before comes back.
-trap 'touch /tmp/kiosk_unlock' EXIT
+trap 'echo ended >> /tmp/kiosk_unlock' EXIT
 trap 'exit 1' HUP INT TERM
 cd "$(dirname "$0")" || exit 1
 

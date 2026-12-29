@@ -874,7 +874,7 @@ def describe(key, st, checks, cnt):
         "arcade_attract_left": "- for a game from the list\n- on: resume once it's idle\n- off: an idle game stays up" + "\n\x02No effect: Resume after\nis set to never" * (not checks["arcade_attract_resume"]),
         "arcade_attract_sound": "- off: silent until a press\n- on: every game is heard",
         "arcade_start": "- on: the list opens at once\n- off: MiSTer starts as usual\n- any time: TATE_Arcade in\n  Scripts opens it",
-        "arcade_hold": ("- hold 10 s in the game list\n- MiSTer's menu then stays\n  until the next restart\n- players can do it too\n- off: only with a keyboard" if checks["arcade_start"] else
+        "arcade_hold": ("- hold 10 s in the game list\n- MiSTer's menu then stays\n  until you pick Reboot there\n- players can do it too\n- off: only with a keyboard" if checks["arcade_start"] else
                         "- hold 10 s in the game list\n- always on while Start at\n  power-on is off"),
         "arcade_coin": ("\x02Needs the new TATE Arcade\n" if key == "arcade_coin" and A.here() and not A.coins() else "") + "- each press of Start puts a\n  coin in, then starts\n- continues too\n- for games from the list\n- Coin still works",
         "arcade_all": ("- all: the alternates too" if checks["arcade_all"] and not hides_alts(checks) else "- main: one version of each") + "\n- hidden games stay out",

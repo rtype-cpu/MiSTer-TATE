@@ -98,8 +98,8 @@ TATE Arcade
                           stopped while the list is open, and started again after it. TATE_Arcade is in the Scripts menu
                           with the option on too: it opens the list again without a restart. It opens only while MiSTer
                           uses its main .ini file, not one of the others that its menu can switch to
-  Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu until the next
-                          restart, with no keyboard. Always on while Start at power-on is off.
+  Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu, with no
+                          keyboard. Always on while Start at power-on is off.
                           The list tells it after 4 seconds, and letting go stays in the list.
                           Players can do it too. A game then starts when Start is let go
   Start adds a coin       off by default. On: each press of Start in a game puts a coin in first, and presses Start about
@@ -134,8 +134,8 @@ TATE Arcade
                           On HDMI each has a tall version with more names, larger pictures or larger letters
   Theme                   its colours and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout
-  MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart, or TATE_Arcade in Scripts), or take
-  TATE Arcade out with Remove.
+  MiSTer's own menu: press Esc on a keyboard and answer Y, or take TATE Arcade out with Remove.
+  TATE_Arcade in Scripts opens the list again. While Start at power-on is on, Reboot in MiSTer's menu does it too.
   With Hold Start for MiSTer on, holding Start in the list for 10 seconds opens it too.
   With TATE Arcade only that menu has no TATE folder: pick another Mode and press Install to add one.
   Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.

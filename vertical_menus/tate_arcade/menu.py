@@ -24,6 +24,7 @@ OPENER = os.path.join(os.path.dirname(os.path.dirname(HERE)), "TATE_Arcade.sh") 
 COMMANDS = "/dev/MiSTer_cmd"
 CORE_NAME = "/tmp/CORENAME"
 UNLOCK = "/tmp/kiosk_unlock"
+LEFT = "left"                               # in that file: somebody left the list, which still runs
 LAST_GAME = "/tmp/kiosk_last_game"
 SETTINGS = "/tmp/kiosk_settings"            # the settings of the list that runs, for the setup script
 TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the picture of the game named in it
@@ -86,6 +87,16 @@ def alive(last=[-ALIVE_EVERY]):
                 f.write("%d" % (now * 1000))
         except OSError as error:
             print("Could not write %s: %r" % (ALIVE, error), flush=True)
+
+
+def starts_at_power_on():
+    return not os.path.exists(os.path.join(HERE, "open.ini"))
+
+
+def leave_list():
+    """Opens MiSTer's menu. MiSTer_kiosk opens the list again after "Reboot" there when it finds LEFT and nothing else in the file."""
+    with open(UNLOCK, "w") as f:
+        f.write(LEFT if starts_at_power_on() else "")
 
 
 def at_menu():
@@ -408,7 +419,7 @@ class Menu:
             alive()
             left = HOLD_MENU - int(self.controls.start_held())
             if left <= 0:
-                open(UNLOCK, "w").close()
+                leave_list()
                 return
             if left != shown:
                 shown = left
@@ -422,8 +433,8 @@ class Menu:
 
     def offer_stock_menu(self):
         """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's menu; anything else goes back."""
-        back = (("TATE ARCADE COMES BACK",) + (() if os.path.exists(os.path.join(HERE, "open.ini")) else ("AFTER A RESTART, OR",))
-                + ("FROM SCRIPTS: TATE_ARCADE",) if os.path.exists(OPENER) else ("TATE ARCADE COMES BACK", "AFTER A RESTART."))
+        scripts, reboot = os.path.exists(OPENER), starts_at_power_on()
+        back = ("TO COME BACK: SCRIPTS,", "TATE_ARCADE, OR REBOOT." if reboot else "TATE_ARCADE.") if scripts else ("TO COME BACK: REBOOT.",)
         self.look.question("OPEN THE MISTER MENU?", (
             "IT HAS NO TATE GAMES.", *back,
             "TO ADD THEM: SCRIPTS,", "RT-TATE-SETUP, MODE.", "", "Y:YES    N:NO") if self.copies else (
@@ -436,7 +447,7 @@ class Menu:
             alive()
             actions = self.controls.wait(0.3)
         if actions[:1] == ["yes"]:
-            open(UNLOCK, "w").close()
+            leave_list()
         else:
             self.browser.draw()
         self.attract.at_list()

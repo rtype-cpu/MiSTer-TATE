@@ -426,6 +426,8 @@ Extra core authors (Options)
   update_all read every .ini in that folder. Then run update_all, and Install again for their games.
   RT-Cores, the new arcade cores of this project, is selected by default. Install adds it once; taken off
   the list or removed, it stays off.
+  RT-Cores Beta is off by default: 18 more games on those cores with known faults, such as missing
+  sound. Taken off again, Install removes these games.
   An author already set up in downloader.ini or any other downloader .ini (same db_id or db_url) shows
   as already set up and is never touched. Remove deletes only the rt-tate_*.ini files, and the folder only
   if Install made it and it is empty.

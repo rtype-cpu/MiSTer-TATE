@@ -273,7 +273,7 @@ ROT_NAME = {"cw": "CW", "ccw": "CCW", "0": "Normal"}
 ROT_LONG = {"cw": "CW (Clockwise)", "ccw": "CCW (Counter-clockwise)", "0": "Normal (not rotated)"}
 
 OK = ("link", "dip", "osd", "nvram", "scaler")
-COUNTED = ("modcores", "fbflips", "mras", "gamefixes", "scaler", "noadult", "romcheck", "no50", "noalt", "organize", "arcade", "arcade_only", "arcade_all")      # the ticks the game counts depend on
+COUNTED = ("modcores", "fbflips", "mras", "gamefixes", "scaler", "noadult", "romcheck", "no50", "noalt", "organize", "arcade", "arcade_only", "arcade_all", "authors")      # the ticks the game counts depend on
 HZ50, alt_keep = V.HZ50, V.alt_keep     # Hide 50 Hz games / Hide alternate versions: vm.py's data and rule (groups.json)
 _fixes = None
 def fix_entries():
@@ -294,8 +294,12 @@ def hides_alts(checks):
     """Hide alternate versions counts: with folders they need a place, the organized folders. TATE Arcade's list leaves them out"""
     return bool(checks.get("noalt")) and (bool(checks.get("organize", True)) or mode_of(checks) == "only")
 
+def wants_issues(checks):
+    """as vm.issues_on, for these selections; the downloader .ini files are read once"""
+    return V.ISSUES in checks["authors"] or memo(("rom", "issues"), lambda: V.ISSUES in V.authors_where())
+
 def tally_key(checks):
-    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), bool(checks.get("romcheck")), bool(checks.get("no50")), hides_alts(checks))
+    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), wants_issues(checks), bool(checks.get("romcheck")), bool(checks.get("no50")), hides_alts(checks))
 
 COUNTS = os.path.join(HERE, "counts.json")      # the last count: shown at once at the next start, counted again behind the menu
 def counts_key(checks): return json.dumps([tally_key(checks), V.versions()], sort_keys=True)
@@ -306,12 +310,12 @@ def last_count(checks):
         with open(COUNTS, encoding="utf-8") as f: d = json.load(f)
         if d["key"] != counts_key(checks): return False
         out = {m: dict(c, sets=[tuple(x) for x in c["sets"]]) for m, c in d["count"].items()}; key = tally_key(checks)
-        if key[5]: _cache[("missing",) + key[:5]] = d["missing"]
+        if key[6]: _cache[("missing",) + key[:6]] = d["missing"]
     except (OSError, ValueError, KeyError, TypeError): return False
     _cache[("tally",) + key] = out; return True
 
 def keep_count(checks):
-    key = tally_key(checks); d = {"key": counts_key(checks), "count": _cache.get(("tally",) + key), "missing": _cache.get(("missing",) + key[:5])}; now = json.dumps(d)
+    key = tally_key(checks); d = {"key": counts_key(checks), "count": _cache.get(("tally",) + key), "missing": _cache.get(("missing",) + key[:6])}; now = json.dumps(d)
     try:
         with open(COUNTS, encoding="utf-8") as f: was = f.read()
     except OSError: was = ""
@@ -322,9 +326,9 @@ def keep_count(checks):
 def tally(checks, again=False):
     """what Install would give with these ticks on this MiSTer (games whose MRA isn't here left out, as Install), per menu: games in the main list (the scaler's are in
     it when ticked), games the scaler is for, adult games in the list, Other folder. Counts as vm.install does, without looking at the card"""
-    mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult = V.scaler_on(checks), bool(checks["noadult"])
+    mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult, issues = V.scaler_on(checks), bool(checks["noadult"]), wants_issues(checks)
     roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = hides_alts(checks)      # as vm.apply
-    key = ("tally", mod, mras, gfix, sc, noadult, roms, no50, noalt)
+    key = ("tally", mod, mras, gfix, sc, noadult, issues, roms, no50, noalt)
     got = _cache.get(key); since = _forgot[0]
     if got is not None and not again: return got
     kept = {m: alt_keep(tally(dict(checks, noalt=False, no50=False))[m]["sets"]) for m in ("cw", "ccw")} if noalt else None
@@ -347,7 +351,7 @@ def tally(checks, again=False):
                 if gfix and memo(("rom", "drop", f["id"]), lambda: V.gfix_state(f)[0]) == "dropped": continue      # it stays while the entry that replaces it isn't here
                 if stock_dead(f, g, p): p = "broken"
                 f = None
-            if noadult and g.get("adult"): continue
+            if V.left_out(g, issues) or (noadult and g.get("adult")): continue
             if not on_card(g["mra"]) and not (f and gfix and f["type"] in ("replace_file", "derive_patch") and fix_made(f, g)): continue     # the MRA isn't on this MiSTer: not in the menu, as Install
             if f and not gfix and (f["type"] == "derive_patch" or f["type"] == "replace_file" and g["mra"].startswith("@own/")): continue     # the fix is the only file
             if f and f["type"] == "derive_patch" and not derive_zip(f): continue     # made from the user's own ROM: not without it, as Install
@@ -789,7 +793,8 @@ def short_line(key, st, checks):
     if key == "Exit": return "Leave without installing" if waiting(st, checks) or not any(m["installed"] for m in st["state"]["menus"].values()) else "Leave the script"
     return XS.get(key, SHORT.get(key))
 
-def authors_added(checks): return len(set(checks["authors"]) | {k for k, v in V.authors_state().items() if v == "theirs"})
+def main_authors(): return [a for a in V.AUTHORS if a[0] != V.ISSUES]
+def authors_added(checks): return len((set(checks["authors"]) | {k for k, v in V.authors_state().items() if v == "theirs"}) - {V.ISSUES})
 
 def gamefix_help(on):
     """Game fixes: what each shipped fix does, then this MiSTer's state of every game"""
@@ -888,7 +893,7 @@ def describe(key, st, checks, cnt):
         "status": "- versions, games, settings",
         "undo": "- goes back to:\n  " + undo_name(undoable()) + "\n- asks before it starts",
         "options": "- TATE Arcade's look\n" * checks["arcade"] + "- games, cores and fixes\n" + "- folders, SAM\n" * (not only) + "- updates and status",
-        "authors": f"- {authors_added(checks)} of {len(V.AUTHORS)} added\n- more cores, more games",
+        "authors": f"- {authors_added(checks)} of {len(main_authors())} added\n- more cores, more games",
         "coinstart": "- main button on A\n- Coin: Select, Start: Start\n- no Pause, Service, cheats\n- official games unchanged\n- saved maps are kept",
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "Back": "- Install on the Setup page\n  applies the changes",
@@ -2036,7 +2041,7 @@ def authors_screen(scr, st, checks, cnt):
     """Extra core authors: a downloader .ini per selected author, written at Install (selections wait for it, like every line).
     Authors already set up in another downloader .ini show as (*) and are left alone"""
     A = V.AUTHORS; where = V.authors_where(); yours = set(where)
-    free = [a for a in A if a[0] not in yours]; on = set(checks["authors"]) - yours
+    every = main_authors(); free = [a for a in every if a[0] not in yours]; on = set(checks["authors"]) - yours
     items = ["auth_all"] + [f"auth{i}" for i in range(len(A))]
     def line(nm, n): return f"{nm} {'.' * max(1, 20 - len(nm) - len(n))} {n}"
     def adds(who): return number(checks, {"cw": sum(a[3] for a in who), "ccw": sum(a[4] for a in who)})
@@ -2044,13 +2049,14 @@ def authors_screen(scr, st, checks, cnt):
     def file(a): return os.path.basename(V.auth_file(a[0]))
     xl = {"_stat": lambda: "Added: " + adds([a for a in A if a[0] in on]),
           "_back": "Back to Options", "auth_all": lambda: ("[#] " if not free else "[X] " if all(a[0] in on for a in free) else "[-] " if any(a[0] in on for a in free) else "[ ] ") + "All authors"}
-    xd = {"auth_all": (f"- {len(A)} authors\n- {adds(A)}\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
+    xd = {"auth_all": (f"- {len(every)} authors\n- {adds(every)}\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
                        "Install writes one .ini\nfile per selected author\ninto the downloader folder\n(made if it isn't there).\nThen run update_all, and\nInstall again.\f"
                        "Authors already set up\n(in downloader.ini or any\nother downloader .ini) are\nleft as they are.")}
     for i, a in enumerate(A):
         xl[f"auth{i}"] = lambda a=a: ("[#] " if a[0] in yours else "[X] " if a[0] in on else "[ ] ") + line(a[1], "/".join(str(a[3 + (m == "ccw")]) for m in ms))
         xd[f"auth{i}"] = (("\x01Detected as installed\n" if a[0] in yours else "")
                           + f"- {adds([a])}\n- {a[5]} core{'s' * (a[5] != 1)} by {a[2]}\n"
+                          + ("- known faults: no sound,\n  or unfinished games\f- taken off: Install removes\n  these games again\n" if a[0] == V.ISSUES else "")
                           + (f"- db {a[0]}" if a[0] in yours else f"- adds downloader/\n  {file(a)}\f- db {a[0]}"))
         XS[f"auth{i}"] = "Already installed" if a[0] in yours else (f"{a[1]} by " + a[2].split(" (")[0])[:26]
     XS["auth_all"] = "Already installed" if not free else ""

@@ -1175,6 +1175,14 @@ def adult_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("noadult", False))
 
+def issues_on():
+    """the games with known faults are wanted: their database is selected under Extra core authors, or set up elsewhere"""
+    return ISSUES in settings().get("authors", ()) or ISSUES in authors_where()
+
+def left_out(g, issues):
+    """games.csv column issues: "out" is in no menu, "list" only while the games with known faults are wanted. Files left on the card change nothing"""
+    return g.get("issues") == "out" or (g.get("issues") == "list" and not issues)
+
 def romcheck_on(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("romcheck", False))
@@ -2321,6 +2329,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if roms and no_roms():
         roms = False; say("No ROMs found: every game stays in the list (Only games with ROMs)")
     if adult is None: adult = adult_on()
+    issues = issues_on()
     noroms = []; needzip = []; away = 0
     ini_add = []; entries = []; made = []; missing = []
     if mod is None: mod = modsel()
@@ -2383,6 +2392,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             if st == "dropped": cnt["dropped"] = cnt.get("dropped", 0) + 1; continue
             if gfix_dead(r, src, g, menu, scaler): g = dict(g, fix="broken")
             r = None
+        if left_out(g, issues): continue
         if adult and g.get("adult"): cnt["adult"] = cnt.get("adult", 0) + 1; continue     # Hide adult games: not in the menu, folders or Other
         if r and r["type"] == "nvram":
             st, why, tmpl = gfix_state(r, gfix)
@@ -2400,7 +2410,8 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             if fixed and use != src_path(g["mra"]): g = dict(g, gfixed=True)      # a fixed (patched) copy: counts as the script's own files
             if not fixed and gfix_upside(r, src): g = dict(g, fix="none-known", scaler_bits="")     # Other / Upside down
             if not fixed and gfix_dead(r, src, g, menu, scaler): g = dict(g, fix="broken")     # no fixed copy, and the official file doesn't work: Other / Doesn't start
-        if not src: cnt["missing"] += 1; missing.append(g["mra"]); continue
+        if not src:         # waited for: the game's own file, or the official one that a fixed copy is made for
+            cnt["missing"] += 1; missing.append(r["file"][len("_Arcade/"):] if r and g["mra"].startswith("@own/") and r.get("file", "").startswith("_Arcade/") else g["mra"]); continue
         try: read_text(src)
         except OSError as e:            # one damaged or unreadable MRA: left out and named, the Install goes on
             unread.append(f"{g['mra']} ({e.strerror or e})"); continue
@@ -3239,8 +3250,10 @@ def revert():
 # never touched and gets no file. Remove deletes only these files, and the folder only if Install made it and it is empty.
 DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
+ISSUES = "rtype-cpu/MiSTer-RT-Cores-DB-Issues"      # the RT-Cores games with known faults: never selected by default or by All authors
 AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
-    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 219, 219, 134, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
+    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 202, 202, 125, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
+    (ISSUES, "RT-Cores Beta", "rtype-cpu", 16, 16, 10, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/issues.json.zip"),
     ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
     ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
     ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
@@ -3269,7 +3282,8 @@ def _dir(d):
     try: return sorted(os.listdir(d))
     except OSError: return []
 
-def auth_file(db): return os.path.join(DL_DIR, AUTH_PRE + db.split("/")[0].lower() + ".ini")
+AUTH_FILE = {ISSUES: "rt-cores-beta"}      # a second database of an owner; the others are named after the owner
+def auth_file(db): return os.path.join(DL_DIR, AUTH_PRE + AUTH_FILE.get(db, db.split("/")[0].lower()) + ".ini")
 
 def dl_inis():
     """every .ini Downloader reads: downloader.ini, downloader_*.ini next to it, downloader/*.ini"""
@@ -3319,11 +3333,28 @@ def authors_apply(m, want):
             added.append(a[1])
         elif a[0] in want and st[a[0]] == "ours" and read_text(f) != auth_text(a): put_atomic(f, auth_text(a))     # written by an older script
         elif mine and (a[0] not in want or st[a[0]] == "theirs"):      # set up elsewhere since: no second copy
-            os.remove(f)
+            auth_drop(a, st[a[0]] != "theirs")
             gone.append(a[1])
     if gone: say(f"downloader: removed {len(gone)} core author .ini ({', '.join(gone)})")
     if added: say(f"downloader: added {len(added)} core author .ini ({', '.join(added)}); run update_all, then Install again for their games")
     dl_dir_drop(m)
+
+DL_ZIP = os.path.join(ROOT, "Scripts", ".config", "downloader", "downloader_latest.zip")
+def db_uninstall(db):
+    """Downloader takes out what this database put on the card, offline; a file that another database has too stays.
+    False: this card's Downloader can't (an older one would start an update instead: not asked), or it failed"""
+    import subprocess, zipfile
+    try:
+        with zipfile.ZipFile(DL_ZIP) as z:
+            if "downloader/uninstall_service.py" not in z.namelist(): return False
+        return subprocess.run([sys.executable, DL_ZIP, "--uninstall", db], cwd=ROOT, env=dict(os.environ, DOWNLOADER_INI_PATH=os.path.join(ROOT, "downloader.ini")),
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180).returncode == 0
+    except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError): return False
+
+def auth_drop(a, files=True):
+    """one of our .ini files goes; with it the games with known faults that it brought (files False: another .ini has them now)"""
+    if a[0] == ISSUES and files: say(f"{a[1]}: " + ("its games are off this MiSTer" if db_uninstall(a[0]) else "its files stay on this MiSTer, its games are in no list"))
+    if os.path.isfile(auth_file(a[0])): os.remove(auth_file(a[0]))
 
 def dl_dir_drop(m):
     if m.get("dl_dir_made") and os.path.isdir(DL_DIR) and not _dir(DL_DIR):
@@ -3331,10 +3362,10 @@ def dl_dir_drop(m):
         m.pop("dl_dir_made")
 
 def authors_remove(m):
-    n = 0
+    n = 0; st = authors_state()
     for a in AUTHORS:
         if os.path.isfile(auth_file(a[0])):
-            os.remove(auth_file(a[0]))
+            auth_drop(a, st[a[0]] != "theirs")
             n += 1
     had = os.path.isdir(DL_DIR); dl_dir_drop(m)
     s = settings(); s["authors"] = []; s["authors_offered"] = list(AUTH_ON); save_settings(s)      # taken out by hand: not selected again

@@ -243,8 +243,11 @@ four Flying Shark bootlegs with Rodimus. All 22 were seen on the CRT in CW, and 
 
 Three more came with Rodimus after that: Digger, Wanted and Cannon Ball. All three were seen on the CRT in CW and CCW.
 
-The newest 352 come with RT-Cores, counting alternate versions. At least one game on 120 of its 134 cores was seen on a CRT
+The newest 329 come with RT-Cores, counting alternate versions. At least one game on 110 of its 125 cores was seen on a CRT
 in both CW and CCW. The other versions use the same setting on the same core.
+
+18 more RT-Cores games have known faults, such as missing sound. They come with *RT-Cores Beta*, a separate line under
+*Extra core authors* that is off by default.
 
 ### Why not update_all's rotation folders?
 

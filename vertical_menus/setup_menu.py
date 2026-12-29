@@ -520,7 +520,7 @@ SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "b
          "romcheck": "Leave out games without ROMs", "romscan": "Check every game's ROMs", "romlist": "List games missing ROMs",
          "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game",
          "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer", "mras": "Flip games with MRA copies", "gamefixes": "Fix games",
-         "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Better default buttons", "onemap": "The same one for all games",
+         "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Better default buttons", "onemap": "Same buttons in every game",
          "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder", "names_reset": "Go back to the default names",
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
          "sam": "Play only TATE games in SAM", "authors": "Pick core authors",

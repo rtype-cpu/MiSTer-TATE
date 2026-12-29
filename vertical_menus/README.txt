@@ -240,9 +240,8 @@ Game notes
   instead. They are under Alternatives in both menus; the main CW entry is the other version, which
   turns with the board's own Flip Screen DIP.
   HeliFire: no CW flip. The core's own flip turns the game but not the sky and sea colours. CCW is fine.
-  FixEight: needs Modified core files in both menus. The RT-FixEight core keeps the game's own REVERSE
-  SCREEN setting and puts the text in the right place when it is on (CW). On the test cabinet the bottom
-  line sits just off the edge of the tube.
+  FixEight: runs on the official ToaplanV25 core. Until that core is on the MiSTer, both menus need
+  Modified core files; there the bottom line sits just off the edge of the test cabinet's tube.
   Galmedes, Earth Joker and Maze of Flott (TaitoAsuka and rmTaitoAsuka cores), CW: these need Install
   modified cores. With the official cores' flip the text sits a few pixels off. On Galmedes's high-score
   screen the text at the bottom is 7 pixels off in CW: that's how the game itself draws it. CCW uses the

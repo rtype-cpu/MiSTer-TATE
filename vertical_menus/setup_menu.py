@@ -603,7 +603,7 @@ def warm_up(checks, last=False):
         keep_count(c)
     jobs = [files, lambda: sam_ver() != "none" and sam_date(),      # first: samd version + GitHub, never on the menu's time
             lambda: tally(dict(c, noalt=True)), lambda: tally(dict(c, noadult=False)), lambda: tally(dict(c, no50=False)),
-            lambda: modcore_table(c), lambda: fb_table(c),
+            lambda: modcore_table(c), lambda: author_cores(c), lambda: fb_table(c),
             lambda: memo(("help", "gamefixes", bool(c["gamefixes"])), lambda: gamefix_help(bool(c["gamefixes"]))),
             lambda: mra_help(c)]
     def run():
@@ -649,14 +649,33 @@ def per_core(games):
     for k, menu, _ in games: per.setdefault(k, {"cw": 0, "ccw": 0})[menu] += 1
     return per
 
+def left_out(g, checks):
+    """the Game fixes entry that keeps this game out of the menus, as Install, or None"""
+    f = fix_entries()[0].get(g["mra"]) if checks["gamefixes"] else None
+    return f if f and f["type"] in V.GFIX_DROP and memo(("rom", "drop", f["id"]), lambda: V.gfix_state(f)[0]) == "dropped" else None
+
+def author_cores(checks):
+    """[(modified core, the author's core)]: those not used any more on this MiSTer, as all their games run on the author's own core"""
+    def find():
+        off = V.official_flips(); now = {}; still = set()
+        for g in V.games():
+            k = g.get("modcore", "").split("_")[0]
+            if not k: continue
+            f = left_out(g, checks)
+            if f and f.get("requires"): now[k] = os.path.basename(f["requires"][0]).split("_")[0]
+            elif (g["setname"], k) in off: now[k] = core_name(k)
+            else: still.add(k)
+        return sorted((k, v) for k, v in now.items() if k not in still)
+    return memo(("help", "author", bool(checks["gamefixes"])), find)
+
 def modcore_table(checks):
     """the games on a modified core: ({menu: number}, the table of the cores; * = added flip)"""
     ms = counted(checks)
     def table():
-        ex = V.extra_cores(); per = per_core(modcore_games(ms))
+        ex = V.extra_cores(); per = per_core([x for x in modcore_games(ms) if not left_out(x[2], checks)])
         rows = sorted(per.items(), key=lambda kv: (-kv[1]["cw"], -kv[1]["ccw"], kv[0].lower()))
         return ({m: sum(v[m] for v in per.values()) for m in ("cw", "ccw")}, "\n".join(core_lines(rows, ms, lambda k: "*" * (k in ex)) + ["* adds a flip the board never had"]))
-    return memo(("help", "modcore", *ms), table)
+    return memo(("help", "modcore", bool(checks["gamefixes"]), *ms), table)
 
 def fb_table(checks):
     """the games whose flip stores the picture in a frame buffer: ({menu: number}, number of cores, the table and pages of games)"""
@@ -821,7 +840,7 @@ def describe(key, st, checks, cnt):
                 f"- {number(checks, tot)}\n- {ncores} core{'s' * (ncores != 1)}"
                 + ("" if checks["modcores"] else "\n- needs Modified core files") + "\f" + table)
     if key == "modcores":
-        tot, table = modcore_table(checks)
+        tot, table = modcore_table(checks); own = author_cores(checks)
         return (f"- {number(checks, tot)}\n- off: official core, or " + ("out" if only else "Other") +
                 "\fInstall cores modified to allow screen rotation where they previously did not support it\n"
                 "Methods used, in order:\n"
@@ -832,7 +851,8 @@ def describe(key, st, checks, cnt):
                 "5. Last resort: add a flip the board never had (marked * below)."
                 "\fModified cores are added under their own names next to the official ones. No official core or MRA is replaced.\n"
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
-                "the script switches back to it and removes the modified one.\f" + table)
+                "the script switches back to it and removes the modified one.\f"
+                + ("Now the author's own core:\n" + "\n".join("- " + (v if core_name(k) == v else f"{core_name(k)}: {v}") for k, v in own) + "\f" if own else "") + table)
     return {
         "rotate": "- upside down? press A\n- A steps CW, CCW, normal\n" + "\n".join(f"- {m.upper()} {place}: {games(m)} games" for m in ("cw", "ccw") if checks[m])
                   + ("\n- folders stay as they are" if st.get("hand_menus") else ""),

@@ -1,20 +1,39 @@
 #!/bin/sh
 # Keeps TATE Arcade running. user-startup.sh starts this at power-on, when TATE Arcade is on.
-# A list that stops within 5 seconds three times in a row gives MiSTer's own menu back until the next restart.
+# However this ends, MiSTer's own menu can be used until the next restart: MiSTer_kiosk opens it once the file kiosk_unlock is there.
+# That is the case after a list that crashed three times in a row, each time within a minute. stopped.txt has the reason, for the setup.
 # A game that attract mode had silent gets its sound back when the list stops.
 # MiSTer_kiosk.old: the main program from before an update, which ran on until this power-on.
 # Preview pictures that are still missing are fetched in the background.
 # ../.arcade_swap is there: the power went off while an update of TATE Arcade was put in place. The version from before comes back.
+trap 'touch /tmp/kiosk_unlock' EXIT
+trap 'exit 1' HUP INT TERM
 cd "$(dirname "$0")" || exit 1
-rm -f MiSTer_kiosk.old
+
+# No main program runs soon after power-on: MiSTer_kiosk is damaged. Without that file MiSTer starts as its own.
+main_runs() { ls -l /proc/[0-9]*/exe 2> /dev/null | grep -q '/MiSTer[^/]*$'; }
+rescue() {
+	for wait in 20 5 5; do
+		sleep $wait
+		main_runs && return
+	done
+	mv MiSTer_kiosk MiSTer_kiosk.bad && cd ../../.. && exec ./MiSTer
+}
+
+rm -f MiSTer_kiosk.old stopped.txt
 [ -e ../.arcade_swap ] && python3 -B ../vm.py arcadeundo > /dev/null 2>&1
+rescue > /dev/null 2>&1 &
 python3 -B fetch_pictures.py > /dev/null 2>&1 &
 fails=0
 while [ $fails -lt 3 ]; do
 	begun=$(cut -d. -f1 /proc/uptime)
 	python3 -B menu.py > /tmp/kiosk_menu.log 2>&1
+	ended=$?
+	ran=$(($(cut -d. -f1 /proc/uptime) - begun))
 	rm -f /tmp/kiosk_silent
-	if [ $(($(cut -d. -f1 /proc/uptime) - begun)) -lt 5 ]; then fails=$((fails + 1)); else fails=0; fi
+	# 0 and 143: it starts again because the setup changed something
+	case $ended in 0 | 143) short=5 ;; *) short=60 ;; esac
+	if [ $ran -lt $short ]; then fails=$((fails + 1)); else fails=0; fi
 	sleep 1
 done
-touch /tmp/kiosk_unlock
+tail -n 20 /tmp/kiosk_menu.log > stopped.txt

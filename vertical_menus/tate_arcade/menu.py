@@ -28,6 +28,7 @@ TURNED_GAME = "/tmp/kiosk_turned_game"      # MiSTer_kiosk doesn't turn the pict
 HDMI_SCREEN = "/tmp/kiosk_hdmi_screen"      # MiSTer_kiosk's note: "1" while an HDMI screen answers, else "0"
 DIRECT_VIDEO = "/tmp/kiosk_direct_video"    # MiSTer_kiosk's note: "1" while the picture goes out as direct video, else "0"
 PICTURE = "/tmp/kiosk_picture"               # MiSTer_kiosk's note: the framebuffer's size in the menu. With it the list may be drawn behind a game
+ALIVE = "/tmp/kiosk_alive"                  # tells MiSTer_kiosk that the list doesn't hang: it opens MiSTer's menu when this stands still
 LOADING = "/tmp/kiosk_loading"              # asks MiSTer_kiosk to show our page while it copies the ROMs. It answers with two percentages
 FRAMEBUFFER = "/sys/module/MiSTer_fb/parameters/mode"
 KDSETMODE, KD_TEXT, KD_GRAPHICS = 0x4B3A, 0, 1
@@ -38,6 +39,7 @@ LOAD_TIMEOUT = 8
 ATTRACT_TIMEOUT = 20        # nobody waits for these games, and a large one takes longer
 QUESTION_TIMEOUT = 20
 SETTLE = 0.12
+ALIVE_EVERY = 2
 SCREEN_TRIES = 20
 SIZE_TIMEOUT = 1
 COPY_TIMEOUT = 60           # seconds without news of the copying
@@ -67,6 +69,18 @@ def send(command):
     finally:
         os.close(fd)
     return True
+
+
+def alive(last=[-ALIVE_EVERY]):
+    """Called wherever the list waits or works for long, never from a thread: a list that hangs has to stop calling it."""
+    now = time.monotonic()
+    if now - last[0] >= ALIVE_EVERY:
+        last[0] = now
+        try:
+            with open(ALIVE, "w") as f:
+                f.write("%d" % (now * 1000))
+        except OSError as error:
+            print("Could not write %s: %r" % (ALIVE, error), flush=True)
 
 
 def at_menu():
@@ -251,6 +265,7 @@ class Menu:
     def run(self):
         try:
             while True:
+                alive()
                 unlocked = os.path.exists(UNLOCK)
                 console_keyboard(unlocked)
                 if unlocked:
@@ -333,6 +348,7 @@ class Menu:
             self.screen.show()
             moved = False
             while self.still_here() and not os.path.exists(UNLOCK):
+                alive()
                 self.controls.stick.pages = self.browser.pages
                 actions = self.controls.wait(min(SETTLE if moved else 0.3, self.look.flash_left()))
                 self.look.flash_end()
@@ -371,6 +387,7 @@ class Menu:
         """Start is held in the list: MiSTer's menu opens when it stays down, and letting go stays in the list."""
         shown = None
         while self.still_here() and self.controls.start_held():
+            alive()
             left = HOLD_MENU - int(self.controls.start_held())
             if left <= 0:
                 open(UNLOCK, "w").close()
@@ -396,6 +413,7 @@ class Menu:
         deadline = time.monotonic() + QUESTION_TIMEOUT
         actions = []
         while not actions and self.still_here() and time.monotonic() < deadline:
+            alive()
             actions = self.controls.wait(0.3)
         if actions[:1] == ["yes"]:
             open(UNLOCK, "w").close()
@@ -453,6 +471,7 @@ class Menu:
         self.screen.show()
 
     def show_progress(self, share):
+        alive()
         if self.look.progress(share):
             self.screen.show()
 
@@ -501,6 +520,7 @@ class Menu:
 
     def check_roms(self, game, check):
         """What check says about the game's MRA. In doubt its ROMs are there."""
+        alive()
         try:
             import romfiles     # here: the setup script's, one folder up
             if self.copies:
@@ -524,7 +544,7 @@ class Menu:
             except Exception as error:      # whatever is wrong with one game: the others still start
                 print("Could not make %s: %r" % (path, error), flush=True)
                 return ""
-        large = read_ahead(path, self.show_progress if page else lambda share: None) >= LARGE
+        large = read_ahead(path, self.show_progress if page else lambda share: alive()) >= LARGE
         if self.hdmi:
             with open(TURNED_GAME, "w") as f:
                 f.write(path)
@@ -554,6 +574,7 @@ class Menu:
         off the screen, and it comes back with the new page. steps: how many of the two numbers the bar shows."""
         news, deadline, copied = None, time.monotonic() + timeout, None
         while True:
+            alive()
             coming = os.path.exists(LOADING)
             core = read(CORE_NAME)
             if core not in ("", "MENU") and core_loaded() != before and not coming:

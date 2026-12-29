@@ -1109,7 +1109,9 @@ def waiting(st, checks):
     """the reminder to press Install: what update_all or new game data left to do, else ticks that aren't installed yet.
     Before the first Install the menu says "Not installed": only that there are no ROMs"""
     if not any(m["installed"] for m in st["state"]["menus"].values()): return "No ROMs: run update_all first" if no_roms() else ""
+    if st["state"].get("arcade_stopped"): return "TATE Arcade stopped: Install"
     c = st["state"].get("changes", {}); n, off = c.get("todo", 0), c.get("to_official", 0)
+    if n and n == c.get("arcade"): return "TATE Arcade: press Install"
     if n and n == off: return f"Official core flips: {n}"
     if n: return f"update_all changed {n} games"
     if st["state"]["old_menus"]: return "Install updates the " + ("list" if mode_of(checks) == "only" else "folders")
@@ -1122,13 +1124,17 @@ def shown_games(checks):
     """{menu: games in the main list}. TATE Arcade only: the ones its list shows, so the alternates only when Games to show has them"""
     return {m: c["main"] - (c["alts"] if mode_of(checks) == "only" and not checks["arcade_all"] else 0) for m, c in tally(checks).items()}
 
+def shown_key(checks):
+    """what shown_games depends on"""
+    return tally_key(checks), mode_of(checks) == "only", bool(checks["arcade_all"])
+
 def give(st, checks):
     """{menu: (games, scaler games) or None (off)} that Install would give with the current ticks: the installed numbers, changed by what
     the touched ticks add or take away; a menu that isn't installed: the numbers Install would give on this MiSTer"""
     sm = st["state"]["menus"]; now = tally(checks); before = dict(checks, **st["base"]); was = tally(before); n = shown_games(checks); n0 = shown_games(before); out = {}
     rec = _cache.get("at_install")
     if rec is None: rec = _cache["at_install"] = V.settings().get("tally_at_install") or {}       # what tally gave at the last Install: a newer script may count another way
-    if rec.get("key") != COUNT_VER + repr(tally_key(dict(checks, **st["base"]))): rec = {}     # counted another way (an older script): not used
+    if rec.get("key") != COUNT_VER + repr(shown_key(dict(checks, **st["base"]))) or rec.get("at") != st["state"].get("installed_at"): rec = {}     # counted another way (an older script), or an Install from the command line since: not used
     for m in ("cw", "ccw"):
         sc = now[m]["scaler"] if checks["scaler"] else 0
         if not checks[m]: out[m] = None
@@ -1486,7 +1492,7 @@ def do_install(scr, checks, st):
         if ok:
             s = V.settings(); s.update(ticks_of(checks)); s.pop("before_only", None); s["rot_at_install"] = st["rot"]
             if "before_only" in st: s["before_only"] = st["before_only"]
-            if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(tally_key(checks)), **shown_games(checks)}
+            if not newdata: s["tally_at_install"] = {"key": COUNT_VER + repr(shown_key(checks)), "at": V.record("installed_at"), **shown_games(checks)}
             else: s.pop("tally_at_install", None)
             if undo_new: s["undo"] = {k: v for k, v in undo_new.items() if k != "open"}
             save_settings(scr, s); _cache.pop("at_install", None)

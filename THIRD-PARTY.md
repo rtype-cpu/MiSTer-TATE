@@ -57,7 +57,7 @@ an HDMI screen turned on its side, notes when the controls were last used, and c
 and a note on how to build it are in
 [MiSTer-TATE-cores, Main_MiSTer](https://github.com/rtype-cpu/MiSTer-TATE-cores/tree/main/Main_MiSTer).
 
-The list's font is Press Start 2P by CodeMan38, under the SIL Open Font License 1.1. The licence is in
+The font of the list, and of the box that `MiSTer_kiosk` shows while Start is held, is Press Start 2P by CodeMan38, under the SIL Open Font License 1.1. The licence is in
 `vertical_menus/tate_arcade/FONT_LICENSE.txt`.
 
 The preview pictures are screenshots from the

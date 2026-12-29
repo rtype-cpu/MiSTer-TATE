@@ -623,11 +623,11 @@ def load_manifest():
 
 _RECORD = [None, {}]        # the state of the record's files, and the small parts of it as read then
 def record(part):
-    """a small part of the record ("arcade", "dirs", "newgames", "rbfs", "mapsets"), to look at: the setup asks for them on every page, and the whole
+    """a small part of the record ("arcade", "dirs", "newgames", "rbfs", "mapsets", "installed_at"), to look at: the setup asks for them on every page, and the whole
     record is several MB. It is read again when its files have changed; what this gives is a copy"""
     now = [file_state(f) for f in (MAN, MAN + ".bak", JOURNAL)]
     if now[0] is None or now != _RECORD[0]:
-        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames", "rbfs", "mapsets")}
+        m = load_manifest(); _RECORD[:] = now, {k: m.get(k) or {} for k in ("arcade", "dirs", "newgames", "rbfs", "mapsets", "installed_at")}
     return copy.deepcopy(_RECORD[1][part])
 
 def file_state(p):
@@ -3760,7 +3760,7 @@ def arcade_part(up, only=False):
     """download the program when it isn't here, a newer one is out or it can't do what this mode needs. Returns "" or what went wrong;
     what is here stays in use"""
     part = (up or {}).get("arcade")
-    if arcade.here() and not arcade_newer(up) and (arcade.lists() or not only): return ""
+    if arcade.here() and not arcade_newer(up) and (arcade.lists() or not only) and not os.path.exists(arcade.STOPPED) and versions().get("arcade_main") in (None, arcade.main_sum()): return ""
     tmp = os.path.join(HERE, ".arcade.zip")
     if not part: return "The MiSTer may be offline." if up is None else "It isn't published yet."
     try:
@@ -3775,7 +3775,7 @@ def arcade_part(up, only=False):
     except (Exception, SystemExit) as e: download_error(e); return FULL if f"Errno {errno.ENOSPC}" in str(e) else "The download failed."
     finally:
         if os.path.exists(tmp): os.remove(tmp)
-    v = versions(); v["arcade"] = part["version"]; save_versions(v); ulog(f"TATE Arcade {part['version']} downloaded")
+    v = versions(); v["arcade"] = part["version"]; v["arcade_main"] = arcade.main_sum(); save_versions(v); ulog(f"TATE Arcade {part['version']} downloaded")
     return ""
 
 def arcade_undo():
@@ -3870,6 +3870,8 @@ def arcade_apply(m, t):
         else: say("WARNING: Attract mode waits for the new TATE Arcade: Install again later")
     hold = arcade_hold(t)
     if hold and not arcade.holds(): say("WARNING: Hold Start for MiSTer waits for the new TATE Arcade: Install again later")
+    for p in (arcade.STOPPED, arcade.MAIN + ".bad"):
+        if os.path.exists(p): os.remove(p)
     arcade.pictures_stop(); was = m.get("arcade") or {}; auto = arcade_auto(t, m)
     put_changed(os.path.join(arcade.DIR, "games.json"), json.dumps(det, ensure_ascii=False))
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\nrepeat = {picks['arcade_repeat']}\n"
@@ -3917,6 +3919,7 @@ def arcade_remove(m):
         try: os.remove(p)
         except OSError: pass
     v = versions()
+    v.pop("arcade_main", None)
     if v.pop("arcade", None): save_versions(v)
 
 def arcade_gone(m):
@@ -4269,7 +4272,7 @@ def check(links=True):
     out["restore"] = 0
     ia = m.get("ini_added") or ["", ""]
     if ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): out["restore"] += 1
-    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p)) + arcade_gone(m)
+    out["restore"] += sum(1 for p in m["cfgs"] if not os.path.exists(p)); out["arcade"] = int(arcade_gone(m)); out["restore"] += out["arcade"]
     out["clean"] = out["games"]
     out["todo"] = out["clean"] + len(out["new"]) + out["retire"] + out["restore"]
     return out
@@ -4339,6 +4342,7 @@ def state(changes=True):
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
     out["no50"] = no50_on(); out["noalt"] = noalt_on(); out["newdir"] = newdir_on(); out["coinstart"] = coinstart_on(); out["onemap"] = onemap_on(); out["volumes"] = volumes_on(); out["sam"] = sam_on() and bool(m.get("sam")); out["sam_menu"] = (m.get("sam") or {}).get("menu")
     out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu"); out["arcade_hdmi"] = arcade_on_hdmi(m)
+    out["arcade_stopped"] = out["arcade"] and os.path.exists(arcade.STOPPED)
     out["installed_at"] = m.get("installed_at", "")
     out["old_menus"] = any(x["installed"] for x in out["menus"].values()) and m.get("menus_rev") != MENUS_REV      # written by another version of the script, whose entries differ
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m

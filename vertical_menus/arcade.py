@@ -2,7 +2,7 @@
 
 The lines are text in, text out: vm.py reads and writes the files, inside its own record, backup and Remove. Taking the lines out
 gives each file back byte for byte."""
-import hashlib, json, os, re, signal, subprocess, sys, time, zipfile
+import hashlib, json, os, re, signal, struct, subprocess, sys, time, zipfile
 
 ROOT = os.environ.get("VM_ROOT", "/media/fat")
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
@@ -21,6 +21,7 @@ ATTRACT = {"arcade_attract": (False, (False, True)), "arcade_attract_start": (5,
            "arcade_attract_resume": (5, (5, 10, 15, 30, 0)), "arcade_attract_left": (True, (False, True)), "arcade_attract_sound": (False, (False, True))}
 LIST = os.path.join(DIR, "list.zip")             # its games when there is no menu folder (vm.list_made)
 SWAP = os.path.join(os.path.dirname(DIR), ".arcade_swap")      # while a newer version is put in place: vm.unpack's record of the one from before
+STOPPED = os.path.join(DIR, "stopped.txt")       # start.sh: why the list ended, until the next power-on
 UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's menu
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 
@@ -53,13 +54,13 @@ NEW_STARTUP = "#!/bin/sh\n"
 _LINE = r'\[ "\$1" = start \][^\n]*/tate_arcade/start\.sh[^\n]*'
 _START = re.compile(rf"\n# >>> TATE Arcade[^\n]*(?:\n{_LINE})?(?:\n# <<< TATE Arcade[^\n]*)?(?:\n|$)")
 _START_LOST = re.compile(rf"^(?:{_LINE}|# <<< TATE Arcade[^\n]*)(?:\n|$)", re.M)      # a marker was deleted by hand
-_EXIT = re.compile(r"^exit\b", re.M)            # nothing after such a line runs
+_BEFORE = re.compile(r"\A(?:[ \t]*(?:#[^\n]*)?(?:\n|\Z))*\Z")            # comments and empty lines only: anything else can keep the lines after it from running
 _SAM = re.compile(r"^(?=[^#\n]*MiSTer_SAM_init)", re.M)
 PAUSED = "# paused by TATE Arcade: "
 
 def startup_block():
-    return (f'\n# >>> TATE Arcade (added by Scripts/rt-tate-setup.sh)\n[ "$1" = start ] && [ -f "{DIR}/start.sh" ] && '
-            f'setsid sh "{DIR}/start.sh" < /dev/null > /dev/null 2>&1 &\n# <<< TATE Arcade\n')
+    return (f'\n# >>> TATE Arcade (added by Scripts/rt-tate-setup.sh)\n[ "$1" = start ] && if [ -f "{DIR}/start.sh" ]; then '
+            f'setsid sh "{DIR}/start.sh" < /dev/null > /dev/null 2>&1 & else touch {UNLOCK}; fi\n# <<< TATE Arcade\n')
 
 def startup_without(text):
     """the file without TATE Arcade: SAM's start line counts again. One that SAM wrote again meanwhile takes the paused one's place"""
@@ -74,15 +75,16 @@ def startup_without(text):
     return "".join(out)
 
 def startup_with(text):
-    """the file with TATE Arcade's block, and SAM paused: only one of them can open at power-on"""
+    """the file with TATE Arcade's block, and SAM paused: only one of them can open at power-on. The block is at the top: another
+    tool's line that ends the file, has an error or never finishes would keep the list from starting"""
     text = _SAM.sub(PAUSED, startup_without(text))
-    stop = _EXIT.search(text); i = stop.start() if stop else len(text)
+    i = (text.find("\n") + 1 or len(text)) if text.startswith("#!") else 0
     return text[:i] + startup_block() + text[i:]
 
 def startup_ok(text):
-    """the block is there and runs, and SAM is paused. Lines that other programs added around it don't matter"""
+    """the block is there with nothing before it that could stop it, and SAM is paused. What other programs added after it doesn't matter"""
     before, block, _ = text.partition(startup_block())
-    return bool(block) and not _EXIT.search(before) and not _SAM.search(text)
+    return bool(block) and bool(_BEFORE.match(before)) and not _SAM.search(text)
 
 # ---------------------------------------------------------------- what is there
 def programs():
@@ -128,13 +130,18 @@ def here():
     return whole() and not os.path.exists(SWAP)
 
 def whole():
-    """every file is there, none is empty, the list and its looks fit together and the main program isn't zero-filled (a power
-    cut can leave them otherwise): MiSTer can't start from such a program"""
+    """every file is there, none is empty, the list and its looks fit together and the main program is complete: MiSTer can't start
+    from a zero-filled one or a part of one"""
     try:
-        with open(MAIN, "rb") as f: whole = f.read(4) == b"\x7fELF"
+        with open(MAIN, "rb") as f: head = f.read(52)
+        end = struct.unpack_from("<I", head, 32)[0] + struct.unpack_from("<H", head, 46)[0] * struct.unpack_from("<H", head, 48)[0] if len(head) == 52 else 0
+        whole = head[:4] == b"\x7fELF" and head[4] == 1 and os.path.getsize(MAIN) >= end > 0        # the table of its sections is the last part of the file
         more = [os.path.join(DIR, *f.split("/")) for f in (THEMED if themed() else ()) + (("attract.py",) if imports("menu.py", b"attract") else ())]
         return whole and themed() == imports("looks/neon.py", b"theme") and all(os.path.getsize(p) for p in programs() + more)
     except OSError: return False
+
+def main_sum():
+    with open(MAIN, "rb") as f: return hashlib.sha256(f.read()).hexdigest()
 
 def for_hdmi():
     """the program here is one that can draw on an HDMI screen"""

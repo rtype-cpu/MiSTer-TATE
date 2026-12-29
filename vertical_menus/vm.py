@@ -2995,13 +2995,15 @@ def risk_warn(menu):
         say(f"  WARNING: MiSTer.ini's {' and '.join(f'[{s}]' for s in gen)} section{'s turn' if len(gen) > 1 else ' turns'} the scaler on with no 15 kHz mode, for every game.")
         say(f"    The entries in the list are affected too: don't load games on a 15 kHz CRT until it is changed.")
         say(fix(gen[-1]))
+    other = []       # sections that reach no game of the list (a computer core's, say): named in the log, no warning
     for s in [s for s in bad if s not in gen]:
         k = s.lower(); r = ini_reach(s)
         if r and r[1] is not None:
             pre = r[1]
             hit = {n for sn, ns in by.items() if sn.startswith(pre) for n in ns} | {n for c, ns in cores.items() if c.startswith(pre) for n in ns}
-            say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(hit) or 'no TATE game'}) that turns the scaler on with no 15 kHz mode.")
-            say(f"    MiSTer reads it as " + (f"every name that starts with \"{pre}\"" if pre else "every name") + f", the entries in the list too: don't load {'them' if hit else 'those games'} on a 15 kHz CRT.")
+            if not hit: other.append(s); continue
+            say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(hit)}) that turns the scaler on with no 15 kHz mode.")
+            say(f"    MiSTer reads it as " + (f"every name that starts with \"{pre}\"" if pre else "every name") + ", the entries in the list too: don't load them on a 15 kHz CRT.")
         elif k.startswith("video="):
             say(f"  WARNING: MiSTer.ini has a [{s}] section that turns the scaler on with no 15 kHz mode.")
             say(f"    It reaches every game with a {s[6:]} picture, the entries in the list too: don't load them on a 15 kHz CRT.")
@@ -3011,10 +3013,9 @@ def risk_warn(menu):
         elif k in by:
             say(f"  WARNING: MiSTer.ini has a [{s}] section ({names(by[k])}) that turns the scaler on with no 15 kHz mode.")
             say(f"    Don't load that game on a 15 kHz CRT until it is changed, from the list or from _Arcade.")
-        else:
-            say(f"  WARNING: MiSTer.ini has a [{s}] section (not a set name in the game list) that turns the scaler on with no 15 kHz mode.")
-            say(f"    If it is a core's own name, it reaches that core's entries in the list too: don't load them on a 15 kHz CRT.")
+        else: other.append(s); continue
         say(fix(s))
+    if other: say(f"  MiSTer.ini sections with the scaler on and no 15 kHz mode, for no game in the list: {' '.join(f'[{s}]' for s in other)}")
 
 # horizontal games shown upright through the scaler: 4:3 lying down across the tube. Their .CFG picks [ARC1], this is its ratio
 AR_LYING = ("atetrisa", "atetrisb")

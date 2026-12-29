@@ -132,10 +132,18 @@ controls. It is off by default.
 - Controllers wired to the core (SNAC or DB15) can't be seen, so the games go on changing while someone plays on one. Leave
   *Attract mode* off with those.
 
+### Starting it only when you want it
+
+For a MiSTer that plays more than vertical games, turn off *Start at power-on*, under *Options*, *TATE Arcade*, and press
+Install. The MiSTer then starts as a normal one, with its own menu and settings. To open the game list, run **TATE_Arcade** from Scripts.
+Hold Start for 10 seconds in the list to get the normal MiSTer back. A restart does that too.
+
+It is on by default. **TATE_Arcade** is in Scripts either way, so it also brings the list back after you left it.
+
 ### Getting back to MiSTer's menu
 
-Press **Esc** on a keyboard while the list is showing, then **Y**. MiSTer's menu stays until the next restart. With
-*TATE Arcade only* it has no CW or CCW folder: to add one, pick another *Mode* and press Install.
+Press **Esc** on a keyboard while the list is showing, then **Y**. MiSTer's menu stays until the next restart, or until
+you run **TATE_Arcade** from Scripts. With *TATE Arcade only* it has no CW or CCW folder: to add one, pick another *Mode* and press Install.
 
 No keyboard? Turn on *Hold Start for MiSTer*, under *Options*, *TATE Arcade*, and press Install. Holding Start for 10 seconds
 in the list then opens MiSTer's menu too, also until the next restart. It is off by default, because players can do it as well.
@@ -164,7 +172,7 @@ TATE Arcade list, not from MiSTer's own menu, and not with *Menus only*.
 - MiSTer runs a modified copy of its main program, because the official one can't lock its menu. The
   official file stays in place. *Show status*, under *Options*, *Updates and status*, says when MiSTer has
   a newer version than the copy.
-- Super Attract Mode is always paused, and comes back when TATE Arcade is turned off. *Attract mode* does the same job
+- Super Attract Mode is paused, and comes back when TATE Arcade or *Start at power-on* is turned off. *Attract mode* does the same job
   in the list.
 
 ## HDMI screens and direct video

@@ -2,7 +2,7 @@
 
 The lines are text in, text out: vm.py reads and writes the files, inside its own record, backup and Remove. Taking the lines out
 gives each file back byte for byte."""
-import hashlib, json, os, re, signal, struct, subprocess, sys, time, zipfile
+import fcntl, hashlib, json, os, re, signal, struct, subprocess, sys, time, zipfile
 
 ROOT = os.environ.get("VM_ROOT", "/media/fat")
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tate_arcade")
@@ -23,6 +23,9 @@ LIST = os.path.join(DIR, "list.zip")             # its games when there is no me
 SWAP = os.path.join(os.path.dirname(DIR), ".arcade_swap")      # while a newer version is put in place: vm.unpack's record of the one from before
 STOPPED = os.path.join(DIR, "stopped.txt")       # start.sh: why the list ended, until the next power-on
 UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main program opens MiSTer's menu
+INI = os.path.join(ROOT, "MiSTer.ini")
+OPEN_INI = os.path.join(DIR, "open.ini")         # "Start at power-on" off: the lines for MiSTer.ini, for arcade_open.py
+OPENER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "TATE_Arcade.sh")      # its entry in MiSTer's Scripts menu. MiSTer can't start one with a space in its name
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 
 # ---------------------------------------------------------------- MiSTer.ini
@@ -48,6 +51,74 @@ def ini_block(eol, picture, osd=0, auto=False):
     return eol.join((INI_A, "[MiSTer]") + main + ("[Menu]",) + menu + (INI_B,))
 def ini_has(text): return bool(_INI.search(text) or _LOST.search(text))
 def ini_without(text): return _LOST.sub("", _INI.sub("", text))
+
+# With "Start at power-on" off, arcade_open.py lays a copy of MiSTer.ini that has the lines over it, in memory, while the list is
+# open: LAID is that copy, and beside it are MiSTer.ini as it is on the card (.own) and the copy as it was made (.made).
+LAID = "/tmp/kiosk_ini"
+def _bytes(p):
+    with open(p, "rb") as f: return f.read()
+
+def ini_laid():
+    """the copy is over MiSTer.ini now"""
+    try: return os.path.samefile(INI, LAID)
+    except OSError: return False
+
+def ini_own():
+    """MiSTer.ini as it is on the card"""
+    return _bytes(LAID + ".own" if ini_laid() else INI).decode("latin-1")
+
+def ini_edited():
+    """the time of a change that something else made to the copy, taking it for MiSTer.ini. None: there was none"""
+    try: return None if _bytes(LAID) == _bytes(LAID + ".made") else os.stat(LAID).st_mtime_ns
+    except OSError: return None
+
+def ini_lay():
+    own = _bytes(INI); lines = _bytes(OPEN_INI); eol = b"\r\n" if b"\r\n" in own else b"\n"
+    made = own + (b"" if own.endswith(b"\n") or not own else eol) + eol + eol.join(lines.splitlines()) + eol
+    for p, data in ((LAID + ".own", own), (LAID + ".made", made), (LAID, made)):
+        with open(p, "wb") as f: f.write(data)
+    subprocess.run(["mount", "--bind", LAID, INI], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not ini_laid(): raise OSError("MiSTer.ini was not laid over")
+
+def ini_lift():
+    """MiSTer.ini is the one on the card again. What was edited in the copy meanwhile goes into it, without our lines"""
+    while ini_laid():
+        now, own = _bytes(LAID), _bytes(LAID + ".own"); changed = ini_edited() is not None
+        if subprocess.run(["umount", INI], stderr=subprocess.DEVNULL).returncode: subprocess.run(["umount", "-l", INI], check=True, stderr=subprocess.DEVNULL)
+        text = ini_without(now.decode("latin-1")).encode("latin-1") if changed else own
+        if changed and text.strip(b"\0 \r\n\t") and text != _bytes(INI):
+            with open(INI + ".tmp", "wb") as f: f.write(text); f.flush(); os.fsync(f.fileno())
+            os.replace(INI + ".tmp", INI)
+
+OPEN_LOCK = "/tmp/kiosk_open.lock"               # arcade_open.py holds it from the start until MiSTer is as it was
+def opened():
+    try:
+        with open(OPEN_LOCK) as f: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); return False
+    except FileNotFoundError: return False
+    except OSError: return True
+
+def close_wait():
+    """opened from Scripts and told to close: until MiSTer runs its own program again, which it can't once the files are gone"""
+    end = time.monotonic() + 40; menu = time.monotonic()
+    while opened() and time.monotonic() < end:
+        if at_menu(): menu = time.monotonic()
+        elif time.monotonic() - menu > 5: return        # a game is up: that takes as long as somebody plays
+        time.sleep(.3)
+
+# ---------------------------------------------------------------- its entry in the Scripts menu
+OPENER_MARK = "# TATE Arcade (added by Scripts/rt-tate-setup.sh)"
+def opener_text():
+    return (f'#!/bin/sh\n{OPENER_MARK}: opens its game list\nf="{os.path.join(os.path.dirname(DIR), "arcade_open.py")}"\n'
+            '[ -f "$f" ] || { echo "Run rt-tate-setup and press Install."; exit 1; }\nexec python3 -B "$f"\n')
+
+def opener_ours():
+    """the entry is there and is this script's, whatever version wrote it"""
+    try: return OPENER_MARK.encode() in _bytes(OPENER)[:200]
+    except OSError: return False
+
+def opener_ok():
+    try: return _bytes(OPENER) == opener_text().encode()
+    except OSError: return False
 
 # ---------------------------------------------------------------- user-startup.sh
 NEW_STARTUP = "#!/bin/sh\n"
@@ -169,6 +240,15 @@ def running_file():
         except OSError: continue
         if os.path.basename(exe).startswith("MiSTer_kiosk"): return exe
     return ""
+
+def own_runs():
+    """MiSTer runs its own main program. Both this and running() are off for a moment while a core is loaded"""
+    want = os.path.realpath(os.path.join(ROOT, "MiSTer"))
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if os.readlink(f"/proc/{pid}/exe").split(" (deleted)")[0] == want: return True      # a newer one may have taken its place (update_all)
+        except OSError: pass
+    return False
 
 def running():
     """"yes" while MiSTer runs as TATE Arcade's program, "old" when that file was removed since, else "" """

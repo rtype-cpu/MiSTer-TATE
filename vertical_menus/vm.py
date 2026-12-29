@@ -762,6 +762,7 @@ def recover_outside(m):
         ours, was = sam_list_was()
         if ours: m["sam"] = {"recovered": True, "corelist": was}; n += 1
     if not m.get("arcade") and os.path.exists(INI) and arcade.ini_has(ini_read()): m["arcade"] = {"on": True, "menu": settings().get("menu_rot", "cw")}; n += 1
+    if not m.get("arcade") and arcade.opener_ours(): m["arcade"] = {"on": True, "start": False, "menu": settings().get("menu_rot", "cw")}; n += 1
     for p, (menu, h) in want.items():
         if p in m["cfgs"] or not os.path.isfile(p): continue
         m["cfgs"][p] = menu; n += 1
@@ -2829,9 +2830,11 @@ def apply_hidden(m, hide):
 CR, LF = chr(13), chr(10); CRLF = CR + LF
 
 def ini_read():
-    return open(INI, "rb").read().decode("latin-1")          # byte-exact round trip, any line endings
+    """byte-exact round trip, any line endings. Without the lines that are laid over it while TATE Arcade was opened from Scripts"""
+    return arcade.ini_own()
 
 def ini_write(text):
+    if arcade.ini_laid(): arcade.ini_lift(); open(arcade.UNLOCK, "w").close()      # over SSH while the list is open from Scripts: it closes
     put_atomic(INI, text.encode("latin-1"))
 
 # Main_MiSTer applies every matching section in file order, so a [setname] section keeps [MiSTer]'s video_mode unless it has
@@ -3058,7 +3061,8 @@ def ini_update(m):
     picture = arcade_picture(v, hdmi)[0] if m.get("arcade", {}).get("on") else ""
     auto = arcade_direct_auto()
     osd = arcade.OSD_ROTATE[m["arcade"]["menu"]] if hdmi and ini_int(v.get("osd_rotate")) not in (1, 2) else 0
-    if picture: blocks.append(arcade.ini_block(eol, picture, osd, auto))
+    if picture and m["arcade"].get("start", True): blocks.append(arcade.ini_block(eol, picture, osd, auto))
+    elif picture: put_changed(arcade.OPEN_INI, arcade.ini_block("\n", picture, osd, auto) + "\n")      # only while it is open: arcade_open.py
     if names:
         mode = "".join(eol + l for l in scaler_mode(text)[0])
         used_mode = scaler_mode(text)[0][0].split("=", 1)[1]
@@ -3648,6 +3652,11 @@ def arcade_hold(t=None):
     t = settings()["ticks"] if t is None else t
     return bool(t.get("arcade_hold", False))
 
+def arcade_start(t=None):
+    """"Start at power-on": off, MiSTer starts as its own and the list is opened from Scripts"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("arcade_start", True))
+
 def arcade_volume(t=None):
     """"Even game volume": games started from its list are near one loudness (on unless unticked)"""
     t = settings()["ticks"] if t is None else t
@@ -3804,7 +3813,7 @@ def arcade_apply(m, t):
     if arcade_attract("arcade_attract", t):
         if arcade.attracts(): attract = "".join(f"{k[7:]} = {yes(v) if isinstance(v, bool) else v}\n" for k in arcade.ATTRACT for v in [arcade_attract(k, t)])
         else: say("WARNING: Attract mode waits for the new TATE Arcade: Install again later")
-    hold = arcade_hold(t)
+    start = arcade_start(t); hold = arcade_hold(t) or not start       # opened from Scripts it always gives the way back to it
     if hold and not arcade.holds(): say("WARNING: Hold Start for MiSTer waits for the new TATE Arcade: Install again later")
     for p in (arcade.STOPPED, arcade.MAIN + ".bad"):
         if os.path.exists(p): os.remove(p)
@@ -3817,15 +3826,35 @@ def arcade_apply(m, t):
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\nrepeat = {picks['arcade_repeat']}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + (f"start_coin = yes\ncoins = {coins}\n" if coin else "") + attract)
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
-    m["arcade"] = {"on": True, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
+    m["arcade"] = {"on": True, "start": start, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
-    if new != old:
+    if start and new != old:
         record_first(m); os.makedirs(os.path.dirname(STARTUP), exist_ok=True); put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
-    if not arcade.listing(): open(arcade.UNLOCK, "w").close()       # the list starts at power-on only. A game goes over to its main program before that: MiSTer's menu has to open until then
+    if not start and arcade.running() or not arcade.listing(): open(arcade.UNLOCK, "w").close()       # the list starts at power-on only. A game goes over to its main program before that: MiSTer's menu has to open until then
     ini_update(m)
-    if not was.get("on"): ulog("TATE Arcade on: MiSTer.ini and linux/user-startup.sh have its lines")
+    if not start: startup_clear(m["arcade"])      # after MiSTer.ini: its main program never starts without the list
+    if start and os.path.exists(arcade.OPEN_INI): os.remove(arcade.OPEN_INI)
+    if arcade_opener(): say("Scripts: TATE_Arcade opens it")
+    if not was.get("on") or was.get("start", True) != start: ulog("TATE Arcade on: " + ("MiSTer.ini and linux/user-startup.sh have its lines" if start else "opened from Scripts only"))
     if arcade_pics_on(t): arcade.pictures_start()
-    say(f"TATE Arcade: on, {n} {menu.upper()} games")
+    say(f"TATE Arcade: on, {n} {menu.upper()} games" + ("" if start else ", not at power-on"))
+    return True
+
+def arcade_opener():
+    """its entry in the Scripts menu. True when it is there; a file of the user's with that name stays"""
+    if arcade.opener_ok(): return True
+    if os.path.exists(arcade.OPENER) and not arcade.opener_ours():
+        say(f"WARNING: Scripts/{os.path.basename(arcade.OPENER)} is not this script's file, so TATE Arcade has no entry in Scripts. Rename that file, then Install again"); return False
+    put_atomic(arcade.OPENER, arcade.opener_text()); os.chmod(arcade.OPENER, 0o755); return True
+
+def startup_clear(was):
+    """user-startup.sh without TATE Arcade's lines, SAM's start line back. True when something changed. was: the record"""
+    old = startup_read(); new = None if old is None else arcade.startup_without(old)
+    if new == old: return False
+    if new == arcade.NEW_STARTUP and was.get("made_startup"):
+        os.remove(STARTUP)
+        if was.get("made_dir") and not os.listdir(os.path.dirname(STARTUP)): os.rmdir(os.path.dirname(STARTUP))
+    else: put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
     return True
 
 def arcade_volumes(vols):
@@ -3847,20 +3876,17 @@ def arcade_off(m):
     was = m.get("arcade") or {}; arcade.pictures_stop(); arcade_volumes({})
     if was: m["arcade"] = dict(was, on=False)
     if was or os.path.exists(INI) and arcade.ini_has(ini_read()): ini_update(m)
-    old = startup_read(); new = None if old is None else arcade.startup_without(old)
-    if new != old:
-        if new == arcade.NEW_STARTUP and was.get("made_startup"):
-            os.remove(STARTUP)
-            if was.get("made_dir") and not os.listdir(os.path.dirname(STARTUP)): os.rmdir(os.path.dirname(STARTUP))
-        else: put_atomic(STARTUP, new.encode("latin-1")); os.chmod(STARTUP, 0o755)
+    cleared = startup_clear(was)
+    for p in [arcade.OPEN_INI] + [arcade.OPENER] * arcade.opener_ours():
+        if os.path.exists(p): os.remove(p)
     m.pop("arcade", None)
     if arcade.running(): open(arcade.UNLOCK, "w").close()
-    if was or new != old: ulog("TATE Arcade off: its lines are out of MiSTer.ini and linux/user-startup.sh"); say("TATE Arcade: off")
+    if was or cleared: ulog("TATE Arcade off: its lines are out of MiSTer.ini and linux/user-startup.sh"); say("TATE Arcade: off")
 
 def arcade_remove(m):
     """off, and its program and pictures deleted"""
     import glob
-    arcade_off(m); shutil.rmtree(arcade.DIR, ignore_errors=True)
+    arcade_off(m); arcade.close_wait(); shutil.rmtree(arcade.DIR, ignore_errors=True)
     for p in glob.glob(glob.escape(os.path.join(HERE, ".arcade")) + "*"):       # an unfinished download
         try: os.remove(p)
         except OSError: pass
@@ -3872,6 +3898,7 @@ def arcade_gone(m):
     """its lines aren't as Install wrote them any more (a reset MiSTer.ini or startup file, SAM's start line written again)"""
     if not m.get("arcade", {}).get("on"): return False
     text = startup_read() or ""
+    if not m["arcade"].get("start", True): return not os.path.exists(arcade.OPEN_INI) or not arcade.opener_ours()
     return not arcade.startup_ok(text) or not os.path.exists(INI) or arcade.ini_without(ini_read()) == ini_read()
 
 def arcade_switch(on):
@@ -3884,6 +3911,7 @@ def arcade_switch(on):
         if not arcade.here(): raise SystemExit(1)
     if on or s["ticks"]: s["ticks"]["arcade"] = on; save_settings(s)      # no ticks: never installed, and it stays a first Install
     shows = arcade_apply(m, t); save_manifest(m); run = arcade.running()
+    if shows and not arcade_start(t): say("Open it from MiSTer's menu: Scripts, " + os.path.splitext(os.path.basename(arcade.OPENER))[0]); return
     if shows:
         again = run == "yes" and arcade.listing()       # else MiSTer's menu stays open until the restart
         if again and os.path.exists(arcade.UNLOCK): os.remove(arcade.UNLOCK)

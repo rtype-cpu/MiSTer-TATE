@@ -20,6 +20,7 @@ from screen import Screen, ScreenError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(HERE))      # romfiles.py, the setup script's
+OPENER = os.path.join(os.path.dirname(os.path.dirname(HERE)), "TATE_Arcade.sh")      # the entry in MiSTer's Scripts menu that opens this list
 COMMANDS = "/dev/MiSTer_cmd"
 CORE_NAME = "/tmp/CORENAME"
 UNLOCK = "/tmp/kiosk_unlock"
@@ -421,10 +422,12 @@ class Menu:
 
     def offer_stock_menu(self):
         """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's menu; anything else goes back."""
+        back = (("TATE ARCADE COMES BACK",) + (() if os.path.exists(os.path.join(HERE, "open.ini")) else ("AFTER A RESTART, OR",))
+                + ("FROM SCRIPTS: TATE_ARCADE",) if os.path.exists(OPENER) else ("TATE ARCADE COMES BACK", "AFTER A RESTART."))
         self.look.question("OPEN THE MISTER MENU?", (
-            "IT HAS NO TATE GAMES.", "TATE ARCADE COMES BACK", "AFTER A RESTART.",
+            "IT HAS NO TATE GAMES.", *back,
             "TO ADD THEM: SCRIPTS,", "RT-TATE-SETUP, MODE.", "", "Y:YES    N:NO") if self.copies else (
-            "TATE ARCADE COMES BACK", "AFTER A RESTART.", "",
+            *back, "",
             "TO REMOVE IT: SCRIPTS,", "RT-TATE-SETUP, REMOVE.", "", "Y:YES    N:NO"))
         self.screen.show()
         deadline = time.monotonic() + QUESTION_TIMEOUT

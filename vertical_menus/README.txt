@@ -88,8 +88,19 @@ TATE Arcade
     Take over idle games  on (the default): a game that a player started from the list and left makes way too, after the same
                           time. Off: it stays up until somebody holds Start
     Game sound            off (the default): silent until a button is pressed. The volume set in MiSTer stays as it is
+  Start at power-on       on by default: the MiSTer starts straight into the list. Off: it starts as a normal MiSTer, with its own
+                          main program and settings, and the list is opened with TATE_Arcade in MiSTer's Scripts menu.
+                          MiSTer.ini and linux/user-startup.sh have no line of this script for it then. While the list is open,
+                          a copy of MiSTer.ini with the lines is laid over it in memory. Start held for 10 seconds in the
+                          list, or Esc and Y, gives the normal MiSTer back; so does a restart or a power cut. A change that
+                          another tool makes to MiSTer.ini meanwhile is written to the card after a few seconds, but a tool
+                          that replaces the file as a whole gets an error: close the list first. Super Attract Mode is
+                          stopped while the list is open, and started again after it. TATE_Arcade is in the Scripts menu
+                          with the option on too: it opens the list again without a restart. It opens only while MiSTer
+                          uses its main .ini file, not one of the others that its menu can switch to
   Hold Start for MiSTer   off by default. On: Start held for 10 seconds in the game list opens MiSTer's menu until the next
-                          restart, with no keyboard. The list tells it after 4 seconds, and letting go stays in the list.
+                          restart, with no keyboard. Always on while Start at power-on is off.
+                          The list tells it after 4 seconds, and letting go stays in the list.
                           Players can do it too. A game then starts when Start is let go
   Start adds a coin       off by default. On: each press of Start in a game puts a coin in first, and presses Start about
                           half a second later. It presses Start again 1 and 3 seconds after the coin, for games that are
@@ -123,13 +134,16 @@ TATE Arcade
                           On HDMI each has a tall version with more names, larger pictures or larger letters
   Theme                   its colours and art: Neon (the default), Sunset, Playtime, Seventies, Cellophane or Maze. Every
                           theme works in every layout
-  MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart), or take TATE Arcade out with Remove.
+  MiSTer's own menu: press Esc on a keyboard and answer Y (until the next restart, or TATE_Arcade in Scripts), or take
+  TATE Arcade out with Remove.
   With Hold Start for MiSTer on, holding Start in the list for 10 seconds opens it too.
   With TATE Arcade only that menu has no TATE folder: pick another Mode and press Install to add one.
   Over SSH: Scripts/rt-tate-setup.sh arcade off (or on), then restart.
-  Super Attract Mode's start line in linux/user-startup.sh is paused while TATE Arcade is on, and put back when it is off.
+  Super Attract Mode's start line in linux/user-startup.sh is paused while TATE Arcade starts at power-on, and put back when
+  it doesn't.
   Its files are in vertical_menus/tate_arcade. It runs its own build of the MiSTer program, so a newer MiSTer from
-  update_all isn't used while it is on; Show status says when that is so. MiSTer.ini and linux/user-startup.sh get
+  update_all isn't used while it is on (with Start at power-on off: while the list is open); Show status says
+  when that is so. MiSTer.ini and linux/user-startup.sh get
   marked lines, and Remove gives both files back as they were.
 
 Modified core files

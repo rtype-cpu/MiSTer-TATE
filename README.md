@@ -192,6 +192,11 @@ comes first. It can be turned off.
 aside, and all games in these menus use the button map made in MiSTer's normal main menu. Turn it off and press Install, or use
 *Remove*, and the saved maps are back as they were.
 
+*Even game volume*, on the same page, is off by default. With it on, Install sets MiSTer's volume of each measured game in
+these menus: loud games are turned down, and quiet ones are turned up when their core can do that. MiSTer has steps of 6 dB,
+which leaves small differences. A volume you set for a game stays. Games in their original form also have the new volume when
+started from MiSTer's own menus. Turn it off and press Install, or use *Remove*, and the volumes are back as they were.
+
 *Undo last install*, under *Options*, goes back to the selections of the Install before the last one.
 
 ### Tested on a real cabinet

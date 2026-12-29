@@ -184,7 +184,7 @@ def install_rows(checks, report, saved, held=False):
     warns = [l[len("WARNING:"):].strip() for l in dict.fromkeys(lines) if l.startswith("WARNING")]; bad = len(errs) + len(warns)
     rows = [(f"! Installed, {bad} problem{'s' * (bad > 1)}", S.WARN) if bad else ("\u221a Installed, no errors", S.OK)]
     if took(lines): rows.append({"k": "Time", "v": took(lines)})
-    miss = []; away = []; on = []; M = ""; maps = []; back = wait = 0; none = False; only = mode_of(checks) == "only"
+    miss = []; away = []; on = []; M = ""; maps = []; vols = []; back = wait = 0; none = False; only = mode_of(checks) == "only"
     for l in lines:
         m = re.match(r"(.+): (\d+) already (CW|CCW), (\d+) by settings, (\d+) via modified cores$", l)
         if m:
@@ -202,12 +202,15 @@ def install_rows(checks, report, saved, held=False):
         if m: rows.append(f"- {m.group(1)} changed settings and saves deleted, a backup is kept")
         m = re.match(r"button maps (set aside|put back|left): (\d+)", l)
         if m: maps.append({"k": {"set aside": "Set aside", "put back": "Put back", "left": "Left: no main map"}[m.group(1)], "v": m.group(2)})
+        m = re.match(r"game volumes (set|left|put back): (\d+)", l)
+        if m: vols.append({"k": {"set": "Set", "left": "Your own, left", "put back": "Put back"}[m.group(1)], "v": f"{int(m.group(2)):,}"})
         m = re.match(r"changed settings (put back|kept until their games return): (\d+)$", l)
         if m and m.group(1) == "put back": back += int(m.group(2))
         elif m: wait += int(m.group(2))
         m = re.match(r"Game data updated to (\S+?):? ?", l + " ")
         if m: rows += [{"gap": .5}, f"- game data {m.group(1)} came first: the newer modified cores need it"]
     if maps: rows += [{"gap": .5}, {"h": "BUTTON MAPS"}, *maps]
+    if vols: rows += [{"gap": .5}, {"h": "GAME VOLUMES"}, *vols]
     if back or wait: rows += [{"gap": .5}, {"h": "CHANGED SETTINGS"}, {"k": "Put back", "v": f"{back:,}"}]
     if wait: rows += [{"k": "Waiting for their games", "v": f"{wait:,}"}, "- put back when Install lists them again"]
     if none: rows += [{"gap": .5}, {"h": "MISSING ROMS"}, ("! No ROMs found", S.WARN), "- every game stays in the list", "- run update_all, or connect their drive", "- then Install again"] \
@@ -471,7 +474,7 @@ def option_items(checks):
     mode = mode_of(checks); return [it for it in OPTIONS if not (mode == "only" and it in MENU_LINES or mode == "menus" and it == "o_arcade" or it == "undo" and not undoable())]
 
 GROUPS = {"o_games": ["romcheck", "romscan", "romlist", "noadult", "no50", "noalt"],
-          "o_cores": ["modcores", "fbflips", "mras", "gamefixes", "scaler", "coinstart", "onemap"],
+          "o_cores": ["modcores", "fbflips", "mras", "gamefixes", "scaler", "coinstart", "onemap", "volumes"],
           "o_folders": ["name_cw", "name_ccw", "names_reset", "noorg", "newdir"],
           "o_arcade": ["arcade_back", "arcade_hold", "o_attract", "arcade_repeat", "arcade_all", "arcade_pics", "arcade_layout", "arcade_look"],
           "o_attract": list(A.ATTRACT),
@@ -485,7 +488,7 @@ NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW"
          "arcade_attract_resume": "Resume after", "arcade_attract_left": "Take over idle games", "arcade_attract_sound": "Game sound",
          "o_games": "Games", "o_cores": "Cores and fixes", "o_folders": "Folders", "o_updates": "Updates and status",
          "modcores": "Modified core files", "fbflips": "Frame-buffer flip cores", "mras": "Modified MRAs", "gamefixes": "Game fixes", "scaler": "Scaler games",
-         "coinstart": "Fix game buttons", "onemap": "One button layout",
+         "coinstart": "Fix game buttons", "onemap": "One button layout", "volumes": "Even game volume",
          "romcheck": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "noadult": "Hide adult games", "no50": "Hide 50 Hz games",
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
          "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status", "undo": "Undo last install"}
@@ -509,7 +512,7 @@ SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "b
          "romcheck": "Leave out games without ROMs", "romscan": "Check every game's ROMs", "romlist": "List games missing ROMs",
          "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game",
          "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer", "mras": "Flip games with MRA copies", "gamefixes": "Fix games",
-         "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Better default buttons", "onemap": "The same one for all games",
+         "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Better default buttons", "onemap": "The same one for all games", "volumes": "Bring games to one volume",
          "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder", "names_reset": "Go back to the default names",
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
          "sam": "Play only TATE games in SAM", "authors": "Pick core authors",
@@ -730,7 +733,7 @@ def group_help(group, st, checks, cnt):
         on = [k for k in MODS if checks[k] and (k != "fbflips" or checks["modcores"])]
         out = "Selected: none" if not on else (f"Selected ({'/'.join(m.upper() for m in ms)} games):\n"
                + "\n".join(f"- {SHORTER.get(k, NAMES[k])} " + "/".join(str(cnt[m][k]) for m in ms) for k in on))
-        return out + f"\n- Fix game buttons: {onoff('coinstart')}\n- One button layout: {onoff('onemap')}"
+        return out + f"\n- Fix game buttons: {onoff('coinstart')}\n- One button layout: {onoff('onemap')}\n- Even game volume: {onoff('volumes')}"
     if group == "o_folders":
         return (f"- CW: {checks['names']['cw']}\n- CCW: {checks['names']['ccw']}\n- organized folders: {'shown' if checks['organize'] else 'hidden'}"
                 f"\n- new games folder: {onoff('newdir')}")
@@ -808,6 +811,10 @@ def describe(key, st, checks, cnt):
         names = memo(("help", "onemap"), V.map_names)
         return ("- all games use the button\n  map of MiSTer's main menu\n- maps of single games are\n  set aside until it is off\n"
                 f"- games with own maps: {len(names) or 'none'}" + "".join(("\f" if i % 6 == 0 else "\n") + "- " + n for i, n in enumerate(names)))
+    if key == "volumes":
+        return ("- turns loud games down\n- quiet ones up, if possible\n- volumes you set stay\n- turned off: all as before"
+                f"\f- {len(memo(('help', 'volumes'), V.volume_table)):,} games and versions,\n  the rest isn't measured\n- steps of 6 dB: games still\n  differ a little"
+                "\f- original games have it in\n  MiSTer's own menus too")
     if key == "fbflips":
         tot, ncores, table = fb_table(checks)
         return ("- for boards with no flip\n- 1 frame (1/60 s) late\n"
@@ -967,7 +974,7 @@ def auto_hdmi_now(checks): return V.arcade_hdmi({"scaler": checks["scaler"]})   
 def auto_screen(checks): return checks["open_screen"] and not checks["hand_type"]
 
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "onemap", "arcade", "arcade_only", "arcade_all", "arcade_pics", "arcade_hold")}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "onemap", "volumes", "arcade", "arcade_only", "arcade_all", "arcade_pics", "arcade_hold")}
     t.update({k: checks[k] for k in (*A.PICKS, *A.ATTRACT)}, hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     if auto_screen(checks):
         if auto_hdmi_now(checks) or not V.arcade_auto({}): t["arcade_hdmi"] = None       # Auto again: Install doesn't keep the screen it is set up for
@@ -980,7 +987,7 @@ def init_checks(st):
     checks = {"cw": sm["cw"]["installed"], "ccw": sm["ccw"]["installed"],
               "scaler": sm["cw"]["scaler"] + sm["ccw"]["scaler"] > 0, "organize": s["organize"],
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
-              "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "onemap": s.get("onemap", False), "names": dict(s.get("names") or V.DIRS),
+              "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "onemap": s.get("onemap", False), "volumes": s.get("volumes", False), "names": dict(s.get("names") or V.DIRS),
               "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_only": s.get("arcade_only", False), "arcade_pics": V.arcade_pics_on(), "arcade_hdmi": V.arcade_hdmi(), "hdmi_ini": V.arcade_hdmi_ini(kept=V.arcade_on_hdmi({"arcade": V.record("arcade")})), "open_screen": V.arcade_auto({"arcade_hdmi": None}),
               "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), "arcade_hold": V.arcade_hold(), **{k: V.arcade_pick(k) for k in A.PICKS}, **{k: V.arcade_attract(k) for k in A.ATTRACT}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     checks["hand_type"] = V.settings()["ticks"].get("arcade_hdmi") is not None or checks["open_screen"] and not V.arcade_auto()      # on for a CRT since before there was Auto: as picked

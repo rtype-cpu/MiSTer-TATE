@@ -79,7 +79,8 @@ credit to their authors, who keep all rights; anyone who wants to reuse them sho
 
 ### List of modified cores
 
-Each core file name links to its source notes and the change.
+Each core file name links to its source notes and the change. The `.rbf` files are together in the
+[cores pack](https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-134500/MiSTer-TATE-cores-2026.12.29.1.zip) (96 MB).
 
 | Core file | Based on | Author | Licence | Change |
 |---|---|---|---|---|
@@ -157,251 +158,255 @@ Each core file name links to its source notes and the change.
 ## RT-Cores
 
 [RT-Cores](https://github.com/rtype-cpu/MiSTer-RT-Cores) are brand new cores for MiSTer, made in this project. Each link opens the
-core's folder, with its screenshots, controls, known issues and source. Alternate versions of a game share its row.
+core's folder, with its screenshots, controls, known issues and source, and each
+`.rbf` link downloads the core file. Alternate versions of a game share its row.
+
+With RT-Cores on, update_all installs these files. To do it by hand, put the `.rbf` file in `_Arcade/cores` and the game file (`.mra`),
+from the *releases* folder inside the core's folder, in `_Arcade`.
 
 - *RT-Cores Beta*: the game has known faults, such as missing sound, and is only in RT-Cores Beta, which is off unless turned on.
 - *Horizontal*: the game comes with the core, but isn't in the TATE menus.
 
-| Game | Core | Note |
-|---|---|---|
-| 18 Holes Pro Golf | [ProGolf](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ProGolf) |  |
-| The 26th Z | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| 3-D Bowling | [3DBowling](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/3DBowling) | RT-Cores Beta |
-| 4nin-uchi Mahjong Jantotsu | [Jantotsu](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Jantotsu) |  |
-| Alien Invaders | [AlienInvaders](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AlienInvaders) | RT-Cores Beta |
-| Alley Master | [UpYourAlley](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/UpYourAlley) |  |
-| Alone Shettle Crew | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) |  |
-| The Alphax Z | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Android | [Himeshikibu](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Himeshikibu) |  |
-| Asterion | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Astro Battle | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Astro Combat | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Astro Fighter | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Astro Fire | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Astro Invader | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) |  |
-| Astro Wars | [Galaxia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Galaxia) |  |
-| Attack UFO | [AttackUFO](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AttackUFO) |  |
-| Bandit | [Bandit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Bandit) |  |
-| Beam Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | RT-Cores Beta |
-| Beastie Feastie | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| Beta Force | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) |  |
-| Birdie King | [BirdieKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BirdieKing) |  |
-| Birdie King 2 | [BirdieKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BirdieKing) |  |
-| Birdie King 3 | [BirdieKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BirdieKing) |  |
-| Black Hole (EFG Sanremo) | [BlackHoleEFG](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlackHoleEFG) | RT-Cores Beta |
-| Block Fever | [BlockFever](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlockFever) |  |
-| Bomb Bee | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| Bull Fighter | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) |  |
-| Car Jamboree | [CarJamboree](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CarJamboree) |  |
-| Cat and Mouse | [CatAndMouse](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CatAndMouse) |  |
-| Championship Bowling | [ChampionshipBowling](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChampionshipBowling) |  |
-| Chanbara | [Chanbara](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Chanbara) |  |
-| Chicken Farm | [ChickenFarm](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChickenFarm) |  |
-| Chinese Hero | [ChineseHero](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChineseHero) |  |
-| Chinese Heroe | [ChineseHero](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChineseHero) |  |
-| City Bomber | [CityBomber](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CityBomber) |  |
-| Coco Doble | [CocoLoco](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CocoLoco) |  |
-| Coco Loco | [CocoLoco](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CocoLoco) |  |
-| Commando (Sega) | [CommandoSega](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CommandoSega) |  |
-| Cosmic Chasm | [CosmicChasm](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CosmicChasm) |  |
-| Counter Run | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | Horizontal |
-| Counter Steer | [CounterSteer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CounterSteer) |  |
-| CTA Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | RT-Cores Beta |
-| Cutie Q | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| D-Day (Jaleco) | [DDay](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DDay) |  |
-| Dai 3 Wakusei | [Dai3Wakusei](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Dai3Wakusei) |  |
-| Daifugo | [Daifugo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Daifugo) |  |
-| Darwin 4078 | [Darwin4078](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Darwin4078) |  |
-| A Day In Space | [CedarMagnet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CedarMagnet) |  |
-| The Dealer | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| The Deep | [TheDeep](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheDeep) |  |
-| Disco Boy | [DiscoBoy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DiscoBoy) |  |
-| DJ Girl | [DiscoBoy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DiscoBoy) |  |
-| Dora-chan | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | RT-Cores Beta |
-| Dynamic Ski | [ChineseHero](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChineseHero) |  |
-| Dynamic Trial 7 | [DynamicTrial7](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DynamicTrial7) |  |
-| Eeekk! | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| El Fin Del Tiempo | [ElFinDelTiempo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ElFinDelTiempo) |  |
-| Equites | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) |  |
-| Exerizer | [SkyFox](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SkyFox) |  |
-| Fail Gate | [FailGate](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FailGate) |  |
-| Fast Invaders | [FastInvaders](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FastInvaders) |  |
-| Field Combat | [FieldCombat](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FieldCombat) |  |
-| Field Goal | [FieldGoal](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FieldGoal) |  |
-| Fighting Roller | [FightingRoller](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FightingRoller) |  |
-| Fire Battle | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) |  |
-| Five a Side Soccer | [FiveASide](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FiveASide) |  |
-| Flipper Jack | [FlipperJack](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FlipperJack) |  |
-| Free Kick | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) |  |
-| Frog & Spiders | [JollyJogger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JollyJogger) |  |
-| Futari Mahjong Ron II | [Ron2](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Ron2) |  |
-| Future Flash | [FutureFlash](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FutureFlash) |  |
-| G.T. Block Challenger | [BlockChallenger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlockChallenger) | RT-Cores Beta |
-| Galaxia | [Galaxia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Galaxia) |  |
-| Galaxy Game | [GalaxyGame](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GalaxyGame) |  |
-| Galaxy Gunners | [GalaxyGunners](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GalaxyGunners) |  |
-| Gals Panic 3 | [GalsPanic3](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GalsPanic3) |  |
-| Gee Bee | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| Gekisou | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) |  |
-| Gemcrush | [Gemcrush](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gemcrush) |  |
-| Gigas | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) |  |
-| Gigas Mark II | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) |  |
-| The Glob | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| Go Go Mr. Yamaguchi | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Gomoku Narabe Renju | [Gomoku](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gomoku) |  |
-| Got-Ya | [TheHand](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheHand) |  |
-| Grand Champion | [GrandChampion](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GrandChampion) |  |
-| Grand Cross | [GrandCross](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GrandCross) |  |
-| Gun Dealer | [GunDealer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GunDealer) |  |
-| Halley's Comet | [HalleysComet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/HalleysComet) |  |
-| Halley's Comet '87 | [HalleysComet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/HalleysComet) |  |
-| The Hand | [TheHand](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheHand) |  |
-| Hayaoshi Taisen Quiz Hyhoo | [Hyhoo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Hyhoo) |  |
-| Hayaoshi Taisen Quiz Hyhoo 2 | [Hyhoo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Hyhoo) |  |
-| Hec's Spinkick | [SuperFreeKick](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperFreeKick) |  |
-| Himeshikibu | [Himeshikibu](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Himeshikibu) |  |
-| IGMO | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| Imola Grand Prix | [ImolaGP](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ImolaGP) |  |
-| Indy 800 | [Indy800](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Indy800) |  |
-| Joinem | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) |  |
-| Jolly Jogger | [JollyJogger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JollyJogger) |  |
-| Joshi Volleyball | [JoshiVolleyball](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JoshiVolleyball) |  |
-| Joyful Road | [JoyfulRoad](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JoyfulRoad) |  |
-| Kaitei Takara Sagashi | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| Kamikaze | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) |  |
-| Koi Koi | [KoiKoi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/KoiKoi) |  |
-| Koi Koi Part 2 | [KoiKoi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/KoiKoi) |  |
-| Kosmo Killer | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) |  |
-| The Koukou Yakyuu | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) | Horizontal |
-| Kyuukoukabakugekitai - Dive Bomber Squad | [DiveBomber](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DiveBomber) | RT-Cores Beta |
-| Lady Frog | [LadyFrog](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/LadyFrog) |  |
-| Lady Master of Kung Fu | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Laser Base | [FutureFlash](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FutureFlash) |  |
-| Lasso | [Pinbo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Pinbo) |  |
-| Looping | [Looping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Looping) |  |
-| Lover Boy | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) |  |
-| Mad Alien | [MadAlien](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MadAlien) |  |
-| Mahjong Block Jongbou | [Jongbou](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Jongbou) |  |
-| Mahjong Block Jongbou 2 | [Jongbou](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Jongbou) |  |
-| Mahjong Satsujin Jiken | [MahjongSatsujinJiken](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MahjongSatsujinJiken) |  |
-| Marine Date | [MarineDate](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MarineDate) | RT-Cores Beta |
-| Megadon | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| Merlin's Money Maze | [MerlinsMoneyMaze](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MerlinsMoneyMaze) |  |
-| Metal Freezer | [MetalFreezer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MetalFreezer) |  |
-| Meteoroids | [SpaceForce](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceForce) |  |
-| Meteors | [SpaceForce](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceForce) | Horizontal |
-| Micon-Kit Part II | [MiconKit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MiconKit) |  |
-| Mighty Guy | [MightyGuy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MightyGuy) |  |
-| Mini Golf (Atari) | [MiniGolf](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MiniGolf) | RT-Cores Beta |
-| Mission 660 | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Monkey Magic | [MonkeyMagic](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MonkeyMagic) |  |
-| Mouser | [Mouser](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Mouser) |  |
-| Munch Mobile | [JoyfulRoad](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JoyfulRoad) |  |
-| Navarone | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| Night Mare | [NightMare](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/NightMare) |  |
-| Nunchackun | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Oh! Paipee | [OhPaipee](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/OhPaipee) |  |
-| Oigas | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) |  |
-| Omega | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) |  |
-| Pacom Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | RT-Cores Beta |
-| Panic Road | [PanicRoad](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PanicRoad) |  |
-| Parallel Turn | [ParallelTurn](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ParallelTurn) |  |
-| Perfect Billiard | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | Horizontal |
-| Pinbo | [Pinbo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Pinbo) |  |
-| Ping-Pong King | [PingPongKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PingPongKing) |  |
-| Popper | [Popper](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Popper) |  |
-| Power Flipper Pinball Shooting | [GrandCross](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GrandCross) |  |
-| The Predators | [ThePredators](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ThePredators) |  |
-| Pro Baseball Skill Tryout | [Tryout](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Tryout) |  |
-| Progress | [TimeLimit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TimeLimit) |  |
-| Progressive Music Trivia | [ProgressiveMusicTrivia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ProgressiveMusicTrivia) |  |
-| Puzzle Star | [PuzzleStar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PuzzleStar) |  |
-| Quantum | [Quantum](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Quantum) |  |
-| Quasar | [Quasar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Quasar) |  |
-| Quiz Punch | [QuizPunch](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/QuizPunch) |  |
-| Quiz Punch 2 | [QuizPunch](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/QuizPunch) |  |
-| R2D Tank | [R2DTank](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/R2DTank) |  |
-| Redline Racer | [RedlineRacer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RedlineRacer) |  |
-| Revenger '84 | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| Ring Fighter | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Rock'n 3 | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) |  |
-| Rock'n 4 | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) |  |
-| Rock'n Tread | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) |  |
-| Rock'n Tread 2 | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) |  |
-| Roller Aces | [FightingRoller](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FightingRoller) |  |
-| Rotary Fighter | [RotaryFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RotaryFighter) |  |
-| Route 16 | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) |  |
-| Route X | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) |  |
-| Rug Rats | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) |  |
-| Run Deep | [TheDeep](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheDeep) |  |
-| Runaway | [Dai3Wakusei](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Dai3Wakusei) |  |
-| Safari Rally | [SafariRally](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SafariRally) |  |
-| Samurai Nihon-Ichi | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Saturn: Space Fighter 3D | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | RT-Cores Beta |
-| Sexy Boom | [PuzzleStar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PuzzleStar) |  |
-| Sky Army | [SkyArmy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SkyArmy) |  |
-| Sky Bumper | [Looping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Looping) |  |
-| Sky Fox | [SkyFox](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SkyFox) |  |
-| Solar War | [VideoPinball](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/VideoPinball) |  |
-| SOS | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| Space Bugger | [SpaceBugger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceBugger) |  |
-| Space Cyclone | [SpaceCyclone](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceCyclone) |  |
-| Space Echo | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) |  |
-| Space Fighter Mark II | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | RT-Cores Beta |
-| Space Force | [SpaceForce](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceForce) |  |
-| Space Guerrilla | [SpaceGuerrilla](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceGuerrilla) |  |
-| Space Intruder | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) |  |
-| Space King 2 | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) |  |
-| Space Micon Kit | [MiconKit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MiconKit) |  |
-| Space Stranger | [RotaryFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RotaryFighter) |  |
-| Space Stranger 2 | [RotaryFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RotaryFighter) |  |
-| Speak & Help | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) |  |
-| Speak & Rescue | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) |  |
-| Special Forces - Kung Fu Commando | [SpecialForces](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpecialForces) |  |
-| Special Forces II | [SpecialForces](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpecialForces) |  |
-| Star Fighter | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Stratovox | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) |  |
-| Strike Bowling | [StrikeBowling](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/StrikeBowling) | RT-Cores Beta |
-| Stunt Air | [StuntAir](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/StuntAir) |  |
-| Submarine (Sigma) | [Submarine](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Submarine) |  |
-| Super Free Kick | [SuperFreeKick](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperFreeKick) |  |
-| Super Glob | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) |  |
-| Super Paint 'N Puzzle | [SuperPaintNPuzzle](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperPaintNPuzzle) |  |
-| Super Pinball Action | [SuperPinballAction](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperPinballAction) |  |
-| Super Rider | [SuperRider](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperRider) |  |
-| Super Speed Race | [SuperSpeedRace](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperSpeedRace) |  |
-| Super Star Battle | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Super Tank | [SuperTank](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperTank) |  |
-| Super Triv | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) |  |
-| Super Trivia Master | [ProgressiveMusicTrivia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ProgressiveMusicTrivia) |  |
-| Super Wing | [SuperWing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperWing) |  |
-| Swinging Singles | [SwingingSingles](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SwingingSingles) |  |
-| Tank Busters | [TankBusters](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TankBusters) |  |
-| Taxi Driver | [TaxiDriver](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TaxiDriver) |  |
-| Telephone Mahjong | [MahjongSatsujinJiken](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MahjongSatsujinJiken) |  |
-| Ten Spot | [TenSpot](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TenSpot) |  |
-| Time Attacker | [TimeAttacker](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TimeAttacker) |  |
-| Time Limit | [TimeLimit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TimeLimit) |  |
-| Tomahawk 777 | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) |  |
-| Touche Me | [LadyFrog](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/LadyFrog) |  |
-| Tournament Arkanoid | [TournamentArkanoid](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TournamentArkanoid) |  |
-| Tri-Sports | [TriSports](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriSports) |  |
-| Trivia Genius | [TriviaMaster](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaMaster) |  |
-| Trivia Master | [TriviaMaster](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaMaster) |  |
-| Trivia Whiz | [TriviaWhiz](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaWhiz) |  |
-| Trivia Whiz Edition 2 | [TriviaWhiz](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaWhiz) |  |
-| Trivia Whiz Edition 3 | [TriviaWhiz](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaWhiz) |  |
-| Tunnel Hunt | [TunnelHunt](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TunnelHunt) |  |
-| TV Game 8080 | [BlockChallenger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlockChallenger) | RT-Cores Beta |
-| Uncle Poo | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) |  |
-| Up Your Alley | [UpYourAlley](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/UpYourAlley) |  |
-| Vampire | [Vampire](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Vampire) |  |
-| Vega | [Vega](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Vega) |  |
-| Video Pinball | [VideoPinball](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/VideoPinball) |  |
-| VS Gong Fight | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) |  |
-| Vs. Hot Smash | [HotSmash](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/HotSmash) |  |
-| War Mission | [CedarMagnet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CedarMagnet) |  |
-| Warp & Warp | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) |  |
-| Warp-1 | [Dai3Wakusei](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Dai3Wakusei) |  |
-| Wiping | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) |  |
-| World Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | RT-Cores Beta |
+| Game | Core | Core file | Note |
+|---|---|---|---|
+| 18 Holes Pro Golf | [ProGolf](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ProGolf) | [ProGolf_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ProGolf_20261227.rbf) |  |
+| The 26th Z | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| 3-D Bowling | [3DBowling](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/3DBowling) | [3DBowling_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/3DBowling_20261227.rbf) | RT-Cores Beta |
+| 4nin-uchi Mahjong Jantotsu | [Jantotsu](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Jantotsu) | [Jantotsu_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Jantotsu_20261227.rbf) |  |
+| Alien Invaders | [AlienInvaders](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AlienInvaders) | [AlienInvaders_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AlienInvaders_20261227.rbf) | RT-Cores Beta |
+| Alley Master | [UpYourAlley](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/UpYourAlley) | [UpYourAlley_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/UpYourAlley_20261228.rbf) |  |
+| Alone Shettle Crew | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) | [Wiping_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Wiping_20261228.rbf) |  |
+| The Alphax Z | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Android | [Himeshikibu](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Himeshikibu) | [Himeshikibu_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Himeshikibu_20261228.rbf) |  |
+| Asterion | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Astro Battle | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Astro Combat | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Astro Fighter | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Astro Fire | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Astro Invader | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) | [AstroInvader_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroInvader_20261229.rbf) |  |
+| Astro Wars | [Galaxia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Galaxia) | [zaccariagalaxia_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/zaccariagalaxia_20261228.rbf) |  |
+| Attack UFO | [AttackUFO](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AttackUFO) | [AttackUFO_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AttackUFO_20261228.rbf) |  |
+| Bandit | [Bandit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Bandit) | [Bandit_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Bandit_20261227.rbf) |  |
+| Beam Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | [BeamInvader_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BeamInvader_20261227.rbf) | RT-Cores Beta |
+| Beastie Feastie | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| Beta Force | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) | [AstroInvader_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroInvader_20261229.rbf) |  |
+| Birdie King | [BirdieKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BirdieKing) | [BirdieKing_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BirdieKing_20261227.rbf) |  |
+| Birdie King 2 | [BirdieKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BirdieKing) | [BirdieKing_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BirdieKing_20261227.rbf) |  |
+| Birdie King 3 | [BirdieKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BirdieKing) | [BirdieKing_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BirdieKing_20261227.rbf) |  |
+| Black Hole (EFG Sanremo) | [BlackHoleEFG](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlackHoleEFG) | [BlackHoleEFG_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BlackHoleEFG_20261228.rbf) | RT-Cores Beta |
+| Block Fever | [BlockFever](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlockFever) | [BlockFever_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BlockFever_20261226.rbf) |  |
+| Bomb Bee | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| Bull Fighter | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) | [Equites_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Equites_20261227.rbf) |  |
+| Car Jamboree | [CarJamboree](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CarJamboree) | [CarJamboree_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CarJamboree_20261229.rbf) |  |
+| Cat and Mouse | [CatAndMouse](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CatAndMouse) | [catnmouse_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/catnmouse_20261228.rbf) |  |
+| Championship Bowling | [ChampionshipBowling](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChampionshipBowling) | [ChampionshipBowling_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ChampionshipBowling_20261227.rbf) |  |
+| Chanbara | [Chanbara](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Chanbara) | [Chanbara_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Chanbara_20261228.rbf) |  |
+| Chicken Farm | [ChickenFarm](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChickenFarm) | [ChickenFarm_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ChickenFarm_20261227.rbf) |  |
+| Chinese Hero | [ChineseHero](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChineseHero) | [ChineseHero_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ChineseHero_20261228.rbf) |  |
+| Chinese Heroe | [ChineseHero](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChineseHero) | [ChineseHero_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ChineseHero_20261228.rbf) |  |
+| City Bomber | [CityBomber](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CityBomber) | [CityBomber_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CityBomber_20261228.rbf) |  |
+| Coco Doble | [CocoLoco](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CocoLoco) | [CocoLoco_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CocoLoco_20261227.rbf) |  |
+| Coco Loco | [CocoLoco](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CocoLoco) | [CocoLoco_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CocoLoco_20261227.rbf) |  |
+| Commando (Sega) | [CommandoSega](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CommandoSega) | [commsega_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/commsega_20261227.rbf) |  |
+| Cosmic Chasm | [CosmicChasm](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CosmicChasm) | [CosmicChasm_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CosmicChasm_20261227.rbf) |  |
+| Counter Run | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) | Horizontal |
+| Counter Steer | [CounterSteer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CounterSteer) | [cntsteer_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/cntsteer_20261228.rbf) |  |
+| CTA Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | [BeamInvader_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BeamInvader_20261227.rbf) | RT-Cores Beta |
+| Cutie Q | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| D-Day (Jaleco) | [DDay](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DDay) | [ddayjaleco_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ddayjaleco_20261227.rbf) |  |
+| Dai 3 Wakusei | [Dai3Wakusei](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Dai3Wakusei) | [Dai3Wakusei_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Dai3Wakusei_20261228.rbf) |  |
+| Daifugo | [Daifugo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Daifugo) | [Daifugo_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Daifugo_20261227.rbf) |  |
+| Darwin 4078 | [Darwin4078](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Darwin4078) | [Darwin4078_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Darwin4078_20261228.rbf) |  |
+| A Day In Space | [CedarMagnet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CedarMagnet) | [CedarMagnet_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CedarMagnet_20261228.rbf) |  |
+| The Dealer | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| The Deep | [TheDeep](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheDeep) | [TheDeep_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TheDeep_20261228.rbf) |  |
+| Disco Boy | [DiscoBoy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DiscoBoy) | [DiscoBoy_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/DiscoBoy_20261227.rbf) |  |
+| DJ Girl | [DiscoBoy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DiscoBoy) | [DiscoBoy_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/DiscoBoy_20261227.rbf) |  |
+| Dora-chan | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | [BeamInvader_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BeamInvader_20261227.rbf) | RT-Cores Beta |
+| Dynamic Ski | [ChineseHero](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ChineseHero) | [ChineseHero_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ChineseHero_20261228.rbf) |  |
+| Dynamic Trial 7 | [DynamicTrial7](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DynamicTrial7) | [DynamicTrial7_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/DynamicTrial7_20261227.rbf) |  |
+| Eeekk! | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| El Fin Del Tiempo | [ElFinDelTiempo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ElFinDelTiempo) | [ElFinDelTiempo_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ElFinDelTiempo_20261227.rbf) |  |
+| Equites | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) | [Equites_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Equites_20261227.rbf) |  |
+| Exerizer | [SkyFox](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SkyFox) | [SkyFox_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SkyFox_20261228.rbf) |  |
+| Fail Gate | [FailGate](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FailGate) | [FailGate_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FailGate_20261227.rbf) |  |
+| Fast Invaders | [FastInvaders](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FastInvaders) | [FastInvaders_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FastInvaders_20261228.rbf) |  |
+| Field Combat | [FieldCombat](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FieldCombat) | [FieldCombat_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FieldCombat_20261227.rbf) |  |
+| Field Goal | [FieldGoal](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FieldGoal) | [FieldGoal_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FieldGoal_20261227.rbf) |  |
+| Fighting Roller | [FightingRoller](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FightingRoller) | [FightingRoller_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FightingRoller_20261227.rbf) |  |
+| Fire Battle | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) | [Wiping_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Wiping_20261228.rbf) |  |
+| Five a Side Soccer | [FiveASide](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FiveASide) | [FiveASide_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FiveASide_20261228.rbf) |  |
+| Flipper Jack | [FlipperJack](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FlipperJack) | [FlipperJack_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FlipperJack_20261228.rbf) |  |
+| Free Kick | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) |  |
+| Frog & Spiders | [JollyJogger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JollyJogger) | [JollyJogger_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/JollyJogger_20261228.rbf) |  |
+| Futari Mahjong Ron II | [Ron2](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Ron2) | [Ron2_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Ron2_20261227.rbf) |  |
+| Future Flash | [FutureFlash](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FutureFlash) | [FutureFlash_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FutureFlash_20261227.rbf) |  |
+| G.T. Block Challenger | [BlockChallenger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlockChallenger) | [BlockChallenger_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BlockChallenger_20261228.rbf) | RT-Cores Beta |
+| Galaxia | [Galaxia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Galaxia) | [zaccariagalaxia_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/zaccariagalaxia_20261228.rbf) |  |
+| Galaxy Game | [GalaxyGame](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GalaxyGame) | [galgame_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/galgame_20261228.rbf) |  |
+| Galaxy Gunners | [GalaxyGunners](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GalaxyGunners) | [GalaxyGunners_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/GalaxyGunners_20261227.rbf) |  |
+| Gals Panic 3 | [GalsPanic3](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GalsPanic3) | [GalsPanic3_20261230.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/GalsPanic3_20261230.rbf) |  |
+| Gee Bee | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| Gekisou | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) | [Equites_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Equites_20261227.rbf) |  |
+| Gemcrush | [Gemcrush](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gemcrush) | [Gemcrush_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gemcrush_20261227.rbf) |  |
+| Gigas | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) |  |
+| Gigas Mark II | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) |  |
+| The Glob | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| Go Go Mr. Yamaguchi | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Gomoku Narabe Renju | [Gomoku](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gomoku) | [Gomoku_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gomoku_20261227.rbf) |  |
+| Got-Ya | [TheHand](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheHand) | [TheHand_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TheHand_20261227.rbf) |  |
+| Grand Champion | [GrandChampion](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GrandChampion) | [GrandChampion_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/GrandChampion_20261229.rbf) |  |
+| Grand Cross | [GrandCross](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GrandCross) | [GrandCross_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/GrandCross_20261227.rbf) |  |
+| Gun Dealer | [GunDealer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GunDealer) | [GunDealer_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/GunDealer_20261227.rbf) |  |
+| Halley's Comet | [HalleysComet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/HalleysComet) | [HalleysComet_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/HalleysComet_20261229.rbf) |  |
+| Halley's Comet '87 | [HalleysComet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/HalleysComet) | [HalleysComet_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/HalleysComet_20261229.rbf) |  |
+| The Hand | [TheHand](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheHand) | [TheHand_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TheHand_20261227.rbf) |  |
+| Hayaoshi Taisen Quiz Hyhoo | [Hyhoo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Hyhoo) | [Hyhoo_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Hyhoo_20261227.rbf) |  |
+| Hayaoshi Taisen Quiz Hyhoo 2 | [Hyhoo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Hyhoo) | [Hyhoo_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Hyhoo_20261227.rbf) |  |
+| Hec's Spinkick | [SuperFreeKick](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperFreeKick) | [SuperFreeKick_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperFreeKick_20261228.rbf) |  |
+| Himeshikibu | [Himeshikibu](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Himeshikibu) | [Himeshikibu_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Himeshikibu_20261228.rbf) |  |
+| IGMO | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| Imola Grand Prix | [ImolaGP](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ImolaGP) | [ImolaGP_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ImolaGP_20261227.rbf) |  |
+| Indy 800 | [Indy800](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Indy800) | [Indy800_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Indy800_20261227.rbf) |  |
+| Joinem | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) | [Joinem_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Joinem_20261228.rbf) |  |
+| Jolly Jogger | [JollyJogger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JollyJogger) | [JollyJogger_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/JollyJogger_20261228.rbf) |  |
+| Joshi Volleyball | [JoshiVolleyball](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JoshiVolleyball) | [JoshiVolleyball_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/JoshiVolleyball_20261227.rbf) |  |
+| Joyful Road | [JoyfulRoad](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JoyfulRoad) | [JoyfulRoad_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/JoyfulRoad_20261229.rbf) |  |
+| Kaitei Takara Sagashi | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| Kamikaze | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) | [AstroInvader_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroInvader_20261229.rbf) |  |
+| Koi Koi | [KoiKoi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/KoiKoi) | [KoiKoi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/KoiKoi_20261227.rbf) |  |
+| Koi Koi Part 2 | [KoiKoi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/KoiKoi) | [KoiKoi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/KoiKoi_20261227.rbf) |  |
+| Kosmo Killer | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) | [AstroInvader_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroInvader_20261229.rbf) |  |
+| The Koukou Yakyuu | [Equites](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Equites) | [Equites_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Equites_20261227.rbf) | Horizontal |
+| Kyuukoukabakugekitai - Dive Bomber Squad | [DiveBomber](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/DiveBomber) | [DiveBomber_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/DiveBomber_20261227.rbf) | RT-Cores Beta |
+| Lady Frog | [LadyFrog](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/LadyFrog) | [LadyFrog_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/LadyFrog_20261227.rbf) |  |
+| Lady Master of Kung Fu | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Laser Base | [FutureFlash](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FutureFlash) | [FutureFlash_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FutureFlash_20261227.rbf) |  |
+| Lasso | [Pinbo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Pinbo) | [Pinbo_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Pinbo_20261226.rbf) |  |
+| Looping | [Looping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Looping) | [Looping_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Looping_20261227.rbf) |  |
+| Lover Boy | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) | [Joinem_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Joinem_20261228.rbf) |  |
+| Mad Alien | [MadAlien](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MadAlien) | [MadAlien_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MadAlien_20261229.rbf) |  |
+| Mahjong Block Jongbou | [Jongbou](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Jongbou) | [Jongbou_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Jongbou_20261226.rbf) |  |
+| Mahjong Block Jongbou 2 | [Jongbou](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Jongbou) | [Jongbou_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Jongbou_20261226.rbf) |  |
+| Mahjong Satsujin Jiken | [MahjongSatsujinJiken](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MahjongSatsujinJiken) | [msjiken_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/msjiken_20261228.rbf) |  |
+| Marine Date | [MarineDate](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MarineDate) | [marinedt_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/marinedt_20261227.rbf) | RT-Cores Beta |
+| Megadon | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| Merlin's Money Maze | [MerlinsMoneyMaze](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MerlinsMoneyMaze) | [MerlinsMoneyMaze_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MerlinsMoneyMaze_20261228.rbf) |  |
+| Metal Freezer | [MetalFreezer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MetalFreezer) | [MetalFreezer_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MetalFreezer_20261228.rbf) |  |
+| Meteoroids | [SpaceForce](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceForce) | [SpaceForce_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpaceForce_20261228.rbf) |  |
+| Meteors | [SpaceForce](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceForce) | [SpaceForce_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpaceForce_20261228.rbf) | Horizontal |
+| Micon-Kit Part II | [MiconKit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MiconKit) | [MiconKit_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MiconKit_20261228.rbf) |  |
+| Mighty Guy | [MightyGuy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MightyGuy) | [MightyGuy_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MightyGuy_20261227.rbf) |  |
+| Mini Golf (Atari) | [MiniGolf](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MiniGolf) | [MiniGolf_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MiniGolf_20261227.rbf) | RT-Cores Beta |
+| Mission 660 | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Monkey Magic | [MonkeyMagic](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MonkeyMagic) | [MonkeyMagic_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MonkeyMagic_20261227.rbf) |  |
+| Mouser | [Mouser](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Mouser) | [Mouser_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Mouser_20261227.rbf) |  |
+| Munch Mobile | [JoyfulRoad](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/JoyfulRoad) | [JoyfulRoad_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/JoyfulRoad_20261229.rbf) |  |
+| Navarone | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| Night Mare | [NightMare](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/NightMare) | [NightMare_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/NightMare_20261228.rbf) |  |
+| Nunchackun | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Oh! Paipee | [OhPaipee](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/OhPaipee) | [OhPaipee_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/OhPaipee_20261227.rbf) |  |
+| Oigas | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) |  |
+| Omega | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) |  |
+| Pacom Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | [BeamInvader_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BeamInvader_20261227.rbf) | RT-Cores Beta |
+| Panic Road | [PanicRoad](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PanicRoad) | [PanicRoad_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/PanicRoad_20261226.rbf) |  |
+| Parallel Turn | [ParallelTurn](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ParallelTurn) | [ParallelTurn_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/ParallelTurn_20261227.rbf) |  |
+| Perfect Billiard | [Gigas](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Gigas) | [Gigas_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Gigas_20261228.rbf) | Horizontal |
+| Pinbo | [Pinbo](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Pinbo) | [Pinbo_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Pinbo_20261226.rbf) |  |
+| Ping-Pong King | [PingPongKing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PingPongKing) | [PingPongKing_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/PingPongKing_20261226.rbf) |  |
+| Popper | [Popper](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Popper) | [Popper_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Popper_20261228.rbf) |  |
+| Power Flipper Pinball Shooting | [GrandCross](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/GrandCross) | [GrandCross_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/GrandCross_20261227.rbf) |  |
+| The Predators | [ThePredators](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ThePredators) | [predators_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/predators_20261227.rbf) |  |
+| Pro Baseball Skill Tryout | [Tryout](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Tryout) | [Tryout_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Tryout_20261227.rbf) |  |
+| Progress | [TimeLimit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TimeLimit) | [TimeLimit_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TimeLimit_20261228.rbf) |  |
+| Progressive Music Trivia | [ProgressiveMusicTrivia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ProgressiveMusicTrivia) | [promutrv_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/promutrv_20261227.rbf) |  |
+| Puzzle Star | [PuzzleStar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PuzzleStar) | [pzlestar_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/pzlestar_20261226.rbf) |  |
+| Quantum | [Quantum](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Quantum) | [Quantum_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Quantum_20261227.rbf) |  |
+| Quasar | [Quasar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Quasar) | [Quasar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Quasar_20261228.rbf) |  |
+| Quiz Punch | [QuizPunch](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/QuizPunch) | [QuizPunch_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/QuizPunch_20261227.rbf) |  |
+| Quiz Punch 2 | [QuizPunch](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/QuizPunch) | [QuizPunch_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/QuizPunch_20261227.rbf) |  |
+| R2D Tank | [R2DTank](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/R2DTank) | [R2DTank_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/R2DTank_20261228.rbf) |  |
+| Redline Racer | [RedlineRacer](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RedlineRacer) | [RedlineRacer_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RedlineRacer_20261227.rbf) |  |
+| Revenger '84 | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| Ring Fighter | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Rock'n 3 | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) | [RocknTread_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RocknTread_20261229.rbf) |  |
+| Rock'n 4 | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) | [RocknTread_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RocknTread_20261229.rbf) |  |
+| Rock'n Tread | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) | [RocknTread_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RocknTread_20261229.rbf) |  |
+| Rock'n Tread 2 | [RocknTread](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RocknTread) | [RocknTread_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RocknTread_20261229.rbf) |  |
+| Roller Aces | [FightingRoller](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/FightingRoller) | [FightingRoller_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/FightingRoller_20261227.rbf) |  |
+| Rotary Fighter | [RotaryFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RotaryFighter) | [RotaryFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RotaryFighter_20261228.rbf) |  |
+| Route 16 | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) | [Route16_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Route16_20261227.rbf) |  |
+| Route X | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) | [Route16_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Route16_20261227.rbf) |  |
+| Rug Rats | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) | [Wiping_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Wiping_20261228.rbf) |  |
+| Run Deep | [TheDeep](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TheDeep) | [TheDeep_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TheDeep_20261228.rbf) |  |
+| Runaway | [Dai3Wakusei](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Dai3Wakusei) | [Dai3Wakusei_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Dai3Wakusei_20261228.rbf) |  |
+| Safari Rally | [SafariRally](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SafariRally) | [SafariRally_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SafariRally_20261227.rbf) |  |
+| Samurai Nihon-Ichi | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Saturn: Space Fighter 3D | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) | RT-Cores Beta |
+| Sexy Boom | [PuzzleStar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/PuzzleStar) | [pzlestar_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/pzlestar_20261226.rbf) |  |
+| Sky Army | [SkyArmy](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SkyArmy) | [SkyArmy_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SkyArmy_20261226.rbf) |  |
+| Sky Bumper | [Looping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Looping) | [Looping_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Looping_20261227.rbf) |  |
+| Sky Fox | [SkyFox](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SkyFox) | [SkyFox_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SkyFox_20261228.rbf) |  |
+| Solar War | [VideoPinball](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/VideoPinball) | [VideoPinball_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/VideoPinball_20261228.rbf) |  |
+| SOS | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| Space Bugger | [SpaceBugger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceBugger) | [SpaceBugger_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpaceBugger_20261226.rbf) |  |
+| Space Cyclone | [SpaceCyclone](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceCyclone) | [SpaceCyclone_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpaceCyclone_20261227.rbf) |  |
+| Space Echo | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) | [Route16_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Route16_20261227.rbf) |  |
+| Space Fighter Mark II | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) | RT-Cores Beta |
+| Space Force | [SpaceForce](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceForce) | [SpaceForce_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpaceForce_20261228.rbf) |  |
+| Space Guerrilla | [SpaceGuerrilla](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpaceGuerrilla) | [SpaceGuerrilla_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpaceGuerrilla_20261228.rbf) |  |
+| Space Intruder | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) | [AstroInvader_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroInvader_20261229.rbf) |  |
+| Space King 2 | [AstroInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroInvader) | [AstroInvader_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroInvader_20261229.rbf) |  |
+| Space Micon Kit | [MiconKit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MiconKit) | [MiconKit_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/MiconKit_20261228.rbf) |  |
+| Space Stranger | [RotaryFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RotaryFighter) | [RotaryFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RotaryFighter_20261228.rbf) |  |
+| Space Stranger 2 | [RotaryFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/RotaryFighter) | [RotaryFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/RotaryFighter_20261228.rbf) |  |
+| Speak & Help | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) | [Route16_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Route16_20261227.rbf) |  |
+| Speak & Rescue | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) | [Route16_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Route16_20261227.rbf) |  |
+| Special Forces - Kung Fu Commando | [SpecialForces](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpecialForces) | [SpecialForces_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpecialForces_20261228.rbf) |  |
+| Special Forces II | [SpecialForces](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SpecialForces) | [SpecialForces_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SpecialForces_20261228.rbf) |  |
+| Star Fighter | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Stratovox | [Route16](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Route16) | [Route16_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Route16_20261227.rbf) |  |
+| Strike Bowling | [StrikeBowling](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/StrikeBowling) | [StrikeBowling_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/StrikeBowling_20261228.rbf) | RT-Cores Beta |
+| Stunt Air | [StuntAir](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/StuntAir) | [StuntAir_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/StuntAir_20261228.rbf) |  |
+| Submarine (Sigma) | [Submarine](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Submarine) | [Submarine_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Submarine_20261227.rbf) |  |
+| Super Free Kick | [SuperFreeKick](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperFreeKick) | [SuperFreeKick_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperFreeKick_20261228.rbf) |  |
+| Super Glob | [EposTristar](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/EposTristar) | [EposTristar_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/EposTristar_20261228.rbf) |  |
+| Super Paint 'N Puzzle | [SuperPaintNPuzzle](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperPaintNPuzzle) | [SuperPaintNPuzzle_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperPaintNPuzzle_20261227.rbf) |  |
+| Super Pinball Action | [SuperPinballAction](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperPinballAction) | [SuperPinballAction_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperPinballAction_20261227.rbf) |  |
+| Super Rider | [SuperRider](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperRider) | [SuperRider_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperRider_20261228.rbf) |  |
+| Super Speed Race | [SuperSpeedRace](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperSpeedRace) | [SuperSpeedRace_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperSpeedRace_20261227.rbf) |  |
+| Super Star Battle | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Super Tank | [SuperTank](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperTank) | [SuperTank_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperTank_20261226.rbf) |  |
+| Super Triv | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) | [Joinem_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Joinem_20261228.rbf) |  |
+| Super Trivia Master | [ProgressiveMusicTrivia](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/ProgressiveMusicTrivia) | [promutrv_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/promutrv_20261227.rbf) |  |
+| Super Wing | [SuperWing](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SuperWing) | [SuperWing_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SuperWing_20261227.rbf) |  |
+| Swinging Singles | [SwingingSingles](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SwingingSingles) | [SwingingSingles_20261229.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SwingingSingles_20261229.rbf) |  |
+| Tank Busters | [TankBusters](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TankBusters) | [TankBusters_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TankBusters_20261228.rbf) |  |
+| Taxi Driver | [TaxiDriver](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TaxiDriver) | [TaxiDriver_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TaxiDriver_20261228.rbf) |  |
+| Telephone Mahjong | [MahjongSatsujinJiken](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/MahjongSatsujinJiken) | [msjiken_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/msjiken_20261228.rbf) |  |
+| Ten Spot | [TenSpot](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TenSpot) | [TenSpot_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TenSpot_20261226.rbf) |  |
+| Time Attacker | [TimeAttacker](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TimeAttacker) | [TimeAttacker_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TimeAttacker_20261227.rbf) |  |
+| Time Limit | [TimeLimit](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TimeLimit) | [TimeLimit_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TimeLimit_20261228.rbf) |  |
+| Tomahawk 777 | [AstroFighter](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/AstroFighter) | [AstroFighter_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/AstroFighter_20261228.rbf) |  |
+| Touche Me | [LadyFrog](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/LadyFrog) | [LadyFrog_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/LadyFrog_20261227.rbf) |  |
+| Tournament Arkanoid | [TournamentArkanoid](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TournamentArkanoid) | [TournamentArkanoid_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TournamentArkanoid_20261227.rbf) |  |
+| Tri-Sports | [TriSports](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriSports) | [TriSports_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TriSports_20261227.rbf) |  |
+| Trivia Genius | [TriviaMaster](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaMaster) | [TriviaMaster_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TriviaMaster_20261227.rbf) |  |
+| Trivia Master | [TriviaMaster](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaMaster) | [TriviaMaster_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TriviaMaster_20261227.rbf) |  |
+| Trivia Whiz | [TriviaWhiz](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaWhiz) | [TriviaWhiz_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TriviaWhiz_20261227.rbf) |  |
+| Trivia Whiz Edition 2 | [TriviaWhiz](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaWhiz) | [TriviaWhiz_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TriviaWhiz_20261227.rbf) |  |
+| Trivia Whiz Edition 3 | [TriviaWhiz](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TriviaWhiz) | [TriviaWhiz_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TriviaWhiz_20261227.rbf) |  |
+| Tunnel Hunt | [TunnelHunt](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/TunnelHunt) | [TunnelHunt_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/TunnelHunt_20261228.rbf) |  |
+| TV Game 8080 | [BlockChallenger](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BlockChallenger) | [BlockChallenger_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BlockChallenger_20261228.rbf) | RT-Cores Beta |
+| Uncle Poo | [Joinem](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Joinem) | [Joinem_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Joinem_20261228.rbf) |  |
+| Up Your Alley | [UpYourAlley](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/UpYourAlley) | [UpYourAlley_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/UpYourAlley_20261228.rbf) |  |
+| Vampire | [Vampire](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Vampire) | [Vampire_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Vampire_20261228.rbf) |  |
+| Vega | [Vega](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Vega) | [Vega_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Vega_20261227.rbf) |  |
+| Video Pinball | [VideoPinball](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/VideoPinball) | [VideoPinball_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/VideoPinball_20261228.rbf) |  |
+| VS Gong Fight | [SamuraiNihonIchi](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/SamuraiNihonIchi) | [SamuraiNihonIchi_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/SamuraiNihonIchi_20261227.rbf) |  |
+| Vs. Hot Smash | [HotSmash](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/HotSmash) | [HotSmash_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/HotSmash_20261227.rbf) |  |
+| War Mission | [CedarMagnet](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/CedarMagnet) | [CedarMagnet_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/CedarMagnet_20261228.rbf) |  |
+| Warp & Warp | [WarpWarp](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/WarpWarp) | [WarpWarp_20261226.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/WarpWarp_20261226.rbf) |  |
+| Warp-1 | [Dai3Wakusei](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Dai3Wakusei) | [Dai3Wakusei_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Dai3Wakusei_20261228.rbf) |  |
+| Wiping | [Wiping](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/Wiping) | [Wiping_20261228.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/Wiping_20261228.rbf) |  |
+| World Invader | [BeamInvader](https://github.com/rtype-cpu/MiSTer-RT-Cores/tree/main/BeamInvader) | [BeamInvader_20261227.rbf](https://github.com/rtype-cpu/MiSTer-RT-Cores-DB/raw/main/_Arcade/cores/BeamInvader_20261227.rbf) | RT-Cores Beta |

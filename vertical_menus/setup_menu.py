@@ -95,7 +95,7 @@ def plain_step(st):
     items, cur = st["items"] or [], st["cur"]
     if 0 <= cur < len(items) and cur != _plain_item[0]: _plain_item[0] = cur; print(f"  [{int(100 * st['f']):>3}%] {items[cur][1]}", flush=True)
 
-LOGCOL = {"add": (0x55FF55, "+ "), "old": (0xA8A8A8, "- "), "del": (0xFF5555, "- "), "org": (0x00A800, "+ "), "core": (0x55FF55, "\u221a "),
+LOGCOL = {"add": (0x55FF55, "+ "), "same": (0xA8A8A8, "  "), "old": (0xA8A8A8, "- "), "del": (0xFF5555, "- "), "org": (0x00A800, "+ "), "core": (0x55FF55, "\u221a "),
           "ok": (0x55FF55, "\u221a ")}
 JOB_SHORT = {"Save per-game settings": "Per-game settings", "Take out modified cores": "Remove modified cores", "Take out MiSTer.ini lines": "Remove .ini lines",
              "Take out organized folders": "Remove organized"}
@@ -177,12 +177,14 @@ def took(lines): return next((m.group(1) for m in (re.match(r"(?:Install|Remove)
 
 def shown_dir(name): return name.lstrip("_")      # as the MiSTer's menu shows a folder
 
-def install_rows(checks, report, saved, held=False):
+def install_rows(checks, report, saved, held=False, top=()):
     """Install finished: the games of each menu, problems, new games, where the menus are. The numbers come from vm.py's report.
-    held: TATE Arcade is off only because no ROMs were found"""
+    held: TATE Arcade is off only because no ROMs were found. top: rows for the start of the page, only problems come before them"""
     lines = [l.strip() for l in report.splitlines()]; errs = report_errors(lines)
     warns = [l[len("WARNING:"):].strip() for l in dict.fromkeys(lines) if l.startswith("WARNING")]; bad = len(errs) + len(warns)
     rows = [(f"! Installed, {bad} problem{'s' * (bad > 1)}", S.WARN) if bad else ("\u221a Installed, no errors", S.OK)]
+    if bad: rows += [{"gap": .5}, {"h": "PROBLEMS"}] + [("- " + w, S.WARN) for w in warns] + [("- " + e, S.BAD) for e in errs] + saved + ["- report it at " + ISSUES] + [{"gap": .5}] * (not top)
+    rows += top
     if took(lines): rows.append({"k": "Time", "v": took(lines)})
     miss = []; away = []; on = []; M = ""; maps = []; back = wait = 0; none = False; only = mode_of(checks) == "only"
     for l in lines:
@@ -214,9 +216,7 @@ def install_rows(checks, report, saved, held=False):
                      + (["- TATE Arcade stays off: with ROMs here, pick it under Mode"] if held else [])
     elif miss: rows += [{"gap": .5}, {"h": "MISSING ROMS"}] + [{"k": f"{M}: left out" if only else f"{M}: moved to Other", "v": f"{n:,}", "c": S.WARN} for M, n in miss] + ["- got their ROMs? Install puts them back in the list"]
     if away: rows += [{"gap": .5}, {"h": "ROM DRIVE AWAY"}] + [{"k": f"{M}: kept", "v": f"{n:,}", "c": S.WARN} for M, n in away] + ["- connect the drive to play them", "- no longer used? Scan now, then Install"]
-    rows += [{"gap": .5}, {"h": "PROBLEMS"}] + [("- " + w, S.WARN) for w in warns] + [("- " + e, S.BAD) for e in errs]
-    if not bad: rows.append("- none")
-    if bad: rows += saved + ["- report it at " + ISSUES]
+    if not bad: rows += [{"gap": .5}, {"h": "PROBLEMS"}, "- none"]
     if checks.get("newdir") and on:
         new = new_games(); names = list(dict.fromkeys(n for M in ("cw", "ccw") for n in new.get(M, [])))
         rows += [{"gap": .5}, {"h": "NEW GAMES"}] + (["- " + n for n in names] + ["- also in the New games folder"] * (not only) if names else ["- none this time"])
@@ -665,13 +665,13 @@ def left_out(g, checks):
 def author_cores(checks):
     """[(modified core, the author's core)]: those not used any more on this MiSTer, as all their games run on the author's own core"""
     def find():
-        off = V.official_flips(); now = {}; still = set()
+        off = V.official_rows(); now = {}; still = set()
         for g in V.games():
             k = g.get("modcore", "").split("_")[0]
             if not k: continue
             f = left_out(g, checks)
             if f and f.get("requires"): now[k] = os.path.basename(f["requires"][0]).split("_")[0]
-            elif (g["setname"], k) in off: now[k] = core_name(k)
+            elif (g["setname"], k) in off: now[k] = off[g["setname"], k][0]
             else: still.add(k)
         return sorted((k, v) for k, v in now.items() if k not in still)
     return memo(("help", "author", bool(checks["gamefixes"])), find)
@@ -860,7 +860,7 @@ def describe(key, st, checks, cnt):
                 "\fModified cores are added under their own names next to the official ones. No official core or MRA is replaced.\n"
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
                 "the script switches back to it and removes the modified one.\f"
-                + ("Now the author's own core:\n" + "\n".join("- " + (v if core_name(k) == v else f"{core_name(k)}: {v}") for k, v in own) + "\f" if own else "") + table)
+                + ("Now the author's own core:\n" + "\n".join("- " + (v if core_name(k).split("-")[0] == v else f"{core_name(k)}: {v}") for k, v in own) + "\f" if own else "") + table)
     return {
         "rotate": "- upside down? press A\n- A steps CW, CCW, normal\n" + "\n".join(f"- {m.upper()} {place}: {games(m)} games" for m in ("cw", "ccw") if checks[m])
                   + ("\n- folders stay as they are" if st.get("hand_menus") else ""),
@@ -1429,14 +1429,14 @@ def author_rows(checks):
     return [{"gap": .5}, {"h": "ADDED TO UPDATE_ALL"}, *(["- " + n for n in new] if len(new) < 4 else [f"- {len(new)} core authors"])] if new else []
 
 def ask_install(scr, st, checks):
-    """the question before every Install: what it makes, and what differs from now. The cursor is on Back, so a stray press starts nothing"""
+    """the question before every Install: what it makes, and what differs from now. The cursor is on Install: keys still held from the page before don't count"""
     mode = mode_of(checks); only = mode == "only"; was = [m for m in ("cw", "ccw") if st["state"]["menus"][m]["installed"]]
     if only and not st["state"].get("arcade_only") and was: return ask_only(scr, st, checks)
     menus = [arcade_menu(st, checks)] if only else [m for m in ("cw", "ccw") if checks[m]]; g = give(st, checks); word = "list" if only else "folder"
     both = lambda ms: " and ".join(m.upper() for m in ms) or "none"
     rows = [{"k": "Mode", "v": MODES[mode]}, {"k": "Screen", "v": ROT_NAME.get(st["rot"], "Normal")}] + [{"k": f"{m.upper()} {word}", "v": f"{g[m][0]:,} games" if g.get(m) else "-"} for m in menus]
     if was and was != menus: rows += [{"gap": .5}, (f"! Now {both(was)}, changes to {both(menus)}", S.WARN)]
-    return page(scr, "Install now?", rows + author_rows(checks) + [{"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"], ["Install", "Back"], sel=1, fresh=True) == 0
+    return page(scr, "Install now?", rows + author_rows(checks) + [{"gap": .5}, "- it takes a few minutes", "- don't turn off the MiSTer"], ["Install", "Back"], fresh=True) == 0
 
 def undoable():
     """what was installed before the last Install, as settings.json keeps it (see before_install), or None"""
@@ -1530,9 +1530,10 @@ def do_install(scr, checks, st):
             if undo_new: s["undo"] = {k: v for k, v in undo_new.items() if k != "open"}
             save_settings(scr, s); _cache.pop("at_install", None)
             held = st["arcade_auto"] and not checks["arcade"] and not st["cant"]
-            rows = install_rows(checks, report, kept_report("Install", report), held); st["arcade_auto"] = False
-            if now_on and by_hand(): page(scr, "Install finished", rows[:1] + arcade_rows(True) + rows[1:], ["OK"])
-            elif again_on and page(scr, "Install finished", rows[:1] + arcade_rows(now_on, mode_of(checks) == "only") + rows[1:], ["Restart now", "Later"], back="later") == 0: reboot(scr)
+            hand = now_on and by_hand(); top = arcade_rows(True) if hand else arcade_rows(now_on, mode_of(checks) == "only") if again_on else ()
+            rows = install_rows(checks, report, kept_report("Install", report), held, top); st["arcade_auto"] = False
+            if hand: page(scr, "Install finished", rows, ["OK"])
+            elif again_on and page(scr, "Install finished", rows, ["Restart now", "Later"], back="later") == 0: reboot(scr)
             if not again_on: page(scr, "Install finished", rows, ["OK"])
         again = not ok and install_failed(scr, report, ["OK"] if newdata else ["Try again", "Back"]) == 0
         if newdata:     # counted again with the new game data, as after Check for updates
@@ -1737,7 +1738,7 @@ def note_update(u, was):
     """what this update brought, for the page the restarted menu shows (the script's own part: vm.py's rollback marker)"""
     try: rec = json.loads(os.environ.get("VM_UPDATED") or "{}")
     except ValueError: rec = {}
-    if u["part"] == "data": rec.update(data=[was, u["version"]], backup=u.get("backup"), counts=[u.get(k) or 0 for k in ("new_games", "changed_games", "removed_games")], official=u.get("to_official") or 0)
+    if u["part"] == "data": rec.update(data=[was, u["version"]], backup=u.get("backup"), counts=[u.get(k) or 0 for k in ("new_games", "changed_games", "removed_games")], official=u.get("to_official") or [])
     rec["arcade"] = _arcade_new[0]; os.environ["VM_UPDATED"] = json.dumps(rec)
 
 def download_parts(scr, parts, lt):
@@ -1819,7 +1820,8 @@ def updated_page(scr, rec, st):
     rows = [("\u221a Update finished", S.OK), {"gap": .5}] + [{"k": PARTS[p], "v": v.get(p) or "?", "c": S.OK if rec.get(p) else None} for p in ("script", "data")]
     if rec.get("data"):
         rows += [{"gap": .5}, {"h": "GAMES IN THE LIST"}, {"k": "New", "v": f"+{counts[0]}", "c": S.OK}, {"k": "Changed", "v": counts[1]}, {"k": "Removed", "v": f"-{counts[2]}" if counts[2] else "0", "c": S.BAD if counts[2] else None}]
-        if rec.get("official"): rows.append(f"- {rec['official']} games move to an official core")
+        moved = rec.get("official") or []
+        if moved: rows += [{"gap": .5}, {"h": "NOW ON THE AUTHOR'S CORE"}] + [f"- {t}" + f", {n} versions" * (n > 1) for t, n in moved[:4]] + [f"- and {len(moved) - 4} more"] * (len(moved) > 4)
     inst = any(m["installed"] for m in st["state"]["menus"].values()); menus = bool(rec.get("data")) or st["state"]["old_menus"]; install = inst and (menus or bool(rec.get("arcade"))); close = "Later" if install else "OK"
     rows += [{"gap": .5}, "- the Setup page comes next" if not inst else f"- Install applies it to the {'list' if st['state'].get('arcade_only') else 'folders'}" if menus else "- Install gets the new TATE Arcade" if install else "- it works at once: no Install needed"]
     buttons = ["Install now"] * install + ["Notes"] * bool(notes) + [close]

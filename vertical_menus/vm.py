@@ -298,14 +298,18 @@ NEWDATA = "\x02D"     # Install downloaded newer game data first: the version fo
 
 class Progress:
     """the Install / Remove bar: with VM_PROGRESS set (ui.py), lines "\\x01P done total text" on stdout, at most 4 a second,
-    so drawing never slows the work. Weighted by real work (one unit per game, link or file), not by steps"""
+    so drawing never slows the work. Weighted by real work (one unit per link or file, GAME units per game), not by steps"""
+    GAME = 16       # a game is read, checked and written; a link is only made
     def __init__(self):
         self.on = bool(os.environ.get("VM_PROGRESS")); self.done = 0; self.total = 0; self.text = ""; self.t = 0.0
         self.est = {}       # menu -> the units apply() counted in for its Install
         self.clean = {}     # menu -> the last Install's entries of that menu, counted in up front: each is kept, replaced or cleaned up (one unit)
-        self.tail = 0       # units for the steps after the menus (SAM list, author .inis, saving the game list), so the bar ends at the end
+        self.lead = self.tail = 0      # units for the steps before the first game and after the last one (stage)
         self.t0 = self.tp = time.monotonic(); self.times = {}      # step -> seconds (update.log)
     def add(self, n): self.total += max(0, int(n))
+    def stage(self, side, part):
+        """a step before the first game ("lead") or after the last one ("tail") is over: part of what is left of that side's units"""
+        n = int(getattr(self, side) * part); setattr(self, side, getattr(self, side) - n); self.tick(n)
     def plan(self, items):
         """the checklist ui.py shows: [(key, line)], each line at most 26 characters; item(key) makes one current
         (the lines above it count as done, also any skipped)"""
@@ -315,17 +319,17 @@ class Progress:
         """the first of these jobs that the checklist has, also as one that takes something out ("rm:sam"), is the current one"""
         k = next((x for key in keys for x in (key, "rm:" + key) if x in getattr(self, "keys", ())), None)
         if self.on and k: print(f"\x01I {k}", flush=True)
-    def log(self, kind, text):
-        """a line for the Install screen's live log ("\x01G kind text": add, old, del, org, core, ok), at most ~8 a second (a sample
-        of a long list), so it never slows the work"""
+    def log(self, kind, text, always=False):
+        """a line for the Install screen's live log ("\x01G kind text": add, same, old, del, org, core, ok), at most ~8 a second (a sample
+        of a long list; the few that are news, "ok" and always, all of them), so it never slows the work"""
         if not self.on: return
         now = time.monotonic()
-        if now - getattr(self, "tl", 0.0) < 0.12 and kind != "ok": return
+        if now - getattr(self, "tl", 0.0) < 0.12 and kind != "ok" and not always: return
         self.tl = now; print(f"\x01G {kind} {text}", flush=True)
-    def step(self, text, n=None, count=None):
-        """count: this step does that many units, shown as "done / count" after the text"""
+    def step(self, text, n=None, count=None, per=1):
+        """count: this step does that many things of `per` units each, shown as "done / count" after the text"""
         if n is not None: self.add(n)
-        self.cnt = (self.done, count) if count else None
+        self.cnt = (self.done, count, per) if count else None
         now = time.monotonic()
         if self.text: self.times[self.text] = self.times.get(self.text, 0.0) + now - self.tp
         self.tp = now; self.text = text; self.emit(True)
@@ -342,7 +346,7 @@ class Progress:
         now = time.monotonic()
         if not force and now - self.t < 0.25: return
         self.t = now; tot = max(self.total, self.done, 1); c = getattr(self, "cnt", None)
-        txt = self.text + (f"  {min(self.done - c[0], c[1]):,} / {c[1]:,}" if c else "") + getattr(self, "extra", "")      # extra: a download's MB inside Install
+        txt = self.text + (f"  {min((self.done - c[0]) // c[2], c[1]):,} / {c[1]:,}" if c else "") + getattr(self, "extra", "")      # extra: a download's MB inside Install
         print(f"\x01P {self.done} {tot} {txt}", flush=True)
 def mmss(sec):
     sec = int(round(sec)); return f"{sec // 60} min {sec % 60:02d} s" if sec >= 60 else f"{sec} s"
@@ -1137,8 +1141,8 @@ def core_date(folder, name, core):
     try: return time.strftime("%Y%m%d-%H%M", time.gmtime(os.path.getmtime(os.path.join(folder, name))))
     except OSError: return ""
 
-def official_flips():
-    """setname -> fields to use, for each game an official core now flips (official_flips.csv, tested rows only)"""
+def official_rows():
+    """{(setname, modified core): (the official core, fields to use)} for each game an official core now flips (official_flips.csv, tested rows only)"""
     if not os.path.exists(OFFICIAL): return {}
     cores_dir = os.path.join(ARC, "cores")
     try: have = os.listdir(cores_dir)
@@ -1149,9 +1153,18 @@ def official_flips():
             if r["tested"].lower() != "yes": continue
             if any(core_date(cores_dir, x, r["official_core"]) >= r["min_date"] for x in have):
                 f = json.loads(r["fields"])
-                if isinstance(f, dict): out[(r["setname"], r["modcore"])] = f
+                if isinstance(f, dict): out[(r["setname"], r["modcore"])] = r["official_core"], f
         except (KeyError, TypeError, AttributeError, ValueError): continue      # a row that can't be read switches nothing
     return out
+
+def official_flips(): return {k: f for k, (_, f) in official_rows().items()}
+
+def moved_titles(ids):
+    """[[game, versions]] for "set|modified core" ids: what a user calls the games that change core"""
+    sets = {x.split("|")[0] for x in ids}; out = {}
+    for g in games():
+        if g["setname"] in sets: sets.discard(g["setname"]); t = re.sub(r"\s*[(\[].*$", "", g["name"]); out[t] = out.get(t, 0) + 1
+    return sorted(map(list, out.items()))
 
 def switches(m):
     """({"set|modified core"} the official core flips now, the same as of the last Install): they differ = Install has games to move"""
@@ -2001,6 +2014,14 @@ def link(m, menu, target, dst):
     m["links"][dst] = menu
     return dst          # numbered when the name was taken: the Organized folders link to this one
 
+def bare_title(p):
+    """an entry's file name without .mra and the tags in brackets at its end"""
+    return re.sub(r"(\s*\[[^\]]*\])+$", "", os.path.splitext(os.path.basename(p))[0])
+
+def menu_titles(m, menu):
+    """the games the last Install put into this menu, its folder or TATE Arcade's list (those in Other aren't in it)"""
+    return {bare_title(p) for p in main_list(m, menu) + list(m.get("listed", {}).get(menu, ()))}
+
 def other_link(m, menu, d, cat, src, base_name):
     link(m, menu, src, os.path.join(other_dir(d), CAT[cat], base_name))
 
@@ -2314,7 +2335,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         case_rename(m, menu, old, name); old = name
     old_ini = list(m["ini"].get(menu, []))
     _renamed.clear()
-    ownsn_seed(m, menu)
+    ownsn_seed(m, menu); before = menu_titles(m, menu)
     M = menu.upper()
     PROG.item(f"build:{menu}", f"arcade:{menu}"); PROG.step(f"{M}: reading the game list")
     _jmenu[0] = menu
@@ -2379,12 +2400,12 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             m["cfgs"][nvp] = menu
             if not stale or nvp in m["nvdata"]: m["nvdata"][nvp] = md5(tmpl)     # the user's own copy put back differs from this, so it counts as changed and stays
     nvstart = {}        # games.csv mra -> our start-up save (game fixes of type nvram)
-    todo = list(rows(mod, mras=mras)); ng = len(org_groups())
+    todo = list(rows(mod, mras=mras)); ng = 0 if listed else len(org_groups()); PROG.stage("lead", 1)
     est = PROG.est.pop(menu, None)
-    if est is None: est = len(todo) * (1 + ng); PROG.add(est)     # apply() plans both menus at the start, so the bar doesn't jump back
-    PROG.step(f"{M}: installing MRAs", count=len(todo))
+    if est is None: est = len(todo) * (PROG.GAME + ng); PROG.add(est)     # apply() plans both menus at the start, so the bar doesn't jump back
+    PROG.step(f"{M}: installing MRAs", count=len(todo), per=PROG.GAME)
     for g in todo:
-        PROG.tick(); PROG.log("add", os.path.basename(g["mra"])[:-4])
+        PROG.tick(PROG.GAME)
         g = menu_row(g, menu)
         src = src_path(g["mra"]); fixed = False; fcore = ""
         if src and not g["mra"].startswith("@own/"): seen_now.add(g["mra"])      # an official MRA on this MiSTer (New games folder)
@@ -2461,6 +2482,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             if new is not None: copy.update({k: v for k, v in edits.items() if v})
             return new
         def entry(dst, how):
+            old = bare_title(dst) in before or noalt and dst.startswith(store + os.sep); PROG.log("same" if old else "add", os.path.basename(g["mra"])[:-4], always=bool(before) and not old)
             entries.append((dst, g, how)); made.append({"src": src, "copy": copy, "bits": bits, "save": save, "ourcore": g["modcore"] if ourcore else ""})
         def file_entry(dst, new, count, how):
             """an entry that is a copy of the game's MRA"""
@@ -2560,7 +2582,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             if fix == "scaler": ini_add.append(ns)
         file_entry(dst, new, "link" if g.get("posonly") else fix,
                    "as-is" if g.get("posonly") else {"dip": "DIP switch", "osd": "core flip", "nvram": "test menu flip", "scaler": "scaler ini"}[fix])
-    PROG.total += len(todo) + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
+    PROG.total += len(todo) * PROG.GAME + len(entries) * ng - est            # the Organized links: one per game the menu got, in each group
     PROG.step(f"{M}: placing alternate versions"); entries, hid, fall = keep_fallbacks(e, d, astore, entries)     # games with no main version: one copy in the list
     if noalt: cnt["althid"], cnt["altfall"] = hid, fall
     def own(g): return bool((g.get("rbf") and not author_root(g["mra"])) or g.get("modcore") or g.get("gfixed") or g["mra"].startswith("@own/"))     # needs a modified core or one of our MRAs
@@ -2773,8 +2795,8 @@ def organize(m, menu, d, entries):
         for dst, g, fix in entries:
             PROG.tick()
             for sub in dict.fromkeys(GROUPS[k](g, fix)):
-                f = os.path.join(top, "_" + clean(sub)); seen.add(f); PROG.log("org", clean(sub) + "/" + os.path.basename(dst)[:-4])
-                link(m, menu, dst, os.path.join(f, os.path.basename(dst)))
+                f = os.path.join(top, "_" + clean(sub)); seen.add(f); p = os.path.join(f, os.path.basename(dst))
+                PROG.log("same" if p in _pending else "org", clean(sub) + "/" + os.path.basename(dst)[:-4]); link(m, menu, dst, p)
         out["By " + k] = len(seen)
     return out
 
@@ -4208,22 +4230,22 @@ def apply(jobs=True):
             try: os.remove(p)
             except OSError: pass
     other_tool_report(t); core_clash_report(t)
-    ng = len(org_groups())
+    ng = len(org_groups()); per = 0
     for menu in DIRS:
         if t.get(menu):
-            n = len(list(rows(modsel(t), mras=mras_on(t)))) * (1 + ng); PROG.est[menu] = n; PROG.add(n)
+            per = len(list(rows(modsel(t), mras=mras_on(t)))); PROG.est[menu] = per * (PROG.GAME + ng * (menu != only)); PROG.add(PROG.est[menu])
     need = cores_needed(t); m0 = load_manifest()
     for menu in DIRS:
         if t.get(menu):     # the old entries: kept, replaced or cleaned up, one unit each
             r = sum(1 for k in ("links", "files", "corelinks") for mm in m0.get(k, {}).values() if mm == menu); PROG.clean[menu] = r; PROG.add(r)
         elif installed(m0, menu): PROG.add(sum(1 for k in ("links", "files") for mm in m0.get(k, {}).values() if mm == menu))     # Remove <menu>
-    PROG.tail = max(20, PROG.total // 25); PROG.add(PROG.tail)      # ~4 % for the steps after the menus
+    PROG.lead = PROG.tail = max(20, per * PROG.GAME * 3 // 20); PROG.add(PROG.lead + PROG.tail)      # they take as long as 15 % of one menu's games, each
     auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
     auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
     PROG.plan(install_jobs(t, m0, need, only, set(auth_want or ()) - set(auth_now) if auth else None))
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
-    arcade_get(t)
+    PROG.stage("lead", .25); arcade_get(t); PROG.stage("lead", .4)
     cancellable(False)
     if not modcores_on(t): drop_core_parts()
     moved_menus(load_manifest())
@@ -4235,13 +4257,14 @@ def apply(jobs=True):
     save_manifest(m)
     if t.get("hide") and moved: say(f"_Arcade: hid {moved} other games/folders")
     elif back: say(f"_Arcade: showed {back} hidden games/folders again")
+    PROG.stage("lead", .3)
     if t.get("scaler") and not scaler_on(t): say(f"{scaler_cant()}: the Scaler games stay in Other (they need MiSTer's scaler)")
     for menu in DIRS:
         if t.get(menu): install(menu, scaler=scaler_on(t), mod=modsel(t), roms=romcheck_on(t),
                                 gfix=gamefixes_on(t), adult=adult_on(t), mras=mras_on(t), no50=no50_on(t), noalt=noalt_on(t) and (ng > 0 or menu == only), newdir=newdir_on(t), coinstart=coinstart_on(t), listed=menu == only, show_alts=bool(t.get("arcade_all")))      # folders without the organized ones: alternates stay in _Alternatives
         elif installed(m, menu) and not only: m = load_manifest(); remove_menu(m, menu, planned=True); save_manifest(m)
     if only and not _list[0]["record"]: raise SystemExit("TATE Arcade has no game to list. Nothing was changed. Add ROMs, then Install again, or pick another Mode.")
-    PROG.item("sam", "arcade", "auth", "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
+    PROG.stage("tail", .3); PROG.item("sam", "arcade", "auth", "seen"); PROG.step("Writing the SAM game list" if t.get("sam") else "Finishing")
     m = load_manifest(); sam_apply(m, t)
     PROG.item("arcade")
     on = arcade_apply(m, t)
@@ -4259,17 +4282,17 @@ def apply(jobs=True):
         elif os.path.islink(cl) and m.get("corelinks", {}).get(cl) not in (None, menu): m["corelinks"][cl] = menu
     for p in [p for p, mm in m["cfgs"].items() if t.get(mm) and p not in SAVES_USED and not os.path.lexists(p)]:
         del m["cfgs"][p]; m.get("cfgdata", {}).pop(p, None); m["nvdata"].pop(p, None)     # gone, and no entry uses it now: not "missing"
-    PROG.item("maps"); button_maps(m, onemap_on(t))
+    PROG.stage("tail", .3); PROG.item("maps"); button_maps(m, onemap_on(t))
     PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
     m["made_by"] = {k: v for k, v in versions().items() if k in ("script", "data")}
     save_manifest(m)
     save_mra_cache()
-    PROG.tick(PROG.tail // 3); PROG.item("seen"); PROG.step("Saving the game list")
+    PROG.stage("tail", .5); PROG.item("seen"); PROG.step("Saving the game list")
     try: save_seen(vertical_now(time.monotonic() + SCAN_LIMIT, every=True, full=True))
     except TimeoutError: pass
-    m = load_manifest(); r = boot_hook(m); save_manifest(m)     # no boot check any more: an older install's line goes
+    PROG.stage("tail", .7); m = load_manifest(); r = boot_hook(m); save_manifest(m)     # no boot check any more: an older install's line goes
     PROG.done = PROG.total; PROG.step("Done")
     say(PROG.report("Install"))
     if r: say("linux/user-startup.sh: the script's old boot-check line taken out")
@@ -4694,7 +4717,7 @@ def update_part(name, up=None):
     m = load_manifest()
     if name == "data" and (installed(m, "cw") or installed(m, "ccw")):
         global _games; _games = None
-        now, was = switches(m); out["to_official"] = len(now - was)
+        now, was = switches(m); out["to_official"] = moved_titles(now - was)
     return out
 
 def autoupdate(only_check=False, timeout=5, connect=3):

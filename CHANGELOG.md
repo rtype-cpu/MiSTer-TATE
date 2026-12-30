@@ -1,5 +1,13 @@
 # Changelog
 
+## Script 1.9.3 (2026-12-30)
+
+Press Install once after this update. Tokio runs on jotego's own core again, which now has the fix for the freeze in its demo. Install remembers what it worked out for each game and only checks what changed, which makes it faster from the second time on. Scan everything again, under Options, Updates and status, makes it look at every game again. Install's total progress moves with the work, and new games are shown apart from those that were already there. The page after an update names the games that now run on their author's own core. "Install now?" starts on Install. Problems are at the top of the page after Install.
+
+## Game data 2026.12.30.1 (2026-12-30)
+
+The three versions of Tokio use jotego's own jtbubl core once update_all has installed its version of December 27, 2026 or later. Until then they stay on the core patched by this project. No games were added or removed.
+
 ## Script 1.9.2 (2026-12-29)
 
 Press Install once after this update. Reboot in MiSTer's menu, pressed shortly, opens TATE Arcade again after Esc and Y, or after holding Start for 10 seconds, while Start at power-on is on. Holding it still restarts the MiSTer. The question after Esc says how to come back: TATE_Arcade in Scripts, or Reboot. Even game volume has better values for 41 games.

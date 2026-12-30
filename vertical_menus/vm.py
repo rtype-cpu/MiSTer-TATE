@@ -4423,6 +4423,7 @@ def state(changes=True):
     out["arcade"] = bool(m.get("arcade", {}).get("on")); out["arcade_menu"] = m.get("arcade", {}).get("menu"); out["arcade_hdmi"] = arcade_on_hdmi(m)
     out["arcade_stopped"] = out["arcade"] and os.path.exists(arcade.STOPPED)
     out["installed_at"] = m.get("installed_at", "")
+    made = (m.get("made_by") or {}).get("data"); out["old_data"] = any(x["installed"] for x in out["menus"].values()) and bool(made) and made != versions().get("data")      # Install hasn't used this game data yet
     out["old_menus"] = any(x["installed"] for x in out["menus"].values()) and m.get("menus_rev") != MENUS_REV      # written by another version of the script, whose entries differ
     out["hidden"] = len(m["hidden"]); out["boot"] = "boot" in m
     o = other_tool()

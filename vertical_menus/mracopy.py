@@ -184,9 +184,15 @@ def flip_tag(text, bits):
     of a .CFG file. At the start: only the first 64 KB are searched"""
     return sub1(r"<misterromdescription\b[^>]*>", lambda m: f"{m.group()}<kiosk_flip>{bits}</kiosk_flip>", text)[0]
 
+_BUTTONED = [None, ""]      # the last MRA's text with its buttons done, the slow part: its other edits are tried one by one on it
 def make(text, pad=None, buttons=None, **edits):
     """the copy: the MRA text with every change its game needs, or None. pad: fix_buttons's set name; buttons: game_buttons's (main, keep);
     edits: edit_mra's"""
-    if pad: text = fix_buttons(text, pad)
-    if buttons: text = game_buttons(text, *buttons)
+    if pad or buttons:
+        key = (text, pad, tuple(buttons or ()))
+        if _BUTTONED[0] != key:
+            if pad: text = fix_buttons(text, pad)
+            if buttons: text = game_buttons(text, *buttons)
+            _BUTTONED[:] = key, text
+        text = _BUTTONED[1]
     return edit_mra(text, **edits)

@@ -1129,6 +1129,14 @@ def learn(new_rels):
     global _games; _games = None
     return rows_
 
+def core_date(folder, name, core):
+    """yyyymmdd of a file of this core: the date in its name, else (jotego's cores have none) yyyymmdd-hhmm, when it was downloaded (UTC); "" = another core's file"""
+    m_ = re.match(re.escape(core) + r"(?:_(\d{8})[a-z]?)?\.rbf$", name, re.I)
+    if not m_: return ""
+    if m_.group(1): return m_.group(1)
+    try: return time.strftime("%Y%m%d-%H%M", time.gmtime(os.path.getmtime(os.path.join(folder, name))))
+    except OSError: return ""
+
 def official_flips():
     """setname -> fields to use, for each game an official core now flips (official_flips.csv, tested rows only)"""
     if not os.path.exists(OFFICIAL): return {}
@@ -1139,8 +1147,7 @@ def official_flips():
     for r in csv.DictReader(open(OFFICIAL, encoding="utf-8")):
         try:
             if r["tested"].lower() != "yes": continue
-            rx = re.compile(re.escape(r["official_core"]) + r"_(\d{8})[a-z]?\.rbf$", re.I)
-            if any(m_ and m_.group(1) >= r["min_date"] for m_ in map(rx.match, have)):
+            if any(core_date(cores_dir, x, r["official_core"]) >= r["min_date"] for x in have):
                 f = json.loads(r["fields"])
                 if isinstance(f, dict): out[(r["setname"], r["modcore"])] = f
         except (KeyError, TypeError, AttributeError, ValueError): continue      # a row that can't be read switches nothing
@@ -1156,8 +1163,8 @@ def note_switches(m, now):
     """Install: log the games that change core and record the new state"""
     was = set(m.get("retired", []))
     if now == was: return
-    for x in sorted(now - was): ulog(f"official core now flips {x.split('|')[0]}: switched from the modified {x.split('|')[1]}")
-    for x in sorted(was - now): ulog(f"official core no longer used for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
+    for x in sorted(now - was): ulog(f"the author's own core is used for {x.split('|')[0]} now: switched from the modified {x.split('|')[1]}")
+    for x in sorted(was - now): ulog(f"the author's own core is no longer used for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
     m["retired"] = sorted(now); save_manifest(m)
 
 # "Only games with ROMs" (tick romcheck: a first Install ticks it, ticks saved without it mean off): a game whose MRA asks for a ROM zip, a ROM inside it (by CRC,

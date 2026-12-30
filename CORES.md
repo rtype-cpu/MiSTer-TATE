@@ -6,6 +6,10 @@ This page lists the two kinds of cores that come from this project:
   up. [Go to the list](#list-of-modified-cores).
 - [RT-Cores](#rt-cores): brand new cores, with a link for every game.
 
+**The rotation fixes are hopefully temporary**, until the original authors update their cores. The fixes are being offered to
+the authors as pull requests, a few at a time: more follow as the earlier ones are dealt with, so that nobody is overwhelmed
+with a long list of requests. When an author's core has the fix, this script switches to it.
+
 ## Modified cores
 
 Some games can only be shown the right way up with a modified core. These are named `RT-<official core>[-AddFlip]_<date>.rbf`,

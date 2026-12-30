@@ -27,6 +27,9 @@ class Known:
             except (OSError, ValueError, KeyError, TypeError): d = {"v": _code(), "mras": {}, "copies": {}, "list": None}
             self.data = d
         return self.data
+    def share(self, games):
+        """how much of a list of that many games is remembered: 0 to 1"""
+        return min(1.0, len(self.load()["mras"]) / games) if games else 0.0
     def of(self, src):
         """the answers about this MRA. The first time in a run its size and date are compared; OSError when it can't be read"""
         e = self.now.get(src)

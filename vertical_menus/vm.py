@@ -299,7 +299,8 @@ NEWDATA = "\x02D"     # Install downloaded newer game data first: the version fo
 class Progress:
     """the Install / Remove bar: with VM_PROGRESS set (ui.py), lines "\\x01P done total text" on stdout, at most 4 a second,
     so drawing never slows the work. Weighted by real work (one unit per link or file, GAME units per game), not by steps"""
-    GAME = 16       # a game is read, checked and written; a link is only made
+    FULL, KNOWN = 16, 4     # a game is read, checked and written; one that is remembered (mraknown.py) is only checked; a link is only made
+    GAME = FULL
     def __init__(self):
         self.on = bool(os.environ.get("VM_PROGRESS")); self.done = 0; self.total = 0; self.text = ""; self.t = 0.0
         self.est = {}       # menu -> the units apply() counted in for its Install
@@ -4247,16 +4248,16 @@ def apply(jobs=True):
             try: os.remove(p)
             except OSError: pass
     other_tool_report(t); core_clash_report(t)
-    ng = len(org_groups()); per = 0; KNOWN.load()
+    ng = len(org_groups()); per = 0
     for menu in DIRS:
         if t.get(menu):
-            per = len(list(rows(modsel(t), mras=mras_on(t)))); PROG.est[menu] = per * (PROG.GAME + ng * (menu != only)); PROG.add(PROG.est[menu])
+            per = len(list(rows(modsel(t), mras=mras_on(t)))); PROG.GAME = round(PROG.FULL - (PROG.FULL - PROG.KNOWN) * KNOWN.share(per)); PROG.est[menu] = per * (PROG.GAME + ng * (menu != only)); PROG.add(PROG.est[menu])
     need = cores_needed(t); m0 = load_manifest()
     for menu in DIRS:
         if t.get(menu):     # the old entries: kept, replaced or cleaned up, one unit each
             r = sum(1 for k in ("links", "files", "corelinks") for mm in m0.get(k, {}).values() if mm == menu); PROG.clean[menu] = r; PROG.add(r)
         elif installed(m0, menu): PROG.add(sum(1 for k in ("links", "files") for mm in m0.get(k, {}).values() if mm == menu))     # Remove <menu>
-    PROG.lead = PROG.tail = max(20, per * PROG.GAME * 3 // 20); PROG.add(PROG.lead + PROG.tail)      # they take as long as 15 % of one menu's games, each
+    PROG.lead = PROG.tail = max(20, per * PROG.FULL * 3 // 20); PROG.add(PROG.lead + PROG.tail)      # each takes as long as 15 % of one menu's games when none is remembered
     auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
     auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
     PROG.plan(install_jobs(t, m0, need, only, set(auth_want or ()) - set(auth_now) if auth else None))

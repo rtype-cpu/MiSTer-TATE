@@ -23,7 +23,8 @@ Menu
     Extra core authors    arcade cores outside the official list (below)
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
                           download that was cut off goes on from there), Auto-update at start (saved at once),
-                          Show status (can save a report)
+                          Show status (can save a report); Scan everything again (Install remembers the
+                          game files that didn't change; after this it reads all of them again, once)
     Menus                 not there in TATE Arcade only; the settings are kept:
       Folders             the CW / CCW folder names, Hide organized folders (no _Organized folder: A-Z, year,
                           decade, maker, genre, core, players, fix), New games folder

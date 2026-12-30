@@ -445,6 +445,13 @@ def scan_done(scr, checks):
          + [{"k": f"{m.upper()} games", "v": x, "c": S.WARN if x else S.OK} for m, x in ms] + [{"gap": .5}, {"h": "WHAT TO DO"}]
          + (["- run update_all to get them", "- names: Show missing games", "- Only games with ROMs leaves them out"] if n else ["- nothing"]), ["OK"])
 
+def rescan(scr):
+    """Scan everything again: the next Install takes nothing from the ones before"""
+    try: V.forget_scans()
+    except OSError as e: trouble(scr, "Scan again", storage_error(str(e))[0] if storage_error(str(e)) else [str(e.strerror or e)], ["- nothing"], ["- try again"], ["OK"]); return
+    drop("rom"); drop("tally")
+    page(scr, "Scan again", [("\u221a Ready to scan again", S.OK), {"gap": .5}, "- the next Install reads every game file and ROM zip", "- it takes longer, once"], ["OK"])
+
 def scan_line(checks):
     m = scanned(checks)
     if m is None: return "Not scanned yet"
@@ -486,7 +493,7 @@ GROUPS = {"o_games": ["romcheck", "romscan", "romlist", "noadult", "no50", "noal
           "o_folders": ["name_cw", "name_ccw", "names_reset", "noorg", "newdir"],
           "o_arcade": ["arcade_start", "arcade_hold", "arcade_coin", "o_attract", "arcade_volume", "arcade_repeat", "arcade_all", "arcade_pics", "arcade_layout", "arcade_look"],
           "o_attract": list(A.ATTRACT),
-          "o_updates": ["checkupd", "autoupd", "status"]}
+          "o_updates": ["checkupd", "autoupd", "status", "rescan"]}
 MODS = ["modcores", "fbflips", "mras", "gamefixes", "scaler"]          # the ticks counted per game
 BUTTONS = ["Install", "Remove", "Exit"]
 NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW", "o_arcade": "TATE Arcade",
@@ -499,13 +506,13 @@ NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW"
          "coinstart": "Fix game buttons", "onemap": "One button layout",
          "romcheck": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "noadult": "Hide adult games", "no50": "Hide 50 Hz games",
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
-         "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status", "undo": "Undo last install"}
+         "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status", "rescan": "Scan everything again", "undo": "Undo last install"}
 SHORTER = {"noalt": "Hide alternates", "fbflips": "Frame-buffer flips", "sam": "Super Attract"}      # where the name has no room beside the line's button
 MODES = {"only": "TATE Arcade only", "plus": "TATE Arcade + menus", "menus": "Menus only"}
 OPENS = ("mode", "options", "romlist", *GROUPS, "name_cw", "name_ccw", "custom", "authors", *A.PICKS)       # lines that open a screen
 TIMERS = tuple(k for k, (default, _) in A.ATTRACT.items() if not isinstance(default, bool))
 CHANGES = ("arcade_all", "arcade_hdmi", *TIMERS)                                # lines that step to the next value
-RUNS = ("romscan", "names_reset", "checkupd", "status", "undo")              # lines that do something at once
+RUNS = ("romscan", "names_reset", "checkupd", "status", "rescan", "undo")              # lines that do something at once
 HEADS = {"o_folders": "FOLDERS", "undo": "INSTALL", "arcade_all": "LIST", "arcade_attract_start": "TIMERS", "arcade_attract_sound": "SOUND", "romcheck": "ROMS", "noadult": "HIDE", "modcores": "CORES AND MRAS", "gamefixes": "FIXES",
          "name_cw": "FOLDER NAMES", "noorg": "INSIDE EACH FOLDER"}     # a section starts at this line
 SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "both": "Add the other folder too", "o_arcade": "Frontend for MiSTer",
@@ -524,7 +531,7 @@ SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "b
          "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder", "names_reset": "Go back to the default names",
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
          "sam": "Play only TATE games in SAM", "authors": "Pick core authors",
-         "checkupd": "Check for updates now", "autoupd": "Check updates at start", "status": "See versions and counts", "undo": "Back to the one before",
+         "checkupd": "Check for updates now", "autoupd": "Check updates at start", "status": "See versions and counts", "rescan": "Forget what Install knows", "undo": "Back to the one before",
          "Install": "Install selected options", "Remove": "Remove what Install added", "Back": "Back to Setup",
          "p0": "Use this folder name", "p1": "Use this folder name", "p2": "Use this folder name",
          "p3": "Use this folder name", "custom": "Type a name"}
@@ -891,6 +898,7 @@ def describe(key, st, checks, cnt):
         "organize": organize_help(checks),
         "sam": sam_help(st, games),
         "status": "- versions, games, settings",
+        "rescan": "- Install remembers games\n  that didn't change\n- after this it reads every\n  game file again, once\n- if a change goes unnoticed",
         "undo": "- goes back to:\n  " + undo_name(undoable()) + "\n- asks before it starts",
         "options": "- TATE Arcade's look\n" * checks["arcade"] + "- games, cores and fixes\n" + "- folders, SAM\n" * (not only) + "- updates and status",
         "authors": f"- {authors_added(checks)} of {len(main_authors())} added\n- more cores, more games",
@@ -1951,6 +1959,7 @@ def group_act(scr, st, checks, cnt, it):
     elif it == "checkupd":
         if check_updates(scr): restart(scr, V.versions().get("script"))
     elif it == "status": show_status(scr, st, checks)
+    elif it == "rescan": rescan(scr)
     elif it in A.PICKS: pick_screen(scr, st, checks, cnt, it)
     elif it in GROUPS: options_act(scr, st, checks, cnt, it)
     elif it in TIMERS: values = A.ATTRACT[it][1]; checks[it] = values[(values.index(checks[it]) + 1) % len(values)]

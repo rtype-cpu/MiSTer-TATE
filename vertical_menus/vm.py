@@ -41,7 +41,7 @@ touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before chan
 Set VM_ROOT to test against another folder than /media/fat.
 """
 import copy, csv, errno, functools, hashlib, json, os, re, shutil, sys, time
-import arcade, mracopy, romfiles
+import arcade, mracopy, mraknown, romfiles
 from mracopy import mra_tag, nocom, sub1
 
 ROOT = os.environ.get("VM_ROOT", "/media/fat")
@@ -535,11 +535,14 @@ def card_left_async():
             os.remove(ASYNC)
     except (ImportError, OSError): pass
 
-def write_text(dst, new): write_bytes(dst, new.encode("utf-8"))
+def write_copy(dst, new):
+    """our copy of an MRA (mraknown.Text) in place: untouched, and not even read, when it is known to be the same"""
+    if _defer_root[0] and dst.startswith(_defer_root[0] + os.sep): _defer[dst] = ("files", new); return
+    if _pending.get(dst) == "files" and KNOWN.same_copy(dst, new): _pending.pop(dst); return
+    write_bytes(dst, new.text().encode("utf-8")); KNOWN.made(dst, new)
 
 def write_bytes(dst, data):
     """one of our MRA copies: left alone when the file from the last Install already has these bytes"""
-    if _defer_root[0] and dst.startswith(_defer_root[0] + os.sep): _defer[dst] = ("files", data); return
     if _pending.get(dst) == "files" and not os.path.islink(dst):
         try:
             if os.path.getsize(dst) == len(data) and open(dst, "rb").read() == data: _pending.pop(dst); return
@@ -562,7 +565,7 @@ def flush_deferred():
     """the hidden folder's entries keep_fallbacks left there: written now"""
     _defer_root[0] = None
     for p, (kind, v) in list(_defer.items()):
-        if kind == "files": write_bytes(p, v)
+        if kind == "files": write_copy(p, v)
         else: make_link(v, p)
     _defer.clear()
 
@@ -867,6 +870,10 @@ def read_text(p):
     t = _TEXT.get(p)
     if t is None: t = _TEXT[p] = open(p, encoding="utf-8", errors="replace").read()
     return t
+KNOWN = mraknown.Known(read_text)
+def mra_md5(p):
+    """md5 of an MRA; while an Install runs, from what is known about it"""
+    return KNOWN.ask(p, "md5", lambda: md5(p)) if KNOWN.data else md5(p)
 def md5_bytes(b): return hashlib.md5(b).hexdigest()
 
 def sha256_file(p):
@@ -1292,6 +1299,13 @@ def forget_away():
     for p in [p for p in zips if os.path.dirname(p) in romfiles.AWAY and os.path.dirname(p) not in romdirs()]: del zips[p]; _rc_dirty = True
     AWAY_KEPT.clear(); save_romcache()
 
+def forget_scans():
+    """Scan everything again: what is known about the MRAs and ROM zips goes"""
+    global _rc, _rc_dirty
+    KNOWN.forget(); _TEXT.clear(); _zsets.clear(); _MRAC[:] = [True, {}, False]; _rc = {"v": RC_FORMAT, "zips": {}, "mras": {}}; _rc_dirty = False; look_again()
+    for p in (MRACACHE, ROMCACHE):
+        if os.path.exists(p): os.remove(p)
+
 def no_roms():
     """not one vertical game here has its ROMs (none copied yet, or their drive or share is away): then no game is moved for it,
     or the menus would be empty"""
@@ -1552,18 +1566,25 @@ def gfix_test(rule, text, digest):
 
 def gfix_dead(f, src, g, menu, scaler):
     """without our fixed copy the game belongs in Other / Doesn't start: the fix says so ("without") and the file is a known-broken one"""
-    if f.get("without") in (None, "", "nofix") or not src or not os.path.isfile(src) or md5(src) not in f.get("broken_md5", []): return False
+    if f.get("without") in (None, "", "nofix") or not src or not os.path.isfile(src) or mra_md5(src) not in f.get("broken_md5", []): return False
     return f["without"] == "broken" or not (g.get("modcore") and place(g, menu, scaler) in ("osd", "dip", "nvram"))     # "broken-official": works on our core
 
 def gfix_upside(f, src):
     """without our copy the game can't be turned: the fix says so (without "nofix") and the file names that other core"""
     return f.get("without") == "nofix" and bool(src) and mra_tag(read_text(src), "rbf").lower() == f["from_rbf"].lower()
 
+_gwait = [None, {}]
+def fixes_waiting():
+    """{entry: fix} of the fixes that wait for their check"""
+    all_ = game_fixes(True) if _gwait[0] is not _gfix or _gfix is None else ()
+    if _gwait[0] is not _gfix: _gwait[:] = _gfix, {gfix_entry(x): x for x in reversed(all_) if not x.get("crt_verified") and x.get("type") not in GFIX_DROP}
+    return _gwait[1]
+
 def gfix_waiting(g, r, src, menu, scaler):
     """a fix that isn't checked yet (not at all, or not in this menu) doesn't go in; when the official file doesn't work without it,
     the game waits in Other / Doesn't start. Only for a game that would be in the list: one already in Other keeps its folder"""
     if r and menu in (r.get("menus") or [menu]): return False
-    f = r or next((x for x in game_fixes(True) if not x.get("crt_verified") and x.get("type") not in GFIX_DROP and gfix_entry(x) == g["mra"]), None)
+    f = r or fixes_waiting().get(g["mra"])
     return bool(f) and place(g, menu, scaler) in ("link", "osd", "dip", "nvram", "scaler") and gfix_dead(f, src, g, menu, scaler)
 
 def put_made(out, data):
@@ -1992,7 +2013,7 @@ def same_once(rows_):
         have = set()
         for i in same:
             p = src_path(rows_[i]["mra"])
-            try: h = md5(p) if p else None
+            try: h = mra_md5(p) if p else None
             except OSError: h = None
             if h in have: drop.add(i)
             elif h: have.add(h)
@@ -2022,8 +2043,8 @@ def menu_titles(m, menu):
     """the games the last Install put into this menu, its folder or TATE Arcade's list (those in Other aren't in it)"""
     return {bare_title(p) for p in main_list(m, menu) + list(m.get("listed", {}).get(menu, ()))}
 
-def other_link(m, menu, d, cat, src, base_name):
-    link(m, menu, src, os.path.join(other_dir(d), CAT[cat], base_name))
+def other_link(m, menu, other, cat, src, base_name):
+    link(m, menu, src, os.path.join(other, CAT[cat], base_name))
 
 def copy_cores(m, used):
     """put the modified cores the menus use into _Arcade/cores; never overwrites (a file already there stays the user's)"""
@@ -2149,22 +2170,21 @@ def cfg_files(sn, fresh=False):
 
 INI_RISK = None      # the user's own risky [setname] sections, read once per run
 def saved_setting(g, text, launch_name):
-    """why the original game's saved settings would change this as-is entry, or "" (reasons: dip, cfg, nvram)"""
+    """why the original game's saved settings would change this as-is entry (text: mraknown.Text), or "" (reasons: dip, cfg, nvram)"""
     global INI_RISK
     osd, nvcores, dipflip = flip_info(); why = []
     dp = os.path.join(CFG, "dips", launch_name[:-4] + ".dip")
     if os.path.isfile(dp):
         have = open(dp, "rb").read()
-        sw = re.search(r'<switches\b[^>]*\bdefault="([^"]*)"', nocom(text))
-        base = hexbytes(sw.group(1)) if sw else b""
+        sw = text.dips(); base = hexbytes(sw) if sw else b""
         flip = hexbytes(dipflip.get((g["setname"], g["core"]), ""))
-        if sw and not base and flip: base = bytes(len(flip))     # default="DSW" (Kid no Hore Hore bootlegs): all zeros
+        if sw is not None and not base and flip: base = bytes(len(flip))     # default="DSW" (Kid no Hore Hore bootlegs): all zeros
         if base and flip and len(flip) == len(base):        # the flip DIP is known: only its bits
             mask = bytes(a ^ b for a, b in zip(base, flip))
             if any((h ^ b) & k for h, b, k in zip(have, base, mask)): why.append("dip: a saved DIP setting has the flip switch changed")
         elif base and have[:len(base)] != base: why.append("dip: saved DIP settings differ from the MRA's defaults")
         elif not base and any(have): why.append("dip: saved DIP settings")
-    sn = mra_tag(text, "setname") or g["setname"]
+    sn = text.tag("setname") or g["setname"]
     for cp in cfg_files(sn):
         if not os.path.isfile(cp): continue
         have = int.from_bytes(open(cp, "rb").read()[:16], "little")
@@ -2268,15 +2288,14 @@ def list_made(m, e, menu, d, entries, made, used, later):
 def list_write(m):
     """put the new list in its place, whole or not at all"""
     import io, zipfile
-    new = _list[0]; buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in sorted(new["parts"].items()): z.writestr(zipfile.ZipInfo(name), data, zipfile.ZIP_DEFLATED)
+    new = _list[0]; same = KNOWN.same_list(new["parts"], arcade.LIST); buf = io.BytesIO()
+    if not same:
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, data in sorted(new["parts"].items()): z.writestr(zipfile.ZipInfo(name), data, zipfile.ZIP_DEFLATED, 1)
     m.setdefault("listed", {})[new["menu"]] = new["record"]; m.setdefault("later", {}).update(new["later"])
     if any(p.startswith(NVR + os.sep) for p in new["later"]) and not os.path.isdir(NVR): m["made_nvr"] = True
     save_manifest(m, sync=True)
-    try: same = open(arcade.LIST, "rb").read() == buf.getvalue()
-    except OSError: same = False
-    if not same: put_atomic(arcade.LIST, buf.getvalue())
+    if not same: put_atomic(arcade.LIST, buf.getvalue()); KNOWN.list_made(new["parts"], arcade.LIST)
 
 def adopt_later(m):
     """settings and saves that games of the list made since Install are ours like the ones Install writes for a folder. What is recorded for a
@@ -2348,7 +2367,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         make_cores_link(m, menu, d)
     m.setdefault("dirs", {})[menu] = name
     cfg_files("", fresh=True)
-    alts = "_Alternatives"; later = {}
+    alts = "_Alternatives"; later = {}; other = other_dir(d)
     cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
     author_links(m, menu)        # cores in an author's own top folder (Rodimus), before the check below
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
@@ -2440,7 +2459,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             if not fixed and gfix_dead(r, src, g, menu, scaler): g = dict(g, fix="broken")     # no fixed copy, and the official file doesn't work: Other / Doesn't start
         if not src:         # waited for: the game's own file, or the official one that a fixed copy is made for
             cnt["missing"] += 1; missing.append(r["file"][len("_Arcade/"):] if r and g["mra"].startswith("@own/") and r.get("file", "").startswith("_Arcade/") else g["mra"]); continue
-        try: read_text(src)
+        try: KNOWN.of(src)
         except OSError as e:            # one damaged or unreadable MRA: left out and named, the Install goes on
             unread.append(f"{g['mra']} ({e.strerror or e})"); continue
         base_name = os.path.basename(g["mra"]); fix = place(g, menu, scaler)
@@ -2449,14 +2468,14 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         if fix == "one-way": continue
         rbf = entry_rbf(g, src, fix) if fix not in ("hangs", "broken") else ""
         if not have_core(rbf, corefs) and not (g.get("modcore") and g["modcore"].lower().startswith((rbf.lower() + "_", rbf.lower() + "."))):
-            other_link(e, menu, d, "nocore", src, base_name); cnt["nocore"] += 1; nocore.append([g["mra"], rbf]); continue
+            other_link(e, menu, other, "nocore", src, base_name); cnt["nocore"] += 1; nocore.append([g["mra"], rbf]); continue
         if rbf and not g.get("modcore"): corewant.add(rbf)
         nz = g.get("need_zip") or ""                   # a zip most cards lack: checked whatever the "Only games with ROMs" tick says
         why = rom_problem(src, romfiles.AWAY if nz else ()) if roms or nz else None
         away += src in AWAY_KEPT and bool(roms or nz)
         if why and nz: needzip.append(f"{g['name']}: {nz}")
         if why:                                        # Other / Missing ROMs
-            other_link(e, menu, d, "noroms", src, base_name); cnt["noroms"] += 1
+            other_link(e, menu, other, "noroms", src, base_name); cnt["noroms"] += 1
             noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
         if no50 and g["setname"] in HZ50 and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15"):
             cnt["hz50"] = cnt.get("hz50", 0) + 1; continue      # Hide 50 Hz games: a 60 Hz-only screen may not hold them
@@ -2466,36 +2485,34 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         if fix in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15"):        # shows upside down: Other folder, not the list
             cnt[fix] = cnt.get(fix, 0) + 1; cat = "not15" if g.get("ccw") == "not15" else "scaler" if fix == "scaler-off" else fix
             if g.get("rbf") and g["rbf"] == g["core"] and not fixed:      # the MRA names the wrong core, which hangs: a copy with the right one
-                new = mracopy.edit_mra(read_text(src), rbf=g["rbf"])
-                if new is not None:
-                    od = os.path.join(other_dir(d), CAT[cat]); dst = uniq(e, os.path.join(od, base_name))
-                    write_text(dst, new)
+                new = mraknown.Text(KNOWN, src, rbf=g["rbf"])
+                if new.fits():
+                    od = os.path.join(other, CAT[cat]); dst = uniq(e, os.path.join(od, base_name))
+                    write_copy(dst, new)
                     e["files"][dst] = menu; e["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); continue
-            other_link(e, menu, d, cat, src, base_name); continue
+            other_link(e, menu, other, cat, src, base_name); continue
         home = d if g["kind"] in ("main", "main-" + menu) else store if noalt else os.path.join(d, alts)
         st = start_save(g, menu) if fix == "link" and not fixed else None
         copy = {}       # the changes in the entry's MRA (mracopy.make's arguments); bits: core options that turn the picture; save: its first save
         bits = ""; save = None
         def edited(**edits):
             """the entry's MRA with these changes as well, None when it has no place for one: then they don't count"""
-            new = mracopy.edit_mra(text, **{k: v for k, v in {**copy, **edits}.items() if k not in ("pad", "buttons")})
-            if new is not None: copy.update({k: v for k, v in edits.items() if v})
-            return new
+            new = text.plus(**{**copy, **edits})
+            if not new.fits(): return None
+            copy.update({k: v for k, v in edits.items() if v}); return new
         def entry(dst, how):
             old = bare_title(dst) in before or noalt and dst.startswith(store + os.sep); PROG.log("same" if old else "add", os.path.basename(g["mra"])[:-4], always=bool(before) and not old)
             entries.append((dst, g, how)); made.append({"src": src, "copy": copy, "bits": bits, "save": save, "ourcore": g["modcore"] if ourcore else ""})
         def file_entry(dst, new, count, how):
             """an entry that is a copy of the game's MRA"""
-            write_text(dst, new)
+            write_copy(dst, new)
             e["files"][dst] = menu; e["src"][dst] = [g["mra"]] + stamp(src_path(g["mra"]) or src); cnt[count] += 1
             entry(dst, how)
-        text = read_text(src)
-        if fix != "link" or coinstart:
-            new = mracopy.fix_buttons(text, g["setname"])
-            if new != text: text = new; copy["pad"] = g["setname"]
+        text = mraknown.Text(KNOWN, src)
+        if (fix != "link" or coinstart) and g["setname"] in mracopy.BUTTONS and text.alters(pad=g["setname"]): copy["pad"] = g["setname"]; text = text.plus(**copy)
         if coinstart:
-            rule = [MAIN_BUTTON.get(g["setname"]), PARENT.get(g["setname"], g["setname"]) in LAYOUT]; new = mracopy.game_buttons(text, *rule)
-            if new != text: text = new; copy["buttons"] = rule; cnt["coinstart"] = cnt.get("coinstart", 0) + 1
+            rule = [MAIN_BUTTON.get(g["setname"]), PARENT.get(g["setname"], g["setname"]) in LAYOUT]
+            if text.alters(buttons=rule): copy["buttons"] = rule; text = text.plus(**copy); cnt["coinstart"] = cnt.get("coinstart", 0) + 1
         if st:      # as-is, but with blank NVRAM it waits at a first-start notice: its own copy, with a save of the game's own defaults
             dst = uniq(e, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra"))
             new = edited(setname=gen_setname(g, menu)); save = st
@@ -2505,13 +2522,13 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             local = g["mra"].startswith("@own/") or fixed or src.startswith(HERE + os.sep)       # from the script folder: copied in
             # a copy that names another core: the MRA names the wrong one, which hangs (meathax's _Meatcores Arbalester / Meta Fox say
             # jtarblst), or a core that fixes the game itself
-            rbf = g["rbf"] if not local and g.get("rbf") and (g["rbf"] == g["core"] or loadfix(g)) and mracopy.edit_mra(text, rbf=g["rbf"]) is not None else None
+            rbf = g["rbf"] if not local and g.get("rbf") and (g["rbf"] == g["core"] or loadfix(g)) and text.plus(rbf=g["rbf"]).fits() else None
             why = own_choice(m, menu, g, saved_setting(g, text, base_name))       # the original's saves reach this entry too (same name and setname)
-            if not (local or rbf or why or text != read_text(src)):
+            if not (local or rbf or why or copy):
                 dst = link(e, menu, src, os.path.join(home, base_name)); cnt["link"] += 1; entry(dst, "as-is"); continue
-            new = edited(setname=kept_setname(g, mra_tag(text, "setname") or g["setname"], menu) if "cfg:" in why else None, rbf=rbf)
+            new = edited(setname=kept_setname(g, text.tag("setname") or g["setname"], menu) if "cfg:" in why else None, rbf=rbf)
             if new is None: new, why = edited(rbf=rbf), ""
-            if "cfg:" in why: drop_cfg(m, mra_tag(new, "setname"))
+            if "cfg:" in why: drop_cfg(m, new.tag("setname"))
             dst = uniq(e, os.path.join(home, f"{base_name[:-4]} [{menu.upper()}].mra" if why else base_name))
             if why: cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
             file_entry(dst, new, "link", "as-is"); continue
@@ -2520,26 +2537,26 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             new = text         # so the copy gets its own, with the game's test-menu flip set
             if g.get("rbf"):   # on a modified core that honours the setting (Psikyo SH2)
                 new = edited(rbf=g["rbf"])
-                if new is None: other_link(e, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
+                if new is None: other_link(e, menu, other, "nofix", src, base_name); cnt["nofix"] += 1; continue
             save = nv_src(g); put_save(g, dst, save)
         elif fix == "dip":
             sw = os.path.join(SWD, g["setname"] + ".xml")
             new = edited(dip_default=g["dip_default"], rbf=g.get("rbf") or None, switches=open(sw, encoding="utf-8").read().strip() if os.path.isfile(sw) else None)
-            if new is None: other_link(e, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
+            if new is None: other_link(e, menu, other, "nofix", src, base_name); cnt["nofix"] += 1; continue
             if g["osd_bits"]:   # a core option the DIP needs too (Batrider: Rotate Screen = No + Screen Flip DIP)
                 ns = gen_setname(g, menu)
                 new = edited(setname=ns); bits = g["osd_bits"]
         else:   # osd or scaler: own setname, so the .CFG (and ini section) apply to our copy only
             ns = gen_setname(g, menu)
             new = edited(setname=ns, dip_default=g["dip_default"] if fix == "osd" else None, rbf=g.get("rbf") or None)   # dip_default: a core option kept in the DIPs (Bomb Jack *Flip fix); rbf: a test core that can turn it (Exerion CCW)
-            if new is None: other_link(e, menu, d, "nofix", src, base_name); cnt["nofix"] += 1; continue
+            if new is None: other_link(e, menu, other, "nofix", src, base_name); cnt["nofix"] += 1; continue
             bits = g["osd_bits"] if fix == "osd" else g["scaler_bits"]
         if fix in ("nvram", "dip") and not bits:     # the official setname: saved core settings or an ini section of the
             why = own_choice(m, menu, g, "; ".join(w for w in saved_setting(g, new, base_name).split("; ") if w.startswith("cfg:")), link=False)   # original reach it too
             if why:
-                own = edited(setname=kept_setname(g, mra_tag(new, "setname") or g["setname"], menu))
+                own = edited(setname=kept_setname(g, new.tag("setname") or g["setname"], menu))
                 if own is not None:
-                    new = own; drop_cfg(m, mra_tag(new, "setname"))
+                    new = own; drop_cfg(m, new.tag("setname"))
                     cnt["isolated"] = cnt.get("isolated", 0) + 1; isolated.append(f"{g['mra']}: {why}")
         if bits:
             cfgp = os.path.join(CFG, ns + g["cfg_suffix"] + ".CFG"); SAVES_USED.add(cfgp)
@@ -2589,7 +2606,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     vis = [(g, how) for dst, g, how in entries if not ((noalt or listed and not show_alts) and dst.startswith(astore + os.sep))]      # alternates that aren't shown don't count
     cnt["upright"] = sum(1 for g, how in vis if how == "as-is" and not own(g)); cnt["custom"] = sum(1 for g, _ in vis if own(g))
     cnt["bysettings"] = len(vis) - cnt["upright"] - cnt["custom"]       # the Done window shows these three
-    m.setdefault("mapsets", {})[menu] = sorted({(x["copy"].get("setname") or mra_tag(read_text(x["src"]), "setname") or "").lower() for (dst, _, _), x in zip(entries, made)
+    m.setdefault("mapsets", {})[menu] = sorted({(x["copy"].get("setname") or mraknown.Text(KNOWN, x["src"]).tag("setname") or "").lower() for (dst, _, _), x in zip(entries, made)
                                                 if not (listed and not show_alts and dst.startswith(astore + os.sep))} - {""})
     PROG.item(f"cfg:{menu}")
     if listed: _defer.clear(); _defer_root[0] = None
@@ -2740,7 +2757,7 @@ def move_entry(m, src, dst):
         if src not in m[key]: continue
         if src in _defer:           # not written yet: straight to its new place
             kind, v = _defer.pop(src)
-            if kind == "files": write_bytes(dst, v)
+            if kind == "files": write_copy(dst, v)
             else: make_link(os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(src), v)), os.path.dirname(dst)), dst)
         else:
             if key == "links":
@@ -4230,7 +4247,7 @@ def apply(jobs=True):
             try: os.remove(p)
             except OSError: pass
     other_tool_report(t); core_clash_report(t)
-    ng = len(org_groups()); per = 0
+    ng = len(org_groups()); per = 0; KNOWN.load()
     for menu in DIRS:
         if t.get(menu):
             per = len(list(rows(modsel(t), mras=mras_on(t)))); PROG.est[menu] = per * (PROG.GAME + ng * (menu != only)); PROG.add(PROG.est[menu])
@@ -4288,7 +4305,7 @@ def apply(jobs=True):
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
     m["made_by"] = {k: v for k, v in versions().items() if k in ("script", "data")}
     save_manifest(m)
-    save_mra_cache()
+    save_mra_cache(); KNOWN.save(put_atomic)
     PROG.stage("tail", .5); PROG.item("seen"); PROG.step("Saving the game list")
     try: save_seen(vertical_now(time.monotonic() + SCAN_LIMIT, every=True, full=True))
     except TimeoutError: pass
@@ -4428,7 +4445,7 @@ def state(changes=True):
 REPO = "rtype-cpu/MiSTer-TATE"
 UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
 VERSIONS = os.path.join(HERE, "versions.json")
-KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "counts.json", "last_refresh.txt",
+KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "mra_known.json", "counts.json", "last_refresh.txt",
         "versions.json", "other_tool_games.txt", "sam_dates.json"}
 LAUNCHER, OLD_LAUNCHERS = "rt-tate-setup.sh", ("vertical_menus.sh", "mister-tate.sh")     # the Scripts-menu file and its earlier names
 UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)

@@ -6,9 +6,9 @@ This page lists the two kinds of cores that come from this project:
   up. [Go to the list](#list-of-modified-cores).
 - [RT-Cores](#rt-cores): brand new cores, with a link for every game.
 
-**The rotation fixes are hopefully temporary**, until the original authors update their cores. The fixes are being offered to
-the authors as pull requests, a few at a time: more follow as the earlier ones are dealt with, so that nobody is overwhelmed
-with a long list of requests. When an author's core has the fix, this script switches to it.
+**The rotation fixes are hopefully temporary**, until the original authors update their cores. 14 pull requests are open with
+the authors now (December 30, 2026), and 3 have been accepted. New ones will follow as these get addressed, so that nobody is
+overwhelmed with a long list of requests. When an author's core has the fix, this script switches to it.
 
 ## Modified cores
 

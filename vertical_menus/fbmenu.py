@@ -113,12 +113,13 @@ class FBScreen:
         """keep: the page stays on the screen. The MiSTer then prints its own "Press any key to continue" on the
         Linux console, which can't turn: the cursor goes to the console's last line but one, so that line stays small
         at the edge (on the last line its newline would scroll the whole screen up)"""
+        if self.fd < 0: return
         back = not keep and self.under is not None and self.lent()
         try:
             if back and not self.restore: self.put_back()
             elif not keep: self.clear(BG); self.flush()
         finally:
-            os.close(self.fd); raw_off()
+            os.close(self.fd); self.fd = -1; raw_off()
             if self.console: console_cursor(True)
             if self.restore:      # back to the full-size page, and wait until the MiSTer has applied it
                 try:

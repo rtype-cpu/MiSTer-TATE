@@ -439,13 +439,13 @@ class Menu:
 
     def offer_stock_menu(self):
         """F12 or Esc on a plugged-in keyboard. Only Y opens MiSTer's menu; anything else goes back."""
-        scripts, reboot = os.path.exists(OPENER), starts_at_power_on()
-        back = ("TO COME BACK: SCRIPTS,", "TATE_ARCADE, OR REBOOT." if reboot else "TATE_ARCADE.") if scripts else ("TO COME BACK: REBOOT.",)
-        self.look.question("OPEN THE MISTER MENU?", (
-            "IT HAS NO TATE GAMES.", *back,
-            "TO ADD THEM: SCRIPTS,", "RT-TATE-SETUP, MODE.", "", "Y:YES    N:NO") if self.copies else (
-            *back, "",
-            "TO REMOVE IT: SCRIPTS,", "RT-TATE-SETUP, REMOVE.", "", "Y:YES    N:NO"))
+        if not os.path.exists(OPENER):
+            back = "TO COME BACK, RESTART", "THE MISTER."
+        elif starts_at_power_on():
+            back = "TO COME BACK, RESTART", "OR OPEN TATE_ARCADE", "IN SCRIPTS."
+        else:
+            back = "TO COME BACK, OPEN", "TATE_ARCADE IN SCRIPTS."
+        self.look.question("LEAVE TATE ARCADE?", ("THIS OPENS MISTER'S", "NORMAL MAIN MENU.", "", *back, "", "Y:YES    N:NO"))
         self.screen.show()
         deadline = time.monotonic() + QUESTION_TIMEOUT
         actions = []

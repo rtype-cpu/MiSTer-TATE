@@ -18,7 +18,7 @@ Menu
     Games                 Only games with ROMs (games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing
                           ROMs), Scan now, Show missing games, Hide adult games, 50 Hz games, alternate versions
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
-                          Fix game buttons, One button layout
+                          Fix game buttons, Consistent controls
                           (all below)
     Extra core authors    More vertical games, and arcade cores outside the official list (below)
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
@@ -189,12 +189,12 @@ Fix game buttons (selected unless turned off)
   These are the buttons set up in the MiSTer's own main menu (Define joystick buttons), so they follow that setup on any pad
   or panel. An input that was in the way moves to a free button. Pause and the others can still be set by hand: Define
   joystick buttons in the game's own menu. A button map saved for a game is never read or changed, and still comes first,
-  unless One button layout is on.
+  unless Consistent controls is on.
   A game shown by a link to the official MRA gets a copy with the same name instead when its list changes; the official MRA
   stays as it is. Combat Hawk, Gun.Smoke, Turbo, Turbo Tag, Tutankham and Tank Cocktail keep their own layout
   (groups.json, "layout"); only Coin, Start, Pause and the like are changed there. Games whose inputs aren't known stay as they are.
 
-One button layout (off unless turned on)
+Consistent controls (off unless turned on)
   All games in the menus use the main button map (Define joystick buttons in MiSTer's normal main menu). Install moves the button
   maps saved for single games from config/inputs to config/inputs/rt-tate_set_aside, unopened. Turned off, or with Remove, the
   maps go back where they were. A map saved for the same game since then stays, and the older one is kept in

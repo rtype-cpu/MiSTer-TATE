@@ -210,7 +210,7 @@ These options are for the folders and for TATE Arcade.
 | *Only games with ROMs* | Leaves out the games with missing ROMs. Add the ROMs and press Install, and they come back | On for a new Install |
 | *Hide adult games* | Leaves adult games out of every list | On for a new Install |
 | *Fix game buttons* | Coin on Select, the main button on A, and none for Pause, Service, Test, cheats and save states. A button map saved for a game comes first | On |
-| *One button layout* | All games in these menus use the button map made in MiSTer's normal main menu. Maps saved for single games are set aside, and come back when it is turned off | Off |
+| *Consistent controls* | All games in these menus use the button map made in MiSTer's normal main menu. Maps saved for single games are set aside, and come back when it is turned off | Off |
 
 The first two are under *Options*, *Games*, the other two under *Options*, *Cores and fixes*. If a ROM drive or network share
 is disconnected during Install, the games it found there before stay in. When it finds no ROMs at all, every game stays in

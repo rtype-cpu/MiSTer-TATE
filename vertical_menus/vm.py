@@ -1515,7 +1515,7 @@ def newdir_on(t=None):
     return bool(t.get("newdir", True))
 
 def onemap_on(t=None):
-    """the "One button layout" tick (off unless picked)"""
+    """the "Consistent controls" tick (off unless picked)"""
     t = settings()["ticks"] if t is None else t
     return bool(t.get("onemap", False))
 
@@ -3673,11 +3673,11 @@ def uninstall(parts):
     m = load_manifest()
     if "arcade" in parts and m.get("listed"): parts = (set(parts) | {"menus"}) - {"arcade"}      # its list is all there is
     if "menus" in parts: moved_menus(m)
-    items = [(f"rm:{menu}", "Remove " + (m.get("dirs", {}).get(menu) or DIRS[menu]) if installed(m, menu) else f"Remove kept {menu.upper()} settings")
+    items = [(f"rm:{menu}", "Removing " + (m.get("dirs", {}).get(menu) or DIRS[menu]) if installed(m, menu) else f"Removing kept {menu.upper()} settings")
              for menu in DIRS if "menus" in parts and (installed(m, menu) or DEL_CFG and menu in m["cfgs"].values())]
-    if "arcade" in parts: items.append(("arcade", "Remove TATE Arcade"))
-    if "authors" in parts and any(v == "ours" for v in authors_state().values()): items.append(("auth", "Remove core author .inis"))
-    if "script" in parts: items.append(("script", "Remove the script"))
+    if "arcade" in parts: items.append(("arcade", "Removing TATE Arcade"))
+    if "authors" in parts and any(v == "ours" for v in authors_state().values()): items.append(("auth", "Removing core authors"))
+    if "script" in parts: items.append(("script", "Removing the script"))
     PROG.plan(items)
     if "menus" in parts: revert(); m = load_manifest()
     if "arcade" in parts:
@@ -3709,7 +3709,7 @@ def remove(menu):
     if m.get("arcade", {}).get("menu") == menu: arcade_off(m)
     save_manifest(m)
 
-# ---------------------------------------------------------------- One button layout: the saved button maps of single games
+# ---------------------------------------------------------------- Consistent controls: the saved button maps of single games
 # MiSTer keeps the button map of a controller in config/inputs/input_<controller>_v4.map (older ones: _v3, or in config itself), and
 # one made while a game runs in <setname>_input_<controller>_v4.map, which then counts instead for that game. With the tick, the ones
 # of the games in the menus are moved into a folder that MiSTer doesn't look in, so these games go by the controller's own map. They
@@ -4429,35 +4429,35 @@ def install_jobs(t, m, need, only, authors):
     take out. m: the manifest from before; authors: the ones to add, None when nothing changes"""
     menus = [x for x in DIRS if t.get(x)]; name = lambda x: m.get("dirs", {}).get(x) or DIRS[x]
     ours = bool(m["rbfs"] or any(m["modused"].values())); arc = arcade_on(t) and bool(menus) and not arcade_cant(arcade_hdmi(t))
-    items = [("cores", "Download modified cores")] * bool(need) + [("arcadeget", "TATE Arcade's files")] * arc
+    items = [("cores", "Downloading cores")] * bool(need) + [("arcadeget", "TATE Arcade's files")] * arc
     if more_on(t): items.append(("more", "More vertical games"))
-    elif m.get("more") and not more_wanted(t): items.append(("rm:more", "Take out more games"))
-    elif {g["mra"] for g in more_wanted(t)} - more_here(): items.append(("more", "Games by other authors"))
-    if m["hidden"] or os.path.isdir(HID): items.append(("other", "Show hidden games again"))
+    elif m.get("more") and not more_wanted(t): items.append(("rm:more", "Removing extra games"))
+    elif {g["mra"] for g in more_wanted(t)} - more_here(): items.append(("more", "Games"))
+    if m["hidden"] or os.path.isdir(HID): items.append(("other", "Restoring hidden games"))
     for x in DIRS:
         if x not in menus:
-            if installed(m, x) and not only: items.append((f"rm:{x}", "Remove " + name(x)))
+            if installed(m, x) and not only: items.append((f"rm:{x}", "Removing " + name(x)))
             continue
-        items += [(f"arcade:{x}", "Build the game list") if only else (f"build:{x}", "Build " + dir_name(x)), (f"cfg:{x}", "Save per-game settings")]
-        if not modcores_on(t): items += [(f"rm:cores:{x}", "Take out modified cores")] * ours
-        elif not only: items.append((f"cores:{x}", "Copy modified cores"))
-        if scaler_on(t): items.append((f"ini:{x}", "MiSTer.ini lines"))
-        elif m["ini"].get(x): items.append((f"rm:ini:{x}", "Take out MiSTer.ini lines"))
+        items += [(f"arcade:{x}", "Building games list") if only else (f"build:{x}", "Building " + dir_name(x)), (f"cfg:{x}", "Per-game settings")]
+        if not modcores_on(t): items += [(f"rm:cores:{x}", "Removing modified cores")] * ours
+        elif not only: items.append((f"cores:{x}", "Modified cores"))
+        if scaler_on(t): items.append((f"ini:{x}", "MiSTer.ini settings"))
+        elif m["ini"].get(x): items.append((f"rm:ini:{x}", "Removing .ini settings"))
         if only: continue
         if org_groups(): items.append((f"org:{x}", "Organized folders"))
-        elif any(mm == x and in_organized(p) for k in ("links", "files") for p, mm in m[k].items()): items.append((f"rm:org:{x}", "Take out organized folders"))
-        if PROG.clean.get(x): items.append((f"clean:{x}", "Clean up old entries"))
-    if onemap_on(t) and menus: items.append(("maps", "One button layout"))
-    elif any(now != home for now, home, _, _ in map_files()): items.append(("maps", "Put button maps back"))
+        elif any(mm == x and in_organized(p) for k in ("links", "files") for p, mm in m[k].items()): items.append((f"rm:org:{x}", "Removing organized folders"))
+        if PROG.clean.get(x): items.append((f"clean:{x}", "Cleaning up"))
+    if onemap_on(t) and menus: items.append(("maps", "Consistent controls"))
+    elif any(now != home for now, home, _, _ in map_files()): items.append(("maps", "Restoring button maps"))
     if t.get("sam"): items.append(("sam", "SAM game list"))
-    elif m.get("sam"): items.append(("rm:sam", "Take TATE games out of SAM"))
+    elif m.get("sam"): items.append(("rm:sam", "Removing games from SAM"))
     if arc: items.append(("arcade", "TATE Arcade"))
-    elif m.get("arcade"): items.append(("rm:arcade", "Turn TATE Arcade off"))
+    elif m.get("arcade"): items.append(("rm:arcade", "Turning off TATE Arcade"))
     if only:
-        items += [(f"rm:{x}", "Remove " + name(x)) for x in DIRS if x != only and installed(m, x)]
-        if folder_there(m, only): items.append((f"clean:{only}", "Take out " + name(only)))
-    if authors is not None: items.append(("auth", "Core author .inis") if authors else ("rm:auth", "Take out author .inis"))
-    return items + [("seen", "Save the game list")]
+        items += [(f"rm:{x}", "Removing " + name(x)) for x in DIRS if x != only and installed(m, x)]
+        if folder_there(m, only): items.append((f"clean:{only}", "Removing " + name(only)))
+    if authors is not None: items.append(("auth", "Core authors") if authors else ("rm:auth", "Removing core authors"))
+    return items + [("seen", "Finishing up")]
 
 def in_organized(p): return f"/{ORG_DIR}/" in p.replace(os.sep, "/")
 
@@ -4536,7 +4536,7 @@ def apply(jobs=True):
     m["made_by"] = {k: v for k, v in versions().items() if k in ("script", "data")}
     save_manifest(m)
     save_mra_cache(); KNOWN.save(put_atomic)
-    PROG.stage("tail", .5); PROG.item("seen"); PROG.step("Saving the game list")
+    PROG.stage("tail", .5); PROG.item("seen"); PROG.step("Finishing up")
     try: save_seen(vertical_now(time.monotonic() + SCAN_LIMIT, every=True, full=True))
     except TimeoutError: pass
     PROG.stage("tail", .7); m = load_manifest(); r = boot_hook(m); save_manifest(m)     # no boot check any more: an older install's line goes

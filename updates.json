@@ -2,12 +2,12 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.10.0",
-  "content": "2cf8ee18a07f1c63af732905da7a406b63e26ba7e5d1fad9b41fb529a215b883",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-000000/MiSTer-TATE-script-1.10.0.zip",
-  "size": 232953,
-  "sha256": "f133269e7e22b3c286a9236bd36f39ed1451e6f333ed3b2dda3ac2c9ad25fd7f",
-  "notes": "Press Install once after this update. New option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. Install downloads their cores and MRA files and checks each file. It is off by default. Monaco GP now runs on pippazzu's core, and Desert War and The Game Paradise on a repaired one; Install downloads both. Show missing games lists the games by name; press A on one for the ROM files it needs, the MAME set they are in and the folder they go in. When TATE Arcade's list stays black after a game, the MiSTer restarts by itself, once. Start adds a coin works in Quantum, Coco Loco, Galaxy Game and Merlin's Money Maze too. It no longer picks the level, plane or mode by itself in Quantum, Tempest, Macross Plus, Strata Bowling, Bowl-O-Rama, Gundhara, Sexy Boom and the Rock'n Tread games. The operator's test, tilt and reset inputs of Quantum, The Predators and Telephone Mahjong are on no player button any more. New games and new core authors can now come with the game data, without a new version of this script."
+  "version": "1.10.1",
+  "content": "618ce6e77f428079fab70f00775072d0827a5dc1d9ec9a69ff16b04d83a94d69",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-001000/MiSTer-TATE-script-1.10.1.zip",
+  "size": 234280,
+  "sha256": "918347c9360db22f093e8b92a7088df20b20a7bd2898d8aa87682abab21aa5ac",
+  "notes": "Press Install once after this update. The question after Esc in TATE Arcade's list now says what Y opens, and how to come back. Restart now no longer prints error text while the MiSTer restarts. From the next update on, the script and the game data come on one page with one progress bar. The page after an update counts only the games that this update changed. The steps on the Install page have clearer names. The page after an Install is shorter, with the rest behind Details. The option One button layout, under Options, Cores and fixes, is now called Consistent controls. Version 1.10.0, just before this one, brought the option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. It is off by default."
  },
  "data": {
   "version": "2027.01.02.2",
@@ -106,10 +106,10 @@
   ]
  },
  "arcade": {
-  "version": "2027.01.02.1",
-  "content": "1f3ef31e97c9f7015d58140b21fde32e6627084eee926420b5432722b54fe3ca",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-000000/MiSTer-TATE-arcade-2027.01.02.1.zip",
-  "size": 1091633,
-  "sha256": "bcf7e90e2c27c9fa1727ba9a74217f14883b86dc0799d4d73133e21ba92eb961"
+  "version": "2027.01.02.2",
+  "content": "4659aede397975a18079d0a0f2661c29e4de88def29399cd2a74177232ab5736",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-001000/MiSTer-TATE-arcade-2027.01.02.2.zip",
+  "size": 1091584,
+  "sha256": "7ccf1ad966710deadbff5b755753b63c48221aceb6ef5831c75a06587d1139d1"
  }
 }

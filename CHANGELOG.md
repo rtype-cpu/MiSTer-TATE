@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.10.1 (2027-01-02)
+
+Press Install once after this update. The question after Esc in TATE Arcade's list now says what Y opens, and how to come back. Restart now no longer prints error text while the MiSTer restarts. From the next update on, the script and the game data come on one page with one progress bar. The page after an update counts only the games that this update changed. The steps on the Install page have clearer names. The page after an Install is shorter, with the rest behind Details. The option One button layout, under Options, Cores and fixes, is now called Consistent controls. Version 1.10.0, just before this one, brought the option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. It is off by default.
+
 ## Script 1.10.0 (2027-01-02)
 
 Press Install once after this update. New option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. Install downloads their cores and MRA files and checks each file. It is off by default. Monaco GP now runs on pippazzu's core, and Desert War and The Game Paradise on a repaired one; Install downloads both. Show missing games lists the games by name; press A on one for the ROM files it needs, the MAME set they are in and the folder they go in. When TATE Arcade's list stays black after a game, the MiSTer restarts by itself, once. Start adds a coin works in Quantum, Coco Loco, Galaxy Game and Merlin's Money Maze too. It no longer picks the level, plane or mode by itself in Quantum, Tempest, Macross Plus, Strata Bowling, Bowl-O-Rama, Gundhara, Sexy Boom and the Rock'n Tread games. The operator's test, tilt and reset inputs of Quantum, The Predators and Telephone Mahjong are on no player button any more. New games and new core authors can now come with the game data, without a new version of this script.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.10.2 (2027-01-02)
+
+Press Install once after this update. The setup menu no longer waits while games are counted: every page opens at once, and a number that isn't ready yet shows as "..." for a moment. The setup starts sooner, and Install is about a quarter faster. From the next update on, new game pictures need no Install: they download in the background and show up in the list by themselves. The setup also checks for updates only once at the start.
+
 ## Game data 2027.01.02.3 (2027-01-02)
 
 Preview pictures in TATE Arcade for 23 games that had none: Alone Shettle Crew, Asterion, CTA Invader, Koi Koi Part 2, Laser Base (both sets), Pacom Invader (both sets), Pro Monaco GP, Quiz Punch 2, Runaway, Saturn: Space Fighter 3D, Space Fighter Mark II (both sets), Speed Race, Star Fighter (bootleg of Astro Fighter), Super Star Battle, Sega's Wanted, Warp-1 (three versions), Wheels and World Invader. Press Install once to get them; they download in the background. No games were added or removed.

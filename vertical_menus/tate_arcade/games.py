@@ -15,9 +15,12 @@ class Game:
         self.path = path
         name = os.path.splitext(os.path.basename(path))[0]
         self.title = TAG.sub("", name).strip() or name
-        self.year, self.maker, self.players, self.type, self.picture = details.get(self.title, NO_DETAILS)
-        if self.picture is None:
-            self.picture = OWN + self.title
+        self.year, self.maker, self.players, self.type, _ = details.get(self.title, NO_DETAILS)
+        self.name_picture(details)
+
+    def name_picture(self, details):
+        name = details.get(self.title, NO_DETAILS)[-1]
+        self.picture = OWN + self.title if name is None else name
 
     @property
     def letter(self):

@@ -163,6 +163,12 @@ class Browser:
             self._open_tab(next(tab for tab, (_, games) in enumerate(self.tabs) if game in games))
         self.selected = self.games.index(game)
 
+    def name_pictures(self, details):
+        """The setup can give games other pictures while the list runs."""
+        for _, games in self.tabs:
+            for game in games:
+                game.name_picture(details)
+
     def _open_tab(self, tab):
         self.tab = tab
         self.games = self.tabs[tab][1]
@@ -393,6 +399,7 @@ class Menu:
                 if moved and not actions:
                     self.browser.settled()
                 elif not actions and self.look.pictures.renew():
+                    self.browser.name_pictures(self.look.pictures.details())
                     self.browser.draw()
                 moved = bool(actions)
                 if actions or self.controls.start_held():

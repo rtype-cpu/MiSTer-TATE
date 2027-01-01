@@ -75,6 +75,7 @@ def list_stop():
             except OSError: pass
         if wait(lambda: not A.listing(), seconds): return
 def list_start():
+    os.sched_setaffinity(0, range(os.cpu_count()))      # MiSTer gives a script one core, and the list would keep to it until a restart
     subprocess.Popen(["sh", os.path.join(A.DIR, "start.sh")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 def sam_runs(): return any(os.path.basename(w) in SAM_RUNS for _, words in commands() for w in words[:2])

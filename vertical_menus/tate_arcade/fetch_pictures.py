@@ -210,7 +210,7 @@ def pack(wanted, old, made):
         with open(path + ".new", "rb") as f:
             os.fsync(f.fileno())
         os.replace(path + ".new", path)
-    except OSError:         # storage full: nothing half-written stays
+    except (OSError, Stopped):         # storage full, or told to stop: nothing half-written stays
         if os.path.exists(path + ".new"):
             os.remove(path + ".new")
         raise
@@ -256,10 +256,14 @@ def main():
         fetch(sorted(missing), made, settings.get("menu", "tate_pictures", fallback=""))
     except Stopped:
         pass
-    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if made:        # without new pictures it can stop: the ones nobody wants any more go the next time
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
     stop_downloads()
     if made or have - wanted:
-        pack(wanted, old, made)
+        try:
+            pack(wanted, old, made)
+        except Stopped:
+            pass
     shutil.rmtree(WORK, ignore_errors=True)
 
 

@@ -95,9 +95,10 @@ for root, _, files in os.walk(bk):
     for f in files:
         s = os.path.join(root, f); d = os.path.join(scripts, os.path.relpath(s, bk))
         os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy2(s, d + ".tmp"); os.replace(d + ".tmp", d)
-for n in u.get("added", []):            # files the update added (no earlier copy)
-    try: os.remove(os.path.join(scripts, *n.split("/")))
-    except OSError: pass
+for n in u.get("added", []):            # files the update added (no earlier copy), and what Python compiled from them
+    for x in (n, n + "c") if n.endswith(".py") else (n,):
+        try: os.remove(os.path.join(scripts, *x.split("/")))
+        except OSError: pass
 d = u.get("data") or {}; db = d.get("backup") or ""      # game data downloaded with that script: the earlier data back too
 if db and not os.path.isdir(db): db = os.path.join(here, "backup", os.path.basename(db))
 if db and os.path.isdir(db):

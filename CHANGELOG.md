@@ -1,5 +1,9 @@
 # Changelog
 
+## Game data 2027.01.02.3 (2027-01-02)
+
+Preview pictures in TATE Arcade for 23 games that had none: Alone Shettle Crew, Asterion, CTA Invader, Koi Koi Part 2, Laser Base (both sets), Pacom Invader (both sets), Pro Monaco GP, Quiz Punch 2, Runaway, Saturn: Space Fighter 3D, Space Fighter Mark II (both sets), Speed Race, Star Fighter (bootleg of Astro Fighter), Super Star Battle, Sega's Wanted, Warp-1 (three versions), Wheels and World Invader. Press Install once to get them; they download in the background. No games were added or removed.
+
 ## Script 1.10.1 (2027-01-02)
 
 Press Install once after this update. The question after Esc in TATE Arcade's list now says what Y opens, and how to come back. Restart now no longer prints error text while the MiSTer restarts. From the next update on, the script and the game data come on one page with one progress bar. The page after an update counts only the games that this update changed. The steps on the Install page have clearer names. The page after an Install is shorter, with the rest behind Details. The option One button layout, under Options, Cores and fixes, is now called Consistent controls. Version 1.10.0, just before this one, brought the option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. It is off by default.

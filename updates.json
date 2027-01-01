@@ -10,18 +10,18 @@
   "notes": "Press Install once after this update. The question after Esc in TATE Arcade's list now says what Y opens, and how to come back. Restart now no longer prints error text while the MiSTer restarts. From the next update on, the script and the game data come on one page with one progress bar. The page after an update counts only the games that this update changed. The steps on the Install page have clearer names. The page after an Install is shorter, with the rest behind Details. The option One button layout, under Options, Cores and fixes, is now called Consistent controls. Version 1.10.0, just before this one, brought the option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. It is off by default."
  },
  "data": {
-  "version": "2027.01.02.2",
-  "content": "11725d7364c13766b50fa8eecf74b24716106e9e12dcbe37a7af731a4ee167f2",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-000000/MiSTer-TATE-data-2027.01.02.2.zip",
-  "size": 472664,
-  "sha256": "a152ff2bff15c6aacc751278351ceaf4ed55dbc8bde3f02d55cc224418fa99e8",
+  "version": "2027.01.02.3",
+  "content": "85127288e181bb91550f3ca77f1f32fb3071b5ef8329264557c8acbbc8d0b622",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-012000/MiSTer-TATE-data-2027.01.02.3.zip",
+  "size": 472910,
+  "sha256": "12300d63928e904129fa846262e42d2f7eff180cd6002216d5d959a881b4d181",
   "min_script": "1.10.0",
   "rows": 2612,
   "new_games": 0,
-  "changed_games": 276,
+  "changed_games": 0,
   "removed_games": 0,
   "more": [
-   26,
+   0,
    0,
    0
   ]

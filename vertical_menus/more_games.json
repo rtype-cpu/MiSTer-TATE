@@ -1,0 +1,401 @@
+{
+ "files": [
+  {
+   "name": "SeibuSPI.rbf",
+   "size": 4552364,
+   "sha256": "ee62fda1b5cffd99fbe833b0f91e28cbef8c1dde5d97c876ea2bda941485cd9b",
+   "urls": [
+    "https://raw.githubusercontent.com/zakk4223/Arcade-SeibuSPI_MiSTer/fd25dd4057547d654c876bc0349698d1c88619e2/releases/SeibuSPI.rbf",
+    "https://cdn.jsdelivr.net/gh/zakk4223/Arcade-SeibuSPI_MiSTer@fd25dd4057547d654c876bc0349698d1c88619e2/releases/SeibuSPI.rbf"
+   ],
+   "rbf": "SeibuSPI"
+  },
+  {
+   "name": "Raiden Fighters (Germany).mra",
+   "size": 10925,
+   "sha256": "0d125e58f86c058746bffbf84f75d892cd65803638f24c32ee1863aeff227cac",
+   "urls": [
+    "https://raw.githubusercontent.com/zakk4223/Arcade-SeibuSPI_MiSTer/fd25dd4057547d654c876bc0349698d1c88619e2/releases/Raiden%20Fighters%20%28Germany%29.mra",
+    "https://cdn.jsdelivr.net/gh/zakk4223/Arcade-SeibuSPI_MiSTer@fd25dd4057547d654c876bc0349698d1c88619e2/releases/Raiden%20Fighters%20%28Germany%29.mra"
+   ]
+  },
+  {
+   "name": "Raiden Fighters 2 - Operation Hell Dive (Germany).mra",
+   "size": 11420,
+   "sha256": "9f9a9a4619e0881645f6d635bd157ab903661547c0c0fa48842b553127ce41ab",
+   "urls": [
+    "https://raw.githubusercontent.com/zakk4223/Arcade-SeibuSPI_MiSTer/fd25dd4057547d654c876bc0349698d1c88619e2/releases/Raiden%20Fighters%202%20-%20Operation%20Hell%20Dive%20%28Germany%29.mra",
+    "https://cdn.jsdelivr.net/gh/zakk4223/Arcade-SeibuSPI_MiSTer@fd25dd4057547d654c876bc0349698d1c88619e2/releases/Raiden%20Fighters%202%20-%20Operation%20Hell%20Dive%20%28Germany%29.mra"
+   ]
+  },
+  {
+   "name": "Raiden Fighters Jet (Germany).mra",
+   "size": 10801,
+   "sha256": "9242778d7d53fbbfdfd727ed05efe93e222dfa3b3a4ecf9f7c31294dd2731163",
+   "urls": [
+    "https://raw.githubusercontent.com/zakk4223/Arcade-SeibuSPI_MiSTer/fd25dd4057547d654c876bc0349698d1c88619e2/releases/Raiden%20Fighters%20Jet%20%28Germany%29.mra",
+    "https://cdn.jsdelivr.net/gh/zakk4223/Arcade-SeibuSPI_MiSTer@fd25dd4057547d654c876bc0349698d1c88619e2/releases/Raiden%20Fighters%20Jet%20%28Germany%29.mra"
+   ]
+  },
+  {
+   "name": "Viper Phase 1 (New Version, World).mra",
+   "size": 10645,
+   "sha256": "724e4b9259e58a61e711ab9b395b2866f1ab62b59804576fb195a04796dbdc5b",
+   "urls": [
+    "https://raw.githubusercontent.com/zakk4223/Arcade-SeibuSPI_MiSTer/fd25dd4057547d654c876bc0349698d1c88619e2/releases/Viper%20Phase%201%20%28New%20Version%2C%20World%29.mra",
+    "https://cdn.jsdelivr.net/gh/zakk4223/Arcade-SeibuSPI_MiSTer@fd25dd4057547d654c876bc0349698d1c88619e2/releases/Viper%20Phase%201%20%28New%20Version%2C%20World%29.mra"
+   ]
+  },
+  {
+   "name": "ikacore_CV1k_20261024.rbf",
+   "size": 4064604,
+   "sha256": "0347445111b6dead3b70b4ca52f07fc8df7eaea7fdbc6b41ad933576ec2ee48e",
+   "urls": [
+    "https://raw.githubusercontent.com/ika-musume/ikacore_CV1k/7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/ikacore_CV1k_20261024.rbf",
+    "https://cdn.jsdelivr.net/gh/ika-musume/ikacore_CV1k@7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/ikacore_CV1k_20261024.rbf"
+   ],
+   "rbf": "ikacore_CV1k"
+  },
+  {
+   "name": "Mushihime-Sama (Japan, 2004-10-12.MASTER VER.).mra",
+   "size": 2475,
+   "sha256": "4ec78fed67cf84bdca1c6f0a3bcb22928fee136bc3c8b7e2703b8bde7eb69490",
+   "urls": [
+    "https://raw.githubusercontent.com/ika-musume/ikacore_CV1k/7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/Mushihime-Sama%20%28Japan%2C%202004-10-12.MASTER%20VER.%29%20.mra",
+    "https://cdn.jsdelivr.net/gh/ika-musume/ikacore_CV1k@7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/Mushihime-Sama%20%28Japan%2C%202004-10-12.MASTER%20VER.%29%20.mra"
+   ]
+  },
+  {
+   "name": "Ibara (Japan, 2005 03 22 MASTER VER..).mra",
+   "size": 2518,
+   "sha256": "35926d2a9d47f19920e72132e944d869fe89e5c2e2adc5b8517622fba15bd539",
+   "urls": [
+    "https://raw.githubusercontent.com/ika-musume/ikacore_CV1k/7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/Ibara%20%28Japan%2C%202005%2003%2022%20MASTER%20VER..%29.mra",
+    "https://cdn.jsdelivr.net/gh/ika-musume/ikacore_CV1k@7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/Ibara%20%28Japan%2C%202005%2003%2022%20MASTER%20VER..%29.mra"
+   ]
+  },
+  {
+   "name": "DoDonPachi Dai-Fukkatsu Black Label (Japan, 2010.1.18 BLACK LABEL).mra",
+   "size": 2486,
+   "sha256": "a060353013740767444a32ae2c107d9c41727ce82942cd35e22fa12ec134860a",
+   "urls": [
+    "https://raw.githubusercontent.com/ika-musume/ikacore_CV1k/7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/DoDonPachi%20Dai-Fukkatsu%20Black%20Label%20%28Japan%2C%202010.1.18%20BLACK%20LABEL%29.mra",
+    "https://cdn.jsdelivr.net/gh/ika-musume/ikacore_CV1k@7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/DoDonPachi%20Dai-Fukkatsu%20Black%20Label%20%28Japan%2C%202010.1.18%20BLACK%20LABEL%29.mra"
+   ]
+  },
+  {
+   "name": "Pink Sweets Ibara Sorekara (Japan, 2006.04.06 MASTER VER....).mra",
+   "size": 2051,
+   "sha256": "740714ae234b593e4fa738dafb69ad1f5944f251ec8e00a897cffdbad18e0a98",
+   "urls": [
+    "https://raw.githubusercontent.com/ika-musume/ikacore_CV1k/7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/Pink%20Sweets%20Ibara%20Sorekara%20%28Japan%2C%202006.04.06%20MASTER%20VER....%29%20.mra",
+    "https://cdn.jsdelivr.net/gh/ika-musume/ikacore_CV1k@7f80d03bfa9cb34461570962ce787d377a6ac5d3/releases/Pink%20Sweets%20Ibara%20Sorekara%20%28Japan%2C%202006.04.06%20MASTER%20VER....%29%20.mra"
+   ]
+  },
+  {
+   "name": "Arcade-XNZN1TecmoVSys_20261119.rbf",
+   "size": 4251596,
+   "sha256": "3b81024d931b7db208be2292c1c0be10c3a41af7d1ec5ee40f4c03dbed6df5d8",
+   "urls": [
+    "https://raw.githubusercontent.com/XelaNotPu/XelaNotPu_MiSTer_DB/37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/cores/Arcade-XNZN1TecmoVSys_20261119.rbf",
+    "https://cdn.jsdelivr.net/gh/XelaNotPu/XelaNotPu_MiSTer_DB@37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/cores/Arcade-XNZN1TecmoVSys_20261119.rbf"
+   ],
+   "rbf": "Arcade-XNZN1TecmoVSys_20261119"
+  },
+  {
+   "name": "Aero Fighters Special (USA).mra",
+   "size": 2096,
+   "sha256": "9f3c6a7536fc41bd67b40c8f17d7cea90570d8d488ed3a5439261d699dcb95eb",
+   "urls": [
+    "https://raw.githubusercontent.com/XelaNotPu/XelaNotPu_MiSTer_DB/37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/_XelaNotPu/Aero%20Fighters%20Special%20%28USA%29.mra",
+    "https://cdn.jsdelivr.net/gh/XelaNotPu/XelaNotPu_MiSTer_DB@37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/_XelaNotPu/Aero%20Fighters%20Special%20%28USA%29.mra"
+   ]
+  },
+  {
+   "name": "Arcade-XNZN1Raizing_20261119.rbf",
+   "size": 4396252,
+   "sha256": "45d3cf38de8218e5efa525dd62b43234e8434fc7df77dfafa7023a1e94520218",
+   "urls": [
+    "https://raw.githubusercontent.com/XelaNotPu/XelaNotPu_MiSTer_DB/37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/cores/Arcade-XNZN1Raizing_20261119.rbf",
+    "https://cdn.jsdelivr.net/gh/XelaNotPu/XelaNotPu_MiSTer_DB@37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/cores/Arcade-XNZN1Raizing_20261119.rbf"
+   ],
+   "rbf": "Arcade-XNZN1Raizing_20261119"
+  },
+  {
+   "name": "Brave Blade (World).mra",
+   "size": 3088,
+   "sha256": "3f75a529e81181930052364dff72867b39f1c119c51e173826fb78b878f4cc3c",
+   "urls": [
+    "https://raw.githubusercontent.com/XelaNotPu/XelaNotPu_MiSTer_DB/37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/_XelaNotPu/Brave%20Blade%20%28World%29.mra",
+    "https://cdn.jsdelivr.net/gh/XelaNotPu/XelaNotPu_MiSTer_DB@37c0b0582fd92127fd08e20cd6e7d6c14450d822/_Arcade/_XelaNotPu/Brave%20Blade%20%28World%29.mra"
+   ]
+  },
+  {
+   "name": "Arcade-SKNS_20260918.rbf",
+   "size": 3980196,
+   "sha256": "6cf3f54684177ba04ea8ccfb4aaf0287645fdc3d5d66b9cbe1916cb8677fd4dd",
+   "urls": [
+    "https://raw.githubusercontent.com/srg320/Arcade-SKNS_MiSTer/001965f12893b564b7ee073e2bfc4306603c15c4/releases/Arcade-SKNS_20260918.rbf",
+    "https://cdn.jsdelivr.net/gh/srg320/Arcade-SKNS_MiSTer@001965f12893b564b7ee073e2bfc4306603c15c4/releases/Arcade-SKNS_20260918.rbf"
+   ],
+   "rbf": "Arcade-SKNS"
+  },
+  {
+   "name": "Cyvern - The Dragon Weapons (US).mra",
+   "size": 1816,
+   "sha256": "e2f8567c5fcce44a66b3a28440d0c8032f9e118a090a3393c8bd40b98cf362f7",
+   "urls": [
+    "https://raw.githubusercontent.com/srg320/Arcade-SKNS_MiSTer/001965f12893b564b7ee073e2bfc4306603c15c4/releases/Cyvern%20-%20The%20Dragon%20Weapons%20%28US%29.mra",
+    "https://cdn.jsdelivr.net/gh/srg320/Arcade-SKNS_MiSTer@001965f12893b564b7ee073e2bfc4306603c15c4/releases/Cyvern%20-%20The%20Dragon%20Weapons%20%28US%29.mra"
+   ]
+  },
+  {
+   "name": "Sengeki Striker (Asia).mra",
+   "size": 2025,
+   "sha256": "266c3b2dff8cc6437e8a7038addee1408fa0b560007e98ea844bb7e70b5edf90",
+   "urls": [
+    "https://raw.githubusercontent.com/srg320/Arcade-SKNS_MiSTer/001965f12893b564b7ee073e2bfc4306603c15c4/releases/Sengeki%20Striker%20%28Asia%29.mra",
+    "https://cdn.jsdelivr.net/gh/srg320/Arcade-SKNS_MiSTer@001965f12893b564b7ee073e2bfc4306603c15c4/releases/Sengeki%20Striker%20%28Asia%29.mra"
+   ]
+  },
+  {
+   "name": "RT-FireTrap_20270101.rbf",
+   "size": 3250684,
+   "sha256": "43bfffcd98d6872591aaebdc39e963fc39dd454bb0b583c313d62ecf84611410",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/98ef172c7d587867e12bea23b655e9a9bafd7471/cores/RT-FireTrap_20270101/RT-FireTrap_20270101.rbf",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@98ef172c7d587867e12bea23b655e9a9bafd7471/cores/RT-FireTrap_20270101/RT-FireTrap_20270101.rbf"
+   ],
+   "rbf": "RT-FireTrap"
+  },
+  {
+   "name": "Fire Trap (US).mra",
+   "size": 3647,
+   "sha256": "dfa3737166afab51007b63e84972963f98b6d9a6b4af4d6b2bfbe303a0de47d2",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/98ef172c7d587867e12bea23b655e9a9bafd7471/cores/RT-FireTrap_20270101/mra/Fire%20Trap%20%28US%29%20%5BRT-FireTrap%5D.mra",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@98ef172c7d587867e12bea23b655e9a9bafd7471/cores/RT-FireTrap_20270101/mra/Fire%20Trap%20%28US%29%20%5BRT-FireTrap%5D.mra"
+   ]
+  },
+  {
+   "name": "Namco_NB1_20261009.rbf",
+   "size": 4242952,
+   "sha256": "df1532a538f0e9f9ef991ec988f6a559e976242072fb5dc0eeb143ce26287826",
+   "urls": [
+    "https://raw.githubusercontent.com/kyledlester/Namco_NB1_MiSTer/855094b9d1082146eca103622b259ad6fcc89246/Releases/Namco_NB1_20261009.rbf",
+    "https://cdn.jsdelivr.net/gh/kyledlester/Namco_NB1_MiSTer@855094b9d1082146eca103622b259ad6fcc89246/Releases/Namco_NB1_20261009.rbf"
+   ],
+   "rbf": "Namco_NB1"
+  },
+  {
+   "name": "Nebulas Ray (World, NR2).mra",
+   "size": 6939,
+   "sha256": "ead1cfb24e32a305533b514262bd68eed920564f73ea320d888476741a782822",
+   "urls": [
+    "https://raw.githubusercontent.com/kyledlester/Namco_NB1_MiSTer/855094b9d1082146eca103622b259ad6fcc89246/MRA/Nebulas%20Ray%20%28World%2C%20NR2%29.mra",
+    "https://cdn.jsdelivr.net/gh/kyledlester/Namco_NB1_MiSTer@855094b9d1082146eca103622b259ad6fcc89246/MRA/Nebulas%20Ray%20%28World%2C%20NR2%29.mra"
+   ]
+  },
+  {
+   "name": "Namco_NA1_NA2_20261026.rbf",
+   "size": 3923296,
+   "sha256": "73d918d1423bf6a04d92989e75eb96d907dde5a49bd44fad5eb1047e23f4bc68",
+   "urls": [
+    "https://raw.githubusercontent.com/kyledlester/Namco_NA1_NA2_MiSTer/a97ee4de5c4ed9be1fefe7b8b3b58495d4ab5eb5/Releases/Namco_NA1_NA2_20261026.rbf",
+    "https://cdn.jsdelivr.net/gh/kyledlester/Namco_NA1_NA2_MiSTer@a97ee4de5c4ed9be1fefe7b8b3b58495d4ab5eb5/Releases/Namco_NA1_NA2_20261026.rbf"
+   ],
+   "rbf": "Namco_NA1_NA2"
+  },
+  {
+   "name": "Fighter & Attacker (US).mra",
+   "size": 2605,
+   "sha256": "422d0890d22332823c5a910fe4afd1dad51d89f84767d134c57b4e851dc1a2d4",
+   "urls": [
+    "https://raw.githubusercontent.com/kyledlester/Namco_NA1_NA2_MiSTer/a97ee4de5c4ed9be1fefe7b8b3b58495d4ab5eb5/MRA/_alternatives/_F-A/Fighter%20%26%20Attacker%20%28US%29.mra",
+    "https://cdn.jsdelivr.net/gh/kyledlester/Namco_NA1_NA2_MiSTer@a97ee4de5c4ed9be1fefe7b8b3b58495d4ab5eb5/MRA/_alternatives/_F-A/Fighter%20%26%20Attacker%20%28US%29.mra"
+   ]
+  },
+  {
+   "name": "Battlantis_20261018c.rbf",
+   "size": 4332912,
+   "sha256": "ea01a5ee770a47741644287684dfc2efd8a0895f253dfa9f22671b8a109e14b4",
+   "urls": [
+    "https://raw.githubusercontent.com/Eggsecutioner528/Battlantis_Mister_Core/106d8ff180d056739ccd39acf23856c67562dceb/releases/Battlantis_20261018c.rbf",
+    "https://cdn.jsdelivr.net/gh/Eggsecutioner528/Battlantis_Mister_Core@106d8ff180d056739ccd39acf23856c67562dceb/releases/Battlantis_20261018c.rbf"
+   ],
+   "rbf": "Battlantis"
+  },
+  {
+   "name": "Battlantis.mra",
+   "size": 2294,
+   "sha256": "05cd9ba6ec69e7ce991d73a69b505ac03bca770713636eb651650133d01d59f4",
+   "urls": [
+    "https://raw.githubusercontent.com/Eggsecutioner528/Battlantis_Mister_Core/106d8ff180d056739ccd39acf23856c67562dceb/Battlantis.mra",
+    "https://cdn.jsdelivr.net/gh/Eggsecutioner528/Battlantis_Mister_Core@106d8ff180d056739ccd39acf23856c67562dceb/Battlantis.mra"
+   ]
+  },
+  {
+   "name": "Kaneko16_20260827.rbf",
+   "size": 3920476,
+   "sha256": "b980197c07f44fb5477256aaaa507471d0beb412a44a866fd8c54777db93ce5d",
+   "urls": [
+    "https://raw.githubusercontent.com/alphanu1/kaneko16-mister/f175e50393829521366964bbbbeecc89f0acb935/releases/Kaneko16_20260827.rbf",
+    "https://cdn.jsdelivr.net/gh/alphanu1/kaneko16-mister@f175e50393829521366964bbbbeecc89f0acb935/releases/Kaneko16_20260827.rbf"
+   ],
+   "rbf": "Kaneko16"
+  },
+  {
+   "name": "Explosive Breaker (World).mra",
+   "size": 1000,
+   "sha256": "5838e456327b7751634a8d0d4a872df4b1d0dff0c72ae6aaeb6afe120410a216",
+   "urls": [
+    "https://raw.githubusercontent.com/alphanu1/kaneko16-mister/f175e50393829521366964bbbbeecc89f0acb935/releases/Explosive%20Breaker%20%28World%29.mra",
+    "https://cdn.jsdelivr.net/gh/alphanu1/kaneko16-mister@f175e50393829521366964bbbbeecc89f0acb935/releases/Explosive%20Breaker%20%28World%29.mra"
+   ]
+  },
+  {
+   "name": "Wing Force (Japan, prototype).mra",
+   "size": 1267,
+   "sha256": "0e6cfb73fc015465fd9e2bba8aeaf4c5a780d86a1c02e3de676a2dac0f2df659",
+   "urls": [
+    "https://raw.githubusercontent.com/alphanu1/kaneko16-mister/f175e50393829521366964bbbbeecc89f0acb935/releases/Wing%20Force%20%28Japan%2C%20prototype%29.mra",
+    "https://cdn.jsdelivr.net/gh/alphanu1/kaneko16-mister@f175e50393829521366964bbbbeecc89f0acb935/releases/Wing%20Force%20%28Japan%2C%20prototype%29.mra"
+   ]
+  },
+  {
+   "name": "RT-TaitoB_20270101.rbf",
+   "size": 3812592,
+   "sha256": "cdb1c69290ef9b6c188c32232a09603f8e33644d3e68bc24097013491a606a4b",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/RT-TaitoB_20270101.rbf",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/RT-TaitoB_20270101.rbf"
+   ],
+   "rbf": "RT-TaitoB"
+  },
+  {
+   "name": "Ashura Blaster (World).mra",
+   "size": 2564,
+   "sha256": "c8596fdb39104c3d53853b28bb50ec971020a7ec7a76190d901b9d733f721eb8",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Ashura%20Blaster%20%28World%29%20%5BRT-TaitoB%5D.mra",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Ashura%20Blaster%20%28World%29%20%5BRT-TaitoB%5D.mra"
+   ]
+  },
+  {
+   "name": "Master of Weapon (World).mra",
+   "size": 2483,
+   "sha256": "cf5c542bbf05aa322eef7304d3ec393b7b4d6e712d6a87e66cbcfb7796db9ae4",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Master%20of%20Weapon%20%28World%29%20%5BRT-TaitoB%5D.mra",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Master%20of%20Weapon%20%28World%29%20%5BRT-TaitoB%5D.mra"
+   ]
+  },
+  {
+   "name": "Ryu Jin (Japan, ET910000B PCB).mra",
+   "size": 2602,
+   "sha256": "b51b4ce3c85e480542c8528b591f16e6d4a4606a9908ef93da86c736c303ae5b",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Ryu%20Jin%20%28Japan%2C%20ET910000B%20PCB%29%20%5BRT-TaitoB%5D.mra",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Ryu%20Jin%20%28Japan%2C%20ET910000B%20PCB%29%20%5BRT-TaitoB%5D.mra"
+   ]
+  },
+  {
+   "name": "Yukiwo (World, prototype).mra",
+   "size": 2935,
+   "sha256": "70070fac551050932ceac6054430adef3fcc80ccf4ce8285f185d25eb0141c3b",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Yukiwo%20%28World%2C%20prototype%29%20%5BRT-TaitoB%5D.mra",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@1e54ef6dee33bbffbb9a21554376320b6fd6ca77/cores/RT-TaitoB_20270101/mra/Yukiwo%20%28World%2C%20prototype%29%20%5BRT-TaitoB%5D.mra"
+   ]
+  },
+  {
+   "name": "Tenkomori_20261018.rbf",
+   "size": 3984600,
+   "sha256": "557f4858cb62b6147e159fa3d217d534f36446467afe6a01e97c03c97acc55a6",
+   "urls": [
+    "https://raw.githubusercontent.com/kyledlester/Tenkomori_Shooting_MiSTer/b91d73c85bf9aed65d608c904e8ebf64154e5375/Releases/Tenkomori_20261018.rbf",
+    "https://cdn.jsdelivr.net/gh/kyledlester/Tenkomori_Shooting_MiSTer@b91d73c85bf9aed65d608c904e8ebf64154e5375/Releases/Tenkomori_20261018.rbf"
+   ],
+   "rbf": "Tenkomori"
+  },
+  {
+   "name": "Tenkomori Shooting (World, TKM2-VER.A1).mra",
+   "size": 3070,
+   "sha256": "1169082d24d794e541b6e9c0b86c98768d988a2712d6dcc7a2c4d8c25ae1a860",
+   "urls": [
+    "https://raw.githubusercontent.com/kyledlester/Tenkomori_Shooting_MiSTer/b91d73c85bf9aed65d608c904e8ebf64154e5375/MRA/Tenkomori%20Shooting%20%28World%2C%20TKM2-VER.A1%29.mra",
+    "https://cdn.jsdelivr.net/gh/kyledlester/Tenkomori_Shooting_MiSTer@b91d73c85bf9aed65d608c904e8ebf64154e5375/MRA/Tenkomori%20Shooting%20%28World%2C%20TKM2-VER.A1%29.mra"
+   ]
+  },
+  {
+   "name": "MonacoGP_20261229.rbf",
+   "size": 4413200,
+   "sha256": "2356aff72c8886595c3832ab2adace3f56ad6e1b096780a7c7590592c8fde848",
+   "urls": [
+    "https://raw.githubusercontent.com/pippazzu/Arcade-MonacoGP_MiSTer/662276c37851fd15b83f1239453e1c6ba0b0f695/releases/Arcade-MonacoGP_20261229.rbf",
+    "https://cdn.jsdelivr.net/gh/pippazzu/Arcade-MonacoGP_MiSTer@662276c37851fd15b83f1239453e1c6ba0b0f695/releases/Arcade-MonacoGP_20261229.rbf"
+   ],
+   "rbf": "MonacoGP"
+  },
+  {
+   "name": "Monaco GP (1979).mra",
+   "size": 2234,
+   "sha256": "39bc4910a649407eba82c26d48d10a5033b22c7774808427b9b54e1d4d23609a",
+   "urls": [
+    "https://raw.githubusercontent.com/pippazzu/Arcade-MonacoGP_MiSTer/662276c37851fd15b83f1239453e1c6ba0b0f695/releases/Monaco%20GP.mra",
+    "https://cdn.jsdelivr.net/gh/pippazzu/Arcade-MonacoGP_MiSTer@662276c37851fd15b83f1239453e1c6ba0b0f695/releases/Monaco%20GP.mra"
+   ]
+  },
+  {
+   "name": "Pro Monaco GP.mra",
+   "size": 2605,
+   "sha256": "99b03783f5730333d1defa5d8284638377e236939a2ca79e8b8af794a507be92",
+   "urls": [
+    "https://raw.githubusercontent.com/pippazzu/Arcade-MonacoGP_MiSTer/662276c37851fd15b83f1239453e1c6ba0b0f695/releases/Pro%20Monaco%20GP.mra",
+    "https://cdn.jsdelivr.net/gh/pippazzu/Arcade-MonacoGP_MiSTer@662276c37851fd15b83f1239453e1c6ba0b0f695/releases/Pro%20Monaco%20GP.mra"
+   ]
+  },
+  {
+   "name": "SpeedRace_20261229.rbf",
+   "size": 2875664,
+   "sha256": "d1e9981124b33653d236e4f1aac0c5507aabd45250e50e15d57cef7252a1e710",
+   "urls": [
+    "https://raw.githubusercontent.com/pippazzu/Arcade-SpeedRace_MiSTer/b3699517bf96580990e7d0e3860c4b18cb472230/releases/Arcade-SpeedRace_20261229.rbf",
+    "https://cdn.jsdelivr.net/gh/pippazzu/Arcade-SpeedRace_MiSTer@b3699517bf96580990e7d0e3860c4b18cb472230/releases/Arcade-SpeedRace_20261229.rbf"
+   ],
+   "rbf": "speedrace"
+  },
+  {
+   "name": "Speed Race.mra",
+   "size": 1350,
+   "sha256": "89d71bcd19ebd3e5c073281e623b336951ca9510ac65dbbaf63dc140922d6a5b",
+   "urls": [
+    "https://raw.githubusercontent.com/pippazzu/Arcade-SpeedRace_MiSTer/b3699517bf96580990e7d0e3860c4b18cb472230/releases/Speed%20Race.mra",
+    "https://cdn.jsdelivr.net/gh/pippazzu/Arcade-SpeedRace_MiSTer@b3699517bf96580990e7d0e3860c4b18cb472230/releases/Speed%20Race.mra"
+   ]
+  },
+  {
+   "name": "Wheels.mra",
+   "size": 1175,
+   "sha256": "f913b14b86ab26d11e2c6676732286d35e4786a1650356f0522c414b06e5dadd",
+   "urls": [
+    "https://raw.githubusercontent.com/pippazzu/Arcade-SpeedRace_MiSTer/b3699517bf96580990e7d0e3860c4b18cb472230/releases/Wheels.mra",
+    "https://cdn.jsdelivr.net/gh/pippazzu/Arcade-SpeedRace_MiSTer@b3699517bf96580990e7d0e3860c4b18cb472230/releases/Wheels.mra"
+   ]
+  },
+  {
+   "name": "RT-JalecoMS32_20261231.rbf",
+   "size": 4457600,
+   "sha256": "471f2556c79318740b60e9347202df2875ea89d44d6c4b706cf3654d30dc5e4e",
+   "urls": [
+    "https://raw.githubusercontent.com/rtype-cpu/MiSTer-TATE-cores/b8acb921ebe6605786e604d5edc2be3f28b91b6c/cores/RT-JalecoMS32_20261231/RT-JalecoMS32_20261231.rbf",
+    "https://cdn.jsdelivr.net/gh/rtype-cpu/MiSTer-TATE-cores@b8acb921ebe6605786e604d5edc2be3f28b91b6c/cores/RT-JalecoMS32_20261231/RT-JalecoMS32_20261231.rbf"
+   ],
+   "rbf": "RT-JalecoMS32"
+  }
+ ],
+ "everyone": [
+  "Monaco GP (1979).mra",
+  "RT-JalecoMS32.mra"
+ ]
+}

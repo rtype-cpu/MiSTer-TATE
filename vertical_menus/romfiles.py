@@ -1,6 +1,7 @@
 """What an MRA loads and whether it is on this MiSTer: ROM zips, the ROMs inside them, CHDs and other files. For Install ("Only games
 with ROMs", vm.py keeps the answers) and for TATE Arcade's attract mode, which asks about one game at a time."""
 import os
+import re
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -22,11 +23,18 @@ def zip_list(p):
     except Exception: return None
     return [i.CRC for i in inf], [i.filename.lower() for i in inf]
 
+def parsed(mra):
+    """an MRA's XML, None if Python can't read it. A comment that XML doesn't allow is no reason: the MiSTer's own reader takes it"""
+    try: return ET.fromstring(mra)
+    except Exception: text = mra if isinstance(mra, str) else mra.decode("utf-8", "replace")
+    try: return ET.fromstring(re.sub(r"<!--.*?-->|<\?xml.*?\?>", "", text, flags=re.S).lstrip("\ufeff"))
+    except Exception: return None
+
 def needs(mra):
     """what an MRA (its bytes or text) loads: {"files": [path under ROOT], "roms": [[zips, [[name, crc], ...]], ...]}, or None if
     Python can't parse it (the MiSTer's own reader is more lenient, so such a game is kept)"""
-    try: root = ET.fromstring(mra)
-    except Exception: return None
+    root = parsed(mra)
+    if root is None: return None
     need = {"files": [os.path.join(f.get("root", "games"), f.get("path", "")) for f in root.iter("file")], "roms": []}
     for rom in root.iter("rom"):
         zips = [z for z in (rom.get("zip") or "").split("|") if z]

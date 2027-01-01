@@ -20,7 +20,7 @@ Menu
     Cores and fixes       Modified core files, Frame-buffer flip cores, Modified MRAs, Game fixes, Scaler games,
                           Fix game buttons, One button layout
                           (all below)
-    Extra core authors    arcade cores outside the official list (below)
+    Extra core authors    More vertical games, and arcade cores outside the official list (below)
     Updates and status    Check for updates (shows the installed and latest versions, asks before downloading; a
                           download that was cut off goes on from there), Auto-update at start (saved at once),
                           Show status (can save a report); Scan everything again (Install remembers the
@@ -433,6 +433,22 @@ Extra core authors (Options)
   as already set up and is never touched. Remove deletes only the rt-tate_*.ini files, and the folder only
   if Install made it and it is empty.
 
+More vertical games (Options, Extra core authors; off by default)
+  Vertical games whose cores aren't in update_all. Install downloads the cores and their .mra files from the
+  authors' GitHub pages, always the tested version, and checks each file before using it. You add the ROMs yourself;
+  games without them are in Show missing games, and in the folders in Other / Missing ROMs.
+  The cores go to _Arcade/cores, the .mra files stay in vertical_menus/more. A core you already have there is never
+  replaced or changed. When the date in its name is older, the tested one goes next to it, and MiSTer uses the newer
+  one. What can't be downloaded is left out, and the next Install tries again: Show status has the count,
+  vertical_menus/update.log the reason.
+  Off and Install, or Remove, deletes the downloaded files; one you changed stays.
+  Monaco GP on pippazzu's core comes with this off too: it takes the place of the version on a modified core once its
+  core and ROMs are here. While they aren't, the version on the modified core stays in the menus.
+  Raiden Fighters 1, 2 and Jet run at 57 Hz on a CRT and at the core's own 54 Hz on HDMI. Install sets this by
+  Screen type; the games' other options stay. A rate you pick in the core's own menu and save stays until
+  Screen type changes. On a CRT the top edge can cut off the score line. How much depends on the
+  monitor: the picture can be moved in the core's own menu, then saved there.
+
 After update_all (no boot check and no option: Install does these each time)
   Add new vertical games  new vertical MRAs get the fix of the same set or of their core,
                           else they go to Other / Not tested yet
@@ -455,9 +471,12 @@ Folder names (Options, Folders)
 
 Only games with ROMs (Options, Games; a first Install selects it; an existing install keeps its setting)
   Games whose ROMs or CHDs aren't on this MiSTer go to Other / Missing ROMs. The first start looks for them, with a
-  progress bar; after that only new and changed files are read again. missing_roms_cw.txt / missing_roms_ccw.txt in
-  vertical_menus say what each game lacks. Once the ROMs are there, Install puts the games back in the list. When not one
-  game has its ROMs (none copied yet, or their drive isn't connected), every game stays in the list and Install says so.
+  progress bar; after that only new and changed files are read again. Show missing games lists the ones that would
+  be in your list or menus with their ROMs, the same games Install counts; A on one shows the zip files it looks in,
+  the MAME release and set types that hold them, the folder they go in and what is wrong now. missing_roms_cw.txt /
+  missing_roms_ccw.txt in vertical_menus hold the same by zip file, to read on a PC. Once the ROMs are there,
+  Install puts the games back in the list. When not one game has its ROMs (none copied yet, or their drive isn't
+  connected), every game stays in the list and Install says so.
 
 Hide adult games (Options, Games; a first Install selects it; an existing install keeps its setting)
   Leaves out games tagged as adults only (nudity): the menus, Organized folders and Other folder

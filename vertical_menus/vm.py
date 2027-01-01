@@ -40,7 +40,7 @@ It never edits files that update_all / downloader own (it only moves them when h
 touches MRAs' own .dip/.CFG settings, and keeps a copy of MiSTer.ini before changing it.
 Set VM_ROOT to test against another folder than /media/fat.
 """
-import copy, csv, errno, functools, hashlib, json, os, re, shutil, sys, time
+import collections, copy, csv, errno, functools, hashlib, json, os, re, shutil, sys, time
 import arcade, mracopy, mraknown, romfiles
 from mracopy import mra_tag, nocom, sub1
 
@@ -592,7 +592,7 @@ def finish_pending(m, menu=None):
     return len(left)
 
 # what each part of the record is: a dict of anything, of lists, of text; or a list
-_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam", "made_by")
+_MAN_DICT = ("files", "links", "corelinks", "cfgs", "hidden", "rbfs", "rbflinks", "cfguser", "nvdata", "cfgdata", "cfgwas", "cfgauto", "ownsn", "ownsn_off", "gamefixes", "linkto", "sam", "made_by", "more")
 _MAN_LISTS = ("later", "ini", "src", "missing", "nocore", "corewant", "modused", "linkused", "nvshared", "seen_mras", "newgames", "mapsets")
 _MAN_NEED = ("ini", "src", "missing", "nocore", "corewant", "hidden", "rbfs", "modused", "nvshared", "cfguser", "nvdata", "files", "links", "corelinks", "cfgs")
 def man_bad(m):
@@ -690,7 +690,7 @@ def menu_folders_found():
 def stale_tmps():
     """the half-written copies a power cut can leave: of the MiSTer.ini backup, our downloader .ini files, save backups and MRAs made here"""
     import glob
-    return tuple(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak.tmp") + glob.glob(os.path.join(glob.escape(os.path.join(ROOT, "downloader")), "rt-tate_*.ini.tmp"))
+    return (MORE_TMP,) + tuple(glob.glob(glob.escape(INI) + ".vertical_menus.*.bak.tmp") + glob.glob(os.path.join(glob.escape(os.path.join(ROOT, "downloader")), "rt-tate_*.ini.tmp"))
                  + glob.glob(os.path.join(glob.escape(NVBK), "nvram-*.tgz.tmp"))
                  + [p for d in (GFIX_BUILT, OWN_MADE) for p in glob.glob(os.path.join(glob.escape(d), "*.tmp"))])
 
@@ -1149,20 +1149,37 @@ def core_date(folder, name, core):
     try: return time.strftime("%Y%m%d-%H%M", time.gmtime(os.path.getmtime(os.path.join(folder, name))))
     except OSError: return ""
 
+def our_core(g):
+    """the core the game has in this project's version: a modified core, or the one of its MRA"""
+    return (g.get("modcore") or "").split("_")[0] or g["core"]
+
+_RULES = [None, []]      # official_flips.csv: its state, [(set name, our core, the other core, its first date, fields to use)]
+def core_rules():
+    """official_flips.csv, one rule per game: "use this author's core if it is there, else ours". A row that can't be read or isn't tested says nothing"""
+    now = file_state(OFFICIAL)
+    if now != _RULES[0]:
+        out = []
+        try:
+            with open(OFFICIAL, encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    try: fields = json.loads(r["fields"]); tested = r["tested"].lower() == "yes"; rule = r["setname"], r["modcore"], r["official_core"], r["min_date"]
+                    except (KeyError, TypeError, AttributeError, ValueError): continue
+                    if tested and isinstance(fields, dict) and all(rule): out.append((*rule, fields))
+        except (OSError, csv.Error, UnicodeDecodeError): pass
+        _RULES[:] = now, out
+    return _RULES[1]
+
 def official_rows():
-    """{(setname, modified core): (the official core, fields to use)} for each game an official core now flips (official_flips.csv, tested rows only)"""
-    if not os.path.exists(OFFICIAL): return {}
-    cores_dir = os.path.join(ARC, "cores")
+    """{(set name, our core): (the other core, fields to use)} for each game that runs on another author's core on this MiSTer (core_rules).
+    "mra" in the fields: another MRA, which has to be here too, with its ROMs"""
+    cores_dir = os.path.join(ARC, "cores"); out = {}
     try: have = os.listdir(cores_dir)
     except OSError: return {}
-    out = {}
-    for r in csv.DictReader(open(OFFICIAL, encoding="utf-8")):
-        try:
-            if r["tested"].lower() != "yes": continue
-            if any(core_date(cores_dir, x, r["official_core"]) >= r["min_date"] for x in have):
-                f = json.loads(r["fields"])
-                if isinstance(f, dict): out[(r["setname"], r["modcore"])] = r["official_core"], f
-        except (KeyError, TypeError, AttributeError, ValueError): continue      # a row that can't be read switches nothing
+    for setname, core, other, since, fields in core_rules():
+        if not any(core_date(cores_dir, x, other) >= since for x in have): continue
+        src = src_path(fields["mra"]) if fields.get("mra") else ""
+        if src is None or src and rom_problem(src): continue
+        out[(setname, core)] = other, fields
     return out
 
 def official_flips(): return {k: f for k, (_, f) in official_rows().items()}
@@ -1177,15 +1194,15 @@ def moved_titles(ids):
 def switches(m):
     """({"set|modified core"} the official core flips now, the same as of the last Install): they differ = Install has games to move"""
     off = official_flips()
-    now = {f"{s}|{c}" for (s, c) in off for g in games() if g["setname"] == s and g.get("modcore", "").split("_")[0] == c}
+    now = {f"{s}|{c}" for (s, c) in off for g in games() if g["setname"] == s and our_core(g) == c}
     return now, set(m.get("retired", []))
 
 def note_switches(m, now):
     """Install: log the games that change core and record the new state"""
     was = set(m.get("retired", []))
     if now == was: return
-    for x in sorted(now - was): ulog(f"the author's own core is used for {x.split('|')[0]} now: switched from the modified {x.split('|')[1]}")
-    for x in sorted(was - now): ulog(f"the author's own core is no longer used for {x.split('|')[0]}: back on the modified {x.split('|')[1]}")
+    for x in sorted(now - was): ulog(f"{x.split('|')[0]} runs on its author's core now, not on our {x.split('|')[1]}")
+    for x in sorted(was - now): ulog(f"{x.split('|')[0]} is back on our {x.split('|')[1]}: its author's core isn't used any more")
     m["retired"] = sorted(now); save_manifest(m)
 
 # "Only games with ROMs" (tick romcheck: a first Install ticks it, ticks saved without it mean off): a game whose MRA asks for a ROM zip, a ROM inside it (by CRC,
@@ -1197,6 +1214,10 @@ def romdirs():
     """romfiles.zip_dirs, looked up once"""
     if not _ROMDIRS_ALL: _ROMDIRS_ALL.extend(romfiles.zip_dirs())
     return _ROMDIRS_ALL
+
+def roms_must(g):
+    """a game most cards have no ROMs for: checked whatever the "Only games with ROMs" tick says"""
+    return bool(g.get("need_zip")) or is_more(g["mra"])
 
 def adult_on(t=None):
     """"Hide adult games" (tick noadult: a first Install ticks it, ticks saved without it mean off): games.csv column adult (where the tag came from)"""
@@ -1216,7 +1237,7 @@ def romcheck_on(t=None):
     return bool(t.get("romcheck", False))
 
 _rc = None; _rc_dirty = False; _zsets = {}
-RC_FORMAT = 2      # of _mra_needs' answers: another one = the MRAs are read again
+RC_FORMAT = 3      # of _mra_needs' answers: another one = the MRAs are read again
 
 def _romcache():
     """romcheck_cache.json: {"v": RC_FORMAT, "zips": {path: [size:mtime, crcs, names]}, "mras": {path: [size:mtime, needs]}}"""
@@ -1306,6 +1327,45 @@ def forget_scans():
     KNOWN.forget(); _TEXT.clear(); _zsets.clear(); _MRAC[:] = [True, {}, False]; _rc = {"v": RC_FORMAT, "zips": {}, "mras": {}}; _rc_dirty = False; look_again()
     for p in (MRACACHE, ROMCACHE):
         if os.path.exists(p): os.remove(p)
+
+MAMESETS = {"m": "merged", "s": "split", "n": "non-merged"}
+
+def rom_facts(g, src):
+    """for the player: {"zips", "files" (CHDs and the like), "set", "types", "dirs", "now"} of a game whose ROMs are missing.
+    games.csv "romset" says where they were found: "0.289 msn" (that MAME release: merged, split, non-merged), "hbmame", "none" (in no MAME release) or "" (not checked)"""
+    need = _mra_needs(src) or {"files": [], "roms": []}; why = rom_problem(src) or ""
+    zips = list(dict.fromkeys(z for zs, _ in need["roms"] for z in zs if z.lower() not in romfiles.OPTIONAL))
+    where = lambda z: "games/" + os.path.dirname(z.strip("/")) if "/" in z.strip("/") else "games/mame"
+    rel, _, kinds = (g.get("romset") or "").partition(" "); names = [MAMESETS[k] for k in kinds if k in MAMESETS]
+    if rel == "hbmame" or not rel and zips and all(where(z) == "games/hbmame" for z in zips): title, types = "HBMAME ROM set", []
+    elif rel == "none": title, types = "Not in a MAME ROM set", []
+    elif rel: title, types = f"MAME {rel} ROM set", ["any set type works" if len(names) == 3 else " or ".join(names) + " only"] if names else []
+    else: title, types = "MAME ROM set", ["release not checked"]
+    one = len({tuple(zs) for zs, _ in need["roms"]}) > 1 and " or " not in why      # a BIOS in a zip of its own: say which one is missing
+    now = ("the ROMs are here now" if not why else (why[7:] + " is " if one else "") + "not on this MiSTer" if why.startswith("no zip") else "the zip is damaged" if why.startswith("unreadable")
+           else "a file is missing" if why[8:] in need["files"] else "the zip is here, but lacks files this game needs")
+    return {"zips": [os.path.basename(z) for z in zips], "files": [os.path.basename(f) for f in need["files"]], "set": title, "types": types,
+            "dirs": list(dict.fromkeys([where(z) for z in zips] + [os.path.dirname(f) for f in need["files"]])), "now": now}
+
+_twins = [None, {}]      # the rows (games()), {MRA file name: its rows, when there is more than one}
+
+def file_title(g):
+    """a game's name in the lists of missing ROMs: its MRA's. When another folder on this MiSTer has a game with the same MRA name, its core
+    too, or its folder when both are on one core"""
+    if _twins[0] is not games():
+        by = {}
+        for x in games(): by.setdefault(os.path.basename(x["mra"]), []).append(x)
+        _twins[:] = games(), {k: v for k, v in by.items() if len(v) > 1}
+    base = os.path.basename(g["mra"]); t = [x for x in _twins[1].get(base, ()) if x["mra"] != g["mra"] and src_path(x["mra"])]
+    return base[:-4] + (f" [{os.path.dirname(g['mra']) or '_Arcade' if any(x['core'] == g['core'] for x in t) else g['core']}]" if t else "")
+
+def rom_list_text(games_):
+    """missing_roms_<menu>.txt, to read on a PC: [(game, MRA)] by the files they need"""
+    by = {}
+    for g, src in games_:
+        f = rom_facts(g, src); by.setdefault((" + ".join(f["zips"] + f["files"]) or "?", ", ".join([f["set"]] + f["types"]), ", ".join(f["dirs"]), f["now"]), []).append(file_title(g))
+    return ("Games with missing ROMs, by the files they look in. With more than one file: add each one your set has.\n\n"
+            + "\n".join(f"{z}\n  found in: {s}\n  put it in: {d}\n  now: {n}\n" + "".join(f"  game: {x}\n" for x in sorted(l)) for (z, s, d, n), l in sorted(by.items(), key=lambda k: k[0][0].lower())))
 
 def no_roms():
     """not one vertical game here has its ROMs (none copied yet, or their drive or share is away): then no game is moved for it,
@@ -1586,7 +1646,7 @@ def gfix_waiting(g, r, src, menu, scaler):
     the game waits in Other / Doesn't start. Only for a game that would be in the list: one already in Other keeps its folder"""
     if r and menu in (r.get("menus") or [menu]): return False
     f = r or fixes_waiting().get(g["mra"])
-    return bool(f) and place(g, menu, scaler) in ("link", "osd", "dip", "nvram", "scaler") and gfix_dead(f, src, g, menu, scaler)
+    return bool(f) and place(g, menu, scaler) in LISTED and gfix_dead(f, src, g, menu, scaler)
 
 def put_made(out, data):
     """write an MRA made here. The menu's background checks come here too, while an Install runs: each process writes its own
@@ -1728,22 +1788,24 @@ def its_core(g):
     other, fields = TWO_CORES.get(g["mra"]) or ("", {}); src = src_path(g["mra"]) if other else None
     return dict(g, **fields) if src and entry_rbf(g, src, "link").lower() == other else g
 
-def rows(mod, mras=True, pack=False):
+def rows(mod, mras=True, pack=False, more=None):
     """games.csv as used: a game on one of our modified cores uses its stock-core fallback when the option is off
     or the core file isn't in Scripts/vertical_menus/cores ("skip": the official MRA has its own row already);
     it uses the official core once official_flips.csv says that core flips it.
     pack True: count every modified core as there (the menu's numbers before the cores are downloaded).
-    mras False ("Modified MRAs" off): our MRAs on official cores are left out (the official MRA has its own row, else it is the fallback)"""
-    out = []; off = official_flips(); how = "official core flips it (official_flips.csv)"
-    have = {g["mra"] for g in games()}
+    mras False ("Modified MRAs" off): our MRAs on official cores are left out (the official MRA has its own row, else it is the fallback).
+    more: More vertical games is on (None: as in the settings); its games are left out until their files are here"""
+    here = more_here() if (more_on() if more is None else more) else more_here() & more_everyone()
+    out = []; off = {k: f for k, f in official_flips().items() if not is_more(f.get("mra")) or f["mra"] in here}; how = "official core flips it (official_flips.csv)"
+    have = {g["mra"] for g in games()}; twin = {f["mra"]: (s, c) for s, c, _, _, f in core_rules() if is_more(f.get("mra")) and (s, c) not in off}      # not while ours is in the list
     patch = {f["mra"]: f for f in off.values() if f.get("mra") in have}      # the official MRA has its own row: fix that one
     for g in games():
+        if is_more(g["mra"]) and g["mra"] not in here: continue
         if not mras and g["mra"].startswith("@own/") and not g.get("modcore"):
             if g.get("fallback"): out.append(dict(g, **json.loads(g["fallback"])))
             continue
-        core = g.get("modcore", "").split("_")[0]
-        o = off.get((g["setname"], core)) if core else None
-        if o is not None:
+        core = our_core(g); o = off.get((g["setname"], core))
+        if o is not None and (g.get("modcore") or o.get("mra") in patch and o["mra"] != g["mra"]):
             if o.get("mra") in patch and o["mra"] != g["mra"]: continue      # our MRA steps aside for the official one
             if (g.get("rbf") or "").lower() == core.lower(): g = dict(g, rbf="")      # the entry named the modified core: the MRA's own <rbf> again
             out.append({**g, "flip_impl": "", **o, "modcore": "", "cw_source": how}); continue
@@ -1754,23 +1816,47 @@ def rows(mod, mras=True, pack=False):
             if fb == "skip": continue
             g = dict(g, **json.loads(fb), modcore="")
         out.append(its_core(g))
-    return same_once(out)
+    shown = {(g["setname"], our_core(g)) for g in out} if twin else ()
+    return same_once([g for g in out if twin.get(g["mra"]) not in shown] if twin else out)
 
 def menu_row(g, menu):
     """the game's row as this menu uses it: games.csv ccw "osd lo-hi=v" = the stock picture is wrong in both menus (Tac/Scan: sideways),
-    so CCW has a core setting of its own next to the CW one"""
+    so CCW has a core setting of its own next to the CW one. "osd lo-hi=v hdmi lo-hi=v": the core turns its HDMI picture with another option (Battlantis)"""
     c = g.get("ccw") or ""
-    if menu == "ccw" and c.startswith("osd "): return dict(g, cw="up", fix="osd", osd_bits=c[4:], ccw="")
+    if menu == "ccw" and c.startswith("osd "):
+        crt, _, hdmi = c[4:].partition(" hdmi "); g = dict(g, cw="up", fix="osd", osd_bits=hdmi if hdmi and hdmi_screen() else crt, ccw="")
     # "pos lo-hi=v" (CCW) / "cwpos lo-hi=v" (CW): the picture is the right way up as stock in that menu, but sits too low on a CRT: our own
     # copy (own setname) with the core's picture position option set; the MRA's own DIPs, no flip
     for m, k in (("ccw", "pos "), ("cw", "cwpos ")):
-        if menu == m and c.startswith(k): return dict(g, cw="down" if m == "cw" else "up", fix="osd", osd_bits=c[len(k):], dip_default="", dip_note="picture position", ccw="", posonly="1")
-    return g
+        if menu == m and c.startswith(k): g = as_shipped(g, menu, c[len(k):], "picture position")
+    return screen_row(g, menu) if g.get("crt_bits") else g
+
+def as_shipped(g, menu, bits, note):
+    """the row of a game that is the right way up as shipped, as our own copy with these core options set"""
+    return dict(g, cw="down" if menu == "cw" else "up", fix="osd", osd_bits=bits, dip_default="", dip_note=note, ccw="", posonly="1")
+
+SCREEN = [None]      # this Install's Screen type, True: an HDMI screen
+def hdmi_screen():
+    if SCREEN[0] is None: SCREEN[0] = arcade_hdmi()
+    return SCREEN[0]
+
+def screen_row(g, menu):
+    """games.csv crt_bits "lo-hi=v": core options for a CRT (a refresh rate it holds better). An HDMI screen gets the core's own, 0. Both are our own
+    copy with the same setname: what else the player set in it stays when the Screen type changes"""
+    bits = re.sub(r"=\d+", "=0", g["crt_bits"]) if hdmi_screen() else g["crt_bits"]; g = dict(g, crt_bits="", screen_bits=bits)
+    if place(g, menu, True) == "link": return as_shipped(g, menu, bits, "for a CRT")
+    return dict(g, osd_bits="+".join(x for x in (g["osd_bits"], bits) if x))
 
 def needs_flip(g, menu):
     """True = the picture must turn 180 for this menu, False = shows right as it is, None = unknown"""
     if g["cw"] not in ("up", "down"): return None
     return (g["cw"] == "down") if menu == "cw" else (g["cw"] == "up")
+
+def one_way(g, menu):
+    """games.csv ccw: "only" = not in CW at all (our CCW copy of a game that is right as it is in CW), "never" = not in CCW at all"""
+    return g.get("ccw") == ("only" if menu == "cw" else "never")
+
+LISTED = ("link", "dip", "osd", "nvram", "scaler")      # the places (place) that are in the list or the menu
 
 def place(g, menu, scaler):
     """where a game goes: 'link' / 'dip' / 'osd' / 'nvram' / 'scaler' (main list) or 'nofix' / 'scaler-off' / 'untested' / 'hangs' / 'broken' / 'not15' (Other)"""
@@ -1780,7 +1866,7 @@ def place(g, menu, scaler):
     if g["fix"] == "broken": return "broken"    # doesn't start on its stock core (black screen)
     if g["fix"] == "parked": return "parked"    # a CRT doesn't hold its sync or shows nothing, or it isn't a game: in no menu and no Other folder
     if g["fix"] == "horizontal": return "horizontal"    # the core puts out a landscape picture: in no menu and no Other folder
-    if g.get("ccw") == ("only" if menu == "cw" else "never"): return "one-way"    # "only" = not in CW at all (our CCW copy of a game that is right as it is in CW), "never" = not in CCW at all
+    if one_way(g, menu): return "one-way"
     nf = needs_flip(g, menu)
     if nf is None: return "untested"
     if g.get("ccw") == "not15" and not (nf and g["scaler_bits"]): return "not15"     # its core sends more than 15 kHz (or no safe signal): only through our scaler section
@@ -1846,9 +1932,11 @@ def look_changed():
     return n
 
 def src_path(rel):
-    """the game's MRA where it is now: in _Arcade, or in the hidden folder; one of ours: shipped, or made here"""
+    """the game's MRA where it is now: in _Arcade, or in the hidden folder; one of ours: shipped, or made here; one of More vertical games: in more/"""
     if rel.startswith("@own/"):
         p = os.path.join(OWN, rel[5:]); return p if os.path.isfile(p) else made_mra(rel[5:])
+    if is_more(rel):
+        p = os.path.join(MORE, rel[6:]); return p if os.path.isfile(p) else None
     for base in (ARC,) if author_root(rel) else (ARC, HID):
         p = os.path.join(base, rel)
         if is_file(p): return p
@@ -1983,19 +2071,13 @@ def flip_specs(g):
     """every flip setting a settings file of this game can hold: the rows that share its name for the file, each with its stock-core
     fallback and with the official core's setting of official_flips.csv (used or not on this MiSTer)"""
     if not _flips:
-        off = {}
-        try:
-            for r in csv.DictReader(open(OFFICIAL, encoding="utf-8")):
-                try: f = json.loads(r["fields"])
-                except (KeyError, TypeError, ValueError): continue
-                if isinstance(f, dict): off[(r.get("setname"), r.get("modcore"))] = f
-        except OSError: pass
+        off = {(s, c): f for s, c, _, _, f in core_rules()}
         for x in games():
-            alt = [x, off.get((x["setname"], x.get("modcore", "").split("_")[0]), {})]
+            alt = [x, off.get((x["setname"], our_core(x)), {})]
             try: alt.append(json.loads(x.get("fallback") or "{}"))
             except ValueError: pass
             _flips.setdefault(x.get("own_set") or x["setname"] or x["core"], set()).update(
-                b for r in alt if isinstance(r, dict) for k in ("osd_bits", "scaler_bits", "ccw") for b in re.findall(r"\d+(?:-\d+)?=\d+", str(r.get(k) or "")))
+                b for r in alt if isinstance(r, dict) for k in ("osd_bits", "scaler_bits", "ccw", "crt_bits") for b in re.findall(r"\d+(?:-\d+)?=\d+", str(r.get(k) or "")))
     return _flips.get(g.get("own_set") or g["setname"] or g["core"], set())
 
 def stamp(p):
@@ -2126,6 +2208,134 @@ def author_links_settle(m, want=None):
         journal("rbflink", p, t); os.symlink(t, p); links[p] = t; n += 1
     if n: say(f"_Arcade/cores: linked {n} cores from other top folders")
 
+# ---------------------------------------------------------------- More vertical games (Options, Extra core authors)
+# Games on cores that no database of update_all has. more_games.json (game data) lists each file: name, size, sha256, the addresses it can come from
+# and, for a core, the <rbf> it answers to. games.csv names the MRA of such a game "@more/<file>". Install downloads what isn't here: a core to
+# _Arcade/cores, an MRA to more/ next to this file. m["more"] has the sha256 of each file it put there: only these are replaced or taken out, and only
+# while unchanged. A file that doesn't come never stops Install: its games are left out, and the next Install tries again.
+# "everyone" in more_games.json names the MRAs that come with the switch off too: a game that takes the place of this project's own (core_rules).
+MORE = os.path.join(HERE, "more")
+MORE_LIST = os.path.join(HERE, "more_games.json")
+MORE_TMP = os.path.join(HERE, ".more.part")
+MORE_ROOM = 64 << 20        # stays free on the card for the rest of Install
+
+def more_on(t=None):
+    """the "More vertical games" tick; off when there is no menu they could be in"""
+    t = settings()["ticks"] if t is None else t
+    return bool(t.get("more") and (t.get("cw") or t.get("ccw")))
+
+def is_more(mra): return str(mra).startswith("@more/")
+
+_MORE = [None, None]      # more_games.json: its state and what is in it
+def more_list():
+    """more_games.json, None when it is missing or damaged"""
+    now = file_state(MORE_LIST)
+    if now is None or now != _MORE[0]:
+        try:
+            with open(MORE_LIST, encoding="utf-8") as f: x = json.load(f)
+            files = [{"name": os.path.basename(e["name"]), "rbf": e.get("rbf"), "size": int(e["size"]), "sha256": str(e["sha256"]), "urls": list(e["urls"])} for e in x["files"]]
+            _MORE[:] = now, {"files": files, "everyone": {"@more/" + n for n in x.get("everyone") or ()}}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError): _MORE[:] = now, None
+    return _MORE[1]
+
+def more_everyone():
+    """the games of more_games.json that don't wait for the switch"""
+    return (more_list() or {}).get("everyone", set())
+
+def more_files():
+    """{path on this MiSTer: its entry in more_games.json}, None when the list is missing or damaged. A core comes before its games"""
+    x = more_list()
+    return x and {os.path.join(ARC, "cores", f["name"]) if f["rbf"] else os.path.join(MORE, f["name"]): f for f in x["files"]}
+
+def more_games(t=None):
+    """the switch's games for the menus ticked in t (both while none is): some are the right way up in one menu only"""
+    return [g for g in more_rows(t) if g["mra"] not in more_everyone()]
+
+def more_rows(t=None):
+    menus = ticked_menus(settings()["ticks"] if t is None else t) or list(DIRS)
+    return [g for g in games() if is_more(g["mra"]) and any(not one_way(g, menu) for menu in menus)]
+
+def more_wanted(t):
+    """the games whose files belong on this MiSTer with these ticks"""
+    return more_rows(t) if more_on(t) else [g for g in more_rows(t) if g["mra"] in more_everyone()] if ticked_menus(t) else []
+
+def more_here():
+    """the MRAs (games.csv) of the games whose MRA and core are on this MiSTer"""
+    there = [g for g in games() if is_more(g["mra"]) and src_path(g["mra"])]; cores = core_files() or [] if there else []
+    return {g["mra"] for g in there if have_core(g["core"], cores)}
+
+def more_count(t=None):
+    """(how many of the switch's games for the ticked menus have their files here, how many there are)"""
+    listed = {g["mra"] for g in more_games(t)}
+    return len(more_here() & listed), len(listed)
+
+def more_sync(m, t=None):
+    """download the files the ticks t need and that aren't here, take out the others. No ticks: take all of ours out"""
+    global _games
+    try: more_match(m, more_wanted(t) if t is not None else [])
+    except OSError as e: ulog(f"More vertical games: stopped ({e})")
+    _games = None           # a game of the list can stand in for a learned one, or the other way round
+    if t is not None and more_on(t): say("More vertical games: {} of {}".format(*more_count(t)))
+
+def more_match(m, wanted):
+    """wanted: the games whose files belong on this MiSTer"""
+    listed = more_files() if wanted else {}; rec = m.setdefault("more", {})
+    if listed is None: ulog("More vertical games: more_games.json can't be read, the files here stay as they are"); return
+    cores, mras = {g["core"] for g in wanted}, {os.path.join(MORE, g["mra"][6:]) for g in wanted}
+    want = {p: f for p, f in listed.items() if p in mras or f["rbf"] in cores}
+    now = {p: sha256_file(p) if core_ok(p) else "" for p in {*rec, *want}}
+    ours = {p for p in rec if now[p] in ("", *rec[p])}
+    want = {p: f for p, f in want.items() if not f["rbf"] or more_core_wins(f, {os.path.basename(p) for p in ours})}
+    todo = {p: f for p, f in want.items() if now[p] != f["sha256"] and (p in ours or not os.path.lexists(p))}
+    if todo:
+        for p, f in todo.items(): rec[p] = [x for x in (now[p], f["sha256"]) if x]      # both, until it is known which one is there
+        save_manifest(m, sync=True)
+        got = more_download(todo)
+        for p, f in todo.items():
+            rec[p] = [f["sha256"]] if p in got else [now[p]]
+            if not rec[p][0]: del rec[p]
+    waiting = [f["rbf"] for p, f in want.items() if f["rbf"] and not core_ok(p)]
+    for p in [p for p in rec if p not in want]:
+        if any(have_core(r, [os.path.basename(p).lower()]) for r in waiting): continue       # the older core stays until the new one is here
+        if p in ours and os.path.isfile(p): os.remove(p); ulog(f"More vertical games: removed {os.path.relpath(p, ROOT)}")
+        del rec[p]
+    if os.path.isdir(MORE) and not _dir(MORE): os.rmdir(MORE)
+
+def more_core_wins(f, ours):
+    """the listed core is the one the MiSTer would load: no other file of that core is here, or only older ones with a date in their name (the
+    MiSTer takes the last by name). Those stay, untouched, and are used again when ours goes. ours: names of the files put there by Install"""
+    try: there = [n for n in os.listdir(os.path.join(ARC, "cores")) if n not in ours and n.lower().endswith(".rbf") and have_core(f["rbf"], [n.lower()])]
+    except OSError: return True
+    return all(re.search(r"_\d{8}[a-z]?\.rbf$", n, re.I) and n < f["name"] for n in there)
+
+def more_download(todo):
+    """the files of todo, each from the first address that has the right one; the paths that came. Two connection failures in a row end it"""
+    got = set(); failed = 0
+    for n, (p, f) in enumerate(todo.items(), 1):
+        PROG.step(f"More vertical games: file {n} of {len(todo)}")
+        if shutil.disk_usage(HERE).free < f["size"] + MORE_ROOM: ulog("More vertical games: not enough room on the storage, the rest isn't downloaded"); break
+        for url in f["urls"]:
+            why, connected = more_fetch(url, p, f); failed = 0 if connected else failed + 1
+            if not why: got.add(p); ulog(f"More vertical games: downloaded {os.path.relpath(p, ROOT)}"); break
+            ulog(f"More vertical games: {os.path.basename(p)} didn't come from {url} ({why})")
+            if failed == 2: ulog("More vertical games: no connection, the next Install tries again"); return got
+    return got
+
+def more_fetch(url, dst, f):
+    """one file from one address, checked before it takes its place: (what went wrong or "", the server answered)"""
+    import http.client
+    try:
+        fetch(url, MORE_TMP, timeout=None)
+        if os.path.getsize(MORE_TMP) != f["size"] or sha256_file(MORE_TMP) != f["sha256"]: return "not the tested file", True
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(MORE_TMP, "rb+") as x: os.fsync(x.fileno())
+        os.replace(MORE_TMP, dst)
+        return "", True
+    except FileNotFoundError: return "the server doesn't have it", True
+    except (OSError, http.client.HTTPException) as e: return str(e)[:120] or type(e).__name__, False
+    finally:
+        if os.path.exists(MORE_TMP): os.remove(MORE_TMP)
+
 # ---------------------------------------------------------------- saved settings of the original game
 # An as-is entry is a link: it shares the original MRA's config/dips/<MRA name>.dip and config/nvram/<MRA name>.nvm, and the
 # <setname>.CFG (or <setname>_v<N>.CFG). A save that turns the picture (Batrider USA's 2023 .dip with Flip on) turns our entry too. Such an entry
@@ -2142,7 +2352,7 @@ def flip_info():
         for g in rows(True):
             c = g.get("rbf") or g["core"]
             if g["fix"] == "osd" and g["osd_bits"]: osd.setdefault(g["core"], set()).add(g["osd_bits"]); osd.setdefault(c, set()).add(g["osd_bits"])
-            if (g["ccw"] or "").startswith("osd "): osd.setdefault(g["core"], set()).add(g["ccw"][4:]); osd.setdefault(c, set()).add(g["ccw"][4:])
+            if (g["ccw"] or "").startswith("osd "): osd.setdefault(g["core"], set()).update(g["ccw"][4:].split(" hdmi ")); osd.setdefault(c, set()).update(g["ccw"][4:].split(" hdmi "))
             if g["fix"] == "nvram": nv.update({g["core"], c})
             if g["fix"] == "dip" and g["dip_default"]: dip[(g["setname"], g["core"])] = g["dip_default"]   # per core: an [MD] twin has its own DIP layout
         _flipinfo = ({k: sorted(v) for k, v in osd.items()}, nv, dip)
@@ -2266,6 +2476,7 @@ def make_cores_link(m, menu, d):
 # the official MRA, the changes to make in it (mracopy.make), the core options that turn the picture and the first save. MRAs of our own and
 # the saves are in the zip too, so newer game data can't take them away before the next Install. tate_arcade/copies.py puts the entry together
 # when its game starts, in memory, under the entry's file name and with its set name: the MiSTer finds the same .dip, .CFG, .nvm, button map
+# "options" is the .CFG a game starts from (crt_bits), written only while it has none, so what the player saves there stays.
 # and MiSTer.ini section as for the folder's entry. m["listed"]: {menu: {path: [official MRA, size, time]}} (without the last two: not changed);
 # m["later"]: {path: [menu, what Install would put in it]}, the settings and saves that only appear when a game is played.
 _list = [None]      # what install(listed=True) made, until list_write
@@ -2281,9 +2492,9 @@ def list_made(m, e, menu, d, entries, made, used, later):
         if x["src"].startswith(HERE + os.sep): game["text"] = part("mra", read_text(x["src"]).encode("utf-8"))
         else: game["mra"] = os.path.relpath(x["src"], HID if x["src"].startswith(HID + os.sep) else ARC).replace(os.sep, "/")
         if x["save"]: game["save"] = part("nvm", open(x["save"], "rb").read())
-        game.update({k: x[k] for k in ("copy", "bits", "ourcore") if x[k]})
+        game.update({k: x[k] for k in ("copy", "bits", "options", "ourcore") if x[k]})
         out.append(game); record[dst] = e["src"].get(dst) or [g["mra"]]
-    parts["list.json"] = json.dumps({"folder": d, "arcade": ARC, "hidden": HID, "cores": MODC, "saves": NVR, "games": out}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    parts["list.json"] = json.dumps({"folder": d, "arcade": ARC, "hidden": HID, "cores": MODC, "saves": NVR, "config": CFG, "games": out}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return {"menu": menu, "record": record, "parts": parts, "used": used, "later": later}
 
 def list_write(m):
@@ -2300,14 +2511,14 @@ def list_write(m):
 
 def adopt_later(m):
     """settings and saves that games of the list made since Install are ours like the ones Install writes for a folder. What is recorded for a
-    .CFG is empty: it was saved without the flip, so a folder's Install sets the bits in it"""
-    for p, (menu, was, *shared) in m.get("later", {}).items():
+    .CFG is empty: it was saved without the flip, so a folder's Install sets the bits in it. One that has a "start" is what it started from"""
+    for p, (menu, was, *how) in m.get("later", {}).items():
         if p in m["cfgs"] or p in m["nvshared"] or not os.path.isfile(p): continue
-        if shared:
+        if how == ["shared"]:
             if md5(p) == was: m["nvshared"][p] = [menu, was]
         else:
             m["cfgs"][p] = menu
-            if p.lower().endswith(".cfg"): m.setdefault("cfgdata", {})[p] = ""
+            if p.lower().endswith(".cfg"): m.setdefault("cfgdata", {})[p] = was if how else ""
             else: m["nvdata"][p] = was
 
 def drop_unused_saves(m, menu):
@@ -2369,7 +2580,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     m.setdefault("dirs", {})[menu] = name
     cfg_files("", fresh=True)
     alts = "_Alternatives"; later = {}; other = other_dir(d)
-    cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "nocore"), 0)
+    cnt = dict.fromkeys(("link", "dip", "osd", "nvram", "scaler", "nofix", "scaler-off", "untested", "hangs", "broken", "missing", "noroms", "norom_other", "nocore"), 0)
     author_links(m, menu)        # cores in an author's own top folder (Rodimus), before the check below
     ours = {os.path.basename(p).lower() for p in m["rbfs"]}      # cores from an earlier Install: judged by this one's rows, not by the file
     corefs = core_files(ours); nocore = []; corewant = set()      # a game whose core isn't in _Arcade/cores can't start: Other, until a core comes
@@ -2471,13 +2682,15 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         if not have_core(rbf, corefs) and not (g.get("modcore") and g["modcore"].lower().startswith((rbf.lower() + "_", rbf.lower() + "."))):
             other_link(e, menu, other, "nocore", src, base_name); cnt["nocore"] += 1; nocore.append([g["mra"], rbf]); continue
         if rbf and not g.get("modcore"): corewant.add(rbf)
-        nz = g.get("need_zip") or ""                   # a zip most cards lack: checked whatever the "Only games with ROMs" tick says
-        why = rom_problem(src, romfiles.AWAY if nz else ()) if roms or nz else None
-        away += src in AWAY_KEPT and bool(roms or nz)
+        nz = g.get("need_zip") or ""; must = roms_must(g)
+        why = rom_problem(src, romfiles.AWAY if must else ()) if roms or must else None
+        away += src in AWAY_KEPT and bool(roms or must)
         if why and nz: needzip.append(f"{g['name']}: {nz}")
         if why:                                        # Other / Missing ROMs
-            other_link(e, menu, other, "noroms", src, base_name); cnt["noroms"] += 1
-            noroms.append(f"{g['setname']}\t{g['mra']}\t{why}"); continue
+            other_link(e, menu, other, "noroms", src, base_name)
+            if fix in LISTED: cnt["noroms"] += 1; noroms.append((g, src))      # with its ROMs it is in the list
+            else: cnt["norom_other"] += 1
+            continue
         if no50 and g["setname"] in HZ50 and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15"):
             cnt["hz50"] = cnt.get("hz50", 0) + 1; continue      # Hide 50 Hz games: a 60 Hz-only screen may not hold them
         ourcore = bool(g.get("modcore")) and fix not in ("nofix", "scaler-off", "untested", "hangs", "broken", "not15") \
@@ -2495,7 +2708,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         home = d if g["kind"] in ("main", "main-" + menu) else store if noalt else os.path.join(d, alts)
         st = start_save(g, menu) if fix == "link" and not fixed else None
         copy = {}       # the changes in the entry's MRA (mracopy.make's arguments); bits: core options that turn the picture; save: its first save
-        bits = ""; save = None
+        bits = options = ""; save = None; screen = g.get("screen_bits") or ""
         def edited(**edits):
             """the entry's MRA with these changes as well, None when it has no place for one: then they don't count"""
             new = text.plus(**{**copy, **edits})
@@ -2503,7 +2716,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             copy.update({k: v for k, v in edits.items() if v}); return new
         def entry(dst, how):
             old = bare_title(dst) in before or noalt and dst.startswith(store + os.sep); PROG.log("same" if old else "add", os.path.basename(g["mra"])[:-4], always=bool(before) and not old)
-            entries.append((dst, g, how)); made.append({"src": src, "copy": copy, "bits": bits, "save": save, "ourcore": g["modcore"] if ourcore else ""})
+            entries.append((dst, g, how)); made.append({"src": src, "copy": copy, "bits": "+".join(x for x in bits.split("+") if x not in screen.split("+")), "options": options, "save": save, "ourcore": g["modcore"] if ourcore else ""})
         def file_entry(dst, new, count, how):
             """an entry that is a copy of the game's MRA"""
             write_copy(dst, new)
@@ -2563,7 +2776,8 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
             cfgp = os.path.join(CFG, ns + g["cfg_suffix"] + ".CFG"); SAVES_USED.add(cfgp)
             want = cfg_bytes(bits, g.get("rbf") or g["core"]); wrote = m.setdefault("cfgdata", {})
             exists = os.path.lexists(cfgp)
-            if listed and (cfgp in m["cfgs"] or not exists): later[cfgp] = [menu, want.hex()]       # MiSTer_kiosk sets the bits: a file comes when the player saves options
+            if listed and (cfgp in m["cfgs"] or not exists): later[cfgp] = [menu, cfg_bytes(screen, g["core"]).hex(), "start"] if screen else [menu, want.hex()]       # MiSTer_kiosk sets the bits: a file comes when the player saves options
+            if listed and flip_word([screen])[1]: options = [os.path.basename(cfgp), cfg_bytes(screen, g["core"]).hex()]
             try: cur = open(cfgp, "rb").read()
             except OSError: cur = None
             mine = cfgp in m["cfgs"] and (exists or cfgp not in m["cfguser"])      # not ours while a Remove's question is open: Put back or Fresh decides
@@ -2648,8 +2862,8 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
     if nocore: put(nlst, "\n".join(f"{r}\t{x}" for x, r in nocore) + "\n")
     elif os.path.exists(nlst): os.remove(nlst)
     save_romcache()
-    lst = os.path.join(HERE, f"missing_roms_{menu}.txt")      # what each Missing ROMs game lacks (setname, MRA, first problem)
-    if noroms: put(lst, "\n".join(noroms) + "\n")
+    lst = os.path.join(HERE, f"missing_roms_{menu}.txt")      # the files each Missing ROMs game needs
+    if noroms: put(lst, rom_list_text(noroms))
     elif os.path.exists(lst): os.remove(lst)
     if not listed: m["modused"][menu] = sorted(used)
     if restored: say(f"  restored {len(restored)} deleted flip settings/save files"); ulog(*[f"restored {p}" for p in restored])
@@ -2698,7 +2912,7 @@ def install(menu, scaler=False, mod=None, roms=None, gfix=None, adult=None, mras
         + (f", {cnt['scaler']} scaler" if cnt["scaler"] else "") + ")")
     if listed and not show_alts and main > len(vis): say(f"  {main - len(vis)} of them are alternate versions, not shown (Games to show: main)")
     say(f"{told}: {cnt['upright']} already {M}, {cnt['bysettings']} by settings, {cnt['custom']} via modified cores")
-    say(f"  {'Not in the list' if listed else 'Other folder'}: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['nocore']} games"
+    say(f"  {'Not in the list' if listed else 'Other folder'}: {cnt['nofix'] + cnt['scaler-off'] + cnt['untested'] + cnt['hangs'] + cnt.get('broken', 0) + cnt.get('not15', 0) + cnt['noroms'] + cnt['norom_other'] + cnt['nocore']} games"
         + (f" ({cnt['noroms']} with missing ROMs, see Scripts/vertical_menus/missing_roms_{menu}.txt)" if cnt["noroms"] else ""))
     if away: say(f"  {away} games kept: their ROMs are on a drive that isn't there now")
     if needzip: say(f"  ROM zip not on this MiSTer: {', '.join(needzip)} (back in the list when Install finds it)")
@@ -3273,7 +3487,7 @@ def revert():
     had = [b for b in m.get("ini_backups", []) if os.path.exists(b)]
     PROG.add(len(m["links"]) + len(m["files"]))       # both menus counted at the start: the bar doesn't jump back
     for menu in DIRS: remove_menu(m, menu, planned=True)
-    button_maps(m, False); sam_off(m); arcade_remove(m)
+    button_maps(m, False); sam_off(m); arcade_remove(m); more_sync(m)
     _, _, back = apply_hidden(m, False)
     if back: say(f"_Arcade: {back} hidden games/folders shown again")
     if boot_hook(m): say("linux/user-startup.sh: the script's old boot-check line taken out")
@@ -3299,39 +3513,43 @@ def revert():
 DL_DIR = os.path.join(ROOT, "downloader")
 AUTH_PRE = "rt-tate_"
 ISSUES = "rtype-cpu/MiSTer-RT-Cores-DB-Issues"      # the RT-Cores games with known faults: never selected by default or by All authors
-AUTHORS = [     # db_id, short name, author, TATE games it adds to CW / CCW (main lists), cores, db_url
-    ("rtype-cpu/MiSTer-RT-Cores-DB", "RT-Cores", "rtype-cpu", 202, 202, 126, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip"),
-    (ISSUES, "RT-Cores Beta", "rtype-cpu", 16, 16, 10, "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/issues.json.zip"),
-    ("meathax/meatcores", "MeatCores", "meathax", 67, 74, 69, "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"),
-    ("shmupfan", "shmupfan", "shmupfan", 51, 51, 5, "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"),
-    ("ppriest/MiSTer_ppriest", "ppriest", "ppriest (Tourniquet)", 33, 35, 28, "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"),
-    ("rmonic79/rmcores", "rmcores", "rmonic79", 51, 51, 12, "https://raw.githubusercontent.com/rmonic79/rmcores/db/db.json.zip"),
-    ("decoryah/MiSTer_decoryah", "decoryah", "decoryah", 23, 28, 41, "https://raw.githubusercontent.com/decoryah/MiSTer_decoryah/db/db.json.zip"),
-    ("TomSVR-Mister/TomSVR-Arcade-Cores", "TomSVR", "TomSVR", 23, 19, 35, "https://raw.githubusercontent.com/TomSVR-Mister/TomSVR-Arcade-Cores/db/db.json.zip"),
-    ("TheJesusFish/Slop-Core", "Slop Cores", "TheJesusFish", 14, 28, 7, "https://raw.githubusercontent.com/TheJesusFish/Slop-Core/db/db.json.zip"),
-    ("kuzearcade/kuzecores", "kuzecores", "kuzearcade", 20, 17, 14, "https://raw.githubusercontent.com/kuzearcade/kuzecores/db/db.json.zip"),
-    ("bazset/MiSTer_BAZSET", "bazset", "bazset", 19, 10, 73, "https://raw.githubusercontent.com/bazset/MiSTer_BAZSET/db/db.json.zip"),
-    ("asturur/Mister-cores", "asturur", "Andrea Bogazzi", 17, 12, 9, "https://raw.githubusercontent.com/asturur/Mister-cores/db/db.json.zip"),
-    ("Gm0rk/Gm0rkCores", "Gm0rkCores", "Gm0rk", 13, 13, 6, "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"),
-    ("jlrh/jlrh-misterfpga-db", "jlrh", "jlrh", 3, 11, 47, "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"),
-    ("bmo00/arcfpga-mister-db", "arcfpga", "bmo00", 3, 3, 1, "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip"),
-    ("RodimusFVC/Rodimus_MiSTer_DB", "Rodimus", "Rodimus", 149, 147, 60, "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip"),
-    ("smojeFPGA/MiSTer_smojeFPGA", "smojeFPGA", "smojeFPGA", 2, 2, 1, "https://raw.githubusercontent.com/smojeFPGA/MiSTer_smojeFPGA/db/db.json.zip")]
-AUTH_UNTAGGED = {"RodimusFVC/Rodimus_MiSTer_DB"}     # its database tags no file: a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one
-AUTH_FORMER = {"rtype-cpu/MiSTer-RT-Cores-DB": ("rtype-cpu/mister-rt-cores", "https://raw.githubusercontent.com/rtype-cpu/mister-rt-cores/db/db.json.zip")}     # the names a database had before, lower case: an .ini with one of them sets the author up as well
+AUTH_ON = ("rtype-cpu/MiSTer-RT-Cores-DB",)     # selected by default, until an Install or Remove has settled it: from then on the user's choice stands (settings.json "authors_offered"). Every other author starts off
+AUTH_LIST = os.path.join(HERE, "authors.json")
+Author = collections.namedtuple("Author", "db name owner cw ccw cores url untagged former ini")      # cw, ccw: the games it adds to each menu
 
-AUTH_ON = ("rtype-cpu/MiSTer-RT-Cores-DB",)     # selected by default, until an Install or Remove has settled it: from then on the user's choice stands (settings.json "authors_offered")
+_AUTHLIST = [None, []]
+def authors():
+    """authors.json (game data), the authors that can be picked: db (the name of the database), name, author, cw, ccw, cores and url; "untagged": the
+    database tags no file, a filter in downloader.ini's [mister] section ("arcade-cores") would leave out every one; "former": names and addresses it
+    had before, lower case: an .ini with one of them sets the author up as well; "ini": the end of our .ini's name, when not the owner of the database.
+    An entry that can't be used is left out; none at all when the file is missing or damaged"""
+    now = file_state(AUTH_LIST)
+    if now is None or now != _AUTHLIST[0]:
+        out = []
+        try:
+            with open(AUTH_LIST, encoding="utf-8") as f: listed = json.load(f)["authors"]
+            for x in listed:
+                try: a = Author(str(x["db"]), str(x["name"]), str(x["author"]), int(x["cw"]), int(x["ccw"]), int(x["cores"]), str(x["url"]), bool(x.get("untagged")), tuple(map(str, x.get("former", ()))), str(x.get("ini") or x["db"].split("/")[0].lower()))
+                except (KeyError, TypeError, ValueError, AttributeError): continue
+                if re.fullmatch(r"[\w./-]+", a.db) and re.fullmatch(r"https://[^\s\"']+", a.url) and re.fullmatch(r"[\w-]+", a.ini) and not any(a.db == b.db or a.ini == b.ini for b in out): out.append(a)
+        except (OSError, ValueError, KeyError, TypeError): out = []
+        _AUTHLIST[:] = now, out
+    return _AUTHLIST[1]
 
 def auth_text(a):
-    return (f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a[0]}]\ndb_url = {a[6]}\n"
-            + ("filter = all\n" if a[0] in AUTH_UNTAGGED else ""))
+    return (f"; written by the MiSTer-TATE script (Extra core authors); Remove takes it out\n[{a.db}]\ndb_url = {a.url}\n"
+            + ("filter = all\n" if a.untagged else ""))
 
 def _dir(d):
     try: return sorted(os.listdir(d))
     except OSError: return []
 
-AUTH_FILE = {ISSUES: "rt-cores-beta"}      # a second database of an owner; the others are named after the owner
-def auth_file(db): return os.path.join(DL_DIR, AUTH_PRE + AUTH_FILE.get(db, db.split("/")[0].lower()) + ".ini")
+def auth_file(a): return os.path.join(DL_DIR, AUTH_PRE + a.ini + ".ini")
+
+def auth_unlisted():
+    """our .ini files of authors that aren't in the list any more; none while there is no list"""
+    known = {os.path.basename(auth_file(a)).lower() for a in authors()}
+    return [os.path.join(DL_DIR, f) for f in _dir(DL_DIR) if f.lower().startswith(AUTH_PRE) and f.lower().endswith(".ini") and f.lower() not in known] if known else []
 
 def dl_inis():
     """every .ini Downloader reads: downloader.ini, downloader_*.ini next to it, downloader/*.ini"""
@@ -3342,7 +3560,7 @@ def dl_inis():
 
 def authors_where():
     """{db_id: the downloader .ini (name) that sets the author up outside this script}, for those that are"""
-    inis = [p for p in dl_inis() if not os.path.basename(p).lower().startswith(AUTH_PRE)]; now = [(p, file_state(p)) for p in inis]
+    inis = [p for p in dl_inis() if not os.path.basename(p).lower().startswith(AUTH_PRE)]; now = [(p, file_state(p)) for p in [AUTH_LIST] + inis]
     if now != _AUTHORS[0]: _AUTHORS[:] = now, authors_in(inis)
     return dict(_AUTHORS[1])
 
@@ -3354,25 +3572,25 @@ def authors_in(inis):
         except OSError: continue
         keys = {x.strip().lower() for x in re.findall(r"(?m)^\s*\[([^\]]+)\]", text)}
         keys |= {x.strip("\"' ").lower() for x in re.findall(r"(?mi)^\s*db_url\s*=\s*(\S+)", text)}
-        for a in AUTHORS:
-            if a[0] not in found and keys & {a[0].lower(), a[6].lower(), *AUTH_FORMER.get(a[0], ())}: found[a[0]] = os.path.relpath(p, ROOT)
+        for a in authors():
+            if a.db not in found and keys & {a.db.lower(), a.url.lower(), *a.former}: found[a.db] = os.path.relpath(p, ROOT)
     return found
 
 def authors_state():
     """{db_id: "ours" (our rt-tate_ file), "theirs" (set up in another downloader .ini, by db_id or db_url) or ""}"""
     w = authors_where()
-    return {a[0]: "theirs" if a[0] in w else "ours" if os.path.isfile(auth_file(a[0])) else "" for a in AUTHORS}
+    return {a.db: "theirs" if a.db in w else "ours" if os.path.isfile(auth_file(a)) else "" for a in authors()}
 
 def authors_default():
     """the authors that are on by default and that no Install or Remove has settled yet; not those set up already"""
     done = settings().get("authors_offered", []); st = authors_state()
-    return [k for k in AUTH_ON if k not in done and not st[k]]
+    return [k for k in AUTH_ON if k not in done and st.get(k) == ""]
 
 def authors_apply(m, want):
     """our downloader .ini files for exactly these authors (those not set up elsewhere)"""
     st = authors_state(); want = set(want or ()); added, gone = [], []
-    for a in AUTHORS:
-        f = auth_file(a[0]); mine = os.path.isfile(f)
+    for a in authors():
+        f = auth_file(a); mine = os.path.isfile(f)
         if a[0] in want and st[a[0]] == "":
             if not os.path.isdir(DL_DIR):
                 m["dl_dir_made"] = True; record_first(m)
@@ -3383,6 +3601,7 @@ def authors_apply(m, want):
         elif mine and (a[0] not in want or st[a[0]] == "theirs"):      # set up elsewhere since: no second copy
             auth_drop(a, st[a[0]] != "theirs")
             gone.append(a[1])
+    for f in auth_unlisted(): os.remove(f); gone.append(os.path.basename(f)[len(AUTH_PRE):-4])      # an author that is gone: update_all would report an error
     if gone: say(f"downloader: removed {len(gone)} core author .ini ({', '.join(gone)})")
     if added: say(f"downloader: added {len(added)} core author .ini ({', '.join(added)}); run update_all, then Install again for their games")
     dl_dir_drop(m)
@@ -3429,7 +3648,7 @@ def db_uninstall(db):
 def auth_drop(a, files=True):
     """one of our .ini files goes; with it the games with known faults that it brought (files False: another .ini has them now)"""
     if a[0] == ISSUES and files: say(f"{a[1]}: " + ("its games are off this MiSTer" if db_uninstall(a[0]) else "its files stay on this MiSTer, its games are in no list"))
-    if os.path.isfile(auth_file(a[0])): os.remove(auth_file(a[0]))
+    if os.path.isfile(auth_file(a)): os.remove(auth_file(a))
 
 def dl_dir_drop(m):
     if m.get("dl_dir_made") and os.path.isdir(DL_DIR) and not _dir(DL_DIR):
@@ -3438,10 +3657,11 @@ def dl_dir_drop(m):
 
 def authors_remove(m):
     n = 0; st = authors_state()
-    for a in AUTHORS:
-        if os.path.isfile(auth_file(a[0])):
-            auth_drop(a, st[a[0]] != "theirs")
+    for a in authors():
+        if os.path.isfile(auth_file(a)):
+            auth_drop(a, st[a.db] != "theirs")
             n += 1
+    for f in auth_unlisted(): os.remove(f); n += 1
     had = os.path.isdir(DL_DIR); dl_dir_drop(m)
     s = settings(); s["authors"] = []; s["authors_offered"] = list(AUTH_ON); save_settings(s)      # taken out by hand: not selected again
     if n: say(f"downloader: removed {n} rt-tate_*.ini" + (" and the folder Install made" if had and not os.path.isdir(DL_DIR) else ""))
@@ -3669,6 +3889,11 @@ def arcade_only(t=None):
     arcade alone (the list and the folders), neither (the folders)"""
     t = settings()["ticks"] if t is None else t
     return arcade_on(t) and bool(t.get("arcade_only", False))
+
+def ticked_menus(t):
+    """the menus these ticks make. "TATE Arcade only" makes one, for the way the screen is turned"""
+    menus = [x for x in DIRS if t.get(x)]; rot = settings().get("menu_rot", "cw")
+    return [rot if rot in menus else menus[0]] if menus and arcade_only(t) else menus
 
 def arcade_pics_on(t=None):
     t = settings()["ticks"] if t is None else t
@@ -4069,7 +4294,7 @@ def other_tool(t=None):
     for menu in DIRS:
         if not t.get(menu): continue
         for g in rows(mod, mras=mras_on(t)):
-            fix = place(g, menu, sc)
+            g = menu_row(g, menu); fix = place(g, menu, sc)
             if fix not in ("link", "dip") or g["mra"].startswith("@own/"): continue
             if fix == "link" and start_save(g, menu): continue   # own setname
             if fix == "dip" and g["osd_bits"]: continue          # own setname
@@ -4143,7 +4368,6 @@ def update_jobs():
         ulog(f"new game {r['mra']}: " + (f"cw {r['cw']}, fix {r['fix']} ({r['cw_source']})" if r["cw"] != "unknown" else "not tested yet (Other folder)"))
     ia = m.get("ini_added") or ["", ""]
     if c["restore"] and ia[0] and os.path.exists(INI) and ia[0] not in ini_read(): ulog("the script's MiSTer.ini scaler block was changed or removed: putting it back")
-    note_switches(m, set(c["retired_now"]))
 
 def listed_there():
     """({(set name, core)} of the listed games whose MRA is on this MiSTer, {file names} of the originals the script replaces with its own version)"""
@@ -4206,6 +4430,9 @@ def install_jobs(t, m, need, only, authors):
     menus = [x for x in DIRS if t.get(x)]; name = lambda x: m.get("dirs", {}).get(x) or DIRS[x]
     ours = bool(m["rbfs"] or any(m["modused"].values())); arc = arcade_on(t) and bool(menus) and not arcade_cant(arcade_hdmi(t))
     items = [("cores", "Download modified cores")] * bool(need) + [("arcadeget", "TATE Arcade's files")] * arc
+    if more_on(t): items.append(("more", "More vertical games"))
+    elif m.get("more") and not more_wanted(t): items.append(("rm:more", "Take out more games"))
+    elif {g["mra"] for g in more_wanted(t)} - more_here(): items.append(("more", "Games by other authors"))
     if m["hidden"] or os.path.isdir(HID): items.append(("other", "Show hidden games again"))
     for x in DIRS:
         if x not in menus:
@@ -4236,9 +4463,9 @@ def in_organized(p): return f"/{ORG_DIR}/" in p.replace(os.sep, "/")
 
 def apply(jobs=True):
     """make everything match settings.json "ticks": cw, ccw, scaler, update jobs (organize and names are their own keys)"""
-    t = settings()["ticks"]; _list[0] = None; only = None
+    t = settings()["ticks"]; _list[0] = None; only = None; SCREEN[0] = arcade_hdmi(t)
     if arcade_only(t) and (t.get("cw") or t.get("ccw")):      # one list, for the way the screen is turned
-        rot = settings().get("menu_rot", "cw"); only = rot if t.get(rot) else next(x for x in DIRS if t.get(x))
+        only, = ticked_menus(t)
         t = dict(t, sam=False, **{x: x == only for x in DIRS}); why = arcade_cant(arcade_hdmi(t))
         if why: raise SystemExit(f"TATE Arcade can't show its picture on this MiSTer: {why}. Nothing was changed. Pick another Mode{' or Screen type' * (not arcade_cant(not arcade_hdmi(t)))}.")
     install_checks(t); cancellable(True); data_first(t)
@@ -4259,13 +4486,14 @@ def apply(jobs=True):
         elif installed(m0, menu): PROG.add(sum(1 for k in ("links", "files") for mm in m0.get(k, {}).values() if mm == menu))     # Remove <menu>
     PROG.lead = PROG.tail = max(20, per * PROG.FULL * 3 // 20); PROG.add(PROG.lead + PROG.tail)      # each takes as long as 15 % of one menu's games when none is remembered
     auth_want = settings().get("authors"); auth_now = sorted(k for k, v in authors_state().items() if v == "ours")
-    auth = auth_want is not None and sorted(a for a in auth_want if authors_state().get(a) != "theirs") != auth_now
+    auth = auth_want is not None and (bool(auth_unlisted()) or sorted(a for a in auth_want if authors_state().get(a, "theirs") != "theirs") != auth_now)
     PROG.plan(install_jobs(t, m0, need, only, set(auth_want or ()) - set(auth_now) if auth else None))
     PROG.item("cores"); PROG.step("Checking cores")
     get_cores(need)      # before anything changes: a failed download leaves the card as it was
     PROG.stage("lead", .25); arcade_get(t); PROG.stage("lead", .4)
     cancellable(False)
     if not modcores_on(t): drop_core_parts()
+    if more_wanted(t) or m0.get("more"): PROG.item("more"); m = load_manifest(); more_sync(m, t); save_manifest(m)
     moved_menus(load_manifest())
     if jobs: update_jobs()
     m = load_manifest()
@@ -4303,6 +4531,7 @@ def apply(jobs=True):
     PROG.stage("tail", .3); PROG.item("maps"); button_maps(m, onemap_on(t))
     PROG.item("auth")
     if "authors" in settings(): authors_apply(m, settings()["authors"])      # Extra core authors (the menu's selection)
+    note_switches(m, switches(m)[0])
     m["installed_at"] = time.strftime("%Y-%m-%d %H:%M"); m["menus_rev"] = MENUS_REV
     m["made_by"] = {k: v for k, v in versions().items() if k in ("script", "data")}
     save_manifest(m)
@@ -4393,6 +4622,7 @@ def status():
     if m["rbfs"]: say(f"_Arcade/cores: {len(m['rbfs'])} modified cores added by this script")
     ex = sorted(os.path.basename(p) for p in m["rbfs"] if os.path.basename(p).split("_")[0] in extra_cores())
     if ex: say("  additional functionality over the original hardware (adds a flip the board never had): " + ", ".join(ex))
+    if more_on(): say("More vertical games: {} of {}".format(*more_count()))
     if m["hidden"]: say(f"_Arcade: {len(m['hidden'])} files/folders hidden")
     if m.get("arcade", {}).get("on"): say(f"TATE Arcade: on, opens at power-on, for {'direct video' if arcade_direct() else 'an HDMI screen' if arcade_on_hdmi(m) else 'a CRT'}{', or direct video as MiSTer picks' if arcade_direct_auto() else ''}")
     if m.get("arcade", {}).get("on") and arcade.newer_mister(): say("  MiSTer {} is installed, TATE Arcade runs its own {}".format(*arcade.newer_mister()))
@@ -4416,6 +4646,7 @@ def state(changes=True):
         o = sum(1 for p, v in list(m["links"].items()) + list(m["files"].items()) if v == menu and p.startswith(oth) and p.endswith(".mra"))
         out["menus"][menu] = {"installed": installed(m, menu), "games": n or listed_shown(m, menu), "scaler": len(m["ini"].get(menu, [])), "other": o}
     out["organize"] = bool(settings().get("organize")); out["modcores"] = modcores_on(); out["romcheck"] = romcheck_on(); out["noadult"] = adult_on(); out["fbflips"] = fbflips_on()
+    out["more"] = len(m.get("more", {}))
     out["modcores_added"] = len(m["rbfs"]) or sum(map(len, m["modused"].values())); out["arcade_only"] = bool(m.get("listed"))
     out["gamefixes_used"] = sum(1 for v in m.get("gamefixes", {}).values() if v in ("needed", "unknown"))     # games on a fixed file now
     out["gamefixes"] = gamefixes_on(); out["mras"] = mras_on()
@@ -4511,6 +4742,11 @@ def latest(timeout=20, connect=10):
     if os.path.exists(test): return json.load(open(test))
     return json.loads(fetch(UPDATES, timeout=timeout, connect=connect))
 
+def game_counts(part):
+    """how many games a published part adds, changes and removes; those of More vertical games ("more") are in it while that is on"""
+    more = part.get("more") if more_on() else None
+    return {k: (part.get(k) or 0) + n for k, n in zip(("new_games", "changed_games", "removed_games"), more or (0, 0, 0))}
+
 def check_update(timeout=20, connect=10):
     """what's newer on GitHub: {"ok", "why", "have", "latest", "script", "data", "data_blocked", "cores", "arcade"}: arcade only while it is on"""
     have = versions()
@@ -4524,8 +4760,7 @@ def check_update(timeout=20, connect=10):
     da = vkey(up["data"]["version"]) > vkey(have["data"]) or games_damaged()      # damaged games.csv: the same version again
     # game data that needs a newer script waits for that script (it comes first, then the data)
     blocked = da and vkey(up["data"].get("min_script")) > vkey(up["script"]["version"] if sc else have["script"])
-    return {"ok": True, "have": have, "latest": {k: {x: up[k].get(x) for x in ("version", "size", "min_script", "new_games",
-                                                                              "changed_games", "removed_games", "notes")}
+    return {"ok": True, "have": have, "latest": {k: {**{x: up[k].get(x) for x in ("version", "size", "min_script", "notes")}, **game_counts(up[k])}
                                                  for k in ("script", "data", "cores")},
             "script": sc, "data": da and not blocked, "data_blocked": blocked,
             "cores": vkey(up["cores"]["version"]) > vkey(have["cores"]),
@@ -4708,7 +4943,7 @@ def update_part(name, up=None):
             _MARKER.clear(); _MARKER.update({"from": v["script"], "to": part["version"]})
             files, bk = unpack(tmp, only=is_script_file, marker=UPDATED)
         else:
-            had = data_list()
+            had = data_list(); before = switches({})[0]
             files, bk = unpack(tmp, only=lambda f: not is_script_file(f))
             files += withdraw(had, data_list(), bk)
             cl = os.path.join(MODC, "cores.txt"); os.makedirs(MODC, exist_ok=True)     # the cores this data can use
@@ -4732,11 +4967,11 @@ def update_part(name, up=None):
     save_versions(v)
     ulog(f"{'script' if name == 'script' else 'game data'} updated to {part['version']}: {len(files)} files changed, old ones in {bk}")
     out = {"part": name, "version": part["version"], "files": len(files), "backup": bk,
-           **{k: part.get(k, 0) for k in ("new_games", "changed_games", "removed_games")}}
+           **game_counts(part)}
     m = load_manifest()
     if name == "data" and (installed(m, "cw") or installed(m, "ccw")):
         global _games; _games = None
-        now, was = switches(m); out["to_official"] = moved_titles(now - was)
+        out["to_official"] = moved_titles(switches(m)[0] - before)      # what these rules move, with the cores that are here
     return out
 
 def autoupdate(only_check=False, timeout=5, connect=3):

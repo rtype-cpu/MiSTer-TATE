@@ -294,7 +294,7 @@ ROT_NEXT = {"cw": "ccw", "ccw": "0", "0": "cw"}
 ROT_NAME = {"cw": "CW", "ccw": "CCW", "0": "Normal"}
 ROT_LONG = {"cw": "CW (Clockwise)", "ccw": "CCW (Counter-clockwise)", "0": "Normal (not rotated)"}
 
-OK = ("link", "dip", "osd", "nvram", "scaler")
+OK = V.LISTED
 COUNTED = ("modcores", "fbflips", "mras", "gamefixes", "scaler", "noadult", "romcheck", "no50", "noalt", "organize", "arcade", "arcade_only", "arcade_all", "authors")      # the ticks the game counts depend on
 HZ50, alt_keep = V.HZ50, V.alt_keep     # Hide 50 Hz games / Hide alternate versions: vm.py's data and rule (groups.json)
 _fixes = None
@@ -321,7 +321,7 @@ def wants_issues(checks):
     return V.ISSUES in checks["authors"] or memo(("rom", "issues"), lambda: V.ISSUES in V.authors_where())
 
 def tally_key(checks):
-    return (modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), wants_issues(checks), bool(checks.get("romcheck")), bool(checks.get("no50")), hides_alts(checks))
+    return (modsel(checks), bool(checks["mras"]), bool(checks.get("more")), bool(checks["gamefixes"]), V.scaler_on(checks), bool(checks["noadult"]), wants_issues(checks), bool(checks.get("romcheck")), bool(checks.get("no50")), hides_alts(checks))
 
 COUNTS = os.path.join(HERE, "counts.json")      # the last count: shown at once at the next start, counted again behind the menu
 def counts_key(checks): return json.dumps([tally_key(checks), V.versions()], sort_keys=True)
@@ -332,12 +332,12 @@ def last_count(checks):
         with open(COUNTS, encoding="utf-8") as f: d = json.load(f)
         if d["key"] != counts_key(checks): return False
         out = {m: dict(c, sets=[tuple(x) for x in c["sets"]]) for m, c in d["count"].items()}; key = tally_key(checks)
-        if key[6]: _cache[("missing",) + key[:6]] = d["missing"]
+        if key[-3]: _cache[("missing",) + key[:-3]] = d["missing"]
     except (OSError, ValueError, KeyError, TypeError): return False
     _cache[("tally",) + key] = out; return True
 
 def keep_count(checks):
-    key = tally_key(checks); d = {"key": counts_key(checks), "count": _cache.get(("tally",) + key), "missing": _cache.get(("missing",) + key[:6])}; now = json.dumps(d)
+    key = tally_key(checks); d = {"key": counts_key(checks), "count": _cache.get(("tally",) + key), "missing": _cache.get(("missing",) + key[:-3])}; now = json.dumps(d)
     try:
         with open(COUNTS, encoding="utf-8") as f: was = f.read()
     except OSError: was = ""
@@ -348,14 +348,14 @@ def keep_count(checks):
 def tally(checks, again=False):
     """what Install would give with these ticks on this MiSTer (games whose MRA isn't here left out, as Install), per menu: games in the main list (the scaler's are in
     it when ticked), games the scaler is for, adult games in the list, Other folder. Counts as vm.install does, without looking at the card"""
-    mod, mras, gfix = modsel(checks), bool(checks["mras"]), bool(checks["gamefixes"]); sc, noadult, issues = V.scaler_on(checks), bool(checks["noadult"]), wants_issues(checks)
+    mod, mras, more, gfix = modsel(checks), bool(checks["mras"]), bool(checks.get("more")), bool(checks["gamefixes"]); sc, noadult, issues = V.scaler_on(checks), bool(checks["noadult"]), wants_issues(checks)
     roms = bool(checks.get("romcheck")); no50 = bool(checks.get("no50")); noalt = hides_alts(checks)      # as vm.apply
-    key = ("tally", mod, mras, gfix, sc, noadult, issues, roms, no50, noalt)
+    key = ("tally", mod, mras, more, gfix, sc, noadult, issues, roms, no50, noalt)
     got = _cache.get(key); since = _forgot[0]
     if got is not None and not again: return got
     kept = {m: alt_keep(tally(dict(checks, noalt=False, no50=False))[m]["sets"]) for m in ("cw", "ccw")} if noalt else None
-    ship, waiting = fix_entries(); out = {}; rs = _cache.get(("rows", mod, mras)); miss = {"cw": [], "ccw": []}
-    if rs is None: rs = keep(("rows", mod, mras), V.rows(mod, mras=mras, pack=True), since)
+    ship, waiting = fix_entries(); out = {}; rs = _cache.get(("rows", mod, mras, more)); miss = {"cw": {}, "ccw": {}}
+    if rs is None: rs = keep(("rows", mod, mras, more), V.rows(mod, mras=mras, pack=True, more=more), since)
     prog = _progress if roms and not noalt else None; step = max(1, len(rs) // 25); n = 0     # the scan's bar: every ~4 %
     for menu in ("cw", "ccw"):
         c = {"main": 0, "alts": 0, "scaler": 0, "adult": 0, "other": 0, "modcores": 0, "fbflips": 0, "mras": 0, "gamefixes": 0, "rt": 0, "gfile": 0,
@@ -383,9 +383,10 @@ def tally(checks, again=False):
             rbf = g.get("rbf") or g["core"]
             if p in OK and (g.get("need_zip") and rom_missing(g, zips=V.romfiles.AWAY) or (not g.get("modcore") and (rbf.startswith("RT-") or rbf == "jtslap"))): p = "other"    # no such official core
             if p in OK and memo(("rom", "core", g["mra"], p, mod, g.get("rbf")), lambda: V.no_core(g, p, cores())): p = "other"
-            if p in OK and roms and rom_missing(g, ship.get(g["mra"]) if here and gfix else None):      # Only games with ROMs: Other / Missing ROMs, as Install
-                miss[menu].append(os.path.basename(g["mra"])[:-4])
-                if not no_roms(): p = "other"
+            romfix = ship.get(g["mra"]) if here and gfix else None
+            if p in OK and (roms or V.roms_must(g)) and rom_missing(g, romfix):      # Other / Missing ROMs, as Install
+                miss[menu][g["mra"]] = g, romfix
+                if V.roms_must(g) or not no_roms(): p = "other"
             if p in OK and kept and g["mra"] not in kept[menu][0]:     # Hide alternate versions: not in the main list
                 c["althid"] += 1; continue
             if p in OK: c["sets"].append((g["setname"], g["mra"], "main" if g.get("kind") in ("main", "main-" + menu) else "alternative"))     # as vm.install's main list / _Alternatives
@@ -418,7 +419,7 @@ def cores():
 
 def counted(checks):
     """the menus whose numbers count here: the selected ones, both when none is"""
-    return [m for m in ("cw", "ccw") if checks[m]] or ["cw", "ccw"]
+    return V.ticked_menus(checks) or ["cw", "ccw"]
 
 def number(checks, n, what="games"):
     """{menu: count} in words: "43 games", and only with both menus "CW 43 / CCW 42 games\""""
@@ -437,7 +438,7 @@ def on_card(mra):
 _progress = None      # the ROM scan's bar while scan_roms runs (n, total)
 
 def scanned(checks):
-    """Only games with ROMs: the games with missing ROMs that the ticks would put in the menus ({menu: [names]}), or None before a scan"""
+    """Only games with ROMs: the games with missing ROMs that the ticks would put in the menus ({menu: {MRA: (row, game fix)}}), or None before a scan"""
     k = tally_key(checks)
     return _cache.get(("missing",) + k[:-3]) if ("tally",) + k[:-3] + (True,) + k[-2:] in _cache else None
 
@@ -462,7 +463,7 @@ def scan_done(scr, checks):
     if no_roms():
         page(scr, "ROM scan", [("! No ROMs found", S.WARN), {"gap": .5}, {"h": "WHAT TO DO"}, "- run update_all to get them", "- or connect their drive", "- then Install",
                                {"gap": .5}, "- until then every game stays in the list"], ["OK"]); return
-    miss = scanned(checks) or {}; ms = [(m, len(miss.get(m, []))) for m in counted(checks)]; n = sum(x for _, x in ms)
+    ms = [(m, len(l)) for m, l in missing_menus(checks).items()]; n = sum(x for _, x in ms)
     page(scr, "ROM scan", [("! Some games have no ROMs", S.WARN) if n else ("\u221a Every game has its ROMs", S.OK), {"gap": .5}, {"h": "MISSING"}]
          + [{"k": f"{m.upper()} games", "v": x, "c": S.WARN if x else S.OK} for m, x in ms] + [{"gap": .5}, {"h": "WHAT TO DO"}]
          + (["- run update_all to get them", "- names: Show missing games", "- Only games with ROMs leaves them out"] if n else ["- nothing"]), ["OK"])
@@ -495,9 +496,12 @@ def rom_missing(g, fix=None, zips=()):
     ck = ("rom", g["mra"], id(fix) if fix and fix["type"] == "replace_file" else 0, bool(zips))
     got = _cache.get(ck); since = _forgot[0]
     if got is not None: return got
-    src = V.gfix_state(fix, True, V.gfix_core(fix, g))[2] if fix and fix["type"] == "replace_file" else None
-    src = src or V.src_path(g["mra"])
+    src = rom_src(g, fix)
     return keep(ck, bool(src and V.is_file(src) and V.rom_problem(src, zips)), since)
+
+def rom_src(g, fix=None):
+    """the MRA whose ROMs count for this game: a corrected copy's, for a replace_file game fix"""
+    return (V.gfix_state(fix, True, V.gfix_core(fix, g))[2] if fix and fix["type"] == "replace_file" else None) or V.src_path(g["mra"])
 
 def no_roms():
     """vm.no_roms, kept and forgotten as rom_missing"""
@@ -531,7 +535,7 @@ NAMES = {"options": "Options", "mode": "Install mode", "both": "Both CW and CCW"
          "coinstart": "Fix game buttons", "onemap": "One button layout",
          "romcheck": "Only games with ROMs", "romscan": "Scan now", "romlist": "Show missing games", "noadult": "Hide adult games", "no50": "Hide 50 Hz games",
          "noalt": "Hide alternate versions", "names_reset": "Reset folder names", "noorg": "Hide organized folders", "newdir": "New games folder",
-         "sam": "Super Attract Mode", "authors": "Extra core authors", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status", "rescan": "Scan everything again", "undo": "Undo last install"}
+         "sam": "Super Attract Mode", "authors": "Extra core authors", "more": "More vertical games", "checkupd": "Check for updates", "autoupd": "Auto-update at start", "status": "Show status", "rescan": "Scan everything again", "undo": "Undo last install"}
 SHORTER = {"noalt": "Hide alternates", "fbflips": "Frame-buffer flips", "sam": "Super Attract"}      # where the name has no room beside the line's button
 MODES = {"only": "TATE Arcade only", "plus": "TATE Arcade + menus", "menus": "Menus only"}
 OPENS = ("mode", "options", "romlist", *GROUPS, "name_cw", "name_ccw", "custom", "authors", *A.PICKS)       # lines that open a screen
@@ -549,9 +553,9 @@ SHORT = {"rotate": "Turn the picture", "options": "Change what Install does", "b
          "arcade_attract_sound": "Sound while games change",
          "o_games": "Choose which games to list", "o_cores": "Add cores, MRAs, game fixes", "o_folders": "Name and arrange folders",
          "o_updates": "Check updates, see status",
-         "romcheck": "Leave out games without ROMs", "romscan": "Check every game's ROMs", "romlist": "List games missing ROMs",
+         "romcheck": "Leave out games without ROMs", "romscan": "Check every game's ROMs", "romlist": "The files each game needs",
          "noadult": "Leave adult-only games out", "no50": "Leave 50 Hz games out", "noalt": "One version of each game",
-         "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer", "mras": "Flip games with MRA copies", "gamefixes": "Fix games",
+         "more": "Vertical games, extra cores", "modcores": "Use cores changed to flip", "fbflips": "Flip in a frame buffer", "mras": "Flip games with MRA copies", "gamefixes": "Fix games",
          "scaler": "Add MiSTer.ini scaler lines", "coinstart": "Better default buttons", "onemap": "Same buttons in every game",
          "name_cw": "Rename the CW folder", "name_ccw": "Rename the CCW folder", "names_reset": "Go back to the default names",
          "noorg": "No By A-Z, year... folders", "newdir": "List what updates added",
@@ -617,11 +621,11 @@ def memo(key, fn):
     try: return _cache[key]
     except KeyError: return keep(key, fn(), since)
 
-_WARM = [None]        # the start-up thread's id: its long loops stop while keys come (ui_yield)
+_WARM = [None]        # the start-up thread: its long loops stop while keys come (ui_yield)
 def ui_yield():
     """called inside long loops: in the start-up thread, wait while a key is waiting or one came in the last second,
     so a job already under way never holds up the menu. Elsewhere it does nothing"""
-    if _WARM[0] != threading.get_ident(): return
+    if _WARM[0] is not threading.current_thread(): return
     import fbmenu as F
     for _ in range(1200):
         if not (F.pending() or time.time() - F.last_key[0] < 1): return
@@ -649,7 +653,7 @@ def warm_up(checks, last=False):
     def run():
         import fbmenu as F
         F.last_key[0] = max(F.last_key[0], time.time())      # the first presses after the page came up: before this work
-        _WARM[0] = threading.get_ident(); V.YIELD = ui_yield
+        _WARM[0] = threading.current_thread(); V.YIELD = ui_yield
         for j in jobs:
             for _ in range(600):         # a key waiting or just pressed: the menu first
                 if not (F.pending() or time.time() - F.last_key[0] < 1.5): break
@@ -825,7 +829,7 @@ def short_line(key, st, checks):
     if key == "Exit": return "Leave without installing" if waiting(st, checks) or not any(m["installed"] for m in st["state"]["menus"].values()) else "Leave the script"
     return XS.get(key, SHORT.get(key))
 
-def main_authors(): return [a for a in V.AUTHORS if a[0] != V.ISSUES]
+def main_authors(): return [a for a in V.authors() if a[0] != V.ISSUES]
 def authors_added(checks): return len((set(checks["authors"]) | {k for k, v in V.authors_state().items() if v == "theirs"}) - {V.ISSUES})
 
 def gamefix_help(on):
@@ -892,7 +896,7 @@ def describe(key, st, checks, cnt):
                 "\fModified cores are added under their own names next to the official ones. No official core or MRA is replaced.\n"
                 "Each change is sent to the core's developer and may or may not be accepted. When an official core supports the flip, "
                 "the script switches back to it and removes the modified one.\f"
-                + ("Now the author's own core:\n" + "\n".join("- " + (v if core_name(k).split("-")[0] == v else f"{core_name(k)}: {v}") for k, v in own) + "\f" if own else "") + table)
+                + ("Now on the author's core:\n" + "\n".join("- " + (v if core_name(k).split("-")[0] == v else f"{core_name(k)}: {v}") for k, v in own) + "\f" if own else "") + table)
     return {
         "rotate": "- upside down? press A\n- A steps CW, CCW, normal\n" + "\n".join(f"- {m.upper()} {place}: {games(m)} games" for m in ("cw", "ccw") if checks[m])
                   + ("\n- folders stay as they are" if st.get("hand_menus") else ""),
@@ -926,7 +930,7 @@ def describe(key, st, checks, cnt):
         "rescan": "- Install remembers games\n  that didn't change\n- after this it reads every\n  game file again, once\n- if a change goes unnoticed",
         "undo": "- goes back to:\n  " + undo_name(undoable()) + "\n- asks before it starts",
         "options": "- TATE Arcade's look\n" * checks["arcade"] + "- games, cores and fixes\n" + "- folders, SAM\n" * (not only) + "- updates and status",
-        "authors": f"- {authors_added(checks)} of {len(main_authors())} added\n- more cores, more games",
+        "authors": f"- {authors_added(checks)} of {len(main_authors())} added\n- more cores, more games\n- more vertical games: {'on' if checks['more'] else 'off'}",
         "coinstart": "- main button on A\n- Coin: Select, Start: Start\n- no Pause, Service, cheats\n- official games unchanged\n- saved maps are kept",
         "checkupd": "- script and game database\n- asks before downloading\fInstalled:\n" + vline().replace(" / ", "\n"),
         "Back": "- Install on the Setup page\n  applies the changes",
@@ -960,7 +964,7 @@ def sam_date():
     """SAM's build date (YYYY-MM-DD): the date of samd's commit (samd version gives main-<commit>; the binary holds no date).
     Asked of GitHub once and kept in sam_dates.json next to this script; offline and not known yet: samd's file date"""
     if "samdate" in _cache: return _cache["samdate"]
-    if _WARM[0] and threading.get_ident() != _WARM[0]:     # the menu: never wait on samd or the network (up to ~7 s offline); warm_up
+    if _WARM[0] and _WARM[0] is not threading.current_thread():     # the menu: never wait on samd or the network (up to ~7 s offline); warm_up
         try: return time.strftime("%Y-%m-%d", time.gmtime(os.path.getmtime(os.path.join(SAM_DIR, "samd"))))      # asks, this is shown until then
         except OSError: return ""
     c, d = sam_version().split("-")[-1], ""
@@ -1020,16 +1024,61 @@ def scan_games(checks):
 def missing_help(checks):
     """Show missing games: how many"""
     m = scanned(checks)
-    return "- scans first, then lists them" if m is None else "- no ROMs found" if no_roms() else "- " + number(checks, {k: len(v) for k, v in m.items()})
+    if m is None: return "- scans first, then lists them\n- A on a game: its files"
+    return "- no ROMs found" if no_roms() else f"- {missing_count(checks)}\n- A on a game: its files"
 
-def missing_page(scr, checks):
-    """the games with missing ROMs by name, for the selected menus"""
+def missing_menus(checks):
+    """{menu: its games with missing ROMs}, for the menus whose numbers count"""
+    m = scanned(checks) or {}
+    return {x: m.get(x, {}) for x in counted(checks)}
+
+def missing_count(checks):
+    """their number, by menu, as Install says it"""
+    return number(checks, {x: len(l) for x, l in missing_menus(checks).items()})
+
+def missing_games(checks):
+    """every game with missing ROMs of these menus, once, by name: {name: (row, game fix)}"""
+    return dict(sorted(((V.file_title(g), (g, f)) for l in missing_menus(checks).values() for g, f in l.values()), key=lambda x: x[0].lower()))
+
+def rom_rows(name, g, fix):
+    """a game's page: the files it needs, the MAME set they are in, where they go and what is wrong now"""
+    f = V.rom_facts(g, rom_src(g, fix)); many = len(f["zips"]) > 1
+    rows = [(name, S.WARN), {"gap": .5}, {"h": "FILES IT LOOKS IN" if many else "FILE NEEDED"}] + f["zips"] + (["- add each one your set has"] if many else [])
+    rows += [{"gap": .5}, {"h": "FOUND IN"}, f["set"]] + [f"- {t}" for t in f["types"]]
+    rows += [f"- also needs {x}" for x in f["files"]] or ["- no CHD needed"]
+    return rows + [{"gap": .5}, {"h": "PUT IT IN"}, *f["dirs"], {"gap": .5}, {"h": "NOW"}, f"- {f['now']}"]
+
+def rom_pages(scr, miss, i):
+    """the page of one game; Next goes on to the next one in the list. Returns the game it was left at"""
+    names = list(miss)
+    while True:
+        b = page(scr, "Missing ROMs", rom_rows(names[i], *miss[names[i]]), ["Next", "Back"] if i + 1 < len(names) else ["Back"])
+        if b != 0 or i + 1 >= len(names): return i
+        i += 1
+
+def missing_screen(scr, st, checks, cnt):
+    """Show missing games: the games with missing ROMs in one list; A opens a game's page"""
     if scanned(checks) is None: scan_roms(scr, checks)
-    m = {k: scanned(checks)[k] for k in counted(checks)}
-    if no_roms() or not any(m.values()): scan_done(scr, checks); return
-    rows = ["- run update_all to get them"]
-    for k, names in m.items(): rows += [{"gap": .5}, {"h": f"{heads(checks)[k]}{len(names):,} GAME{'S' * (len(names) != 1)}"}] + ["- " + n for n in sorted((re.sub(r"\s*\[[^\]]*\]", "", n) for n in names), key=str.lower)]
-    page(scr, "Missing ROMs", rows, ["Back"])
+    miss = missing_games(checks); names = list(miss)
+    if not names or no_roms(): scan_done(scr, checks); return
+    if isinstance(scr, Plain):
+        while True:
+            print(f"\n== Missing ROMs ==\n- {missing_count(checks)}\n" + "\n".join(f"{i + 1:>4}  {n}" for i, n in enumerate(names)))
+            k = input("Number (Enter: back): ").strip()
+            if not k.isdecimal() or not 0 < int(k) <= len(names): return
+            print(S.as_text(rom_rows(names[int(k) - 1], *miss[names[int(k) - 1]])))
+    at = [0]; ids = [f"rom:{i}" for i in range(len(names))]; xl = dict(zip(ids, names))
+    xl.update(_back="Back to Games", _stat=lambda: missing_count(checks))
+    def files(n): zips = V.rom_facts(miss[n][0], rom_src(*miss[n]))["zips"]; return "- " + ", ".join(zips if len(zips) < 4 else zips[:2] + [f"{len(zips) - 2} more"])
+    xd = {k: (lambda n=n: files(n)) for k, n in zip(ids, names)}; xd["Back"] = lambda: ""
+    def act(it, b):
+        if b: return True
+        at[0] = rom_pages(scr, miss, int(it[4:])); return "again"
+    XS.update({k: "Files it looks in:" for k in ids})
+    try:
+        while list_screen(scr, st, checks, cnt, ids, ["Back"], "Missing ROMs", act, xl, xd, win=13 if scr.rows > 20 else 8, focus0=at[0], jump=True) == "again": pass
+    finally:
+        for k in ids: XS.pop(k, None)
 
 # ---------------------------------------------------------------- ticks
 def auto_hdmi(checks): return checks["hdmi_ini"] and not checks["scaler"]      # as V.arcade_hdmi picks it while TATE Arcade is off
@@ -1038,7 +1087,7 @@ def auto_hdmi_now(checks): return V.arcade_hdmi({"scaler": checks["scaler"]})   
 def auto_screen(checks): return checks["open_screen"] and not checks["hand_type"]
 
 def ticks_of(checks):
-    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "onemap", "arcade", "arcade_only", "arcade_all", "arcade_pics", "arcade_start", "arcade_hold", "arcade_coin", "arcade_volume")}
+    t = {k: bool(checks[k]) for k in ("cw", "ccw", "scaler", "modcores", "fbflips", "mras", "gamefixes", "romcheck", "noadult", "no50", "noalt", "newdir", "sam", "coinstart", "onemap", "arcade", "arcade_only", "arcade_all", "arcade_pics", "arcade_start", "arcade_hold", "arcade_coin", "arcade_volume", "more")}
     t.update({k: checks[k] for k in (*A.PICKS, *A.ATTRACT)}, hide=False, boot=False)          # both gone from the menu: Install shows hidden games again, takes an old boot line out
     if auto_screen(checks):
         if auto_hdmi_now(checks) or not V.arcade_auto({}): t["arcade_hdmi"] = None       # Auto again: Install doesn't keep the screen it is set up for
@@ -1053,7 +1102,7 @@ def init_checks(st):
               "modcores": s.get("modcores", True), "fbflips": s.get("fbflips", True), "mras": s.get("mras", s.get("modcores", True)), "gamefixes": s.get("gamefixes", True), "romcheck": s.get("romcheck", False),
               "noadult": s.get("noadult", False), "no50": s.get("no50", True), "noalt": s.get("noalt", False), "newdir": s.get("newdir", True), "coinstart": "coinstart" in V.settings()["ticks"] and s["coinstart"], "onemap": s.get("onemap", False), "names": dict(s.get("names") or V.DIRS),
               "sam": s.get("sam", False), "arcade": s.get("arcade", False), "arcade_only": s.get("arcade_only", False), "arcade_pics": V.arcade_pics_on(), "arcade_hdmi": V.arcade_hdmi(), "hdmi_ini": V.arcade_hdmi_ini(kept=V.arcade_on_hdmi({"arcade": V.record("arcade")})), "open_screen": V.arcade_auto({"arcade_hdmi": None}),
-              "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), "arcade_start": V.arcade_start(), "arcade_hold": V.arcade_hold(), "arcade_coin": V.arcade_coin(), "arcade_volume": V.arcade_volume(), **{k: V.arcade_pick(k) for k in A.PICKS}, **{k: V.arcade_attract(k) for k in A.ATTRACT}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
+              "arcade_all": bool(V.settings()["ticks"].get("arcade_all")), "more": bool(V.settings()["ticks"].get("more")), "arcade_start": V.arcade_start(), "arcade_hold": V.arcade_hold(), "arcade_coin": V.arcade_coin(), "arcade_volume": V.arcade_volume(), **{k: V.arcade_pick(k) for k in A.PICKS}, **{k: V.arcade_attract(k) for k in A.ATTRACT}, "authors": sorted(k for k, v in V.authors_state().items() if v == "ours")}      # Extra core authors: our downloader .ini files
     checks["hand_type"] = V.settings()["ticks"].get("arcade_hdmi") is not None or checks["open_screen"] and not V.arcade_auto()      # on for a CRT since before there was Auto: as picked
     st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
     if "coinstart" not in V.settings()["ticks"]: checks["coinstart"] = True      # on by default; menus installed before it was there get it at the next Install
@@ -1264,7 +1313,7 @@ def greyed(it, text, st, checks):
 
 def verb(it, text):
     """what A does on this line"""
-    return "turn" if it == "rotate" else "change" if it in CHANGES else "on/off" if text.startswith("[") else "open" if it in OPENS else "pick" if text.startswith("(") else "run"
+    return "turn" if it == "rotate" else "change" if it in CHANGES else "on/off" if text.startswith("[") else "open" if it in OPENS or it.startswith("rom:") else "pick" if text.startswith("(") else "run"
 
 # ---------------------------------------------------------------- drawing
 DESC = {"key": None, "pg": 0, "n": 1}       # the help box: which text, which page, how many pages
@@ -1292,11 +1341,16 @@ def draw_line(scr, st, checks, it, text, y, on, val):
     name = box.group(3) if box else text; face = F.STYLE["face"]
     if box and not pick: word, colour = {" ": ("OFF", face["off"]), "-": ("SOME", 0xA86400)}.get(box.group(2), ("ON", face["on"]))
     else: word, colour = verb(it, text).upper(), face["go"]
+    if it.startswith("rom:"): word = ""      # a game in a long list: the whole line is its name
     if on: scr.box(0, y, W, y + 1, F.shaded(F.SEL, PULSE[_pulse["n"] % len(PULSE)]) if _pulse["on"] else F.SEL)
     c = 4 if pick else 2; end = W - 1 - len(word) - 2
     idle = it in A.ATTRACT and it != "arcade_attract" and not checks["arcade_attract"]       # it can be changed, but does nothing until Attract mode is on
     fg = F.SELFG if on else F.GREYED if grey else F.DIM if idle else F.FG
     if pick: F.pick_box(scr, 1, y, box.group(2) == "*", on)
+    if not word:
+        end = W - 1; mark = name[-1] if name.endswith((" ^", " v")) else ""
+        if mark: name = name[:-2]; end -= 2; scr.text(W - 2, y, mark, F.SELFG if on else F.YEL)
+        room = end - c; scr.text(c, y, name if len(name) <= room else name[:room - 2] + "..", fg); return
     F.face(scr, W - 1, y, f" {word} ", F.FACE_GREY if grey else face["lit"] if on else colour, 0x909090 if grey else 0x000000 if on else 0xFFFFFF)
     if val: end -= len(val) + 1
     if len(name) > end - 1 - c: name = SHORTER.get(it, name)
@@ -1360,7 +1414,7 @@ def draw_main(scr, st, checks, focus, btn, cnt, items=None, buttons=BUTTONS, tit
     F.draw_buttons(scr, by, buttons, btn, active=not on_item)
     at = f"{DESC['pg'] + 1}/{n}"      # of a long help text the word "help" has no room beside its page numbers
     F.hint_bar(scr, [("A", verb(key, text_of(key)) if on_item else "press")] * (not (on_item and greyed(key, text_of(key), st, checks))) + [("B", "exit" if main else "back")]
-               + ([("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>" if DESC["pg"] else ">", at if n > 9 else "help " + at)] if on_item and n > 1 else []))
+               + ([("<>", "page")] if on_item and key.startswith("rom:") else [("<>", "choose")] if not on_item and len(buttons) > 1 else [("<>" if DESC["pg"] else ">", at if n > 9 else "help " + at)] if on_item and n > 1 else []))
     scr.flush()
 
 def page_key(raw, on_item):
@@ -1459,7 +1513,7 @@ def open_screen(rot):
 # ---------------------------------------------------------------- actions
 def author_rows(checks):
     """the questions before an Install: the core authors it adds to update_all"""
-    st = V.authors_state(); new = [a[1] for a in V.AUTHORS if a[0] in checks["authors"] and not st[a[0]]]
+    st = V.authors_state(); new = [a[1] for a in V.authors() if a[0] in checks["authors"] and not st[a[0]]]
     return [{"gap": .5}, {"h": "ADDED TO UPDATE_ALL"}, *(["- " + n for n in new] if len(new) < 4 else [f"- {len(new)} core authors"])] if new else []
 
 def ask_install(scr, st, checks):
@@ -1655,6 +1709,7 @@ def status_rows(st, checks):
         have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0)
         rows.append(("Preview pictures", f"{have} of {want}" if want else "none", WARNC if have < want else OKC if want else None))
     rows.append(("#", "OTHER", None))
+    if V.more_on(): rows.append(("More vertical games", "{} of {}".format(*V.more_count()), None))
     rows.append(("Screen", {"cw": "CW", "ccw": "CCW"}.get(st["rot"], "Normal"), None))
     sv = sam_ver()
     if not s.get("arcade_only") and (sv != "none" or checks["sam"]): rows.append(("Super Attract", "Missing" if sv == "none" else "Found", OKC if sv == "new" else WARNC if sv == "none" else BADC))
@@ -1824,15 +1879,18 @@ def auto_update(scr, tick, p):
 # games.csv columns that decide how a game is turned: a game is "changed" when one of them is (as the release notes count)
 FIXCOLS = ("kind", "cw", "fix", "osd_bits", "cfg_suffix", "dip_default", "scaler_bits", "ccw", "modcore", "rbf", "fallback")
 def changed_games(backup):
-    """the new, changed and removed games of a game data update, by name: the game list against the one it replaced (None: no copy of it)"""
-    import csv
+    """the new, changed and removed games of a game data update, by name: the game list against the one it replaced (None: no copy of it).
+    More vertical games are left out while they are off. A game whose MRA got another place is a changed one"""
+    import csv; more = V.more_on()
     def read(d):
-        with open(os.path.join(d, "games.csv"), encoding="utf-8", newline="") as f: return {r["mra"]: r for r in csv.DictReader(f) if r.get("mra")}
+        with open(os.path.join(d, "games.csv"), encoding="utf-8", newline="") as f: return {r["mra"]: r for r in csv.DictReader(f) if r.get("mra") and (more or not V.is_more(r["mra"]) or r["mra"] in V.more_everyone()) and r.get("fix") != "parked"}
     try: old, now = read(os.path.join(backup or "", "vertical_menus")), read(HERE)
     except (OSError, KeyError, UnicodeDecodeError, csv.Error): return None
     names = lambda ms: sorted(os.path.basename(m)[:-4] for m in ms)
-    return (names(m for m in now if m not in old), names(m for m in now if m in old and any(now[m].get(c) != old[m].get(c) for c in FIXCOLS)),
-            names(m for m in old if m not in now))
+    game = lambda r: (r.get("name"), r.get("setname")); before, after = {game(r) for r in old.values()}, {game(r) for r in now.values()}
+    return (names(m for m in now if m not in old and game(now[m]) not in before),
+            names(m for m in now if (game(now[m]) in before if m not in old else any(now[m].get(c) != old[m].get(c) for c in FIXCOLS))),
+            names(m for m in old if m not in now and game(old[m]) not in after))
 
 def update_record():
     """what the update before this start brought: {} after an ordinary start"""
@@ -1894,9 +1952,10 @@ def installed_now(st, checks):
     load_state(st); st["saved"] = json.dumps(ticks_of(checks), sort_keys=True); st["base"] = {k: checks[k] for k in COUNTED}
 
 # ---------------------------------------------------------------- list screens (framebuffer)
-def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=None, warn=None, win=None, focus0=0):
+def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=None, warn=None, win=None, focus0=0, jump=False):
     """a list like the main menu; act(item, button) returns None to stay, anything else to leave with it.
-    win: show that many lines, the list scrolls (^ / v on the first / last line when there is more above / below)"""
+    win: show that many lines, the list scrolls (^ / v on the first / last line when there is more above / below)
+    jump: Left / Right go a screenful up / down (a long list)"""
     import fbmenu as F
     focus, btn, n = focus0, 0, len(items); xl = xl or {}; win = min(win or n, n); start = 0
     def text_of(it): return xl[it]() if callable(xl.get(it)) else xl.get(it) or label(it, checks, st)
@@ -1910,6 +1969,8 @@ def list_screen(scr, st, checks, cnt, items, buttons, title, act, xl=None, xd=No
         raw = next_key(scr)         # keys already waiting are handled first, the picture follows once none is (no lag behind the keys)
         if raw in F.KEY_UP: focus = (focus - 1) % (n + 1); DESC["pg"] = 0; continue
         if raw in F.KEY_DOWN + (b"\t",): focus = (focus + 1) % (n + 1); DESC["pg"] = 0; continue
+        if jump and focus < n and raw in F.KEY_LEFT + F.KEY_PGUP: focus = max(0, focus - win); continue
+        if jump and focus < n and raw in F.KEY_RIGHT + F.KEY_PGDN: focus = min(n - 1, focus + win); continue
         if raw in F.KEY_LEFT and focus == n: btn = (btn - 1) % len(buttons); continue
         if raw in F.KEY_RIGHT and focus == n: btn = (btn + 1) % len(buttons); continue
         if raw in F.KEY_BACK: return None
@@ -1978,12 +2039,15 @@ def group_note(group, st, checks):
 def group_act(scr, st, checks, cnt, it):
     """A on a line of a group"""
     if it == "romscan": scan_roms(scr, checks, fresh=True); scan_done(scr, checks)
-    elif it == "romlist": missing_page(scr, checks)
+    elif it == "romlist": missing_screen(scr, st, checks, cnt)
     elif it in ("name_cw", "name_ccw"): name_screen(scr, st, checks, cnt, it[5:])
     elif it == "names_reset": checks["names"] = dict(V.DIRS)
     elif it == "noorg": checks["organize"] = not checks["organize"]
     elif it == "autoupd": s = V.settings(); s["auto_update"] = not s.get("auto_update", True); save_settings(scr, s)      # saved at once, not at Install
-    elif it == "authors": plain_authors(checks) if isinstance(scr, Plain) else authors_screen(scr, st, checks, cnt)
+    elif it == "authors":
+        if not V.authors(): page(scr, "Extra core authors", [("! The list isn't here", S.WARN), {"gap": .5}, {"h": "WHAT TO DO"}, "- Check for updates gets it"], ["OK"])
+        elif isinstance(scr, Plain): plain_authors(checks)
+        else: authors_screen(scr, st, checks, cnt)
     elif it == "checkupd":
         if check_updates(scr): restart(scr, V.versions().get("script"))
     elif it == "status": show_status(scr, st, checks)
@@ -2069,19 +2133,32 @@ def hz50_help(checks):
 
 def authors_pending(checks): return sorted(checks["authors"]) != sorted(k for k, v in V.authors_state().items() if v == "ours")
 
+def authors_note(checks):
+    """what Install still has to do for the Extra core authors screen"""
+    if checks["more"] != bool(V.settings()["ticks"].get("more")): return "Install applies More games"
+    return "Install applies the authors" if authors_pending(checks) else ""
+
+def more_help(checks):
+    """More vertical games: what the tick brings, and how many of its games have their files here"""
+    have, all_ = V.more_count(checks)
+    ncores = len({g["core"] for g in V.more_games(checks)})
+    return (f"- {all_} games, {ncores} cores\n- not in update_all\n- Install downloads them\n- you add their ROMs" + "\n- off: Install takes them out" * bool(have)
+            + (f"\n\x01{have} of {all_} are here" if checks["more"] and have else "")
+            + "\fInstall gets each file from its author's page and checks it. One that doesn't come is tried again at the next Install.")
+
 def authors_screen(scr, st, checks, cnt):
-    """Extra core authors: a downloader .ini per selected author, written at Install (selections wait for it, like every line).
+    """More vertical games, and the Extra core authors: a downloader .ini per selected author, written at Install (selections wait for it, like every line).
     Authors already set up in another downloader .ini show as (*) and are left alone"""
-    A = V.AUTHORS; where = V.authors_where(); yours = set(where)
+    A = V.authors(); where = V.authors_where(); yours = set(where)
     every = main_authors(); free = [a for a in every if a[0] not in yours]; on = set(checks["authors"]) - yours
-    items = ["auth_all"] + [f"auth{i}" for i in range(len(A))]
+    items = ["more"] * bool(V.more_games(checks)) + ["auth_all"] + [f"auth{i}" for i in range(len(A))]
     def line(nm, n): return f"{nm} {'.' * max(1, 20 - len(nm) - len(n))} {n}"
     def adds(who): return number(checks, {"cw": sum(a[3] for a in who), "ccw": sum(a[4] for a in who)})
     ms = counted(checks)
-    def file(a): return os.path.basename(V.auth_file(a[0]))
+    def file(a): return os.path.basename(V.auth_file(a))
     xl = {"_stat": lambda: "Added: " + adds([a for a in A if a[0] in on]),
           "_back": "Back to Options", "auth_all": lambda: ("[#] " if not free else "[X] " if all(a[0] in on for a in free) else "[-] " if any(a[0] in on for a in free) else "[ ] ") + "All authors"}
-    xd = {"auth_all": (f"- {len(every)} authors\n- {adds(every)}\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
+    xd = {"more": lambda: more_help(checks), "auth_all": (f"- {len(every)} authors\n- {adds(every)}\n- adds an .ini per author\n- in /media/fat/downloader\n- update_all gets the cores\f"
                        "Install writes one .ini\nfile per selected author\ninto the downloader folder\n(made if it isn't there).\nThen run update_all, and\nInstall again.\f"
                        "Authors already set up\n(in downloader.ini or any\nother downloader .ini) are\nleft as they are.")}
     for i, a in enumerate(A):
@@ -2095,6 +2172,7 @@ def authors_screen(scr, st, checks, cnt):
     if not free: xd["auth_all"] = "\x01All detected as installed\f" + xd["auth_all"].split("\f", 1)[1]
     def act(it, b):
         if b == "Back": return True
+        if it == "more": checks["more"] = not checks["more"]; return None
         if it == "auth_all" and not free:      # every author is in the user's own downloader .inis: say so, not a box that doesn't tick
             ask(scr, "All authors", "Every author was detected\nas already installed.", ["OK"]); return None
         if it == "auth_all":
@@ -2106,7 +2184,7 @@ def authors_screen(scr, st, checks, cnt):
             (on.discard if a[0] in on else on.add)(a[0])
         checks["authors"] = sorted(on)
         return None
-    warn = lambda: "Install applies the authors" if authors_pending(checks) else ""
+    warn = lambda: authors_note(checks)
     try: list_screen(scr, st, checks, cnt, items, ["Back"], "Extra core authors", act, xl, xd, warn, win=7)
     finally:
         for k in items: XS.pop(k, None)
@@ -2216,6 +2294,7 @@ def remove_parts(scr, st, checks):
             if sel["rm_menus"]: sel["rm_arcade"] = bool(arc)        # its list is the menus' games
             if not sel[k]: sel["rm_script"] = False
         mods = [f"{s['modcores_added']} modified core{'s' * (s['modcores_added'] > 1)}"] if s.get("modcores_added") else []
+        mods += [f"{s['more']} More vertical games file{'s' * (s['more'] > 1)}"] if s.get("more") else []
         def goes():
             return (["TATE Arcade, its pictures"] + [f"its {m.upper()} list, {sm[m]['games']} games" for m in inst if only] + mods * only if sel["rm_arcade"] else []) + ([f"{m.upper()} folder, {sm[m]['games']} games" for m in inst] + mods
                     + (["the SAM game list"] if s.get("sam") else []) if sel["rm_menus"] else []) + ([f"{ncfg} changed settings, saves"] if sel["rm_cfg"] else []) \
@@ -2365,10 +2444,11 @@ def plain_mode(scr, st, checks, cnt):
 
 def plain_authors(checks):
     """Extra core authors in the text menu: as authors_screen, by number"""
-    A = V.AUTHORS; yours = set(V.authors_where())
+    A = V.authors(); yours = set(V.authors_where())
     while True:
         on = set(checks["authors"]) - yours
         print("\n== Extra core authors ==")
+        if V.more_games(checks): print(f"  m  {'[X]' if checks['more'] else '[ ]'} More vertical games: {len(V.more_games(checks))}, their cores aren't in update_all")
         for i, a in enumerate(A):
             print(f" {i + 1:2}  {'[#]' if a[0] in yours else '[X]' if a[0] in on else '[ ]'} {a[1]} by {a[2]}: {number(checks, {'cw': a[3], 'ccw': a[4]})}")
         print(" [#] already installed\n (Install applies the authors)\n b  Back")
@@ -2377,6 +2457,7 @@ def plain_authors(checks):
             a = A[int(k) - 1]
             if a[0] in yours: print(f"{a[1]} was detected as already installed."); continue
             (on.discard if a[0] in on else on.add)(a[0]); checks["authors"] = sorted(on)
+        elif k == "m" and V.more_games(checks): checks["more"] = not checks["more"]
         elif k in ("b", "x", ""): return
 
 # ---------------------------------------------------------------- main

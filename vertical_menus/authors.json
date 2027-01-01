@@ -1,0 +1,19 @@
+{"authors": [
+ {"db": "rtype-cpu/MiSTer-RT-Cores-DB", "name": "RT-Cores", "author": "rtype-cpu", "cw": 202, "ccw": 202, "cores": 126, "url": "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/db.json.zip", "former": ["rtype-cpu/mister-rt-cores", "https://raw.githubusercontent.com/rtype-cpu/mister-rt-cores/db/db.json.zip"]},
+ {"db": "rtype-cpu/MiSTer-RT-Cores-DB-Issues", "name": "RT-Cores Beta", "author": "rtype-cpu", "cw": 16, "ccw": 16, "cores": 10, "url": "https://raw.githubusercontent.com/rtype-cpu/MiSTer-RT-Cores-DB/db/issues.json.zip", "ini": "rt-cores-beta"},
+ {"db": "meathax/meatcores", "name": "MeatCores", "author": "meathax", "cw": 67, "ccw": 74, "cores": 69, "url": "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"},
+ {"db": "shmupfan", "name": "shmupfan", "author": "shmupfan", "cw": 51, "ccw": 51, "cores": 5, "url": "https://raw.githubusercontent.com/shmupfan/Distribution/main/db.json"},
+ {"db": "ppriest/MiSTer_ppriest", "name": "ppriest", "author": "ppriest (Tourniquet)", "cw": 33, "ccw": 35, "cores": 28, "url": "https://raw.githubusercontent.com/ppriest/MiSTer_ppriest/db/db.json.zip"},
+ {"db": "rmonic79/rmcores", "name": "rmcores", "author": "rmonic79", "cw": 51, "ccw": 51, "cores": 12, "url": "https://raw.githubusercontent.com/rmonic79/rmcores/db/db.json.zip"},
+ {"db": "decoryah/MiSTer_decoryah", "name": "decoryah", "author": "decoryah", "cw": 23, "ccw": 28, "cores": 41, "url": "https://raw.githubusercontent.com/decoryah/MiSTer_decoryah/db/db.json.zip"},
+ {"db": "TomSVR-Mister/TomSVR-Arcade-Cores", "name": "TomSVR", "author": "TomSVR", "cw": 23, "ccw": 19, "cores": 35, "url": "https://raw.githubusercontent.com/TomSVR-Mister/TomSVR-Arcade-Cores/db/db.json.zip"},
+ {"db": "TheJesusFish/Slop-Core", "name": "Slop Cores", "author": "TheJesusFish", "cw": 14, "ccw": 28, "cores": 7, "url": "https://raw.githubusercontent.com/TheJesusFish/Slop-Core/db/db.json.zip"},
+ {"db": "kuzearcade/kuzecores", "name": "kuzecores", "author": "kuzearcade", "cw": 20, "ccw": 17, "cores": 14, "url": "https://raw.githubusercontent.com/kuzearcade/kuzecores/db/db.json.zip"},
+ {"db": "bazset/MiSTer_BAZSET", "name": "bazset", "author": "bazset", "cw": 19, "ccw": 10, "cores": 73, "url": "https://raw.githubusercontent.com/bazset/MiSTer_BAZSET/db/db.json.zip"},
+ {"db": "asturur/Mister-cores", "name": "asturur", "author": "Andrea Bogazzi", "cw": 17, "ccw": 12, "cores": 9, "url": "https://raw.githubusercontent.com/asturur/Mister-cores/db/db.json.zip"},
+ {"db": "Gm0rk/Gm0rkCores", "name": "Gm0rkCores", "author": "Gm0rk", "cw": 13, "ccw": 13, "cores": 6, "url": "https://raw.githubusercontent.com/Gm0rk/Gm0rkCores/db/db.json.zip"},
+ {"db": "jlrh/jlrh-misterfpga-db", "name": "jlrh", "author": "jlrh", "cw": 3, "ccw": 11, "cores": 47, "url": "https://raw.githubusercontent.com/jlrh/jlrh-misterfpga-db/db/db.json.zip"},
+ {"db": "bmo00/arcfpga-mister-db", "name": "arcfpga", "author": "bmo00", "cw": 3, "ccw": 3, "cores": 1, "url": "https://raw.githubusercontent.com/bmo00/arcfpga-mister-db/db/db.json.zip"},
+ {"db": "RodimusFVC/Rodimus_MiSTer_DB", "name": "Rodimus", "author": "Rodimus", "cw": 149, "ccw": 147, "cores": 60, "url": "https://raw.githubusercontent.com/RodimusFVC/Rodimus_MiSTer_DB/db/db.json.zip", "untagged": true},
+ {"db": "smojeFPGA/MiSTer_smojeFPGA", "name": "smojeFPGA", "author": "smojeFPGA", "cw": 2, "ccw": 2, "cores": 1, "url": "https://raw.githubusercontent.com/smojeFPGA/MiSTer_smojeFPGA/db/db.json.zip"}
+]}

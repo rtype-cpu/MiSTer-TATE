@@ -213,7 +213,7 @@ def whole():
         with open(MAIN, "rb") as f: head = f.read(52)
         end = struct.unpack_from("<I", head, 32)[0] + struct.unpack_from("<H", head, 46)[0] * struct.unpack_from("<H", head, 48)[0] if len(head) == 52 else 0
         whole = head[:4] == b"\x7fELF" and head[4] == 1 and os.path.getsize(MAIN) >= end > 0        # the table of its sections is the last part of the file
-        more = [os.path.join(DIR, *f.split("/")) for f in (THEMED if themed() else ()) + (("attract.py",) if imports("menu.py", b"attract") else ())]
+        more = [os.path.join(DIR, *f.split("/")) for f in (THEMED if themed() else ()) + tuple(name + ".py" for name in ("attract", "dark") if imports("menu.py", name.encode()))]
         return whole and themed() == imports("looks/neon.py", b"theme") and all(os.path.getsize(p) for p in programs() + more)
     except OSError: return False
 

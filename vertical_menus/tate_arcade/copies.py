@@ -62,6 +62,12 @@ class Copies:
             if not os.path.lexists(save):
                 os.makedirs(self.list["saves"], exist_ok=True)
                 write(save, self.zip.read(game["save"]))
+        if "options" in game:
+            name, data = game["options"]
+            options = os.path.join(self.list["config"], name)
+            if not os.path.lexists(options):
+                os.makedirs(self.list["config"], exist_ok=True)
+                write(options, bytes.fromhex(data))
         return copy
 
     def takes_ours(self, core, name):

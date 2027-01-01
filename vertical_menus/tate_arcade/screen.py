@@ -82,6 +82,11 @@ class Screen:
         """The first framebuffer line of a column."""
         return self.top + (self.width - 1 - x if self.clockwise else x) * self.repeat
 
+    def lit(self):
+        """How many bytes of the picture aren't 0, in every eighth column of what the framebuffer has now."""
+        lines = (self._line(x) * self.stride + self.left for x in range(0, self.width, 8))
+        return sum(self.line_bytes - self.map[line:line + self.line_bytes].count(0) for line in lines)
+
     def close(self):
         if self.map:
             self.map.close()

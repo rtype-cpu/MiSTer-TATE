@@ -24,9 +24,15 @@ def mra_tag(text, tag):
     x = re.search(rf"<{tag}>(.*?)</{tag}>", nocom(text), re.S); return x.group(1).strip() if x else ""
 
 # ---------------------------------------------------------------- the buttons
-# an official MRA whose pad buttons are in the wrong order: {setname: (names it has, names the core wants, default)}; our copies only,
-# and only while the official line is still the wrong one
+# an author's MRA whose pad buttons are in the wrong order, or whose Start or Coin has a name of its own that Start adds a coin doesn't know:
+# {setname: (names it has, names the copy gets, default)}; our copies only, and only while the author's line is still that one
 BUTTONS = {s: ("Fire,-,Start 1P,-,Coin", "Fire,Start 1P,Coin,Pause,Start 2P", "A,Start,Select,L,R") for s in ("megaforc", "megaforcu")}
+BUTTONS["speedrace"] = ("Gas,Champion,Next play,Coin", "Gas,Champion,Start,Coin", "A,B,Start,Select")
+BUTTONS.update({s: ("Players / Speed Up,Start,-,Coin 50 Pts,Coin 25 Pts,Pause", "Players / Speed Up,Start,-,Coin,Coin 25 Pts,Pause", "A,Start,Select,R,L") for s in ("cocoloco", "cocolocoa")})
+BUTTONS["cocolocob"] = ("Speed Up,Start 1P,Start 2P,Coin 50 Pts,Coin 25 Pts,Pause", "Speed Up,Start 1P,Start 2P,Coin,Coin 25 Pts,Pause", "A,Start,X,Select,R,L")
+BUTTONS["merlinmm"] = ("Start,Coin 10p,Coin 20p,Coin 50p,Coin 100p,Service,Pause", "Start,Coin,Coin 20p,Coin 50p,Coin 100p,Service,Pause", "Start,Select,R,Y,X,L")
+BUTTONS["galgame"] = tuple("Torpedo,Thrust,Hyperspace,1 Player,2 Players,%s,Coin 25c,Pause,Gravity Switch,Sun Switch,Speed Switch" % c for c in ("Coin 10c", "Coin")) + ("A,B,X,Start,Y,Select,R,L",)
+BUTTONS.update({s: tuple("Start 1P,Start 2P,%s,Right Coin,Aux Coin,Self Test,Pause" % c for c in ("Left Coin", "Coin")) + ("Start,R,Select,X,Y,,L",) for s in ("quantum", "quantum1", "quantump")})
 def fix_buttons(text, setname):
     b = BUTTONS.get(setname)
     if not b: return text
@@ -78,12 +84,15 @@ CORE_BUTTONS = {
     "joust2": ("Flap,Transform(Start),Coin,Pause", "A,Start,Select,R,L,X"),
     "BluePrint": ("Button 1,Button 2,Button 3,Button 4,Coin,Start 1P,Start 2P,Pause,Button 5,Button 6,Rack Test", "A,B,X,Y,Select,Start,R,L"),
     "Leland": ("Gas,Nitro,Menu Enter,Coin,Start", ""),
+    "Kaneko16": ("Shot,Bomb,Start,Coin,Pause,Service Coin", ""),
+    "Battlantis": ("Fire,Coin,Start,Start 2", ""),
+    "SKNS": ("B1,B2,Start,Coin,Service", ""),
     "Daikaiju": ("Fire,Secondary,Start 1,Start 2,Coin 1,Coin 2,Service Mode,Pause", ""),
 }
 CORE_NAMED = {k.lower(): v for k, v in CORE_BUTTONS.items()}
 COIN_NAMES = {"coin", "coin1", "coin1p", "coina", "coinl", "coinleft"}      # as written in the lists, without spaces and brackets
 START_NAMES = {"start", "start1", "start1p", "startp1", "p1start", "p1starta", "1pstart"}
-OPERATOR = re.compile(r"pause|core credits|service|^(rack |do |select )?tests?\b|^advance$|^auto up$|(high score|hs) reset|^key out$|cheat|kill player|(fast|slow) scroll|^tilt$|^ss$|save ?states?|save/load", re.I)
+OPERATOR = re.compile(r"pause|core credits|service|^(rack |do |select |self )?tests?\b|^advance$|^auto up$|(high score|hs|memory) reset|^key out$|cheat|kill player|(fast|slow) scroll|^tilt$|^slam$|^ss$|save ?states?|save/load", re.I)
 NOT_PLAY = re.compile(r"(?<!can/)(?<!ball )start|coin|credit|\bplayer\b|^p\d$|^unused$", re.I)      # with OPERATOR: the inputs that aren't pressed in play
 FACE = ["A", "B", "X", "Y"]; SHOULDER = ["R", "L", "R2", "L2", "R3", "L3"]
 DIAMOND = {"up": "X", "down": "B", "bottom": "B", "left": "Y", "right": "A"}      # where the four buttons are on a pad

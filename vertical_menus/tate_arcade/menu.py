@@ -12,9 +12,10 @@ import xml.etree.ElementTree as ET
 
 import games as game_list
 import layouts
-from attract import Attract
+from attract import Attract, setup_runs
 from camera import Camera
 from controls import Controls
+from dark import Dark
 from pictures import Pictures
 from screen import Screen, ScreenError
 
@@ -267,6 +268,7 @@ class Menu:
             self.controls.hold_after = HOLD_SHOW
         start_coins(config.getboolean("start_coin", False), config.get("coins", ""))
         self.camera = Camera(pictures, self.screen.clockwise)
+        self.dark = Dark(setup_runs)
         self.no_screen = self.loaded = 0
         place, alternates = config["games"], config.getboolean("alternates", False)
         self.copies = None      # the games are in a menu folder
@@ -376,8 +378,11 @@ class Menu:
             self.browser.settled()
             self.screen.show()
             moved = False
+            if read(DIRECT_VIDEO) != "1":       # there the picture comes from the scaler, which shows the list whatever the menu's core does
+                self.dark.begin()
             while self.still_here() and not os.path.exists(UNLOCK):
                 alive()
+                self.dark.look(self.screen)
                 self.controls.stick.pages = self.browser.pages
                 actions = self.controls.wait(min(SETTLE if moved else 0.3, self.look.flash_left()))
                 self.look.flash_end()
@@ -406,6 +411,7 @@ class Menu:
                         break
                 self.screen.show()
         finally:
+            self.dark.end()
             self.controls.close()
             self.screen.close()
             console_mode(KD_TEXT)

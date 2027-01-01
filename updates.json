@@ -2,24 +2,29 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.9.3",
-  "content": "9dfdaf90974c414aa364a9e13d67d8c8f79c0716f088989f382e7af9d1ec5db6",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.30-064500/MiSTer-TATE-script-1.9.3.zip",
-  "size": 224904,
-  "sha256": "8d96e4ae3f6e2a39f904fbd6423076404d5b3a22073a158dfa037d306bb6a00f",
-  "notes": "Press Install once after this update. Tokio runs on jotego's own core again, which now has the fix for the freeze in its demo. Install remembers what it worked out for each game and only checks what changed, which makes it faster from the second time on. Scan everything again, under Options, Updates and status, makes it look at every game again. Install's total progress moves with the work, and new games are shown apart from those that were already there. The page after an update names the games that now run on their author's own core. \"Install now?\" starts on Install. Problems are at the top of the page after Install."
+  "version": "1.10.0",
+  "content": "2cf8ee18a07f1c63af732905da7a406b63e26ba7e5d1fad9b41fb529a215b883",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-000000/MiSTer-TATE-script-1.10.0.zip",
+  "size": 232953,
+  "sha256": "f133269e7e22b3c286a9236bd36f39ed1451e6f333ed3b2dda3ac2c9ad25fd7f",
+  "notes": "Press Install once after this update. New option More vertical games, under Options, Extra core authors: 26 games whose cores update_all doesn't have. Install downloads their cores and MRA files and checks each file. It is off by default. Monaco GP now runs on pippazzu's core, and Desert War and The Game Paradise on a repaired one; Install downloads both. Show missing games lists the games by name; press A on one for the ROM files it needs, the MAME set they are in and the folder they go in. When TATE Arcade's list stays black after a game, the MiSTer restarts by itself, once. Start adds a coin works in Quantum, Coco Loco, Galaxy Game and Merlin's Money Maze too. It no longer picks the level, plane or mode by itself in Quantum, Tempest, Macross Plus, Strata Bowling, Bowl-O-Rama, Gundhara, Sexy Boom and the Rock'n Tread games. The operator's test, tilt and reset inputs of Quantum, The Predators and Telephone Mahjong are on no player button any more. New games and new core authors can now come with the game data, without a new version of this script."
  },
  "data": {
-  "version": "2026.12.30.1",
-  "content": "462e467105c4bce48ffdadf3a1e93b7095605c338accde5daf1231fb16b25857",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.30-064500/MiSTer-TATE-data-2026.12.30.1.zip",
-  "size": 460500,
-  "sha256": "e1239fbf1be79973593e127bc51c235b5abebcfa4fa7a5425c441c9b544112bc",
-  "min_script": "1.9.0",
-  "rows": 2581,
+  "version": "2027.01.02.2",
+  "content": "11725d7364c13766b50fa8eecf74b24716106e9e12dcbe37a7af731a4ee167f2",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-000000/MiSTer-TATE-data-2027.01.02.2.zip",
+  "size": 472664,
+  "sha256": "a152ff2bff15c6aacc751278351ceaf4ed55dbc8bde3f02d55cc224418fa99e8",
+  "min_script": "1.10.0",
+  "rows": 2612,
   "new_games": 0,
-  "changed_games": 0,
-  "removed_games": 0
+  "changed_games": 276,
+  "removed_games": 0,
+  "more": [
+   26,
+   0,
+   0
+  ]
  },
  "cores": {
   "version": "2026.12.29.1",
@@ -101,10 +106,10 @@
   ]
  },
  "arcade": {
-  "version": "2026.12.29.3",
-  "content": "e59d7c205d6b99ac07de3ba5e35b639dd16b270dee97c7e9ce6e9b0368ffb378",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2026.12.29-170000/MiSTer-TATE-arcade-2026.12.29.3.zip",
-  "size": 1089096,
-  "sha256": "7cb3ddc3c2ee859a8d1e30b20a69619034d4f5829fb5793cdc091b06f074d06a"
+  "version": "2027.01.02.1",
+  "content": "1f3ef31e97c9f7015d58140b21fde32e6627084eee926420b5432722b54fe3ca",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-000000/MiSTer-TATE-arcade-2027.01.02.1.zip",
+  "size": 1091633,
+  "sha256": "bcf7e90e2c27c9fa1727ba9a74217f14883b86dc0799d4d73133e21ba92eb961"
  }
 }

@@ -48,11 +48,12 @@ For an arcade machine, see the [recommended hardware](#recommended-hardware-for-
 
 ![The setup script's main page](docs/setup.png)
 
-The first Install downloads about 98 MB, most of it modified cores. It takes a few minutes, depending on the connection,
+The first Install downloads about 107 MB, most of it modified cores. It takes a few minutes, depending on the connection,
 and longer with the CW and CCW folders.
 
 - **New games:** after update_all, run this script again and press **Install**.
-- **A game is missing?** *Show missing games*, under *Options*, *Games*, lists what each game lacks.
+- **A game is missing?** *Show missing games*, under *Options*, *Games*, shows the ROM files each game needs, the MAME set they are in and
+  the folder they go in.
 - **Changed your mind?** *Undo last install*, under *Options*, goes back to the selections of the Install before the last one.
 - **Remove** takes everything out again.
 
@@ -178,6 +179,17 @@ They are on by default: Install adds them to update_all, which then downloads th
 18 more games have known faults, such as missing sound. They come with *RT-Cores Beta*, a separate line there that is off by
 default.
 
+## More vertical games
+
+*More vertical games*, under *Options*, *Extra core authors*, adds 26 games whose cores update_all doesn't have, such as
+Raiden Fighters, Mushihime-Sama, Nebulas Ray and Speed Race. Most of them aren't in any known downloader list and would
+normally have to be copied to the SD card by hand. It is off by default. Install downloads the cores and MRA files from
+their authors' GitHub pages and checks each file. The cores for Fire Trap and the four Taito B games come from this project,
+because the released ones have faults. The ROMs aren't included. A merged MAME 0.289 ROM set has them all, and
+*Show missing games* says which are needed.
+
+Monaco GP runs on [pippazzu's core](https://github.com/pippazzu/Arcade-MonacoGP_MiSTer), with this on or off.
+
 ## The CW and CCW menus
 
 With *TATE Arcade + menus* or *Menus only*, this script adds a folder to MiSTer's main menu, `_[ TATE CW ]` or
@@ -261,17 +273,18 @@ The entries of both menus were loaded on a MiSTer driving a 15 kHz CRT, and a we
 3,732 loads covering 1,732 different games on 307 cores. Games that don't output 15 kHz are in
 *Other vertical games*, *Not 15 kHz*.
 
-These came later, all from *Extra core authors*:
+These came later, all from the *Extra core authors* page:
 
 | Games | From | Seen on a CRT |
 | --- | --- | --- |
 | 333, counting alternate versions | RT-Cores | At least one game per core was checked on a real CRT in both CW and CCW, for 110 of the 126 cores. The other versions use the same setting |
 | 143 | Rodimus | 31 so far, 23 of those in CW only. All were started on a MiSTer |
+| 26 | *More vertical games* | 24 in at least one direction. The other two were started on a MiSTer |
 | 22 | rmonic79 (BurgerTime core), smojeFPGA, Rodimus (Flying Shark bootlegs) | All in CW, 17 of them in CCW as well |
 
 ## Modified cores
 
-Some games only turn the right way with a modified core. These are installed next to the official cores,
+Some games only turn the right way, or run without faults, with a modified core. These are installed next to the official cores,
 never replace them, and are used only by the TATE menus. Turn them off under *Options*, *Cores and fixes*.
 Details, credits and source: [CORES.md](CORES.md)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Game data 2027.01.02.6 (2027-01-02)
+
+Gekisou and Grand Champion (set 1) are one volume step louder, and Tomahawk 777 (rev 1) is one step quieter. The steps belong to the new versions of their cores, which update_all brings, and keep these games about as loud as the others. Press Install once to get them. No games were added or removed.
+
 ## Script 1.10.4 (2027-01-02)
 
 Press Install once after this update. The game list is there sooner after a restart, with a STARTING page until then. A restart no longer leaves a rolling picture on an HDMI display. After an update, Install now starts at once.

@@ -10,11 +10,11 @@
   "notes": "Press Install once after this update. The game list is there sooner after a restart, with a STARTING page until then. A restart no longer leaves a rolling picture on an HDMI display. After an update, Install now starts at once."
  },
  "data": {
-  "version": "2027.01.02.5",
-  "content": "f791d2894e42b242d8f4782e37ae1de20fcca28b9acac1adebba08aca1a29f86",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-120000/MiSTer-TATE-data-2027.01.02.5.zip",
-  "size": 472903,
-  "sha256": "429f3435be211dce883c71138b93814cdc3276d6fe73524fcd91f1a20ca52ea3",
+  "version": "2027.01.02.6",
+  "content": "3ebf26460f5d42028a3feb48cf5afae7bd2d6b06ad2bf1ccfe607902a43fdc4c",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-133000/MiSTer-TATE-data-2027.01.02.6.zip",
+  "size": 472913,
+  "sha256": "ee90248e0d6f4df807190af7b560e13920fdc448a64c1a01e74bb4f71733c169",
   "min_script": "1.10.4",
   "rows": 2612,
   "new_games": 0,

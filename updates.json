@@ -2,20 +2,20 @@
  "format": 1,
  "repo": "rtype-cpu/MiSTer-TATE",
  "script": {
-  "version": "1.10.2",
-  "content": "c59a89f1f9dbacb74423e2fbb667700ab853c50ab77ce4078ae9f8800bb6ca6d",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-020000/MiSTer-TATE-script-1.10.2.zip",
-  "size": 239922,
-  "sha256": "da3bd952d84b5c512208083c27f2d1305afed587383f6fa1c3ccb82878fb4344",
-  "notes": "Press Install once after this update. The setup menu no longer waits while games are counted: every page opens at once, and a number that isn't ready yet shows as \"...\" for a moment. The setup starts sooner, and Install is about a quarter faster. From the next update on, new game pictures need no Install: they download in the background and show up in the list by themselves. The setup also checks for updates only once at the start."
+  "version": "1.10.3",
+  "content": "96e9d36a8a724933a4b3b99c9fa13967f23dca703a3bc1624205741d8b8bc269",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-050000/MiSTer-TATE-script-1.10.3.zip",
+  "size": 240493,
+  "sha256": "fb9c150075e356eca1c244ebd08ed107fd5f3dcfc763a6d5b0a33255cf7d221a",
+  "notes": "Press Install once after this update, then Open now or Restart. The game list stays on the screen when an HDMI display is switched off and on again. \"Open now\" opens the list after an Install, without a restart."
  },
  "data": {
-  "version": "2027.01.02.3",
-  "content": "85127288e181bb91550f3ca77f1f32fb3071b5ef8329264557c8acbbc8d0b622",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-012000/MiSTer-TATE-data-2027.01.02.3.zip",
-  "size": 472910,
-  "sha256": "12300d63928e904129fa846262e42d2f7eff180cd6002216d5d959a881b4d181",
-  "min_script": "1.10.0",
+  "version": "2027.01.02.4",
+  "content": "08cc353e79ee30b9de4cfa6477d519d2fdedb74f8fb43173ec01a757fd9bf4a1",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-050000/MiSTer-TATE-data-2027.01.02.4.zip",
+  "size": 472906,
+  "sha256": "462b3f4c3dcf121fe965c7f5262a73aa1991061c6ec9194eb635e25d2cd9fced",
+  "min_script": "1.10.3",
   "rows": 2612,
   "new_games": 0,
   "changed_games": 0,
@@ -106,10 +106,10 @@
   ]
  },
  "arcade": {
-  "version": "2027.01.02.3",
-  "content": "fe4c97a758ee4795150a230556e2b0ba102a73fcee20d11ac5b03a031a37ff70",
-  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-020000/MiSTer-TATE-arcade-2027.01.02.3.zip",
-  "size": 1091746,
-  "sha256": "cc75d2e32c388085ea5245b23f570eb5cb8973afdd4e50849f1693b22f47ab67"
+  "version": "2027.01.02.4",
+  "content": "4bf00e18ac177f1dfaf3cc5d6b36f9ef4459ff3730c3ce6cdf612e39633375e5",
+  "url": "https://github.com/rtype-cpu/MiSTer-TATE/releases/download/release-2027.01.02-050000/MiSTer-TATE-arcade-2027.01.02.4.zip",
+  "size": 1092255,
+  "sha256": "5cbc7b5a66bc164dff0ff8b800c135c69c9d49004009d1a8727ecb51c7259067"
  }
 }

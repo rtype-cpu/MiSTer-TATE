@@ -106,8 +106,8 @@ def answer(text):
     with open(ANSWER + ".new", "w") as f: f.write(text)
     os.replace(ANSWER + ".new", ANSWER)
 
-def keep():
-    """opens the list, and with "Start at power-on" off stays until it is left"""
+def keep(new=False):
+    """opens the list, and with "Start at power-on" off stays until it is left. new: Install has changed it, one that runs starts again"""
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     lock = open(A.OPEN_LOCK, "w")
     def mine():
@@ -119,11 +119,12 @@ def keep():
     if why: answer(why); return
     fixed = A.ini_has(A.ini_own()); had_sam = sam_runs()
     if had_sam: sam("stop")
-    if not fixed or not ours_runs(): list_stop()       # one that ran from power-on until the option was turned off
+    if new or not fixed or not ours_runs(): list_stop()       # one that ran from power-on until the option was turned off
     try:
         if not fixed: A.ini_lay()
         for note in (A.UNLOCK, "/tmp/kiosk_alive"):
             if os.path.exists(note): os.remove(note)
+        if not ours_runs(): A.picture_forget()
         console(); sent = wait(load_menu, 5)
         ok = sent and wait(ours_runs, MAIN_WAIT)
     except OSError as e: print(e); ok = False
@@ -168,10 +169,10 @@ def leave(had_sam):
     if had_sam and not turned_on(): sam("start")
 
 def main():
-    if sys.argv[1:] == ["keep"]: return keep()
+    if sys.argv[1:2] == ["keep"]: return keep("new" in sys.argv)
     if os.path.exists(ANSWER): os.remove(ANSWER)
     print("Opening TATE Arcade...", flush=True)
-    with open(LOG, "w") as log: subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "keep"], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    with open(LOG, "w") as log: subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), "keep"] + sys.argv[1:], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     if not wait(lambda: os.path.exists(ANSWER), 2 * MAIN_WAIT + 15): print("It takes too long. Restart the MiSTer."); return 1
     with open(ANSWER) as f: text = f.read()
     if text != "ok": print("\n" + text + "\n"); return 1

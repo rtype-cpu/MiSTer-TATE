@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from starting import MARK, PIDF, mark_aside
 import vm as V
 import arcade as A
+import arcade_open
 import fbsheet as S
 
 VM = [sys.executable, "-m", "vm"]      # run in HERE: as a module Python keeps it compiled (as a file it compiles it at every call, ~1 s on the MiSTer)
@@ -287,11 +288,22 @@ def arcade_rows(on, only=False):
                 [{"gap": .5}, {"h": "TATE ARCADE"}, "- MiSTer starts as usual", *leave(True)])
     have, want = A.pictures_count() if V.arcade_pics_on() else (0, 0); pictures = [{"gap": .5}, {"h": "GAME PICTURES"}, "- downloading in background"] if have < want else []
     if A.listing():
-        return (["Restart to see the new list." if not (A.on_screen() and A.list_lost()) else "The new list opens " + ("when this script closes." if A.at_menu() else "after the game.")] + later_rows(),
+        return (["Open TATE Arcade to see the new list." if opens() else "Restart to see the new list." if not (A.on_screen() and A.list_lost()) else "The new list opens " + ("when this script closes." if A.at_menu() else "after the game.")] + later_rows(),
                 pictures)
-    return (["Restart to open TATE Arcade. It replaces MiSTer's menu."] + hdmi + later_rows() + leave(V.arcade_hold()),
+    return (["TATE Arcade is ready. It replaces MiSTer's menu." if opens() else "Restart to open TATE Arcade. It replaces MiSTer's menu."] + hdmi + later_rows() + leave(V.arcade_hold()),
             [{"gap": .5}, {"h": "TATE ARCADE"}, "- to open it now: Scripts, TATE_Arcade", "- hold Start 5 s: leave game", "- to remove it: run rt-tate-setup.sh, Remove",
              {"gap": .5}, {"h": "MISTER'S MENU"}] + ["- it has no TATE folder"] * only + ["- without a keyboard: SSH only"] * (not V.arcade_hold()) + ["- the list is back after a restart"] + pictures)
+
+def opens():
+    """TATE Arcade can open right now, without a restart"""
+    return bool(V.record("arcade").get("on")) and V.record("arcade").get("start", True) and A.running() != "old" and A.at_menu() and not arcade_open.cant()
+
+def finish(scr):
+    """after Install: the list opens with what Install changed. Where it can't, the MiSTer restarts"""
+    if not opens(): return reboot(scr)
+    busy(scr, "Opening TATE Arcade"); os.system("sync"); scr.close()
+    if subprocess.run([sys.executable, "-B", os.path.join(HERE, "arcade_open.py"), "new"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode: os.system("reboot"); time.sleep(60)
+    sys.exit(0)
 
 def after_undo(on, only=False):
     """arcade_rows in one piece"""
@@ -1709,7 +1721,7 @@ def undo_install(scr, st, checks):
             checks.clear(); checks.update(init_checks(st)); on = bool(V.record("arcade").get("on")); done = [("\u221a Last install undone", S.OK), {"gap": .5}, {"h": "INSTALLED NOW"}, "- " + undo_name(u), *gone]
             if not on and not was_on: page(scr, "Undo finished", done, ["OK"])
             elif on and by_hand(): page(scr, "Undo finished", done + after_undo(True), ["OK"])
-            elif page(scr, "Undo finished", done + after_undo(on, mode_of(checks) == "only"), ["Restart now", "Later"], back="later") == 0: reboot(scr)
+            elif page(scr, "Undo finished", done + after_undo(on, mode_of(checks) == "only"), ["Open now" if opens() else "Restart now", "Later"], back="later") == 0: finish(scr)
         again = not ok and install_failed(scr, report, ["Try again", "Back"]) == 0
         if version is not None: restart(scr)        # this menu still holds the old groups and fixes
         if ok: return True
@@ -1752,7 +1764,7 @@ def do_install(scr, checks, st):
             hand = now_on and by_hand(); arcade = arcade_rows(now_on, mode_of(checks) == "only") if again_on else None
             rows = install_rows(checks, report, kept_report("Install", report), held, arcade, settings_changed(before, checks) if before else ()); st["arcade_auto"] = False
             if hand or not again_on: install_page(scr, rows, ["OK"])
-            elif install_page(scr, rows, ["Restart", "Later"], back="later") == 0: reboot(scr)
+            elif install_page(scr, rows, ["Open now" if opens() else "Restart", "Later"], back="later") == 0: finish(scr)
         again = not ok and install_failed(scr, report, ["OK"] if newdata else ["Try again", "Back"]) == 0
         if newdata:     # counted again with the new game data, as after Check for updates
             if not ok: os.environ["VM_KEEP_CHECKS"] = json.dumps([checks, st.get("before_only")])      # a failed Install: the choices not installed yet stay

@@ -266,6 +266,7 @@ class Menu:
         self.screen = Screen(config.get("rotate", "cw"), self.hdmi)
         self.may_change = config.getboolean("direct_video_auto", False)     # MiSTer picks direct video or not each time it loads a core
         self.direct = ""                    # what it picked for this visit
+        self.size = ""                      # of the framebuffer, for this visit
         theme = importlib.import_module("looks." + config.get("look", "neon")).Look()
         self.look = layouts.LAYOUTS[config.get("layout", "list")](self.screen, theme, pictures)
         self.controls = Controls(config.get("repeat", "normal"))
@@ -362,9 +363,9 @@ class Menu:
             console_mode(KD_TEXT)
 
     def still_here(self):
-        """MiSTer's menu is the one of this visit. When it is loaded again or its picture goes out another way, the screen
-        has to be asked for again."""
-        return at_menu() and core_loaded() == self.loaded and not (self.may_change and read(DIRECT_VIDEO) != self.direct)
+        """MiSTer's menu is the one of this visit. When it is loaded again, its picture goes out another way or has another size (a
+        screen was plugged in or switched on), the screen has to be asked for again."""
+        return at_menu() and core_loaded() == self.loaded and read(FRAMEBUFFER) == self.size and not (self.may_change and read(DIRECT_VIDEO) != self.direct)
 
     def visit(self):
         """One stay in the menu, until a game starts, MiSTer loads its menu again or the operator unlocks MiSTer. After a load
@@ -475,6 +476,7 @@ class Menu:
             deadline = time.monotonic() + SIZE_TIMEOUT
             while not menu_size() and time.monotonic() < deadline:
                 time.sleep(0.02)
+        self.size = read(FRAMEBUFFER)
         try:
             if self.may_change:
                 self.direct = read(DIRECT_VIDEO)

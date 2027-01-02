@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.10.3 (2027-01-02)
+
+Press Install once after this update, then Open now or Restart. The game list stays on the screen when an HDMI display is switched off and on again. "Open now" opens the list after an Install, without a restart.
+
 ## Script 1.10.2 (2027-01-02)
 
 Press Install once after this update. The setup menu no longer waits while games are counted: every page opens at once, and a number that isn't ready yet shows as "..." for a moment. The setup starts sooner, and Install is about a quarter faster. From the next update on, new game pictures need no Install: they download in the background and show up in the list by themselves. The setup also checks for updates only once at the start.

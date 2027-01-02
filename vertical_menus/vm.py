@@ -72,6 +72,13 @@ NV_SUPERSEDED = {"agalleth": {"74ebe797dba33c21"}, "agalletj": {"74ebe797dba33c2
                  "agallett": {"74ebe797dba33c21"}, "agalletu": {"74ebe797dba33c21"}}
 NVBK = os.path.join(HERE, "backups")    # nvram-<time>.tgz: save files (config/nvram) before we replace or remove any
 NVBK_KEEP = 5
+def nv_per_core():
+    """the setnames that have a save for one core only; the setup lists the folder once (look_once)"""
+    s = _LOOK["dirs"].get("nvram")
+    if s is None:
+        s = {f[:x.start()] for f in os.listdir(NVSRC) for x in re.finditer("(?=__)", f)}
+        if _LOOK["on"]: _LOOK["dirs"]["nvram"] = s
+    return s
 def nv_verified(g):
     """only a save tested on a CRT for this setname on this core (games.csv cw_source 'tested'); a <setname>__<core>.nvm
     is for that core only, a plain <setname>.nvm not for a core that has its own <setname>__<core>.nvm"""
@@ -79,7 +86,7 @@ def nv_verified(g):
     p = nv_src(g)
     if not is_file(p): return False
     if os.path.basename(p) == g["setname"] + ".nvm":     # per-core saves exist for this setname, none for this core
-        return g["setname"] not in once("nvram", lambda: {f[:x.start()] for f in os.listdir(NVSRC) for x in re.finditer("(?=__)", f)})
+        return g["setname"] not in once("nvram", nv_per_core)
     return True
 def start_save(g, menu):
     """nvram/cw.<setname>.<core>.nvm: a save with the flip OFF for a game that is upright as it is, but stops at a first-start

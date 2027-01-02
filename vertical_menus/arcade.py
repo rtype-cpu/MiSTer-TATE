@@ -255,11 +255,19 @@ def running():
     exe = running_file()
     return "" if not exe else "old" if exe.endswith(" (deleted)") else "yes"
 
+PICTURE = "/tmp/kiosk_picture"      # MiSTer_kiosk's note: the size of the list's screen. With it that is shown again while the menu loads
+
+def picture_forget():
+    """The program from before an update loads the menu, then goes over to the new one, which resets the menu's core once more. When the core
+    shows the list's screen by then, it never reads it again: black on a CRT until a restart. Without the note it shows that only later"""
+    try: os.remove(PICTURE)
+    except OSError: pass
+
 def put_file(new, path):
     """a file of an update takes its place. MiSTer starts its main program again from its own file at each game, and restarts as a
     whole when that is gone: so the one that runs keeps its file, under another name, and goes over to the new one at the next game"""
     aside = path == MAIN and running_file() == os.path.realpath(MAIN)
-    if aside: os.replace(MAIN, MAIN_OLD)
+    if aside: os.replace(MAIN, MAIN_OLD); picture_forget()
     try: os.replace(new, path)
     except OSError:
         if aside: os.replace(MAIN_OLD, MAIN)      # a full or failing card: never without a main program

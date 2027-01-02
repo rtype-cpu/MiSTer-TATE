@@ -938,7 +938,7 @@ geebeeb,warpwarp,-1
 geebeeg,warpwarp,-1
 gekiridn,arcade-taitof3,-1
 gekiridnj,arcade-taitof3,-1
-gekisou,equites,-1
+gekisou,equites,0
 gemcrush,gemcrush,1
 gemini,tecmo,-1
 germwars,rodimus-phoenix,-1
@@ -967,7 +967,8 @@ gotya,thehand,-1
 gp2quiz,arcade-galspanic2,2
 gp2se,arcade-galspanic2,2
 grasspin,blueprint,0
-grchamp,grandchampion,-1
+grchamp,grandchampion,0
+grchampb,grandchampion,0
 grdnstrmg,nmk16_afegamd,-2
 grdnstrmj,nmk16_afegamd,-2
 grdnstrmk,nmk16_afegamd,-2
@@ -2180,6 +2181,7 @@ tokisens,jtsys1,0
 tokisens_vccw,jtsys1,0
 tokisensa,jtsys1,0
 tomahawk,astrofighter,-2
+tomahawk1,astrofighter,-1
 toobin,toobin,0
 toobin1,toobin,0
 toobin2,toobin,0

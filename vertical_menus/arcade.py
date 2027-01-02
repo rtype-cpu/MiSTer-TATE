@@ -26,6 +26,7 @@ UNLOCK = "/tmp/kiosk_unlock"                     # while it exists the main prog
 INI = os.path.join(ROOT, "MiSTer.ini")
 OPEN_INI = os.path.join(DIR, "open.ini")         # "Start at power-on" off: the lines for MiSTer.ini, for arcade_open.py
 OPENER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "TATE_Arcade.sh")      # its entry in MiSTer's Scripts menu. MiSTer can't start one with a space in its name
+SAFE = os.path.join(os.path.dirname(DIR), "safe_restart.py")      # stops the menu's core before every restart
 MAIN_PATH = os.path.relpath(MAIN, ROOT).replace(os.sep, "/")
 
 # ---------------------------------------------------------------- MiSTer.ini
@@ -122,8 +123,8 @@ def opener_ok():
 
 # ---------------------------------------------------------------- user-startup.sh
 NEW_STARTUP = "#!/bin/sh\n"
-_LINE = r'\[ "\$1" = start \][^\n]*/tate_arcade/start\.sh[^\n]*'
-_START = re.compile(rf"\n# >>> TATE Arcade[^\n]*(?:\n{_LINE})?(?:\n# <<< TATE Arcade[^\n]*)?(?:\n|$)")
+_LINE = r'\[ "\$1" = (?:start \][^\n]*/tate_arcade/start\.sh|stop \][^\n]*/safe_restart\.py)[^\n]*'
+_START = re.compile(rf"\n# >>> TATE Arcade[^\n]*(?:\n{_LINE})*(?:\n# <<< TATE Arcade[^\n]*)?(?:\n|$)")
 _START_LOST = re.compile(rf"^(?:{_LINE}|# <<< TATE Arcade[^\n]*)(?:\n|$)", re.M)      # a marker was deleted by hand
 _BEFORE = re.compile(r"\A(?:[ \t]*(?:#[^\n]*)?(?:\n|\Z))*\Z")            # comments and empty lines only: anything else can keep the lines after it from running
 _SAM = re.compile(r"^(?=[^#\n]*MiSTer_SAM_init)", re.M)
@@ -131,7 +132,8 @@ PAUSED = "# paused by TATE Arcade: "
 
 def startup_block():
     return (f'\n# >>> TATE Arcade (added by Scripts/rt-tate-setup.sh)\n[ "$1" = start ] && if [ -f "{DIR}/start.sh" ]; then '
-            f'setsid sh "{DIR}/start.sh" < /dev/null > /dev/null 2>&1 & else touch {UNLOCK}; fi\n# <<< TATE Arcade\n')
+            f'setsid sh "{DIR}/start.sh" < /dev/null > /dev/null 2>&1 & else touch {UNLOCK}; fi\n'
+            f'[ "$1" = stop ] && [ -f "{SAFE}" ] && python3 -B "{SAFE}" stop < /dev/null > /dev/null 2>&1\n# <<< TATE Arcade\n')
 
 def startup_without(text):
     """the file without TATE Arcade: SAM's start line counts again. One that SAM wrote again meanwhile takes the paused one's place"""
@@ -344,6 +346,13 @@ def pictures_start():
     pictures_stop()
     subprocess.Popen([sys.executable, "-B", os.path.join(DIR, "fetch_pictures.py")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
+
+def first_page():
+    """the page that shows from power-on until the list is there, in the layout and theme of menu.ini. Without it the screen is black"""
+    page = os.path.join(DIR, "first_page.py")
+    if not os.path.exists(page): return
+    try: subprocess.run([sys.executable, "-B", page], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    except (OSError, subprocess.SubprocessError): pass
 
 def pictures_count():
     """(pictures here, pictures the list can show)"""

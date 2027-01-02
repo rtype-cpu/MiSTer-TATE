@@ -268,7 +268,7 @@ def main():
 
 
 if __name__ == "__main__":
-    os.nice(19)
+    os.setpriority(os.PRIO_PROCESS, 0, 19)
     own = sys.argv[1:]
     pixels = sys.stdin.buffer.read() if own else None
     with open(LOCK, "a") as lock:

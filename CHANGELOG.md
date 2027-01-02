@@ -1,5 +1,9 @@
 # Changelog
 
+## Script 1.10.4 (2027-01-02)
+
+Press Install once after this update. The game list is there sooner after a restart, with a STARTING page until then. A restart no longer leaves a rolling picture on an HDMI display. After an update, Install now starts at once.
+
 ## Script 1.10.3 (2027-01-02)
 
 Press Install once after this update, then Open now or Restart. The game list stays on the screen when an HDMI display is switched off and on again. "Open now" opens the list after an Install, without a restart.

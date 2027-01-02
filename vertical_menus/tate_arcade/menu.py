@@ -277,6 +277,7 @@ class Menu:
         self.camera = Camera(pictures, self.screen.clockwise)
         self.dark = Dark(setup_runs)
         self.no_screen = self.loaded = 0
+        self.started = False
         place, alternates = config["games"], config.getboolean("alternates", False)
         self.copies = None      # the games are in a menu folder
         if os.path.isfile(place):
@@ -319,7 +320,7 @@ class Menu:
                     self.watch_game()
                     if not unlocked:
                         self.draw_behind()
-                time.sleep(0.1 if self.behind else 0.3)
+                time.sleep(0.1 if self.behind or not self.loaded or self.no_screen else 0.3)
         finally:
             self.leave_console()
             console_keyboard(True)
@@ -470,6 +471,7 @@ class Menu:
         if not send("kiosk_fb 1"):
             return False
         drawn, self.behind = self.behind is not None, None
+        first, self.started = not self.started, True        # MiSTer_kiosk's page from power-on is there, and goes over into the list
         if self.may_change or menu_size() is None:
             time.sleep(0.3)
         else:
@@ -483,7 +485,7 @@ class Menu:
                 if not self.direct:
                     raise ScreenError("MiSTer didn't say how its picture goes out")
                 self.screen.hdmi = self.hdmi and self.direct == "0"
-            self.screen.open(layouts.SIZES, self.look.theme.back, keep=drawn)
+            self.screen.open(layouts.SIZES, self.look.theme.back, keep=drawn, over=first)
             self.look.fit()
         except (ScreenError, OSError) as error:
             print(error, flush=True)
@@ -679,8 +681,12 @@ def read_ahead(path, progress):
     return 0
 
 
-if __name__ == "__main__":
+def main(path=os.path.join(HERE, "menu.ini")):
+    os.setpriority(os.PRIO_PROCESS, 0, 0)       # MiSTer's program starts the list at power-on, and has a higher one
     settings = configparser.ConfigParser(interpolation=None)
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "menu.ini")
     settings.read(path)
     Menu(settings["menu"], path).run()
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:2])

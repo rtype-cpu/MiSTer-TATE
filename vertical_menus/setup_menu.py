@@ -10,6 +10,7 @@ from starting import MARK, PIDF, mark_aside
 import vm as V
 import arcade as A
 import arcade_open
+import safe_restart
 import fbsheet as S
 
 VM = [sys.executable, "-m", "vm"]      # run in HERE: as a module Python keeps it compiled (as a file it compiles it at every call, ~1 s on the MiSTer)
@@ -302,7 +303,7 @@ def finish(scr):
     """after Install: the list opens with what Install changed. Where it can't, the MiSTer restarts"""
     if not opens(): return reboot(scr)
     busy(scr, "Opening TATE Arcade"); os.system("sync"); scr.close()
-    if subprocess.run([sys.executable, "-B", os.path.join(HERE, "arcade_open.py"), "new"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode: os.system("reboot"); time.sleep(60)
+    if subprocess.run([sys.executable, "-B", os.path.join(HERE, "arcade_open.py"), "new"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode: safe_restart.hold(); os.system("reboot"); time.sleep(60)
     sys.exit(0)
 
 def after_undo(on, only=False):
@@ -1728,9 +1729,14 @@ def undo_install(scr, st, checks):
         load_state(st)
         if not again: return None
 
-def do_install(scr, checks, st):
-    """True once installed (False: nothing to do, cancelled or failed)"""
-    if not ask_install(scr, st, checks): return False
+def same_again(st, checks):
+    """an Install that changes no choice: nothing in its question is new to somebody who has just picked Install now"""
+    return not pending(st, checks) and not author_rows(checks)
+
+def do_install(scr, checks, st, asked=False):
+    """True once installed (False: nothing to do, cancelled or failed). asked: Install now was picked on the page after an update"""
+    if asked and same_again(st, checks): counted_all(scr, st, checks)
+    elif not ask_install(scr, st, checks): return False
     before = json.loads(st["saved"]) if any(m["installed"] for m in st["state"]["menus"].values()) else None
     while True:
         sm = st["state"]["menus"]
@@ -1877,8 +1883,10 @@ def save_report(st, checks, rows):
     p = os.path.join(V.HERE, time.strftime("report_%Y-%m-%d-%H%M.txt"))
     try: log = open(V.ULOG, encoding="utf-8", errors="replace").read()
     except OSError: log = "(no Install log)\n"
+    try: restarts = open(V.RESTARTS, encoding="utf-8", errors="replace").read()
+    except OSError: restarts = "(none)\n"
     with open(p, "w", encoding="utf-8") as f:
-        f.write(status_text(rows, 60) + "\n\nSETTINGS\n" + json.dumps(V.settings(), indent=1, sort_keys=True) + "\n\nINSTALL LOG\n" + log)
+        f.write(status_text(rows, 60) + "\n\nSETTINGS\n" + json.dumps(V.settings(), indent=1, sort_keys=True) + "\n\nPICTURE FAULTS AND RESTARTS\n" + restarts + "\n\nINSTALL LOG\n" + log)
     return p
 
 def show_status(scr, st, checks):
@@ -1890,7 +1898,7 @@ def show_status(scr, st, checks):
             busy(scr, "Saving the report...")
             p = save_report(st, checks, rows)
             page(scr, "Report saved", [("\u221a Report saved", S.OK), {"gap": .5}, {"h": "FILE"}, "Scripts/vertical_menus/", os.path.basename(p), {"gap": .5}, {"h": "WHAT'S IN IT"},
-                                       "- this page and the settings", "- the last Install log", {"gap": .5}, {"h": "REPORT A PROBLEM"}, ISSUES], ["OK"])
+                                       "- this page and the settings", "- the Install log", "- picture faults, restarts", {"gap": .5}, {"h": "REPORT A PROBLEM"}, ISSUES], ["OK"])
         except OSError as e:
             why, todo = storage_error(str(e)) or ([str(e)], ["- try again"])
             trouble(scr, "Report", ["The report could not be saved.", *why], ["- nothing"], todo)
@@ -2100,6 +2108,7 @@ def updated_page(scr, rec, st):
         if moved: rows += [{"gap": .5}, {"h": "NOW ON THE AUTHOR'S CORE"}] + [f"- {t}" + f", {n} versions" * (n > 1) for t, n in moved[:4]] + [f"- and {len(moved) - 4} more"] * (len(moved) > 4)
     inst = any(m["installed"] for m in st["state"]["menus"].values()); menus = bool(rec.get("data")) and rec.get("pictures") is None or st["state"]["old_data"] or st["state"]["old_menus"]; install = inst and (menus or bool(rec.get("arcade")) or _arcade_new[0]); close = "Later" if install else "OK"
     rows += [{"gap": .5}, "- the Setup page comes next" if not inst else f"- Install builds the {'list' if st['state'].get('arcade_only') else 'folders'} again" + " with the new game data" * bool(rec.get("data") or st["state"]["old_data"]) if menus else "- Install gets the new TATE Arcade" if install else "- it works at once: no Install needed"]
+    rows += ["- it takes a few minutes", "- don't turn off the MiSTer"] * install
     buttons = ["Install now"] * install + ["Notes"] * bool(notes) + [close]
     while True:
         b = page(scr, "Updated", rows, buttons, back="later" if install else "back")
@@ -2234,7 +2243,7 @@ def group_act(scr, st, checks, cnt, it):
     elif it == "checkupd":
         done = check_updates(scr)
         if done and not pictures_only(done): restart(scr, V.versions().get("script"))
-        if done and updated_page(scr, update_record(), st) and do_install(scr, checks, st): installed_now(st, checks)
+        if done and updated_page(scr, update_record(), st) and do_install(scr, checks, st, asked=True): installed_now(st, checks)
     elif it == "status": show_status(scr, st, checks)
     elif it == "rescan": rescan(scr, checks)
     elif it in A.PICKS: pick_screen(scr, st, checks, cnt, it)
@@ -2575,7 +2584,7 @@ def reboot(scr):
     this one goes without a word, its screen is put back already"""
     busy(scr, "Restarting the MiSTer"); t = time.monotonic(); os.system("sync"); time.sleep(max(0, 1 - (time.monotonic() - t))); scr.close()
     for sg in (signal.SIGTERM, signal.SIGHUP): signal.signal(sg, lambda *_: os._exit(0))
-    os.system("reboot"); time.sleep(60); sys.exit(0)
+    safe_restart.hold(); os.system("reboot"); time.sleep(60); sys.exit(0)
 
 def restart(scr, version=None):
     if version: busy(scr, f"Restarting with {version}")
@@ -2748,7 +2757,7 @@ def main():
         warm = [not isinstance(scr, Plain)]
         if not warm[0]: check_later(st)
         flush_keys()
-        if rec and updated_page(scr, rec, st) and do_install(scr, checks, st): installed_now(st, checks)
+        if rec and updated_page(scr, rec, st) and do_install(scr, checks, st, asked=True): installed_now(st, checks)
         o = st["state"].get("other_tool")
         if o:      # another TATE tool flips the original games: say so once at the start (Install's list repeats it)
             other_tool_page(scr, o)

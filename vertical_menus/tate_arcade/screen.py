@@ -45,9 +45,10 @@ class Screen:
         self.dirty = []         # what changed: (first column, last column + 1, start, end), the last two in bytes of a column
         self.glyphs = {}
 
-    def open(self, sizes=(CRT_SIZE,), border=0, path="/dev/fb0", keep=False):
+    def open(self, sizes=(CRT_SIZE,), border=0, path="/dev/fb0", keep=False, over=False):
         """sizes: what the layouts can draw. border: the color around the picture on HDMI. keep: when the picture shown last is still
-        there, it stays instead of going black first."""
+        there, it stays instead of going black first. over: only the border is drawn, the
+        whole picture comes next."""
         self.close()
         with open(path, "r+b") as f:
             var = fcntl.ioctl(f, FBIOGET_VSCREENINFO, bytes(160))
@@ -71,7 +72,16 @@ class Screen:
         if keep and self._still_there():
             self.dirty = []
             return
-        self.map[:] = self._pixel(border if self.hdmi else 0) * (self.stride * height // 4)
+        pixel = self._pixel(border if self.hdmi else 0)
+        if over:
+            bottom, right = self.top + self.width * repeat, self.left + self.line_bytes
+            self.map[:self.top * self.stride] = pixel * (self.top * self.stride // 4)
+            self.map[bottom * self.stride:] = pixel * ((height - bottom) * self.stride // 4)
+            for line in range(self.top * self.stride, bottom * self.stride, self.stride):
+                self.map[line:line + self.left] = pixel * (self.left // 4)
+                self.map[line + right:line + self.stride] = pixel * ((self.stride - right) // 4)
+        else:
+            self.map[:] = pixel * (self.stride * height // 4)
         self.dirty = [(0, self.width, 0, self.line_bytes)]
 
     def _still_there(self):

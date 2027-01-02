@@ -215,6 +215,7 @@ MAN = os.path.join(HERE, "manifest.json")
 SET = os.path.join(HERE, "settings.json")
 LAST = os.path.join(HERE, "last_refresh.txt")
 ULOG = os.path.join(HERE, "update.log")         # what the update handling did (newest last)
+RESTARTS = os.path.join(HERE, "restart_log.txt")       # the restarts TATE Arcade did by itself, and why (tate_arcade/dark.py)
 LEARN = os.path.join(HERE, "learned.csv")       # vertical MRAs update_all added since the install, with the fix we could tell
 GRP = os.path.join(HERE, "groups.json")        # setname -> measured ~50 Hz refresh / MAME parent / system / buttons that keep their places, why / coins a play takes, where it isn't one / how often Start is pressed after a coin, where a later press would pick something (Install's Hide 50 Hz, Hide alternates, By System, Fix game buttons)
 ORG_DIR = "_Organized"                         # in each menu: the By ... folders
@@ -4241,6 +4242,7 @@ def arcade_apply(m, t):
     arcade_volumes(vols)
     put_changed(os.path.join(arcade.DIR, "menu.ini"), f"[menu]\ngames = {shows}\nrotate = {menu}\nlayout = {picks['arcade_layout']}\nlook = {picks['arcade_look']}\nrepeat = {picks['arcade_repeat']}\n"
                 f"alternates = {yes(t.get('arcade_all'))}\npictures = {yes(arcade_pics_on(t))}\n" + (f"tate_pictures = {own}\n" if own else "") + ("screen = hdmi\n" if hdmi else "hdmi_too = yes\n" if auto else "") + ("direct_video_auto = yes\n" if arcade_direct_auto() else "") + ("hold_menu = yes\n" if hold else "") + (f"start_coin = yes\ncoins = {coins}\n" if coin else "") + attract)
+    arcade.first_page()
     old = startup_read(); new = arcade.startup_with(arcade.NEW_STARTUP if old is None else old)
     m["arcade"] = {"on": True, "start": start, "menu": menu, "hdmi": hdmi, "auto": auto or was.get("auto", not was.get("on")), "made_startup": was.get("made_startup", old is None),
                    "made_dir": was.get("made_dir", not os.path.isdir(os.path.dirname(STARTUP)))}
@@ -4771,7 +4773,7 @@ REPO = "rtype-cpu/MiSTer-TATE"
 UPDATES = os.environ.get("VM_UPDATES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/updates.json"   # env: test server
 VERSIONS = os.path.join(HERE, "versions.json")
 KEEP = {"settings.json", "manifest.json", "update.log", "learned.csv", "learned-data.txt", "seen.json", "romcheck_cache.json", "mra_cache.json", "mra_known.json", "counts.json", "last_refresh.txt",
-        "versions.json", "other_tool_games.txt", "sam_dates.json"}
+        "versions.json", "other_tool_games.txt", "sam_dates.json", "restart_log.txt"}
 LAUNCHER, OLD_LAUNCHERS = "rt-tate-setup.sh", ("vertical_menus.sh", "mister-tate.sh")     # the Scripts-menu file and its earlier names
 UPDATED = os.path.join(HERE, ".updated")     # set after a script update until the new menu has started (rollback marker)
 CACERT = "/etc/ssl/certs/cacert.pem"

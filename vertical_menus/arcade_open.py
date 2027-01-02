@@ -106,6 +106,7 @@ def answer(text):
     with open(ANSWER + ".new", "w") as f: f.write(text)
     os.replace(ANSWER + ".new", ANSWER)
 
+STARTED = "/tmp/kiosk_started"          # MiSTer_kiosk shows the "starting" page and starts the list when this isn't there
 def keep(new=False):
     """opens the list, and with "Start at power-on" off stays until it is left. new: Install has changed it, one that runs starts again"""
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
@@ -122,13 +123,13 @@ def keep(new=False):
     if new or not fixed or not ours_runs(): list_stop()       # one that ran from power-on until the option was turned off
     try:
         if not fixed: A.ini_lay()
-        for note in (A.UNLOCK, "/tmp/kiosk_alive"):
+        for note in (A.UNLOCK, "/tmp/kiosk_alive") + ((STARTED,) if not A.listing() else ()):
             if os.path.exists(note): os.remove(note)
         if not ours_runs(): A.picture_forget()
         console(); sent = wait(load_menu, 5)
         ok = sent and wait(ours_runs, MAIN_WAIT)
     except OSError as e: print(e); ok = False
-    if ok and not A.listing(): list_start()
+    if ok and not wait(A.listing, 5 if fixed else 0): list_start()
     answer("ok" if ok else "MiSTer did not change over to\nTATE Arcade. Nothing was changed.")
     if fixed:
         if not ok: unlock()

@@ -1033,11 +1033,11 @@ gyruss,gyruss,0
 gyrussb,gyruss,0
 gyrussce,gyruss,0
 hal21,arcade-snktriplez80,0
-halleysc,halleyscomet,0
+halleysc,halleyscomet,1
 halleysc87,halleyscomet,1
-halleyscj,halleyscomet,0
+halleyscj,halleyscomet,1
 halleyscja,halleyscomet,1
-halleyscjp,halleyscomet,0
+halleyscjp,halleyscomet,1
 hamaway,jts18,0
 handiman,mcr2,0
 hangly,pacman,-1
@@ -1643,7 +1643,7 @@ porter,galaxian,0
 ppking,pingpongking,1
 pplusad,pacman,-1
 pprobe,vastar,-1
-predtors,predators,-1
+predtors,predators,0
 progolf,progolf,0
 progolfa,progolf,0
 progress,timelimit,0

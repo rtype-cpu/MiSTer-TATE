@@ -486,4 +486,5 @@ Hide adult games (Options, Games; a first Install selects it; an existing instal
   list. Install applies the choice.
 
 Files kept across updates: settings.json, manifest.json, update.log, learned.csv, learned-data.txt, seen.json,
-romcheck_cache.json.
+romcheck_cache.json, restart_log.txt (when TATE Arcade found that its list didn't reach the
+screen, and whether it restarted the MiSTer for that; "Save report" in the setup copies it into the report).

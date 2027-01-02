@@ -21,7 +21,8 @@
 - **Attract mode can't see SNAC or DB15 controllers.** They are wired straight to the core, so the games go on changing while someone
   plays on one. Leave *Attract mode* off with those.
 - **A game can leave the screen black until the MiSTer restarts.** A few cores do this now and then when they are reset or
-  left. The games after it stay black too. When TATE Arcade's list stays black for 10 seconds, the MiSTer restarts by itself, once.
+  left. The games after it stay black too. When TATE Arcade's list stays black on a CRT for 10 seconds, the
+  MiSTer restarts by itself, once.
   With `direct_video` on, restart it by hand.
 
 Found something else? [Open an issue](https://github.com/rtype-cpu/MiSTer-TATE/issues).
